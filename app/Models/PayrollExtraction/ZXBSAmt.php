@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Models\PayrollExtraction;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class ZXBSAmt extends Model
+{
+    use HasFactory;
+    protected $table = 'zxBSAmt';
+    protected $fillable =
+    [
+        'EmpID',
+        'BSAmt',
+        'ECOLA',
+        'AllowT',
+        'TShield',
+        'GPTD',
+        'GROSS',
+        'WTTD',
+        'DWTTD',
+        'UserID',
+        'UserDate',
+        'effectivity',
+    ];
+}

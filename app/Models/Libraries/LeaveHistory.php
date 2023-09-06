@@ -1,0 +1,13 @@
+<?php
+
+namespace App\Models\Libraries;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class LeaveHistory extends Model
+{
+    use HasFactory;
+
+    protected $table = 'hr_tbl_leavehist';
+}

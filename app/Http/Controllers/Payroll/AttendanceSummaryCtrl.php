@@ -1,0 +1,558 @@
+<?php
+
+namespace App\Http\Controllers\Payroll;
+
+use App\Http\Controllers\Controller;
+use App\Models\Libraries\Holiday;
+use App\Models\Libraries\TimeSchedLibrary;
+use App\Models\PayrollExtraction\AttendanceSummary;
+use App\Models\PayrollExtraction\DTRFinal;
+use App\Models\PayrollExtraction\OTDetails;
+use App\Models\PayrollExtraction\PayMaster;
+use App\Models\PayrollExtraction\tEmployee;
+use App\Models\PayrollExtraction\tEmployeeStatus;
+use DateTime;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class AttendanceSummaryCtrl extends Controller
+{
+    //
+    public function finalizationOfDTR(Request $request)
+    {
+        set_time_limit(0);
+        //variables for summary
+        //pay month from UI is -1 because we extract the timelogs from the past month and then set the pay month to the current
+        //date handling
+        $pay_month_name = DateTime::createFromFormat('!m', intval($request->pay_month >= 12 ? 1 : intval($request->pay_month + 1)))->format('F');
+        $date_periods = $this->dateRangeHandler($request->pay_year, $request->pay_month);
+        $total_days_of_month = date('t', strtotime($date_periods->start_period));
+
+        $is_processed = PayMaster::where('pmonth', '=', $pay_month_name)
+            ->where('pyear', '=', $request->pay_year)
+            ->first();
+
+        if (!empty($is_processed)) {
+
+            //start of process (check if already extracted);
+            $processed_summarized_dtr = $this->fetchExtractedData($request, $pay_month_name);
+
+            //end process, return already finalized dtr to avoid re extracting which takes awfully long
+            return response()->json(['message' => 'Data has already been processed!', 'data' => $processed_summarized_dtr, 'status' => 200], 200);
+        }
+
+        $details = (object) [
+            'pmonth' => $pay_month_name,
+            'pyear' => $request->pay_year,
+            'division' => trim($request->division),
+        ];
+
+        $this->reFinalizeDTR($details);
+
+        $this->updatePayrollStatus($request);
+
+        //fetch finalized data from tk to extract attendance summary
+        $emp_included = DTRFinal::select('DtrFinal.empid', 'tEmployee.wname', 'tEmployee.PayFreq')
+            ->join('tEmployee', 'tEmployee.EmpID', '=', 'DtrFinal.empid')
+            ->where('tEmployee.eRem', 'Active')
+            ->where('tEmployee.payrollinclusion', 1)
+            ->where('tEmployee.division', '=', trim($request->division))
+            ->whereBetween('DtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->whereNull('tEmployee.separatedate')
+            ->distinct('DtrFinal.empid')
+            ->orderBy('DtrFinal.empid', 'asc')
+            ->get();
+
+        //empty DTR Final
+        if (empty($emp_included)) {
+            //hr is not finished in finalizing dtr (optional)
+            return response()->json(['message' => 'There are no finalized time logs yet!'], 400);
+        }
+
+        //if dtr final has entries then loop through each individual employee
+        foreach ($emp_included as $emp) {
+            $employee_name = trim($emp->wname);
+            $employee_payfreq = trim($emp->PayFreq);
+            $employee_id = trim($emp->empid);
+
+            $sum_val = DTRFinal::select(
+                DB::raw("SUM(wsus) as sum_wsus"),
+                DB::raw("SUM(ob) as sum_ob"),
+                DB::raw("SUM(sus) as sum_sus"),
+                DB::raw("SUM(absent) as sum_absent"),
+                DB::raw("SUM(late) as sum_late"),
+                DB::raw("SUM(nd) as sum_nd"),
+                DB::raw("SUM(ut) as sum_ut"),
+                DB::raw("SUM(hol) as sum_hol"),
+                DB::raw("SUM(vl) as sum_vl"),
+                DB::raw("SUM(sl) as sum_sl"),
+                DB::raw("SUM(bl) as sum_bl"),
+                DB::raw("SUM(pl) as sum_pl"),
+                DB::raw("SUM(wfh) as sum_wfh"),
+            )->where('empid', '=', $employee_id)
+                ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+                ->first();
+
+            //cut off and employee details
+            $employee_details = (object) ['empid' => $employee_id, 'wname' => $employee_name, 'pay_freq' => trim($employee_payfreq), 'pyear' => trim($request->pay_year), 'pmonth' => trim($pay_month_name), 'total_days' => $total_days_of_month, 'division' => trim($request->division), 'month_number' => $request->pay_month];
+
+            //Review all sum val and adjust according to rd/hol/ob/wfh/abs/sus
+            $this->getOvertimeDetails($employee_id, $date_periods, $request->pay_year, $pay_month_name, $request->division);
+            $final_data = $this->getDTRrecords($employee_id, $date_periods, $sum_val, $employee_details);
+
+
+            try {
+                //add
+                AttendanceSummary::create($final_data);
+                //add ot details
+
+                DB::commit();
+            } catch (\Illuminate\Database\QueryException $ex) {
+                return response()->json(['message' => $ex->getMessage()], 400);
+                // Note any method of class PDOException can be called on $ex.
+            }
+        }
+
+        //return attendance summary after insertion
+        $processed_summarized_dtr = $this->fetchExtractedData($request, $pay_month_name);
+
+        return response()->json(['data' => $processed_summarized_dtr, 'status' => 200], 200);
+    }
+
+    public function getDTRrecords($employee_id, object $date_periods, object $sum_val, object $employee_details)
+    {
+        $dtr_records = DTRFinal::where('empid', '=', $employee_id)
+            ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->orderBy('trdate', 'asc')->get();
+
+        $additional_data = $this->getDaysWorked($dtr_records, $sum_val, $employee_details, $date_periods);
+
+        return $additional_data;
+    }
+
+    public function getHolidays($tr_date)
+    {
+        //fetch if transaction date is a holiday
+        $holiday = Holiday::where('CalDate', '=', $tr_date)->get();
+
+        return $holiday;
+    }
+
+    public function getOvertimeDetails($empid, object $date_periods, $pay_year, $pay_month, $division)
+    {
+        $ot_rendered = DTRFinal::select('DtrFinal.otcode', 'lbovtype.ovdesc', 'DtrFinal.ot as overtime_minutes')
+            ->join('lbovtype', 'lbovtype.ovid', '=', 'DtrFinal.otcode')
+            ->where('DtrFinal.empid', '=', $empid)
+            ->where('DtrFinal.otcode', '>', 0)
+            ->whereBetween('DtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->get();
+
+        foreach ($ot_rendered as $ot) {
+
+            $ot_details = OTDetails::where('pmonth', '=', $pay_month)
+                ->where('pyear', '=', $pay_year)
+                ->where('empid', '=', $empid)
+                ->where('ot_code', '=', $ot->otcode)
+                ->first();
+
+            $under_8 = 0;
+            $excess_8 = 0;
+            $total = $ot->overtime_minutes;
+
+            if ($ot->otcode == 1) {
+                $under_8 = $ot->overtime_minutes;
+                $excess_8 = 0;
+            } else {
+                if ((float) $ot->overtime_minutes > 480) {
+                    $under_8 += 480;
+                    $excess_8 += (float) $ot->overtime_minutes - 480;
+                } else {
+                    $under_8 += (float) $ot->overtime_minutes;
+                }
+            }
+
+            if (is_null($ot_details)) {
+                $data = ['total_minutes' => $total, 'under_8' => $under_8, 'excess_8' => $excess_8, 'ot_code' => $ot->otcode, 'ov_desc' => trim($ot->ovdesc), 'pyear' => $pay_year, 'pmonth' => trim($pay_month), 'division' => trim($division)];
+                OTDetails::create($data + ['empid' => $empid]);
+            } else {
+                $data = ['total_minutes' => $total + $ot_details->total_minutes, 'under_8' => $under_8 + $ot_details->under_8, 'excess_8' => $excess_8 + $ot_details->excess_8];
+                OTDetails::where('uid', '=', $ot_details->uid)->update($data);
+            }
+        }
+    }
+
+    public function getOvertimeRendered($empid, object $date_periods)
+    {
+        //count overtime on each type
+        $rd_ot = DTRFinal::select('otcode as rd_ot')
+            ->where('ot', '>=', 480)
+            ->where('ob', '=', 0)
+            ->where('empid', '=', $empid)
+            ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->whereIn('otcode', [2])->count();
+
+        $legal_ot = DTRFinal::select('otcode as legal_ot')
+            ->where('empid', '=', $empid)
+            ->where('ob', '=', 0)
+            ->where('ot', '>=', 480)
+            ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->whereIn('otcode', [8, 7, 4, 3])->count();
+
+        $special_ot = DTRFinal::select('otcode as special_ot')
+            ->where('empid', '=', $empid)
+            ->where('ob', '=', 0)
+            ->where('ot', '>=', 480)
+            ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->whereIn('otcode', [5, 6, 7, 8])->count();
+
+        //less than 8 hours
+        //count overtime on each type
+        $rd_less_8_ot = DTRFinal::select('otcode as rd_ot')
+        ->where('ot', '<', 480)
+        ->where('ob', '=', 0)
+        ->where('empid', '=', $empid)
+        ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+        ->whereIn('otcode', [2])->count();
+
+        $legal_less_8_ot = DTRFinal::select('otcode as legal_ot')
+            ->where('empid', '=', $empid)
+            ->where('ob', '=', 0)
+            ->where('ot', '<', 480)
+            ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->whereIn('otcode', [8, 7, 4, 3])->count();
+
+        $special_less_8_ot = DTRFinal::select('otcode as special_ot')
+            ->where('empid', '=', $empid)
+            ->where('ob', '=', 0)
+            ->where('ot', '<', 480)
+            ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->whereIn('otcode', [5, 6, 7, 8])->count();
+
+        return ['rd_ot' =>  $rd_ot, 'special_ot' =>  $special_ot, 'legal_ot' =>  $legal_ot, 'rd_less_8_ot' => $rd_less_8_ot, 'legal_less_8_ot' => $legal_less_8_ot, 'special_less_8_ot' => $special_less_8_ot];
+    }
+
+    public function getDaysWorked(object $dtr_records, object $sum_val, object $employee_details, object $date_periods)
+    {
+        //Variables
+        $total_rest_days = 0;
+        $legal_holiday = 0;
+        $special_holiday = 0;
+
+        //data from summation of values
+        $total_ob = $sum_val->sum_ob;
+        $total_wfh = $sum_val->sum_wfh;
+
+        //get overtime
+        $ot_rendered = $this->getOvertimeRendered($employee_details->empid, $date_periods);
+
+        //loop through employee's dtr to review final summary of attendance
+        foreach ($dtr_records as $dtr) {
+            //used to set current rest day (to avoid nesting inside of multiple if else)
+            $rest_days = 10;
+
+            //data from dtr
+            $today = date("w", strtotime($dtr->trdate));
+            $is_holiday = (int) $dtr->hol;
+            $holiday = $this->getHolidays($dtr->trdate);
+            $absent = (float) $dtr->absent;
+            $ot_code = (int) $dtr->otcode;
+            $ob = (float) $dtr->ob;
+            $wfh = (float) $dtr->wfh;
+
+            //get rest day based on time id
+            if ($absent <= 0.5) {
+                $time_schedule = TimeSchedLibrary::where('timeid', '=', $dtr->timeid)->first();
+
+                $rest_day = (object) [
+                    'Sunday' => is_null($time_schedule->timeinsun1) && is_null($time_schedule->timeoutsun1) ? 0 : 10,
+                    'Monday' => is_null($time_schedule->timein1) && is_null($time_schedule->timeout1) ? 1 : 10,
+                    'Tuesday' => is_null($time_schedule->timeintue1) && is_null($time_schedule->timeouttue1) ? 2 : 10,
+                    'Wednesday' => is_null($time_schedule->timeinwed1) && is_null($time_schedule->timeoutwed1) ? 3 : 10,
+                    'Thursday' => is_null($time_schedule->timeinthu1) && is_null($time_schedule->timeoutthu1) ? 4 : 10,
+                    'Friday' => is_null($time_schedule->timeinfri1) && is_null($time_schedule->timeoutfri1) ? 5 : 10,
+                    'Saturday' => is_null($time_schedule->timeinsat1) && is_null($time_schedule->timeoutsat1) ? 6 : 10,
+                ];
+
+
+                if ($rest_day->Sunday == $today) {
+                    $rest_days = 0;
+                    $total_rest_days++;
+                } elseif ($rest_day->Monday == $today) {
+                    $rest_days = 1;
+                    $total_rest_days++;
+                } elseif ($rest_day->Tuesday == $today) {
+                    $rest_days = 2;
+                    $total_rest_days++;
+                } elseif ($rest_day->Wednesday == $today) {
+                    $rest_days = 3;
+                    $total_rest_days++;
+                } elseif ($rest_day->Thursday == $today) {
+                    $rest_days = 4;
+                    $total_rest_days++;
+                } elseif ($rest_day->Friday == $today) {
+                    $rest_days = 5;
+                    $total_rest_days++;
+                } elseif ($rest_day->Saturday == $today) {
+                    $rest_days = 6;
+                    $total_rest_days++;
+                }
+
+
+                //HOLIDAY WORK
+                //if inside holiday, deduct ob,wfh,rd count
+                if ($is_holiday >= 1) {
+
+                    if ($ob > 0) {
+                        $total_ob -= $ob;
+                    }
+                    if ($wfh > 0) {
+                        $total_wfh -= $wfh;
+                    }
+                    if ($rest_days == $today) {
+                        $total_rest_days -= 1;
+                    }
+
+
+                    //check holiday type
+                    if (!empty($holiday)) {
+                        //loop through holidays and check if local or national
+                        foreach ($holiday as $data) {
+                            if (trim($data->Branch) == trim($employee_details->division) || $data->Branch == null) {
+                                $holiday_type = trim($data->HolType);
+
+                                if ($holiday_type == "Legal") {
+                                    $legal_holiday += 1;
+                                } elseif ($holiday_type == "Special") {
+                                    $special_holiday += 1;
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    //deduct total rest day if employee has ot today
+                    if ($rest_days == $today && ($ot_code == 2 || $ot_code == 4 || $ot_code == 5 || $ot_code == 8)) {
+                        //if ob is 0.5
+                        if ($ob >= 0.5) {
+                            $total_rest_days -= $ob;
+                        } else {
+                            $total_rest_days -= 1;
+                        }
+                    } elseif ($rest_days == $today && $ob >= 0.5) {
+                        $total_rest_days -= $ob;
+                    }
+                }
+            }
+            //end loop
+        }
+
+        $special_holiday -=  $ot_rendered['special_ot'];
+        $legal_holiday -=  $ot_rendered['legal_ot'];
+
+        $discreps = $sum_val->sum_absent +  $total_ob +  $sum_val->sum_sus +  $total_rest_days
+            +  $sum_val->sum_vl +  $sum_val->sum_sl  +  $sum_val->sum_bl +  $total_wfh +
+            $sum_val->sum_pl +  $special_holiday +  $legal_holiday +  $ot_rendered['legal_ot'] +  $ot_rendered['special_ot'] +
+            $ot_rendered['rd_ot'] + $ot_rendered['rd_less_8_ot'] + $ot_rendered['legal_less_8_ot']  + $ot_rendered['special_less_8_ot'];
+
+        //add up total days worked
+        $total_days_worked = (float) $employee_details->total_days - (float) $discreps;
+
+        if (trim($employee_details->pay_freq) == 'Semi-Monthly') {
+            $check_if_new_hire = $this->isNewlyHired($employee_details, $total_rest_days, trim($employee_details->pmonth));
+
+
+            if (!empty($check_if_new_hire)) {
+                return $check_if_new_hire;
+            }
+        }
+
+        $final_data = array(
+            'empid' => trim($employee_details->empid),
+            'wname' => trim($employee_details->wname),
+            'days_work' =>  $total_days_worked,
+            'absent' =>  $sum_val->sum_absent,
+            'suspension' =>  $sum_val->sum_sus,
+            'late' =>  $sum_val->sum_late,
+            'ot_count' => $ot_rendered['rd_ot'],
+            'undertime' =>  $sum_val->sum_ut,
+            'night_diff' =>  $sum_val->sum_nd,
+            'work_from_home' =>  $total_wfh,
+            'official_business' =>  $total_ob,
+            'work_suspension' =>  $sum_val->sum_wsus,
+            'vacation_leave' =>  $sum_val->sum_vl,
+            'sick_leave' =>  $sum_val->sum_sl,
+            'paternity_leave' => $sum_val->sum_pl,
+            'bereavement_leave' =>  $sum_val->sum_bl,
+            'unrendered_SH' =>  $special_holiday,
+            'rendered_SH' =>  $ot_rendered['special_ot'],
+            'unrendered_LH' =>  $legal_holiday,
+            'rendered_LH' =>  $ot_rendered['legal_ot'],
+            'rest_days' =>  $total_rest_days,
+            'total' =>  $employee_details->total_days,
+            'pmonth' => trim($employee_details->pmonth),
+            'pyear' => trim($employee_details->pyear),
+            'division' => trim($employee_details->division),
+            'pay_freq' => trim($employee_details->pay_freq),
+        );
+
+        return $final_data;
+    }
+
+    public function isNewlyHired(object $employee_details, $total_rest_days)
+    {
+        $start_period = date('Y-m-d', strtotime($employee_details->pyear . '-' . $employee_details->month_number . '-16'));
+        $end_period = date('Y-m-t', strtotime($start_period));
+
+        $check_if_new_hire = tEmployee::whereBetween('dHired', [$start_period, $end_period])
+            ->where('empid', '=', $employee_details->empid)
+            ->first();
+
+        $final_data = array(
+            'empid' => trim($employee_details->empid),
+            'wname' => trim($employee_details->wname),
+            'days_work' =>  $employee_details->total_days - $total_rest_days,
+            'absent' =>  0,
+            'suspension' =>  0,
+            'late' =>  0,
+            'ot_count' => 0,
+            'undertime' =>  0,
+            'night_diff' =>  0,
+            'work_from_home' =>  0,
+            'official_business' => 0,
+            'work_suspension' => 0,
+            'vacation_leave' =>  0,
+            'sick_leave' =>  0,
+            'paternity_leave' => 0,
+            'bereavement_leave' => 0,
+            'unrendered_SH' =>  0,
+            'rendered_SH' =>  0,
+            'unrendered_LH' => 0,
+            'rendered_LH' => 0,
+            'rest_days' =>  $total_rest_days,
+            'total' =>  $employee_details->total_days,
+            'pmonth' => trim($employee_details->pmonth),
+            'pyear' => trim($employee_details->pyear),
+            'division' => trim($employee_details->division),
+            'pay_freq' => trim($employee_details->pay_freq),
+        );
+
+        if (!empty($check_if_new_hire)) {
+            return $final_data;
+        }
+    }
+
+    public function fetchExtractedData(object $request, $pay_month_name)
+    {
+        $merged_attendance_and_ot = array();
+
+        //fetch all data included in extraction
+        $data = AttendanceSummary::where('pmonth', '=', trim($pay_month_name))
+            ->where('pyear', '=', $request->pay_year)
+            ->where('division', '=', trim($request->division))->orderBy('wname')->get();
+
+        //attach ot details para hindi mahirapan si marvin
+        foreach ($data as $ot) {
+            $ot_details = OTDetails::where('empid', '=', $ot->empid)
+                ->where('pmonth', '=', trim($pay_month_name))
+                ->where('pyear', '=', $request->pay_year)
+                ->where('division', '=', trim($request->division))->get();
+
+            array_push($merged_attendance_and_ot, ['attendance' => $ot] + ['ot' => $ot_details]);
+        }
+
+
+        return $merged_attendance_and_ot;
+    }
+
+    public function dateRangeHandler($pay_year, $pay_month)
+    {
+        //define post data
+        $pay_year = (int) $pay_year;
+        $pay_month = $pay_month;
+
+        //date range (start and end) on chosen month
+        $start_period = $pay_year . '-' . $pay_month . '-' . '01';
+        $end_period =  date('Y-m-t', strtotime($start_period));
+
+        //return object
+        return (object) ['start_period' => $start_period, 'end_period' => $end_period];
+    }
+
+    public function updatePayrollStatus($request)
+    {
+        $pay_month =  intval($request->pay_month >= 12 ? 1 : intval($request->pay_month + 1));
+        $pay_year = intval($request->pay_month >= 12 ? intval($request->pay_year + 1) : intval($request->pay_year));
+
+        $date_periods = $this->dateRangeHandler($pay_year, $pay_month);
+
+        $start_period = $date_periods->start_period;
+        $end_period = $date_periods->end_period;
+
+        tEmployeeStatus::where(function ($query) use ($start_period, $end_period) {
+            $query->whereBetween('tEmployee_status.include', [$start_period, $end_period])
+                ->orWhereBetween('tEmployee_status.exclude', [$start_period, $end_period]);
+        })
+            ->update(['Posted' => 0, 'postdate' => '']);
+
+        $employee_info = tEmployeeStatus::select('empid')
+            ->where('posted', '=', 0)
+            ->where(function ($query) use ($start_period, $end_period) {
+                $query->whereBetween('tEmployee_status.include', [$start_period, $end_period])
+                    ->orWhereBetween('tEmployee_status.exclude', [$start_period, $end_period]);
+            })
+            ->distinct('empid')
+            ->orderBy('empid', 'asc')
+            ->get();
+
+        foreach ($employee_info as $emp) {
+            $status = tEmployeeStatus::select('payrollcutoff', 'in_payroll')
+                ->where('empid', '=', $emp->empid)
+                ->where('posted', '=', 0)
+                ->where(function ($query) use ($start_period, $end_period) {
+                    $query->whereBetween('tEmployee_status.include', [$start_period, $end_period])
+                        ->orWhereBetween('tEmployee_status.exclude', [$start_period, $end_period]);
+                })
+                ->orderBy('uid', 'desc')
+                ->first();
+
+            if ($status->in_payroll == 1) {
+
+                tEmployee::where('empid', '=', $emp->empid)
+                    ->update(['PayrollCutoff' => $status->payrollcutoff, 'payrollinclusion' => $status->in_payroll]);
+
+                tEmployeeStatus::where('empid', '=', $emp->empid)
+                    ->where('posted', '=', 0)
+                    ->where(function ($query) use ($start_period, $end_period) {
+                        $query->whereBetween('tEmployee_status.include', [$start_period, $end_period])
+                            ->orWhereBetween('tEmployee_status.exclude', [$start_period, $end_period]);
+                    })
+                    ->update(['Posted' => 1, 'postdate' => date('Y-m-d')]);
+            } else {
+                tEmployee::where('empid', '=', $emp->empid)
+                    ->update(['PayrollCutoff' => null, 'payrollinclusion' => $status->in_payroll]);
+
+                tEmployeeStatus::where('empid', '=', $emp->empid)
+                    ->where('posted', '=', 0)
+                    ->where(function ($query) use ($start_period, $end_period) {
+                        $query->whereBetween('tEmployee_status.include', [$start_period, $end_period])
+                            ->orWhereBetween('tEmployee_status.exclude', [$start_period, $end_period]);
+                    })
+                    ->update(['Posted' => 1, 'postdate' => date('Y-m-d')]);
+            }
+        }
+    }
+
+    public function getCutOff()
+    {
+
+        $all_summary = AttendanceSummary::select('pay_freq', 'pyear', 'pmonth', 'division')
+            ->distinct()->get();
+
+        return response(['data' => $all_summary], 200);
+    }
+
+    public function reFinalizeDTR(object $details)
+    {
+        AttendanceSummary::where('pmonth', '=', $details->pmonth)->where('pyear', '=', $details->pyear)->where('division', '=', $details->division)->delete();
+        OTDetails::where('pmonth', '=', $details->pmonth)->where('pyear', '=', $details->pyear)->where('division', '=', $details->division)->delete();
+    }
+}

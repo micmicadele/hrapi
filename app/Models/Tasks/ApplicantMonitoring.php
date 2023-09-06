@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Models\Tasks;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class ApplicantMonitoring extends Model
+{
+    use HasFactory;
+    protected $table = 'tApplicant';
+    protected $primaryKey = "id";
+    protected $fillable = [
+        'mrfID',
+        'firstName',
+        'middleName',
+        'lastName',
+        'statusOfEmployment',
+        'hrInterview',
+        'deptHeadInterview',
+        'deptHeadInterviewDate',
+        'interviewDate',
+        'presidentApprovalDate',
+        'preEmpDate',
+        'preEmpStatus',
+        'BIreport',
+        'targetHiringdate',
+        'dateHired',
+        'applicationStatus',
+        'modifiedBy',
+        'modifiedDate'
+    ];
+
+    public $timestamps = false;
+}

@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Models\PayrollExtraction;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class tLoan extends Model
+{
+    use HasFactory;
+    protected $table = 'tLoan';
+    protected $fillable =
+    [
+        'EmpID',
+        'LTypeID',
+        'LSubID',
+        'LoanDue',
+        'LoanBal',
+        'LDate',
+        'LoanAmt',
+        'LPeriod',
+        'Terms',
+        'InstNo',
+        'Descript',
+        'RefNo',
+        'Dept',
+        'FirstDueDate',
+        'Done',
+        'PMonth',
+        'PYear',
+        'lastupated',
+        'lastupdatedon',
+        'lastupdatedby',
+        'dateencode',
+        'ktfLoanID',
+        'IntBal',
+    ];
+}

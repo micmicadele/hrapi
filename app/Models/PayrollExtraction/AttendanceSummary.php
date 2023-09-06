@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Models\PayrollExtraction;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class AttendanceSummary extends Model
+{
+    use HasFactory;
+    protected $table = 'tSummOfAttendance';
+    protected $fillable =
+    [
+        'empid',
+        'wname',
+        'days_work',
+        'absent',
+        'suspension',
+        'late',
+        'undertime',
+        'night_diff',
+        'official_business',
+        'work_from_home',
+        'work_suspension',
+        'vacation_leave',
+        'sick_leave',
+        'bereavement_leave',
+        'unrendered_SH',
+        'rendered_SH',
+        'unrendered_LH',
+        'rendered_LH',
+        'rest_days',
+        'total',
+        'pyear',
+        'pmonth',
+        'division',
+        'pay_freq',
+        'ot_count',
+        'paternity_leave',
+    ];
+
+    public $timestamps = false;
+}

@@ -1,0 +1,36 @@
+<?php
+
+use App\Http\Controllers\ApplicantCtrl;
+use App\Http\Controllers\Library\HolidayCtrl;
+use App\Http\Controllers\Payroll\AttendanceSummaryCtrl;
+use App\Http\Controllers\Tasks\ManpowerRequestCtrl;
+use Illuminate\Support\Facades\Route;
+
+//agent
+Route::group(
+    ['prefix' => 'mrf'],
+    function () {
+        Route::get('/', [ManpowerRequestCtrl::class, 'index']);
+        Route::get('/{id}', [ManpowerRequestCtrl::class, 'show']);
+        Route::get('/print/{id}', [ManpowerRequestCtrl::class, 'printManpowerRequest']);
+        Route::get('/requestor/{id}', [ManpowerRequestCtrl::class, 'getManpowerRequestByRequestor']);
+        Route::post('/save', [ManpowerRequestCtrl::class, 'store']);
+        Route::patch('/delete/{id}', [ManpowerRequestCtrl::class, 'destroy']);
+        Route::patch('/update/{id}', [ManpowerRequestCtrl::class, 'update']);
+    }
+);
+
+//payroll processing
+Route::group(
+    ['prefix' => 'dtr'],
+    function () {
+        Route::get('/cutoff', [AttendanceSummaryCtrl::class, 'getCutOff']);
+        Route::post('/finalize', [AttendanceSummaryCtrl::class, 'finalizationOfDTR']);
+    }
+);
+
+//holiday
+Route::resource('holiday', HolidayCtrl::class);
+
+//applicant monitoring
+Route::resource('applicants', ApplicantCtrl::class);
