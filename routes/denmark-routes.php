@@ -2,9 +2,18 @@
 
 use App\Http\Controllers\ApplicantCtrl;
 use App\Http\Controllers\Library\HolidayCtrl;
+use App\Http\Controllers\Other\MenuCreatorCtrl;
 use App\Http\Controllers\Payroll\AttendanceSummaryCtrl;
 use App\Http\Controllers\Tasks\ManpowerRequestCtrl;
 use Illuminate\Support\Facades\Route;
+
+// Get Menu
+Route::group(
+    ['prefix' => 'init'],
+    function () {
+        Route::get('/getUAC/{empid}', [MenuCreatorCtrl::class, 'show']);
+    }
+);
 
 //agent
 Route::group(
