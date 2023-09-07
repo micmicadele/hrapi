@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ApplicantCtrl;
 use App\Http\Controllers\Library\HolidayCtrl;
+use App\Http\Controllers\Other\LibraryCtrl;
 use App\Http\Controllers\Other\MenuCreatorCtrl;
 use App\Http\Controllers\Payroll\AttendanceSummaryCtrl;
 use App\Http\Controllers\Tasks\ManpowerRequestCtrl;
@@ -39,7 +40,17 @@ Route::group(
 );
 
 //holiday
-Route::resource('holiday', HolidayCtrl::class);
+Route::resource('libraries/holiday', HolidayCtrl::class);
 
 //applicant monitoring
 Route::resource('applicants', ApplicantCtrl::class);
+
+//branches
+Route::get('utility/libraries/branches', [LibraryCtrl::class, 'getBranches']);
+
+//employees
+Route::get('utility/employees/active', [LibraryCtrl::class, 'getActiveEmployees']);
+
+//cutoff
+//employees
+Route::get('utility/attendance/cutoffs', [LibraryCtrl::class, 'getCutoffs']);
