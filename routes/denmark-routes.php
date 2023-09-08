@@ -16,7 +16,7 @@ Route::group(
     }
 );
 
-//agent
+//mrf
 Route::group(
     ['prefix' => 'mrf'],
     function () {
@@ -30,6 +30,9 @@ Route::group(
     }
 );
 
+//applicant
+Route::resource('applicant-monitoring', ApplicantCtrl::class);
+
 //payroll processing
 Route::group(
     ['prefix' => 'dtr'],
@@ -38,6 +41,9 @@ Route::group(
         Route::post('/finalize', [AttendanceSummaryCtrl::class, 'finalizationOfDTR']);
     }
 );
+
+//jd
+Route::get('utility/libraries/jd/{id}', [LibraryCtrl::class, 'getJobDescription']);
 
 //holiday
 Route::resource('libraries/holiday', HolidayCtrl::class);
@@ -52,5 +58,13 @@ Route::get('utility/libraries/branches', [LibraryCtrl::class, 'getBranches']);
 Route::get('utility/employees/active', [LibraryCtrl::class, 'getActiveEmployees']);
 
 //cutoff
-//employees
 Route::get('utility/attendance/cutoffs', [LibraryCtrl::class, 'getCutoffs']);
+
+//department
+Route::get('utility/libraries/departments', [LibraryCtrl::class, 'getDepartments']);
+
+//position
+Route::get('utility/libraries/positions', [LibraryCtrl::class, 'getPositions']);
+
+//executives
+Route::get('utility/libraries/executives', [LibraryCtrl::class, 'getExecutives']);

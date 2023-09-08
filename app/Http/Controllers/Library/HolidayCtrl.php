@@ -25,7 +25,7 @@ class HolidayCtrl extends Controller
     ];
 
     protected $messages = [
-        'CalDesc' => 'Please indicate holiday name!',
+        'CalDesc.required' => 'Please indicate holiday name!',
         'CalDate.required' => 'Please indicate holiday date!',
         'HolType.required' => 'Please indicate holiday type!',
         'HolRate.required' => 'Please indicate holiday rate!',

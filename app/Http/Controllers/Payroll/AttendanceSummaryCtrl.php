@@ -116,7 +116,7 @@ class AttendanceSummaryCtrl extends Controller
         //return attendance summary after insertion
         $processed_summarized_dtr = $this->fetchExtractedData($request, $pay_month_name);
 
-        return response()->json(['data' => $processed_summarized_dtr, 'status' => 200], 200);
+        return response()->json(['message' => 'DTR has been successfully extracted!','data' => $processed_summarized_dtr, 'status' => 200], 200);
     }
 
     public function getDTRrecords($employee_id, object $date_periods, object $sum_val, object $employee_details)
@@ -543,11 +543,21 @@ class AttendanceSummaryCtrl extends Controller
 
     public function getCutOff()
     {
+        $all_summary = AttendanceSummary::select(
+            DB::raw('RTRIM(pmonth) as month'),
+            DB::raw('RTRIM(pyear) as year'),
+            DB::raw("MONTH(pmonth + '1,1') as month_order"),
+            DB::raw('RTRIM(pay_freq) as pay_freq'),
+            DB::raw('RTRIM(division) as division')
+        )
+        ->where('pyear', '=', date('Y'))
+        ->distinct()
+        ->orderBy('month_order', 'desc')
+        ->orderBy('year', 'desc')
+        ->orderBy('division', 'asc')
+        ->get();
 
-        $all_summary = AttendanceSummary::select('pay_freq', 'pyear', 'pmonth', 'division')
-            ->distinct()->get();
-
-        return response(['data' => $all_summary], 200);
+        return response($all_summary, 200);
     }
 
     public function reFinalizeDTR(object $details)

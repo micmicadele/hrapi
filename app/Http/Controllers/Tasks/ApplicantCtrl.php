@@ -9,6 +9,18 @@ use Illuminate\Support\Facades\Validator;
 
 class ApplicantCtrl extends Controller
 {
+    protected $rules = [
+        'firstName' => ['required', 'string', 'max:55'],
+        'lastName' => ['required', 'string', 'max:55'],
+        'statusOfEmployment' => ['required', 'string', 'max:255'],
+    ];
+
+    protected $messages = [
+        'firstName.required' => 'Please indicate First Name of applicant!',
+        'lastName.required' => 'Please indicate Last Name of applicant!',
+        'statusOfEmployment.required' => 'Please indicate Status of Employment!',
+    ];
+
     /**
      * Display a listing of the resource.
      *
@@ -28,11 +40,6 @@ class ApplicantCtrl extends Controller
     {
 
         try {
-            $request->validate([
-                'firstName' => 'required',
-                'lastName' => 'required',
-                'statusOfEmployment' => 'required',
-            ]);
 
             $created = ApplicantMonitoring::create($request->all());
 

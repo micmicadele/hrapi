@@ -3,38 +3,46 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
+use App\Models\Libraries\JobDescription;
 use App\Models\Tasks\ApplicantMonitoring;
 use App\Models\Tasks\ManpowerRequest;
 use Exception;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class ManpowerRequestCtrl extends Controller
 {
+    protected $rules = [
+        'branch' => ['required', 'string', 'max:55'],
+        'department' => ['required', 'string', 'max:55'],
+        'position' => ['required', 'string', 'max:115'],
+        'purpose' => ['required', 'string', 'max:255'],
+        'noofpersonnel' => ['required', 'numeric'],
+        'requestby' => ['required', 'string', 'max:115'],
+    ];
+
+    protected $messages = [
+        'branch.required' => 'Please indicate Branch!',
+        'department.required' => 'Please indicate Department!',
+        'position.required' => 'Please indicate Position!',
+        'purpose.required' => 'Please indicate purpose!',
+        'noofpersonnel.required' => 'Please indicate required number of personnel!',
+        'requestby.required' => 'Please indicate requestor!',
+    ];
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
-        $ManpowerRequests = ManpowerRequest::orderBy('rsno', 'DESC')->where('active', 1)->get();
+        $ManpowerRequests = ManpowerRequest::select(DB::raw('COUNT(tApplicant.mrfID) as applicants'), 'tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno')
+        ->leftJoin('tApplicant', 'tApplicant.mrfID', '=', 'tMrf.rsno')
+        ->groupBy('tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno')
+        ->orderBy('rsno', 'DESC')->where('active', 1)->get();
 
-        if (!empty($ManpowerRequests)) {
-            $applicants = ApplicantMonitoring::get();
+        return response()->json($ManpowerRequests, 200);
 
-
-            if (!empty($applicants)) {
-                foreach ($ManpowerRequests as $ManpowerRequest) {
-                    $ManpowerRequest['applicants'] = 0;
-                    foreach ($applicants as $applicant) {
-                        if ($ManpowerRequest->rsno === (int) $applicant->mrfID) {
-                            $ManpowerRequest['applicants'] += 1;
-                        }
-                    }
-                }
-            }
-
-            return $ManpowerRequests;
-        }
     }
 
     /**
@@ -42,17 +50,14 @@ class ManpowerRequestCtrl extends Controller
      */
     public function store(Request $request)
     {
+
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
         try {
-
-            $request->validate([
-                'branch' => 'required',
-                'department' => 'required',
-                'position' => 'required',
-                'purpose' => 'required',
-                'noofpersonnel' => 'required',
-                'requestby' => 'required'
-            ]);
-
 
             $rsnumber = 0;
             if (ManpowerRequest::exists()) {
@@ -80,6 +85,7 @@ class ManpowerRequestCtrl extends Controller
                 ]);
 
                 if ($addedJd && $created) {
+
                     return response($response, 201);
                 } else {
                     return response()->json([$addedJd], 400);
@@ -87,8 +93,16 @@ class ManpowerRequestCtrl extends Controller
             } else {
                 return response($created->error(), 400);
             }
-        } catch (Exception   $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
+
+
+            DB::commit();
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage(),
+            ]);
         }
     }
 
@@ -101,7 +115,14 @@ class ManpowerRequestCtrl extends Controller
         if (count($hasJd) > 0) {
             return $hasJd;
         }
-        return ManpowerRequest::where('rsno', $id)->get();
+
+        $mrfID = str_pad($id, 8, '0', STR_PAD_LEFT);
+        $manpower =  ManpowerRequest::where('rsno', $mrfID)->first();
+
+        if(!empty($manpower)) {
+            return response()->json(['message' => 'MRF has been found', 'data'=> $manpower]);
+        }
+        return [];
     }
 
     /**
@@ -144,17 +165,21 @@ class ManpowerRequestCtrl extends Controller
         ];
 
         return response($response, 201);
-        //
+
     }
     public function getManpowerRequestByRequestor($id)
     {
-
-        return ManpowerRequest::where('requested_empid', $id)->orderBy('rsno', 'DESC')->get();
+        return ManpowerRequest::select(DB::raw('COUNT(tApplicant.mrfID) as applicants'), 'tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno')
+        ->leftJoin('tApplicant', 'tApplicant.mrfID', '=', 'tMrf.rsno')
+        ->groupBy('tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno')
+        ->orderBy('rsno', 'DESC')->where('requested_empid', $id)->where('active', 1)->get();
     }
 
     public function printManpowerRequest($id)
     {
-        $testId = str_pad($id, 8, '0', STR_PAD_LEFT);
-        return ManpowerRequest::where('rsno', $testId)->first();
+        $mrfID = str_pad($id, 8, '0', STR_PAD_LEFT);
+        return ManpowerRequest::where('rsno', $mrfID)->first();
     }
+
+
 }

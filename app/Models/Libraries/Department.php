@@ -1,0 +1,19 @@
+<?php
+
+namespace App\Models\Libraries;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class Department extends Model
+{
+    use HasFactory;
+    protected $table = 'lbDept';
+    protected $primaryKey = "DeptID";
+    protected $fillable = [
+        'DeptID',
+        'DeptName',
+    ];
+
+    public $timestamps = false;
+}

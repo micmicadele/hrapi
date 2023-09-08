@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Other;
 
 use App\Http\Controllers\Controller;
 use App\Models\Other\Menu;
+use App\Models\PayrollExtraction\tEmployee;
 use Illuminate\Http\Request;
 
 class MenuCreatorCtrl extends Controller
@@ -34,7 +35,16 @@ class MenuCreatorCtrl extends Controller
 
         $array = array();
 
+        $is_hrmd = 0;
+
         $menu = Menu::select('menu_id')->where('emp_id', '=', $empid)->first();
+        $ee_data = tEmployee::where('eRem', '=', 'Active')
+        ->where('EmpID', '=', $empid)
+        ->first();
+
+        if(trim($ee_data->Department) == 'HRMD') {
+            $is_hrmd = 1;
+        }
 
         if (!empty($menu)) {
 
@@ -46,8 +56,7 @@ class MenuCreatorCtrl extends Controller
             }
 
 
-
-            return response()->json(['message' => 'Log in Success', 'uac' =>$array]);
+            return response()->json(['message' => 'Log in Success', 'uac' =>$array, 'empid' => $empid, 'isHR' => $is_hrmd, 'name' => trim($ee_data->Wname)]);
         }
 
         return response()->json(['message' =>
