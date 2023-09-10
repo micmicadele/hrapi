@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\ApplicantCtrl;
+use App\Http\Controllers\Tasks\ApplicantCtrl;
 use App\Http\Controllers\Library\HolidayCtrl;
 use App\Http\Controllers\Other\LibraryCtrl;
 use App\Http\Controllers\Other\MenuCreatorCtrl;
@@ -31,7 +31,17 @@ Route::group(
 );
 
 //applicant
-Route::resource('applicant-monitoring', ApplicantCtrl::class);
+Route::group(
+    ['prefix' => 'applicant-monitoring'],
+    function () {
+        Route::get('/{mrfID}', [ApplicantCtrl::class, 'index']);
+        Route::get('/applicant/{id}', [ApplicantCtrl::class, 'show']);
+        Route::get('/print/{id}', [ApplicantCtrl::class, 'printManpowerRequest']);
+        Route::post('/save', [ApplicantCtrl::class, 'store']);
+        Route::patch('/update/{id}', [ApplicantCtrl::class, 'update']);
+    }
+);
+
 
 //payroll processing
 Route::group(

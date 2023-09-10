@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Tasks;
 
+use App\Http\Controllers\Controller;
 use App\Models\Tasks\ApplicantMonitoring;
 use Exception;
 use Illuminate\Http\Request;
@@ -26,8 +27,9 @@ class ApplicantCtrl extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index($mrfID)
     {
+        return ApplicantMonitoring::where('mrfID', $mrfID)->get();
     }
 
     /**
@@ -67,10 +69,10 @@ class ApplicantCtrl extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
-    public function show($mrfID)
+    public function show($id)
     {
 
-        return ApplicantMonitoring::where('mrfID', $mrfID)->get();
+        return ApplicantMonitoring::where('id', $id)->first();
     }
 
     /**

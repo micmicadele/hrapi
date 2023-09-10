@@ -61,7 +61,7 @@ class ManpowerRequestCtrl extends Controller
 
             $rsnumber = 0;
             if (ManpowerRequest::exists()) {
-                $rsnumber = str_pad(ManpowerRequest::find(DB::table('tManpowerRequest')->max('rsno'))->rsno + 1, 8, '0', STR_PAD_LEFT);
+                $rsnumber = str_pad(ManpowerRequest::find(DB::table('tmrf')->max('rsno'))->rsno + 1, 8, '0', STR_PAD_LEFT);
             } else {
                 $rsnumber = str_pad(1, 8, '0', STR_PAD_LEFT);
             }
@@ -69,32 +69,18 @@ class ManpowerRequestCtrl extends Controller
             $request->request->add(['rsno' => $rsnumber]);
             $created = ManpowerRequest::create($request->all());
 
-            $response = [
-                'data' => [
-                    'rsno' => $rsnumber,
-                    'message' => 'Manpower Request has been created successfully'
-                ],
-                'status' => 201,
-            ];
-
 
             if ($created) {
-                $addedJd = DB::table('tbl_ManpowerRequest_jd')->insert([
-                    'ManpowerRequest_id' => $rsnumber,
+                DB::table('tbl_mrf_jd')->insert([
+                    'mrf_id' => $rsnumber,
                     'jd_id' => $request->jobDescriptionId
                 ]);
 
-                if ($addedJd && $created) {
-
-                    return response($response, 201);
-                } else {
-                    return response()->json([$addedJd], 400);
-                }
             } else {
                 return response($created->error(), 400);
             }
 
-
+            return response()->json(['message' => 'MRF has been saved']);
             DB::commit();
         } catch (QueryException $e) {
             // Something went wrong with the query
@@ -112,12 +98,14 @@ class ManpowerRequestCtrl extends Controller
     public function show(string $id)
     {
         $hasJd = ManpowerRequest::join('tbl_mrf_jd', 'tmrf.rsno', '=', 'tbl_mrf_jd.mrf_id')->where('tmrf.rsno', '=', $id)->get();
-        if (count($hasJd) > 0) {
-            return $hasJd;
-        }
+
 
         $mrfID = str_pad($id, 8, '0', STR_PAD_LEFT);
         $manpower =  ManpowerRequest::where('rsno', $mrfID)->first();
+
+        if (count($hasJd) > 0) {
+            $manpower->jobDescriptionId = $hasJd->id;
+        }
 
         if(!empty($manpower)) {
             return response()->json(['message' => 'MRF has been found', 'data'=> $manpower]);
@@ -130,21 +118,32 @@ class ManpowerRequestCtrl extends Controller
      */
     public function update(Request $request, string $id)
     {
-        $ManpowerRequest = ManpowerRequest::find($id);
+        $mrfID = str_pad($id, 8, '0', STR_PAD_LEFT);
+        $ManpowerRequest = ManpowerRequest::find($mrfID);
 
-        $updated = $ManpowerRequest->update($request->all());
-        $response = [
-            'data' => [
-                'rsno' => $id,
-                'message' => 'Manpower Request has been updated successfully'
-            ],
-            'status' => 200,
-        ];
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
-        if ($updated) {
-            return response($response, 200);
-        } else {
-            return response($updated->error(), 400);
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        if(empty($ManpowerRequest)) {
+            return response()->json(['message' => "MRF Does Not Exist"], 400);
+        }
+
+        try {
+
+            $ManpowerRequest->update($request->all());
+
+            return response()->json(['message' => 'Manpower Request has been updated successfully'], 200);
+            DB::commit();
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage(),
+            ]);
         }
     }
 
