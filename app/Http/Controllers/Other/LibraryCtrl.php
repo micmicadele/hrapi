@@ -93,4 +93,30 @@ class LibraryCtrl extends Controller
             return response()->json($execs);
         }
     }
+
+    public function getManagersAndUp()
+    {
+        $execs = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+        ->where('eRem', '=', 'Active')
+        ->where('levelid', '<=', 2)
+        ->orderBy('wname')
+        ->get();
+
+        if ($execs) {
+            return response()->json($execs);
+        }
+    }
+
+    public function getSupervisors()
+    {
+        $visor = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+        ->where('eRem', '=', 'Active')
+        ->where('levelid', '=', 3)
+        ->orderBy('wname')
+        ->get();
+
+        if ($visor) {
+            return response()->json($visor);
+        }
+    }
 }

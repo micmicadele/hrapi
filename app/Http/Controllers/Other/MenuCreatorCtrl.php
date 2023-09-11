@@ -42,25 +42,28 @@ class MenuCreatorCtrl extends Controller
         ->where('EmpID', '=', $empid)
         ->first();
 
-        if(trim($ee_data->Department) == 'HRMD') {
-            $is_hrmd = 1;
-        }
-
-        if (!empty($menu)) {
-
-            $codes = explode(",", $menu->menu_id);
-
-            foreach ($codes as $key => $value) {
-
-                array_push($array, ['code' => $value]);
+        if (!empty($ee_data)) {
+            if (trim($ee_data->Department) == 'HRMD') {
+                $is_hrmd = 1;
             }
 
+            if (!empty($menu)) {
+                $codes = explode(",", $menu->menu_id);
 
-            return response()->json(['message' => 'Log in Success', 'uac' =>$array, 'empid' => $empid, 'isHR' => $is_hrmd, 'name' => trim($ee_data->Wname)]);
+                foreach ($codes as $key => $value) {
+                    array_push($array, ['code' => $value]);
+                }
+
+
+                return response()->json(['message' => 'Log in Success', 'uac' => $array, 'empid' => $empid, 'isHR' => $is_hrmd, 'name' => trim($ee_data->Wname)]);
+            }
+
+            return response()->json(['message' =>
+            'We\'re sorry, User has no access.'], 400);
         }
 
         return response()->json(['message' =>
-            'We\'re sorry, User has no access.'], 400);
+        'Inactive\Resigned Employee.'], 400);
     }
 
     /**

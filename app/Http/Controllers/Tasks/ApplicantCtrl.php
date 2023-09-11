@@ -40,24 +40,14 @@ class ApplicantCtrl extends Controller
      */
     public function store(Request $request)
     {
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
         try {
-
-            $created = ApplicantMonitoring::create($request->all());
-
-            $response = [
-                'data' => [
-
-                    'message' => 'New Applicant has been added successfully'
-                ],
-                'status' => 200,
-            ];
-
-            if ($created) {
-                return response($response, 200);
-            } else {
-                return response($created->error(), 400);
-            }
+            ApplicantMonitoring::create($request->all() + ['modifiedDate' => date('Y-m-d')]);
+            return response()->json(['message' => 'New Applicant has been added successfully']);
         } catch (Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
@@ -71,8 +61,8 @@ class ApplicantCtrl extends Controller
      */
     public function show($id)
     {
-
-        return ApplicantMonitoring::where('id', $id)->first();
+        $data = ApplicantMonitoring::where('id', $id)->first();
+        return response(['data' => $data], 200);
     }
 
     /**
@@ -84,41 +74,20 @@ class ApplicantCtrl extends Controller
      */
     public function update(Request $request, $id)
     {
+
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
         $applicant = ApplicantMonitoring::find($id);
-        $validate = Validator::make(
-            $request->all(),
-            [
-                'mrfID' => 'required',
-                'firstName' => 'required',
-                'lastName' => 'required',
-                'statusOfEmployment' => 'required',
-            ]
-        );
-
-        if ($validate->fails()) {
-            $response = [
-                'data' => [
-                    'message' => 'Please fill up all required fields'
-                ],
-                'status' => 400,
-            ];
-            return response($response, 200);
-        } else {
-            $updated = $applicant->update($request->all());
-            $response = [
-                'data' => [
-                    'applicantID' => $id,
-                    'message' => 'Applicant has been updated successfully'
-                ],
-                'status' => 200,
-            ];
+        try {
+              $applicant->update($request->all() + ['modifiedDate' => date('Y-m-d')]);
 
 
-            if ($updated) {
-                return response($response, 200);
-            } else {
-                return response($updated->error(), 400);
-            }
+                return response()->json([  'message' => 'Applicant has been updated successfully'], 200);
+        } catch (Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
         }
     }
 

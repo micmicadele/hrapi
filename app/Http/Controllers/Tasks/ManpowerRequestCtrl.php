@@ -42,7 +42,6 @@ class ManpowerRequestCtrl extends Controller
         ->orderBy('rsno', 'DESC')->where('active', 1)->get();
 
         return response()->json($ManpowerRequests, 200);
-
     }
 
     /**
@@ -58,7 +57,6 @@ class ManpowerRequestCtrl extends Controller
         }
 
         try {
-
             $rsnumber = 0;
             if (ManpowerRequest::exists()) {
                 $rsnumber = str_pad(ManpowerRequest::find(DB::table('tmrf')->max('rsno'))->rsno + 1, 8, '0', STR_PAD_LEFT);
@@ -75,7 +73,6 @@ class ManpowerRequestCtrl extends Controller
                     'mrf_id' => $rsnumber,
                     'jd_id' => $request->jobDescriptionId
                 ]);
-
             } else {
                 return response($created->error(), 400);
             }
@@ -107,8 +104,8 @@ class ManpowerRequestCtrl extends Controller
             $manpower->jobDescriptionId = $hasJd->id;
         }
 
-        if(!empty($manpower)) {
-            return response()->json(['message' => 'MRF has been found', 'data'=> $manpower]);
+        if (!empty($manpower)) {
+            return response()->json(['message' => 'MRF has been found', 'data' => $manpower]);
         }
         return [];
     }
@@ -127,12 +124,11 @@ class ManpowerRequestCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        if(empty($ManpowerRequest)) {
+        if (empty($ManpowerRequest)) {
             return response()->json(['message' => "MRF Does Not Exist"], 400);
         }
 
         try {
-
             $ManpowerRequest->update($request->all());
 
             return response()->json(['message' => 'Manpower Request has been updated successfully'], 200);
@@ -164,7 +160,6 @@ class ManpowerRequestCtrl extends Controller
         ];
 
         return response($response, 201);
-
     }
     public function getManpowerRequestByRequestor($id)
     {
@@ -179,6 +174,4 @@ class ManpowerRequestCtrl extends Controller
         $mrfID = str_pad($id, 8, '0', STR_PAD_LEFT);
         return ManpowerRequest::where('rsno', $mrfID)->first();
     }
-
-
 }

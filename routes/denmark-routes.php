@@ -6,6 +6,7 @@ use App\Http\Controllers\Other\LibraryCtrl;
 use App\Http\Controllers\Other\MenuCreatorCtrl;
 use App\Http\Controllers\Payroll\AttendanceSummaryCtrl;
 use App\Http\Controllers\Tasks\ManpowerRequestCtrl;
+use App\Http\Controllers\Tasks\SkipLevelCtrl;
 use Illuminate\Support\Facades\Route;
 
 // Get Menu
@@ -42,6 +43,19 @@ Route::group(
     }
 );
 
+//Skip Level
+Route::group(
+    ['prefix' => 'skip-level'],
+    function () {
+        Route::get('/', [SkipLevelCtrl::class, 'index']);
+        Route::get('/show/{id}', [SkipLevelCtrl::class, 'show']);
+        Route::get('/print/{id}', [SkipLevelCtrl::class, 'show']);
+        Route::post('/save', [SkipLevelCtrl::class, 'store']);
+        Route::patch('/update/{id}', [SkipLevelCtrl::class, 'update']);
+    }
+);
+
+
 
 //payroll processing
 Route::group(
@@ -52,8 +66,6 @@ Route::group(
     }
 );
 
-//jd
-Route::get('utility/libraries/jd/{id}', [LibraryCtrl::class, 'getJobDescription']);
 
 //holiday
 Route::resource('libraries/holiday', HolidayCtrl::class);
@@ -61,20 +73,28 @@ Route::resource('libraries/holiday', HolidayCtrl::class);
 //applicant monitoring
 Route::resource('applicants', ApplicantCtrl::class);
 
-//branches
-Route::get('utility/libraries/branches', [LibraryCtrl::class, 'getBranches']);
 
-//employees
-Route::get('utility/employees/active', [LibraryCtrl::class, 'getActiveEmployees']);
-
-//cutoff
-Route::get('utility/attendance/cutoffs', [LibraryCtrl::class, 'getCutoffs']);
-
-//department
-Route::get('utility/libraries/departments', [LibraryCtrl::class, 'getDepartments']);
-
-//position
-Route::get('utility/libraries/positions', [LibraryCtrl::class, 'getPositions']);
-
-//executives
-Route::get('utility/libraries/executives', [LibraryCtrl::class, 'getExecutives']);
+//Libraries
+Route::group(
+    ['prefix' => 'utility/libraries'],
+    function () {
+        //jd
+        Route::get('/jd/{id}', [LibraryCtrl::class, 'getJobDescription']);
+        //branches
+        Route::get('/branches', [LibraryCtrl::class, 'getBranches']);
+        //employees
+        Route::get('/active', [LibraryCtrl::class, 'getActiveEmployees']);
+        //cutoff
+        Route::get('/cutoffs', [LibraryCtrl::class, 'getCutoffs']);
+        //department
+        Route::get('/departments', [LibraryCtrl::class, 'getDepartments']);
+        //position
+        Route::get('/positions', [LibraryCtrl::class, 'getPositions']);
+        //executives
+        Route::get('/executives', [LibraryCtrl::class, 'getExecutives']);
+        //managers and up
+        Route::get('/managers', [LibraryCtrl::class, 'getManagersAndUp']);
+        //supervisors
+        Route::get('/supervisors', [LibraryCtrl::class, 'getSupervisors']);
+    }
+);
