@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class ManpowerRequest extends Model
 {
     use HasFactory;
+
     protected $table = 'tmrf';
     protected $primaryKey = "rsno";
     protected $fillable = [

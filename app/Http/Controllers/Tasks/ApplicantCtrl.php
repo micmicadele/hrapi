@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
 use App\Models\Tasks\ApplicantMonitoring;
+use App\Models\Tasks\ManpowerRequest;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -62,7 +63,20 @@ class ApplicantCtrl extends Controller
     public function show($id)
     {
         $data = ApplicantMonitoring::where('id', $id)->first();
-        return response(['data' => $data], 200);
+
+        if (!empty($data)) {
+            $mrf_details = ManpowerRequest::select('position', 'salary1', 'salary2', 'branch')
+            ->where('rsno', '=', str_pad($data->mrfID, 8, '0', STR_PAD_LEFT))
+            ->first();
+
+            $data->position = $mrf_details->position;
+            $data->branch = $mrf_details->branch;
+            $data->salary = $mrf_details?->salary1 . ' - ' . $mrf_details?->salary2;
+
+            return response($data, 200);
+        }
+
+        return [];
     }
 
     /**

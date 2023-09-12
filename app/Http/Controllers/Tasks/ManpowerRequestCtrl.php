@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
+use App\Models\Libraries\BranchLibrary;
 use App\Models\Libraries\JobDescription;
 use App\Models\Tasks\ApplicantMonitoring;
 use App\Models\Tasks\ManpowerRequest;
@@ -63,9 +64,9 @@ class ManpowerRequestCtrl extends Controller
             } else {
                 $rsnumber = str_pad(1, 8, '0', STR_PAD_LEFT);
             }
-
+            $brcode = BranchLibrary::select('BrCode')->where('BrLoc', '=', $request->branch)->first();
             $request->request->add(['rsno' => $rsnumber]);
-            $created = ManpowerRequest::create($request->all());
+            $created = ManpowerRequest::create($request->all() + ['rsdate' => date('Y-m-d')] + ['brcode' => $brcode->BrCode]);
 
 
             if ($created) {
@@ -129,7 +130,8 @@ class ManpowerRequestCtrl extends Controller
         }
 
         try {
-            $ManpowerRequest->update($request->all());
+            $brcode = BranchLibrary::select('BrCode')->where('BrLoc', '=', $request->branch)->first();
+            $ManpowerRequest->update($request->all() + ['brcode' => $brcode->BrCode]);
 
             return response()->json(['message' => 'Manpower Request has been updated successfully'], 200);
             DB::commit();
@@ -172,6 +174,28 @@ class ManpowerRequestCtrl extends Controller
     public function printManpowerRequest($id)
     {
         $mrfID = str_pad($id, 8, '0', STR_PAD_LEFT);
-        return ManpowerRequest::where('rsno', $mrfID)->first();
+        $manpower = ManpowerRequest::select('tmrf.*', 'lbBranch.BrAddress')
+        ->join('lbBranch', 'lbBranch.BrLoc', '=', 'tmrf.branch')
+        ->where('rsno', $mrfID)->first();
+        if (!empty($manpower)) {
+            return response()->json(['message' => 'MRF has been found', 'data' => $manpower]);
+        }
+        return response()->json(['message' => 'MRF was not found'], 400);
+    }
+
+    public function generateExcel(Request $request, $id)
+    {
+        $mrfID = str_pad($id, 8, '0', STR_PAD_LEFT);
+        $manpower = ManpowerRequest::select('tmrf.*', 'lbBranch.BrAddress')
+        ->join('lbBranch', 'lbBranch.BrLoc', '=', 'tmrf.branch')
+        ->where('tmrf.branch', '=', $request->branch)
+        ->where('rsno', $mrfID)->first();
+
+        if (!empty($manpower)) {
+            $applicants = ApplicantMonitoring::where('mrfID', '=', $id)->get();
+
+            return response()->json(['message' => 'MRF has been found', 'data' => [$manpower , 'applicant' => $applicants]]);
+        }
+        return response()->json(['message' => 'MRF was not found'], 400);
     }
 }

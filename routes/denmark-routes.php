@@ -25,6 +25,7 @@ Route::group(
         Route::get('/{id}', [ManpowerRequestCtrl::class, 'show']);
         Route::get('/print/{id}', [ManpowerRequestCtrl::class, 'printManpowerRequest']);
         Route::get('/requestor/{id}', [ManpowerRequestCtrl::class, 'getManpowerRequestByRequestor']);
+        Route::post('/print/{id}', [ManpowerRequestCtrl::class, 'generateExcel']);
         Route::post('/save', [ManpowerRequestCtrl::class, 'store']);
         Route::patch('/delete/{id}', [ManpowerRequestCtrl::class, 'destroy']);
         Route::patch('/update/{id}', [ManpowerRequestCtrl::class, 'update']);
@@ -37,7 +38,7 @@ Route::group(
     function () {
         Route::get('/{mrfID}', [ApplicantCtrl::class, 'index']);
         Route::get('/applicant/{id}', [ApplicantCtrl::class, 'show']);
-        Route::get('/print/{id}', [ApplicantCtrl::class, 'printManpowerRequest']);
+        Route::get('/print/{id}', [ApplicantCtrl::class, 'show']);
         Route::post('/save', [ApplicantCtrl::class, 'store']);
         Route::patch('/update/{id}', [ApplicantCtrl::class, 'update']);
     }
@@ -78,6 +79,8 @@ Route::resource('applicants', ApplicantCtrl::class);
 Route::group(
     ['prefix' => 'utility/libraries'],
     function () {
+         //jd
+         Route::get('employees/active', [LibraryCtrl::class, 'getActiveEmployees']);
         //jd
         Route::get('/jd/{id}', [LibraryCtrl::class, 'getJobDescription']);
         //branches
