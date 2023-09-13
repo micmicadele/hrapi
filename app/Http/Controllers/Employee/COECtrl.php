@@ -1,0 +1,180 @@
+<?php
+
+namespace App\Http\Controllers\Employee;
+
+use App\Http\Controllers\Controller;
+use App\Models\Employee\CertificateOfEmployment;
+use App\Models\PayrollExtraction\tEmployee;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class COECtrl extends Controller
+{
+    /**
+     * Display a listing of the resource.
+     *
+     * @return \Illuminate\Http\Response
+     */
+    public function index()
+    {
+        //
+        $data = CertificateOfEmployment::select('tCoe.*', 'tEmployee.Wname')->join('tEmployee', 'tCoe.empId', '=', 'tEmployee.EmpID')->orderBy('tCoe.id', 'DESC')->get();
+
+        return response()->json($data, 200);
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function store(Request $request)
+    {
+        //
+        $request->validate([
+            'empId' => 'required',
+            'reason' => 'required',
+            'type' => 'required',
+        ]);
+
+        $isCreated = CertificateOfEmployment::create($request->all());
+
+        if ($isCreated) {
+            $response = [
+                'message' => 'Certificate of Employment has been successfully saved',
+            ];
+
+            return response()->json($response, 200);
+        } else {
+            $response = [
+                'message' => 'Unable to save. Something went wrong',
+
+            ];
+
+            return response()->json($response, 400);
+        }
+    }
+
+    /**
+     * Display the specified resource.
+     *
+     * @param  int  $id
+     * @return \Illuminate\Http\Response
+     */
+    public function show($id)
+    {
+
+        $response = CertificateOfEmployment::find($id);
+
+        if (!empty($response)) {
+            return response()->json(['data' => $response], 200);
+        }
+        return response()->json(['message' => "NO DATA FOUND"], 400);
+    }
+
+    /**
+     * Update the specified resource in storage.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @param  int  $id
+     * @return \Illuminate\Http\Response
+     */
+    public function update(Request $request, $id)
+    {
+        $request->validate([
+            'empId' => 'required',
+            'status' => 'required'
+        ]);
+
+        $coe = CertificateOfEmployment::find($id);
+
+        $isUpdated = $coe->update($request->all());
+
+        if ($isUpdated) {
+            $response = [
+                'message' => 'Certificate of Employment has been successfully updated',
+
+            ];
+
+            return response()->json($response, 200);
+        } else {
+            $response = [
+                'message' => 'Unable to update. Something went wrong',
+
+            ];
+
+            return response()->json($response, 400);
+        }
+    }
+
+    public function getCoeByRequestor($id)
+    {
+        $data = CertificateOfEmployment::select('tCoe.*', 'tEmployee.Wname')->join('tEmployee', 'tCoe.empId', '=', 'tEmployee.EmpID')->where('tCoe.empId', $id)->get();
+        return response()->json($data, 200);
+    }
+
+    public function updateApproval(Request $request)
+    {
+
+        $request->validate([
+            'id' => 'required',
+            'status' => 'required',
+            'approvedBy' => 'required'
+        ]);
+
+        $coe = CertificateOfEmployment::find($request->id);
+
+        $isUpdated = $coe->update([
+            'status' => $request->status,
+            'approvedBy' => $request->approvedBy
+        ]);
+
+        if ($isUpdated) {
+            $response = [
+                'message' => 'Certificate of Employment has been successfully updated',
+
+            ];
+
+            return response()->json($response, 200);
+        } else {
+            $response = [
+                'message' => 'Unable to update. Something went wrong',
+
+            ];
+
+            return response()->json($response, 400);
+        }
+    }
+
+    public function printCoe($id)
+    {
+        $coe = CertificateOfEmployment::find($id);
+
+        if (!empty($coe)) {
+            $employee = tEmployee::select(DB::raw('tEmployee.sex,tEmployee.separatedate,tEmployee.positn,tEmployee.fname,tEmployee.lname,tEmployee.mname,tEmployee.suffix,tEmployee.dhired,tEmployee.payFreq,tEmployee.CStatus,lbbranch.busname'))->join('lbbranch', 'tEmployee.division', '=', 'lbbranch.brloc')->where('tEmployee.EmpID', $coe->empId)->first();
+
+            $salary = DB::table('zxBsAmt')->where('EmpID', $coe->empId)->first();
+
+            $prefixName = '';
+
+            if (trim($employee->CStatus) === 'Married' && trim($employee->sex) === 'Female') {
+                $prefixName = 'Mrs.';
+            } elseif (trim($employee->sex) === 'Male') {
+                $prefixName = 'Mr.';
+            } else {
+                $prefixName = 'Ms.';
+            }
+
+            $employee->salary = $salary->BSAmt;
+            $employee->prefixName = $prefixName;
+
+            $response =  [
+                'coe' => $coe,
+                'employee' => $employee
+            ];
+
+            return response()->json($response, 200);
+        }
+    }
+}

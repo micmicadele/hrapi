@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tasks;
 use App\Http\Controllers\Controller;
 use App\Models\Tasks\ApplicantMonitoring;
 use App\Models\Tasks\ManpowerRequest;
+use DateTime;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -47,6 +48,9 @@ class ApplicantCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
         try {
+             ManpowerRequest::where('rsno', '=', str_pad($request->mrfID, 8, '0', STR_PAD_LEFT))
+            ->update(['status' => $request->status]);
+
             ApplicantMonitoring::create($request->all() + ['modifiedDate' => date('Y-m-d')]);
             return response()->json(['message' => 'New Applicant has been added successfully']);
         } catch (Exception $e) {
@@ -65,13 +69,22 @@ class ApplicantCtrl extends Controller
         $data = ApplicantMonitoring::where('id', $id)->first();
 
         if (!empty($data)) {
-            $mrf_details = ManpowerRequest::select('position', 'salary1', 'salary2', 'branch')
+            $mrf_details = ManpowerRequest::select('rsdate', 'position', 'salary1', 'salary2', 'branch')
             ->where('rsno', '=', str_pad($data->mrfID, 8, '0', STR_PAD_LEFT))
             ->first();
 
             $data->position = $mrf_details->position;
             $data->branch = $mrf_details->branch;
             $data->salary = $mrf_details?->salary1 . ' - ' . $mrf_details?->salary2;
+
+            if ($data->dateHired !== '' && $data->dateHired !== null) {
+                $datetime1 = new DateTime($mrf_details?->rsdate);
+                $datetime2 = new DateTime($data->dateHired);
+                $interval = $datetime1->diff($datetime2);
+                $elapsed = $interval->format('%a');
+
+                $data->no_of_days = $elapsed;
+            }
 
             return response($data, 200);
         }
@@ -95,7 +108,11 @@ class ApplicantCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
         $applicant = ApplicantMonitoring::find($id);
+
         try {
+            ManpowerRequest::where('rsno', '=', str_pad($applicant->mrfID, 8, '0', STR_PAD_LEFT))
+            ->update(['status' => $request->status]);
+
               $applicant->update($request->all() + ['modifiedDate' => date('Y-m-d')]);
 
 
@@ -112,8 +129,4 @@ class ApplicantCtrl extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
-    public function destroy($id)
-    {
-        //
-    }
 }

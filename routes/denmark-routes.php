@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Employee\COECtrl;
 use App\Http\Controllers\Tasks\ApplicantCtrl;
 use App\Http\Controllers\Library\HolidayCtrl;
 use App\Http\Controllers\Other\LibraryCtrl;
@@ -25,7 +26,7 @@ Route::group(
         Route::get('/{id}', [ManpowerRequestCtrl::class, 'show']);
         Route::get('/print/{id}', [ManpowerRequestCtrl::class, 'printManpowerRequest']);
         Route::get('/requestor/{id}', [ManpowerRequestCtrl::class, 'getManpowerRequestByRequestor']);
-        Route::post('/print/{id}', [ManpowerRequestCtrl::class, 'generateExcel']);
+        Route::post('/generate', [ManpowerRequestCtrl::class, 'generateExcel']);
         Route::post('/save', [ManpowerRequestCtrl::class, 'store']);
         Route::patch('/delete/{id}', [ManpowerRequestCtrl::class, 'destroy']);
         Route::patch('/update/{id}', [ManpowerRequestCtrl::class, 'update']);
@@ -41,6 +42,20 @@ Route::group(
         Route::get('/print/{id}', [ApplicantCtrl::class, 'show']);
         Route::post('/save', [ApplicantCtrl::class, 'store']);
         Route::patch('/update/{id}', [ApplicantCtrl::class, 'update']);
+    }
+);
+
+//COE
+Route::group(
+    ['prefix' => 'coe-application'],
+    function () {
+        Route::get('/', [COECtrl::class, 'index']);
+        Route::get('/{id}', [COECtrl::class, 'show']);
+        Route::get('/requestor/{id}', [COECtrl::class, 'getCoeByRequestor']);
+        Route::get('/print/{id}', [COECtrl::class, 'printCoe']);
+        Route::post('/save', [COECtrl::class, 'store']);
+        Route::patch('/update/{id}', [COECtrl::class, 'update']);
+        Route::patch('/approval', [COECtrl::class, 'updateApproval']);
     }
 );
 
