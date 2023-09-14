@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 
 class AttendanceSummaryCtrl extends Controller
 {
-    //
+     //
     public function finalizationOfDTR(Request $request)
     {
         set_time_limit(0);
@@ -33,7 +33,6 @@ class AttendanceSummaryCtrl extends Controller
             ->first();
 
         if (!empty($is_processed)) {
-
             //start of process (check if already extracted);
             $processed_summarized_dtr = $this->fetchExtractedData($request, $pay_month_name);
 
@@ -88,6 +87,7 @@ class AttendanceSummaryCtrl extends Controller
                 DB::raw("SUM(sl) as sum_sl"),
                 DB::raw("SUM(bl) as sum_bl"),
                 DB::raw("SUM(pl) as sum_pl"),
+                DB::raw("SUM(ml) as sum_ml"),
                 DB::raw("SUM(wfh) as sum_wfh"),
             )->where('empid', '=', $employee_id)
                 ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
@@ -116,7 +116,7 @@ class AttendanceSummaryCtrl extends Controller
         //return attendance summary after insertion
         $processed_summarized_dtr = $this->fetchExtractedData($request, $pay_month_name);
 
-        return response()->json(['message' => 'DTR has been successfully extracted!','data' => $processed_summarized_dtr, 'status' => 200], 200);
+        return response()->json(['data' => $processed_summarized_dtr, 'status' => 200], 200);
     }
 
     public function getDTRrecords($employee_id, object $date_periods, object $sum_val, object $employee_details)
@@ -148,7 +148,6 @@ class AttendanceSummaryCtrl extends Controller
             ->get();
 
         foreach ($ot_rendered as $ot) {
-
             $ot_details = OTDetails::where('pmonth', '=', $pay_month)
                 ->where('pyear', '=', $pay_year)
                 ->where('empid', '=', $empid)
@@ -301,7 +300,6 @@ class AttendanceSummaryCtrl extends Controller
                 //HOLIDAY WORK
                 //if inside holiday, deduct ob,wfh,rd count
                 if ($is_holiday >= 1) {
-
                     if ($ob > 0) {
                         $total_ob -= $ob;
                     }
@@ -349,7 +347,7 @@ class AttendanceSummaryCtrl extends Controller
         $legal_holiday -=  $ot_rendered['legal_ot'];
 
         $discreps = $sum_val->sum_absent +  $total_ob +  $sum_val->sum_sus +  $total_rest_days
-            +  $sum_val->sum_vl +  $sum_val->sum_sl  +  $sum_val->sum_bl +  $total_wfh +
+            +  $sum_val->sum_vl +  $sum_val->sum_sl  +  $sum_val->sum_bl +  $total_wfh + $sum_val->sum_ml +
             $sum_val->sum_pl +  $special_holiday +  $legal_holiday +  $ot_rendered['legal_ot'] +  $ot_rendered['special_ot'] +
             $ot_rendered['rd_ot'] + $ot_rendered['rd_less_8_ot'] + $ot_rendered['legal_less_8_ot']  + $ot_rendered['special_less_8_ot'];
 
@@ -381,6 +379,7 @@ class AttendanceSummaryCtrl extends Controller
             'vacation_leave' =>  $sum_val->sum_vl,
             'sick_leave' =>  $sum_val->sum_sl,
             'paternity_leave' => $sum_val->sum_pl,
+            'maternity_leave' => $sum_val->sum_ml,
             'bereavement_leave' =>  $sum_val->sum_bl,
             'unrendered_SH' =>  $special_holiday,
             'rendered_SH' =>  $ot_rendered['special_ot'],
@@ -422,6 +421,7 @@ class AttendanceSummaryCtrl extends Controller
             'vacation_leave' =>  0,
             'sick_leave' =>  0,
             'paternity_leave' => 0,
+            'maternity_leave' => 0,
             'bereavement_leave' => 0,
             'unrendered_SH' =>  0,
             'rendered_SH' =>  0,
@@ -515,7 +515,6 @@ class AttendanceSummaryCtrl extends Controller
                 ->first();
 
             if ($status->in_payroll == 1) {
-
                 tEmployee::where('empid', '=', $emp->empid)
                     ->update(['PayrollCutoff' => $status->payrollcutoff, 'payrollinclusion' => $status->in_payroll]);
 
@@ -543,21 +542,11 @@ class AttendanceSummaryCtrl extends Controller
 
     public function getCutOff()
     {
-        $all_summary = AttendanceSummary::select(
-            DB::raw('RTRIM(pmonth) as month'),
-            DB::raw('RTRIM(pyear) as year'),
-            DB::raw("MONTH(pmonth + '1,1') as month_order"),
-            DB::raw('RTRIM(pay_freq) as pay_freq'),
-            DB::raw('RTRIM(division) as division')
-        )
-        ->where('pyear', '=', date('Y'))
-        ->distinct()
-        ->orderBy('month_order', 'desc')
-        ->orderBy('year', 'desc')
-        ->orderBy('division', 'asc')
-        ->get();
 
-        return response($all_summary, 200);
+        $all_summary = AttendanceSummary::select('pay_freq', 'pyear', 'pmonth', 'division')
+            ->distinct()->get();
+
+        return response(['data' => $all_summary], 200);
     }
 
     public function reFinalizeDTR(object $details)

@@ -7,9 +7,23 @@ use App\Models\Employee\CertificateOfEmployment;
 use App\Models\PayrollExtraction\tEmployee;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class COECtrl extends Controller
 {
+    protected $rules = [
+        'empId' => ['required'],
+        'reason' => ['required', 'string', 'max:105'],
+        'type' => ['required'],
+
+    ];
+
+    protected $messages = [
+        'empId.required' => 'Please indicate employee!',
+        'reason.required' => 'Please indicate reason!',
+        'type.required' => 'Please indicate Type!',
+
+    ];
     /**
      * Display a listing of the resource.
      *
@@ -32,11 +46,12 @@ class COECtrl extends Controller
     public function store(Request $request)
     {
         //
-        $request->validate([
-            'empId' => 'required',
-            'reason' => 'required',
-            'type' => 'required',
-        ]);
+
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
 
         $isCreated = CertificateOfEmployment::create($request->all());
 
@@ -152,7 +167,7 @@ class COECtrl extends Controller
         $coe = CertificateOfEmployment::find($id);
 
         if (!empty($coe)) {
-            $employee = tEmployee::select(DB::raw('tEmployee.sex,tEmployee.separatedate,tEmployee.positn,tEmployee.fname,tEmployee.lname,tEmployee.mname,tEmployee.suffix,tEmployee.dhired,tEmployee.payFreq,tEmployee.CStatus,lbbranch.busname'))->join('lbbranch', 'tEmployee.division', '=', 'lbbranch.brloc')->where('tEmployee.EmpID', $coe->empId)->first();
+            $employee = tEmployee::select(DB::raw('tEmployee.sex,tEmployee.separatedate,tEmployee.positn,tEmployee.fname,tEmployee.lname,tEmployee.mname,tEmployee.suffix,tEmployee.dhired,tEmployee.payFreq,tEmployee.CStatus,lbbranch.brloc as busname'))->join('lbbranch', 'tEmployee.division', '=', 'lbbranch.brloc')->where('tEmployee.EmpID', $coe->empId)->first();
 
             $salary = DB::table('zxBsAmt')->where('EmpID', $coe->empId)->first();
 
