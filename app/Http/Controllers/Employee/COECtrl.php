@@ -125,7 +125,7 @@ class COECtrl extends Controller
 
     public function getCoeByRequestor($id)
     {
-        $data = CertificateOfEmployment::select('tCoe.*', 'tEmployee.Wname')->join('tEmployee', 'tCoe.empId', '=', 'tEmployee.EmpID')->where('tCoe.empId', $id)->get();
+        $data = CertificateOfEmployment::select('tCoe.*', 'tEmployee.Wname')->leftJoin('tEmployee', 'tCoe.empId', '=', 'tEmployee.EmpID')->where('tCoe.empId', '=', $id)->get();
         return response()->json($data, 200);
     }
 
