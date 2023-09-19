@@ -15,6 +15,7 @@ Route::group(
     ['prefix' => 'init'],
     function () {
         Route::get('/getUAC/{empid}', [MenuCreatorCtrl::class, 'show']);
+        Route::post('/setUAC', [MenuCreatorCtrl::class, 'store']);
     }
 );
 
@@ -94,8 +95,8 @@ Route::resource('applicants', ApplicantCtrl::class);
 Route::group(
     ['prefix' => 'utility/libraries'],
     function () {
-         //jd
-         Route::get('employees/active', [LibraryCtrl::class, 'getActiveEmployees']);
+        //jd
+        Route::get('employees/active', [LibraryCtrl::class, 'getActiveEmployees']);
         //jd
         Route::get('/jd/{id}', [LibraryCtrl::class, 'getJobDescription']);
         //branches

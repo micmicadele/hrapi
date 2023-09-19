@@ -98,7 +98,6 @@ class COECtrl extends Controller
     public function update(Request $request, $id)
     {
         $request->validate([
-            'empId' => 'required',
             'status' => 'required'
         ]);
 

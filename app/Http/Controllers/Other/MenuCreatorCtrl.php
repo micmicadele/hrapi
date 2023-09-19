@@ -22,7 +22,21 @@ class MenuCreatorCtrl extends Controller
      */
     public function store(Request $request)
     {
-        //
+        $request->validate([
+            'codes' => 'required',
+            'Employee' => 'required'
+        ]);
+
+        $ee_exists = Menu::where('emp_id', '=', $request->Employee)->first();
+
+        if (!empty($ee_exists)) {
+            Menu::where('emp_id', '=', $request->Employee)->update(['menu_id' => $request->codes]);
+        } else {
+            Menu::create(['emp_id', '=', $request->Employee] + ['menu_id' => $request->codes]);
+        }
+
+        return response()->json(['message' => 'Success'], 200);
+
     }
 
     /**

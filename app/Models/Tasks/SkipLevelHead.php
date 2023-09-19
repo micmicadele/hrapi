@@ -15,7 +15,7 @@ class SkipLevelHead extends Model
         'total_score_A',
         'total_score_B',
         'total_score_C',
-        'posted',
+        'status',
         'period',
         'year',
         'date_posted',

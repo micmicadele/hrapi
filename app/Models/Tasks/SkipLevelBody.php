@@ -19,6 +19,7 @@ class SkipLevelBody extends Model
         'B',
         'C',
         'skip_level_head_id',
+        'empid',
     ];
 
     public $timestamps = false;
