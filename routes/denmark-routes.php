@@ -15,6 +15,7 @@ Route::group(
     ['prefix' => 'init'],
     function () {
         Route::get('/getUAC/{empid}', [MenuCreatorCtrl::class, 'show']);
+        Route::get('/showAssignedUAC/{empid}', [MenuCreatorCtrl::class, 'UACShow']);
         Route::post('/setUAC', [MenuCreatorCtrl::class, 'store']);
     }
 );
@@ -65,14 +66,12 @@ Route::group(
     ['prefix' => 'skip-level'],
     function () {
         Route::get('/', [SkipLevelCtrl::class, 'index']);
-        Route::get('/show/{id}', [SkipLevelCtrl::class, 'show']);
-        Route::get('/print/{id}', [SkipLevelCtrl::class, 'show']);
+        Route::get('/show/{headid}/{empid}', [SkipLevelCtrl::class, 'show']);
+        Route::get('/evaluators/{headid}', [SkipLevelCtrl::class, 'showEvaluators']);
         Route::post('/save', [SkipLevelCtrl::class, 'store']);
-        Route::patch('/update/{id}', [SkipLevelCtrl::class, 'update']);
+        Route::patch('/update/{headid}', [SkipLevelCtrl::class, 'update']);
     }
 );
-
-
 
 //payroll processing
 Route::group(
@@ -83,13 +82,11 @@ Route::group(
     }
 );
 
-
 //holiday
 Route::resource('libraries/holiday', HolidayCtrl::class);
 
 //applicant monitoring
 Route::resource('applicants', ApplicantCtrl::class);
-
 
 //Libraries
 Route::group(

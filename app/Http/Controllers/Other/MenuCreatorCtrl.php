@@ -12,9 +12,23 @@ class MenuCreatorCtrl extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function UACShow(string $empid)
     {
-        //
+        $array = array();
+
+        $menu = Menu::select('menu_id')->where('emp_id', '=', $empid)->first();
+
+        if (!empty($menu)) {
+            $codes = explode(",", $menu->menu_id);
+
+            foreach ($codes as $key => $value) {
+                array_push($array, ['code' => $value]);
+            }
+
+            return response()->json($array);
+        }
+
+        return response()->json([]);
     }
 
     /**
@@ -36,7 +50,6 @@ class MenuCreatorCtrl extends Controller
         }
 
         return response()->json(['message' => 'Success'], 200);
-
     }
 
     /**
@@ -44,8 +57,6 @@ class MenuCreatorCtrl extends Controller
      */
     public function show(string $empid)
     {
-        // TODO: Remove sleep when in production
-        sleep(env('SLEEP_DURATION', 0));
 
         $array = array();
 
@@ -53,8 +64,8 @@ class MenuCreatorCtrl extends Controller
 
         $menu = Menu::select('menu_id')->where('emp_id', '=', $empid)->first();
         $ee_data = tEmployee::where('eRem', '=', 'Active')
-        ->where('EmpID', '=', $empid)
-        ->first();
+            ->where('EmpID', '=', $empid)
+            ->first();
 
         if (!empty($ee_data)) {
             if (trim($ee_data->Department) == 'HRMD') {

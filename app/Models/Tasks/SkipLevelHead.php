@@ -9,18 +9,17 @@ class SkipLevelHead extends Model
 {
     use HasFactory;
 
-    protected $table = 'tSkipLevel';
+    protected $table = 'tSkipLevelHead';
     protected $primaryKey = "id";
     protected $fillable = [
-        'total_score_A',
-        'total_score_B',
-        'total_score_C',
         'status',
         'period',
         'year',
         'date_posted',
         'evaluator',
         'evaluee',
+        'created_by',
+        'created_at',
     ];
 
     public $timestamps = false;
