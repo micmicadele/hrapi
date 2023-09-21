@@ -135,6 +135,7 @@ class SkipLevelCtrl extends Controller
             ->join('tEmployee', 'tEmployee.empid', '=', 'tSkipLevelEvaluation.empid')
             ->where('tSkipLevelEvaluation.skip_level_head_id', '=', $headid)
             ->where('tSkipLevelEvaluation.empid', '=', $empid)
+            ->where('tSkipLevelEvaluation.posted', '=', 0)
             ->first();
 
 
@@ -176,12 +177,28 @@ class SkipLevelCtrl extends Controller
     public function showEvaluators(string $headid)
     {
 
-        $data = SkipLevelBody::select('tEmployee.wname', 'tEmployee.positn as position', 'tEmployee.division', 'tSkipLevelEvaluation.posted ')
+        $data = SkipLevelBody::select('tEmployee.wname', 'tEmployee.positn as position', 'tEmployee.division', 'tSkipLevelEvaluation.posted', 'tSkipLevelEvaluation.id')
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tSkipLevelEvaluation.empid')
             ->where('skip_level_head_id', '=', $headid)
             ->get();
 
 
         return response()->json($data, 200);
+    }
+
+    public function printIndividualResult(string $id)
+    {
+        $head = SkipLevelBody::select('tEmployee.fname as evaluator_name', 'tSkipLevelEvaluation.*')
+        ->join('tEmployee', 'tEmployee.empid', '=', 'tSkipLevelEvaluation.empid')
+        ->where('tSkipLevelEvaluation.id', '=', $id)
+        ->where('tSkipLevelEvaluation.posted', '=', 1)
+        ->first();
+
+
+        if (!empty($head)) {
+            return response()->json($head, 200);
+        }
+
+        return response()->json([], 200);
     }
 }

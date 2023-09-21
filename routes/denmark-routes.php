@@ -67,6 +67,7 @@ Route::group(
     function () {
         Route::get('/', [SkipLevelCtrl::class, 'index']);
         Route::get('/show/{headid}/{empid}', [SkipLevelCtrl::class, 'show']);
+        Route::get('/print/{id}', [SkipLevelCtrl::class, 'printIndividualResult']);
         Route::get('/evaluators/{headid}', [SkipLevelCtrl::class, 'showEvaluators']);
         Route::post('/save', [SkipLevelCtrl::class, 'store']);
         Route::patch('/update/{headid}', [SkipLevelCtrl::class, 'update']);
