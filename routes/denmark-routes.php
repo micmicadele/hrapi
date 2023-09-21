@@ -1,12 +1,26 @@
 <?php
 
-use App\Http\Controllers\ApplicantCtrl;
+use App\Http\Controllers\Employee\COECtrl;
+use App\Http\Controllers\Tasks\ApplicantCtrl;
 use App\Http\Controllers\Library\HolidayCtrl;
+use App\Http\Controllers\Other\LibraryCtrl;
+use App\Http\Controllers\Other\MenuCreatorCtrl;
 use App\Http\Controllers\Payroll\AttendanceSummaryCtrl;
 use App\Http\Controllers\Tasks\ManpowerRequestCtrl;
+use App\Http\Controllers\Tasks\SkipLevelCtrl;
 use Illuminate\Support\Facades\Route;
 
-//agent
+// Get Menu
+Route::group(
+    ['prefix' => 'init'],
+    function () {
+        Route::get('/getUAC/{empid}', [MenuCreatorCtrl::class, 'show']);
+        Route::get('/showAssignedUAC/{empid}', [MenuCreatorCtrl::class, 'UACShow']);
+        Route::post('/setUAC', [MenuCreatorCtrl::class, 'store']);
+    }
+);
+
+//mrf
 Route::group(
     ['prefix' => 'mrf'],
     function () {
@@ -14,9 +28,48 @@ Route::group(
         Route::get('/{id}', [ManpowerRequestCtrl::class, 'show']);
         Route::get('/print/{id}', [ManpowerRequestCtrl::class, 'printManpowerRequest']);
         Route::get('/requestor/{id}', [ManpowerRequestCtrl::class, 'getManpowerRequestByRequestor']);
+        Route::post('/generate', [ManpowerRequestCtrl::class, 'generateExcel']);
         Route::post('/save', [ManpowerRequestCtrl::class, 'store']);
         Route::patch('/delete/{id}', [ManpowerRequestCtrl::class, 'destroy']);
         Route::patch('/update/{id}', [ManpowerRequestCtrl::class, 'update']);
+    }
+);
+
+//applicant
+Route::group(
+    ['prefix' => 'applicant-monitoring'],
+    function () {
+        Route::get('/{mrfID}', [ApplicantCtrl::class, 'index']);
+        Route::get('/applicant/{id}', [ApplicantCtrl::class, 'show']);
+        Route::get('/print/{id}', [ApplicantCtrl::class, 'show']);
+        Route::post('/save', [ApplicantCtrl::class, 'store']);
+        Route::patch('/update/{id}', [ApplicantCtrl::class, 'update']);
+    }
+);
+
+//COE
+Route::group(
+    ['prefix' => 'coe-application'],
+    function () {
+        Route::get('/', [COECtrl::class, 'index']);
+        Route::get('/{id}', [COECtrl::class, 'show']);
+        Route::get('/requestor/{id}', [COECtrl::class, 'getCoeByRequestor']);
+        Route::get('/print/{id}', [COECtrl::class, 'printCoe']);
+        Route::post('/save', [COECtrl::class, 'store']);
+        Route::patch('/update/{id}', [COECtrl::class, 'update']);
+        Route::patch('/approval', [COECtrl::class, 'updateApproval']);
+    }
+);
+
+//Skip Level
+Route::group(
+    ['prefix' => 'skip-level'],
+    function () {
+        Route::get('/', [SkipLevelCtrl::class, 'index']);
+        Route::get('/show/{headid}/{empid}', [SkipLevelCtrl::class, 'show']);
+        Route::get('/evaluators/{headid}', [SkipLevelCtrl::class, 'showEvaluators']);
+        Route::post('/save', [SkipLevelCtrl::class, 'store']);
+        Route::patch('/update/{headid}', [SkipLevelCtrl::class, 'update']);
     }
 );
 
@@ -30,7 +83,34 @@ Route::group(
 );
 
 //holiday
-Route::resource('holiday', HolidayCtrl::class);
+Route::resource('libraries/holiday', HolidayCtrl::class);
 
 //applicant monitoring
 Route::resource('applicants', ApplicantCtrl::class);
+
+//Libraries
+Route::group(
+    ['prefix' => 'utility/libraries'],
+    function () {
+        //jd
+        Route::get('employees/active', [LibraryCtrl::class, 'getActiveEmployees']);
+        //jd
+        Route::get('/jd/{id}', [LibraryCtrl::class, 'getJobDescription']);
+        //branches
+        Route::get('/branches', [LibraryCtrl::class, 'getBranches']);
+        //employees
+        Route::get('/active', [LibraryCtrl::class, 'getActiveEmployees']);
+        //cutoff
+        Route::get('/cutoffs', [LibraryCtrl::class, 'getCutoffs']);
+        //department
+        Route::get('/departments', [LibraryCtrl::class, 'getDepartments']);
+        //position
+        Route::get('/positions', [LibraryCtrl::class, 'getPositions']);
+        //executives
+        Route::get('/executives', [LibraryCtrl::class, 'getExecutives']);
+        //managers and up
+        Route::get('/managers', [LibraryCtrl::class, 'getManagersAndUp']);
+        //supervisors
+        Route::get('/supervisors', [LibraryCtrl::class, 'getSupervisors']);
+    }
+);

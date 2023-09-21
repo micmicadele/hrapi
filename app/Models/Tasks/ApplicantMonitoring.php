@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class ApplicantMonitoring extends Model
 {
     use HasFactory;
+
     protected $table = 'tApplicant';
     protected $primaryKey = "id";
     protected $fillable = [

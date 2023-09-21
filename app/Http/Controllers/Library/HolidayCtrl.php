@@ -25,7 +25,7 @@ class HolidayCtrl extends Controller
     ];
 
     protected $messages = [
-        'CalDesc' => 'Please indicate holiday name!',
+        'CalDesc.required' => 'Please indicate holiday name!',
         'CalDate.required' => 'Please indicate holiday date!',
         'HolType.required' => 'Please indicate holiday type!',
         'HolRate.required' => 'Please indicate holiday rate!',
@@ -39,14 +39,6 @@ class HolidayCtrl extends Controller
         return response()->json($Holidays, 200);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
-
-
     public function store(Request $request)
     {
         date_default_timezone_set("Asia/Singapore");
@@ -58,32 +50,64 @@ class HolidayCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $check_if_existing = Holiday::where('CalDesc', '=', trim($request->CalDesc))
-            ->where('Branch', '=', $request->Branch)
-            ->where('CalDate', '=', date('Y-m-d', strtotime($request->CalDate)))
-            ->get();
+        $data = (object) [
+            'CalDesc' => $request->CalDesc,
+            'CalDate' => $request->CalDate,
+        ];
 
+        try {
+            if ($request->Branches != null) {
 
-        if (count($check_if_existing) > 0) {
-            return response()->json(['message' => "Holiday has already been profiled!"], 400);
-        } else {
-            $save = Holiday::create($request->all());
+                foreach ($request->Branches as $value) {
 
-            if ($save) {
+                    $data->Branch = $value;
 
-                return response()->json(['message' => 'You have successfully profiled a new holiday'], 200);
+                    $check_if_existing = $this->checkIfExisting($data);
+
+                    if (!empty($check_if_existing)) {
+                        return $check_if_existing;
+                    }
+                    Holiday::create($request->all() + ['UserDate' => date('Y-m-d H:i:s')] + ['Branch' => $value]);
+                }
             } else {
-                return response()->json(['message' => "Something went wrong!"], 400);
+
+                $data->Branch = null;
+
+                $check_if_existing = $this->checkIfExisting($data);
+
+                if (!empty($check_if_existing)) {
+                    return $check_if_existing;
+                }
+
+                Holiday::create($request->all() + ['UserDate' => date('Y-m-d H:i:s')] + ['Branch' => null]);
             }
+
+
+            DB::commit();
+            return response()->json(['message' => 'You have successfully added a new holiday!']);
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage(),
+            ]);
         }
     }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
+    public function checkIfExisting(object $data)
+    {
+        $data =  Holiday::where('CalDesc', '=', trim($data->CalDesc))
+            ->where('Branch', '=', $data->Branch)
+            ->where('CalDate', '=', date('Y-m-d', strtotime($data->CalDate)))
+            ->get();
+
+        if (count($data) > 0) {
+            return response()->json(['message' => 'Holiday already profiled!'], 400);
+        }
+    }
+
+
     public function show($id)
     {
         try {
@@ -96,13 +120,7 @@ class HolidayCtrl extends Controller
         }
     }
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
+
     public function update(Request $request, $id)
     {
 
@@ -113,10 +131,9 @@ class HolidayCtrl extends Controller
         }
 
         try {
-            Holiday::where('HCalID', '=', $request->id)
+            Holiday::where('HCalID', '=', $id)
                 ->update($request->all());
 
-            // All insertions were successful
             DB::commit();
             return response()
                 ->json(['message' => "You have successfully updated the Holiday details!"]);
@@ -130,16 +147,10 @@ class HolidayCtrl extends Controller
         }
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
+
     public function destroy($id)
     {
         try {
-
             Holiday::where('HCalID', '=', $id)->delete();
             DB::commit();
             return response()

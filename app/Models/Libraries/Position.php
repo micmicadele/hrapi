@@ -1,0 +1,20 @@
+<?php
+
+namespace App\Models\Libraries;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class Position extends Model
+{
+    use HasFactory;
+
+    protected $table = 'lbPositn';
+    protected $primaryKey = "PosID";
+    protected $fillable = [
+        'PosID',
+        'Positn',
+    ];
+
+    public $timestamps = false;
+}

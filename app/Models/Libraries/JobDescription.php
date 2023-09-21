@@ -1,0 +1,21 @@
+<?php
+
+namespace App\Models\Libraries;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class JobDescription extends Model
+{
+    use HasFactory;
+    protected $table = 'lb_jobDescription';
+    protected $primaryKey = "id";
+    protected $fillable = [
+        'position_id',
+        'head',
+        'body',
+        'added_by'
+    ];
+
+    public $timestamps = false;
+}

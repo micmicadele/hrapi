@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Http\Controllers\Other;
+
+use App\Http\Controllers\Controller;
+use App\Models\Libraries\BranchLibrary;
+use App\Models\Libraries\Department;
+use App\Models\Libraries\JobDescription;
+use App\Models\Libraries\Position;
+use App\Models\PayrollExtraction\AttendanceSummary;
+use App\Models\PayrollExtraction\PayMaster;
+use App\Models\PayrollExtraction\tEmployee;
+use Illuminate\Support\Facades\DB;
+
+class LibraryCtrl extends Controller
+{
+    public function getBranches()
+    {
+        $branches = BranchLibrary::select('brloc', 'brcode')
+            ->whereIn('Company', ['EGMPC', 'CREMATORY', 'MORTUARY', 'VENTURES', 'KIA'])
+            //->whereNotIn('brcode', ['000', '006', '901', '007', '906', '903', '904', '008', '012', '905', '902', '907', '705'])
+            ->orderBy('brloc', 'asc')
+            ->get();
+
+        if ($branches) {
+            return response()->json($branches);
+        }
+    }
+
+    public function getActiveEmployees()
+    {
+        $employees = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+            ->where('eRem', '=', 'Active')
+            ->orderBy('wname')
+            ->get();
+
+        if ($employees) {
+            return response()->json($employees);
+        }
+    }
+
+    public function getCutoffs()
+    {
+        $cutoff = AttendanceSummary::select(DB::raw('RTRIM(pmonth) as month'), DB::raw('RTRIM(pyear) as year'), DB::raw("MONTH(pmonth + '1,1') as month_order"))
+            ->where('pyear', '=', date('Y'))
+            ->distinct('month', 'year')
+            ->orderBy('month_order', 'asc')
+            ->orderBy('year', 'asc')
+            ->get();
+
+        if ($cutoff) {
+            return response()->json($cutoff);
+        }
+    }
+
+    public function getDepartments()
+    {
+        $depts = Department::orderBy('DeptName', 'ASC')->get();
+
+        if ($depts) {
+            return response()->json($depts);
+        }
+    }
+
+    public function getPositions()
+    {
+        $positn = Position::orderBy('Positn', 'ASC')->distinct()->get();
+
+        if ($positn) {
+            return response()->json($positn);
+        }
+    }
+
+    public function getJobDescription($id)
+    {
+        $JD = JobDescription::where('position_id', $id)->get();
+
+        if ($JD) {
+            return response()->json($JD);
+        }
+    }
+
+    public function getExecutives()
+    {
+        $execs = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+        ->where('eRem', '=', 'Active')
+        ->where('levelid', '=', 1)
+        ->orWhere('positn', '=', 'HRMD MANAGER')
+        ->orderBy('wname')
+        ->get();
+
+        if ($execs) {
+            return response()->json($execs);
+        }
+    }
+
+    public function getManagersAndUp()
+    {
+        $execs = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+        ->where('eRem', '=', 'Active')
+        ->where('levelid', '<=', 2)
+        ->orderBy('wname')
+        ->get();
+
+        if ($execs) {
+            return response()->json($execs);
+        }
+    }
+
+    public function getSupervisors()
+    {
+        $visor = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+        ->where('eRem', '=', 'Active')
+        ->where('levelid', '=', 3)
+        ->orderBy('wname')
+        ->get();
+
+        if ($visor) {
+            return response()->json($visor);
+        }
+    }
+}

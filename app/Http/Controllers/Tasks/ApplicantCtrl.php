@@ -1,21 +1,37 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Tasks;
 
+use App\Http\Controllers\Controller;
 use App\Models\Tasks\ApplicantMonitoring;
+use App\Models\Tasks\ManpowerRequest;
+use DateTime;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
 class ApplicantCtrl extends Controller
 {
+    protected $rules = [
+        'firstName' => ['required', 'string', 'max:55'],
+        'lastName' => ['required', 'string', 'max:55'],
+        'statusOfEmployment' => ['required', 'string', 'max:255'],
+    ];
+
+    protected $messages = [
+        'firstName.required' => 'Please indicate First Name of applicant!',
+        'lastName.required' => 'Please indicate Last Name of applicant!',
+        'statusOfEmployment.required' => 'Please indicate Status of Employment!',
+    ];
+
     /**
      * Display a listing of the resource.
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index($mrfID)
     {
+        return ApplicantMonitoring::where('mrfID', $mrfID)->get();
     }
 
     /**
@@ -26,29 +42,17 @@ class ApplicantCtrl extends Controller
      */
     public function store(Request $request)
     {
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
         try {
-            $request->validate([
-                'firstName' => 'required',
-                'lastName' => 'required',
-                'statusOfEmployment' => 'required',
-            ]);
+             ManpowerRequest::where('rsno', '=', str_pad($request->mrfID, 8, '0', STR_PAD_LEFT))
+            ->update(['status' => $request->status]);
 
-            $created = ApplicantMonitoring::create($request->all());
-
-            $response = [
-                'data' => [
-
-                    'message' => 'New Applicant has been added successfully'
-                ],
-                'status' => 200,
-            ];
-
-            if ($created) {
-                return response($response, 200);
-            } else {
-                return response($created->error(), 400);
-            }
+            ApplicantMonitoring::create($request->all() + ['modifiedDate' => date('Y-m-d')]);
+            return response()->json(['message' => 'New Applicant has been added successfully']);
         } catch (Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
@@ -60,10 +64,32 @@ class ApplicantCtrl extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
-    public function show($mrfID)
+    public function show($id)
     {
+        $data = ApplicantMonitoring::where('id', $id)->first();
 
-        return ApplicantMonitoring::where('mrfID', $mrfID)->get();
+        if (!empty($data)) {
+            $mrf_details = ManpowerRequest::select('rsdate', 'position', 'salary1', 'salary2', 'branch')
+            ->where('rsno', '=', str_pad($data->mrfID, 8, '0', STR_PAD_LEFT))
+            ->first();
+
+            $data->position = $mrf_details->position;
+            $data->branch = $mrf_details->branch;
+            $data->salary = $mrf_details?->salary1 . ' - ' . $mrf_details?->salary2;
+
+            if ($data->dateHired !== '' && $data->dateHired !== null) {
+                $datetime1 = new DateTime($mrf_details?->rsdate);
+                $datetime2 = new DateTime($data->dateHired);
+                $interval = $datetime1->diff($datetime2);
+                $elapsed = $interval->format('%a');
+
+                $data->no_of_days = $elapsed;
+            }
+
+            return response($data, 200);
+        }
+
+        return [];
     }
 
     /**
@@ -75,41 +101,24 @@ class ApplicantCtrl extends Controller
      */
     public function update(Request $request, $id)
     {
+
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
         $applicant = ApplicantMonitoring::find($id);
-        $validate = Validator::make(
-            $request->all(),
-            [
-                'mrfID' => 'required',
-                'firstName' => 'required',
-                'lastName' => 'required',
-                'statusOfEmployment' => 'required',
-            ]
-        );
 
-        if ($validate->fails()) {
-            $response = [
-                'data' => [
-                    'message' => 'Please fill up all required fields'
-                ],
-                'status' => 400,
-            ];
-            return response($response, 200);
-        } else {
-            $updated = $applicant->update($request->all());
-            $response = [
-                'data' => [
-                    'applicantID' => $id,
-                    'message' => 'Applicant has been updated successfully'
-                ],
-                'status' => 200,
-            ];
+        try {
+            ManpowerRequest::where('rsno', '=', str_pad($applicant->mrfID, 8, '0', STR_PAD_LEFT))
+            ->update(['status' => $request->status]);
+
+              $applicant->update($request->all() + ['modifiedDate' => date('Y-m-d')]);
 
 
-            if ($updated) {
-                return response($response, 200);
-            } else {
-                return response($updated->error(), 400);
-            }
+                return response()->json([  'message' => 'Applicant has been updated successfully'], 200);
+        } catch (Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
         }
     }
 
@@ -120,8 +129,4 @@ class ApplicantCtrl extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
-    public function destroy($id)
-    {
-        //
-    }
 }
