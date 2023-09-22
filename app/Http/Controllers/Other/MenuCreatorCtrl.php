@@ -83,12 +83,11 @@ class MenuCreatorCtrl extends Controller
                 return response()->json(['message' => 'Log in Success', 'uac' => $array, 'empid' => $empid, 'isHR' => $is_hrmd, 'name' => trim($ee_data->Wname)]);
             }
 
-            return response()->json(['message' =>
-            'We\'re sorry, User has no access.'], 400);
+
         }
 
         return response()->json(['message' =>
-        'Inactive\Resigned Employee.'], 400);
+            'We\'re sorry, User has no access.'], 400);
     }
 
     /**
