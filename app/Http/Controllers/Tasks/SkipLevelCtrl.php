@@ -84,7 +84,7 @@ class SkipLevelCtrl extends Controller
 
         $is_existing = $this->checkForDuplicate($data);
 
-        if($is_existing) {
+        if ($is_existing) {
             return response()->json(['message' => 'Assessment for this period was already set.'], 400);
         }
 
@@ -114,12 +114,12 @@ class SkipLevelCtrl extends Controller
     public function checkForDuplicate(object $data)
     {
         $is_existing = SkipLevelHead::where('evaluee', '=', $data->evaluee)
-        ->where('evaluator', '=', $data->evaluator)
-        ->where('year', '=', $data->year)
-        ->where('period', '=', $data->period)
-        ->get();
+            ->where('evaluator', '=', $data->evaluator)
+            ->where('year', '=', $data->year)
+            ->where('period', '=', $data->period)
+            ->get();
 
-        if(count($is_existing) > 0) {
+        if (count($is_existing) > 0) {
             return true;
         }
 
@@ -158,14 +158,14 @@ class SkipLevelCtrl extends Controller
         }
 
         $assessment = SkipLevelBody::where('skip_level_head_id', '=', $headid)
-        ->where('empid', '=', $request->empid)
-        ->first();
+            ->where('empid', '=', $request->empid)
+            ->first();
 
         try {
 
             $assessment->update($request->all() + ['updated_at' => date('Y-m-d H:i:s')]);
 
-            return response()->json([  'message' => 'Assessment scores has been successfully saved'], 200);
+            return response()->json(['message' => 'Assessment scores has been successfully saved'], 200);
         } catch (Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
@@ -189,10 +189,10 @@ class SkipLevelCtrl extends Controller
     public function printIndividualResult(string $id)
     {
         $head = SkipLevelBody::select('tEmployee.fname as evaluator_name', 'tSkipLevelEvaluation.*')
-        ->join('tEmployee', 'tEmployee.empid', '=', 'tSkipLevelEvaluation.empid')
-        ->where('tSkipLevelEvaluation.id', '=', $id)
-        ->where('tSkipLevelEvaluation.posted', '=', 1)
-        ->first();
+            ->join('tEmployee', 'tEmployee.empid', '=', 'tSkipLevelEvaluation.empid')
+            ->where('tSkipLevelEvaluation.id', '=', $id)
+            ->where('tSkipLevelEvaluation.posted', '=', 1)
+            ->first();
 
 
         if (!empty($head)) {
