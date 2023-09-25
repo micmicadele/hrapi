@@ -10,6 +10,7 @@ use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 
 class SkipLevelCtrl extends Controller
 {
@@ -69,6 +70,7 @@ class SkipLevelCtrl extends Controller
      */
     public function store(Request $request)
     {
+        date_default_timezone_set("Asia/Hong_Kong");
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
         if ($validator->fails()) {
@@ -84,16 +86,14 @@ class SkipLevelCtrl extends Controller
 
         $is_existing = $this->checkForDuplicate($data);
 
-        if($is_existing) {
+        if ($is_existing) {
             return response()->json(['message' => 'Assessment for this period was already set.'], 400);
         }
 
         try {
-
             $head = SkipLevelHead::create($request->all() + ['created_at' => date('Y-m-d H:i:s')]);
 
             foreach ($request->evaluators as $value) {
-
                 $req = [
                     'skip_level_head_id' => $head->id,
                     'empid' => $value['EmpID'],
@@ -119,7 +119,7 @@ class SkipLevelCtrl extends Controller
         ->where('period', '=', $data->period)
         ->get();
 
-        if(count($is_existing) > 0) {
+        if (count($is_existing) > 0) {
             return true;
         }
 
@@ -129,7 +129,7 @@ class SkipLevelCtrl extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $headid, string  $empid)
+    public function show(string $headid, string $empid)
     {
         $head = SkipLevelBody::select('tEmployee.fname as evaluee_name', 'tSkipLevelEvaluation.*')
             ->join('tEmployee', 'tEmployee.empid', '=', 'tSkipLevelEvaluation.empid')
@@ -151,6 +151,7 @@ class SkipLevelCtrl extends Controller
      */
     public function update(Request $request, string $headid)
     {
+        date_default_timezone_set("Asia/Hong_Kong");
         $validator = Validator::make($request->all(), $this->update_rules, $this->update_messages);
 
         if ($validator->fails()) {
@@ -161,9 +162,10 @@ class SkipLevelCtrl extends Controller
         ->where('empid', '=', $request->empid)
         ->first();
 
-        try {
+        $posted = $request->is_posting == true ? 1 : 0;
 
-            $assessment->update($request->all() + ['updated_at' => date('Y-m-d H:i:s')]);
+        try {
+            $assessment->update($request->all() + ['posted' => $posted] + ['updated_at' => date('Y-m-d H:i:s')]);
 
             return response()->json([  'message' => 'Assessment scores has been successfully saved'], 200);
         } catch (Exception $e) {
@@ -188,17 +190,114 @@ class SkipLevelCtrl extends Controller
 
     public function printIndividualResult(string $id)
     {
-        $head = SkipLevelBody::select('tEmployee.fname as evaluator_name', 'tSkipLevelEvaluation.*')
+        $head = SkipLevelBody::select('tEmployee.wname as evaluee_name', 'tEmployee.positn', 'tSkipLevelEvaluation.*')
+        ->join('tSkipLevelHead', 'tSkipLevelHead.id', '=', 'tSkipLevelEvaluation.skip_level_head_id')
+        ->join('tEmployee', 'tEmployee.empid', '=', 'tSkipLevelHead.evaluee')
+        ->where('tSkipLevelEvaluation.id', '=', $id)
+        ->where('tSkipLevelEvaluation.posted', '=', 1)
+        ->first();
+
+        $evaluator = SkipLevelBody::select('tEmployee.wname as name', 'tEmployee.positn')
         ->join('tEmployee', 'tEmployee.empid', '=', 'tSkipLevelEvaluation.empid')
         ->where('tSkipLevelEvaluation.id', '=', $id)
         ->where('tSkipLevelEvaluation.posted', '=', 1)
         ->first();
 
+        $head->evaluator_name = $evaluator->name;
+        $head->evaluator_position = $evaluator->positn;
 
         if (!empty($head)) {
             return response()->json($head, 200);
         }
 
         return response()->json([], 200);
+    }
+
+    public function printOverAllResult(string $id)
+    {
+        $data = SkipLevelHead::select(
+            'tEmployee.wname as evaluee_name',
+            'tEmployee.positn',
+            'tSkipLevelHead.updated_at',
+            // g1
+            DB::raw("SUM(CASE WHEN G1Q1 = 'A' THEN 1 ELSE 0 END) as G1Q1_count_A"),
+            DB::raw("SUM(CASE WHEN G1Q1 = 'B' THEN 1 ELSE 0 END) as G1Q1_count_B"),
+            DB::raw("SUM(CASE WHEN G1Q1 = 'C' THEN 1 ELSE 0 END) as G1Q1_count_C"),
+            DB::raw("SUM(CASE WHEN G1Q2 = 'A' THEN 1 ELSE 0 END) as G1Q2_count_A"),
+            DB::raw("SUM(CASE WHEN G1Q2 = 'B' THEN 1 ELSE 0 END) as G1Q2_count_B"),
+            DB::raw("SUM(CASE WHEN G1Q2 = 'C' THEN 1 ELSE 0 END) as G1Q2_count_C"),
+            DB::raw("SUM(CASE WHEN G1Q3 = 'A' THEN 1 ELSE 0 END) as G1Q3_count_A"),
+            DB::raw("SUM(CASE WHEN G1Q3 = 'B' THEN 1 ELSE 0 END) as G1Q3_count_B"),
+            DB::raw("SUM(CASE WHEN G1Q3 = 'C' THEN 1 ELSE 0 END) as G1Q3_count_C"),
+            DB::raw("SUM(CASE WHEN G1Q4 = 'A' THEN 1 ELSE 0 END) as G1Q4_count_A"),
+            DB::raw("SUM(CASE WHEN G1Q4 = 'B' THEN 1 ELSE 0 END) as G1Q4_count_B"),
+            DB::raw("SUM(CASE WHEN G1Q4 = 'C' THEN 1 ELSE 0 END) as G1Q4_count_C"),
+            DB::raw("SUM(CASE WHEN G1Q5 = 'A' THEN 1 ELSE 0 END) as G1Q5_count_A"),
+            DB::raw("SUM(CASE WHEN G1Q5 = 'B' THEN 1 ELSE 0 END) as G1Q5_count_B"),
+            DB::raw("SUM(CASE WHEN G1Q5 = 'C' THEN 1 ELSE 0 END) as G1Q5_count_C"),
+            DB::raw("SUM(CASE WHEN G1Q6 = 'A' THEN 1 ELSE 0 END) as G1Q6_count_A"),
+            DB::raw("SUM(CASE WHEN G1Q6 = 'B' THEN 1 ELSE 0 END) as G1Q6_count_B"),
+            DB::raw("SUM(CASE WHEN G1Q6 = 'C' THEN 1 ELSE 0 END) as G1Q6_count_C"),
+            // g2
+            DB::raw("SUM(CASE WHEN G2Q1 = 'A' THEN 1 ELSE 0 END) as G2Q1_count_A"),
+            DB::raw("SUM(CASE WHEN G2Q1 = 'B' THEN 1 ELSE 0 END) as G2Q1_count_B"),
+            DB::raw("SUM(CASE WHEN G2Q1 = 'C' THEN 1 ELSE 0 END) as G2Q1_count_C"),
+            DB::raw("SUM(CASE WHEN G2Q2 = 'A' THEN 1 ELSE 0 END) as G2Q2_count_A"),
+            DB::raw("SUM(CASE WHEN G2Q2 = 'B' THEN 1 ELSE 0 END) as G2Q2_count_B"),
+            DB::raw("SUM(CASE WHEN G2Q2 = 'C' THEN 1 ELSE 0 END) as G2Q2_count_C"),
+            DB::raw("SUM(CASE WHEN G2Q3 = 'A' THEN 1 ELSE 0 END) as G2Q3_count_A"),
+            DB::raw("SUM(CASE WHEN G2Q3 = 'B' THEN 1 ELSE 0 END) as G2Q3_count_B"),
+            DB::raw("SUM(CASE WHEN G2Q3 = 'C' THEN 1 ELSE 0 END) as G2Q3_count_C"),
+            DB::raw("SUM(CASE WHEN G2Q4 = 'A' THEN 1 ELSE 0 END) as G2Q4_count_A"),
+            DB::raw("SUM(CASE WHEN G2Q4 = 'B' THEN 1 ELSE 0 END) as G2Q4_count_B"),
+            DB::raw("SUM(CASE WHEN G2Q4 = 'C' THEN 1 ELSE 0 END) as G2Q4_count_C"),
+            DB::raw("SUM(CASE WHEN G2Q5 = 'A' THEN 1 ELSE 0 END) as G2Q5_count_A"),
+            DB::raw("SUM(CASE WHEN G2Q5 = 'B' THEN 1 ELSE 0 END) as G2Q5_count_B"),
+            DB::raw("SUM(CASE WHEN G2Q5 = 'C' THEN 1 ELSE 0 END) as G2Q5_count_C"),
+            // g3
+            DB::raw("SUM(CASE WHEN G3Q1 = 'A' THEN 1 ELSE 0 END) as G3Q1_count_A"),
+            DB::raw("SUM(CASE WHEN G3Q1 = 'B' THEN 1 ELSE 0 END) as G3Q1_count_B"),
+            DB::raw("SUM(CASE WHEN G3Q1 = 'C' THEN 1 ELSE 0 END) as G3Q1_count_C"),
+            DB::raw("SUM(CASE WHEN G3Q2 = 'A' THEN 1 ELSE 0 END) as G3Q2_count_A"),
+            DB::raw("SUM(CASE WHEN G3Q2 = 'B' THEN 1 ELSE 0 END) as G3Q2_count_B"),
+            DB::raw("SUM(CASE WHEN G3Q2 = 'C' THEN 1 ELSE 0 END) as G3Q2_count_C"),
+            DB::raw("SUM(CASE WHEN G3Q3 = 'A' THEN 1 ELSE 0 END) as G3Q3_count_A"),
+            DB::raw("SUM(CASE WHEN G3Q3 = 'B' THEN 1 ELSE 0 END) as G3Q3_count_B"),
+            DB::raw("SUM(CASE WHEN G3Q3 = 'C' THEN 1 ELSE 0 END) as G3Q3_count_C"),
+            DB::raw("SUM(CASE WHEN G3Q4 = 'A' THEN 1 ELSE 0 END) as G3Q4_count_A"),
+            DB::raw("SUM(CASE WHEN G3Q4 = 'B' THEN 1 ELSE 0 END) as G3Q4_count_B"),
+            DB::raw("SUM(CASE WHEN G3Q4 = 'C' THEN 1 ELSE 0 END) as G3Q4_count_C"),
+            DB::raw("SUM(CASE WHEN G3Q5 = 'A' THEN 1 ELSE 0 END) as G3Q5_count_A"),
+            DB::raw("SUM(CASE WHEN G3Q5 = 'B' THEN 1 ELSE 0 END) as G3Q5_count_B"),
+            DB::raw("SUM(CASE WHEN G3Q5 = 'C' THEN 1 ELSE 0 END) as G3Q5_count_C")
+        )
+        ->join('tSkipLevelEvaluation', 'tSkipLevelEvaluation.skip_level_head_id', '=', 'tSkipLevelHead.id')
+        ->join('tEmployee', 'tEmployee.empid', '=', 'tSkipLevelHead.evaluee')
+        ->where('tSkipLevelHead.id', '=', $id)
+        ->groupBy('tEmployee.wname', 'tSkipLevelHead.updated_at', 'tEmployee.positn')
+        ->first();
+
+
+        if (!empty($data)) {
+            return response()->json($data, 200);
+        }
+
+        return response()->json([], 200);
+    }
+
+    public function postAssessment(string $id)
+    {
+        date_default_timezone_set("Asia/Hong_Kong");
+        $assessment = SkipLevelHead::find($id);
+
+        try {
+            $assessment->update(['status' => 1] + ['updated_at' => date('Y-m-d H:i:s')]);
+            if (!empty($assessment)) {
+                SkipLevelBody::where('skip_level_head_id', '=', $id)->update(['posted' => 1] + ['updated_at' => date('Y-m-d H:i:s')]);
+            }
+            return response()->json([  'message' => 'Assessment scores has been successfully posted'], 200);
+        } catch (Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
     }
 }
