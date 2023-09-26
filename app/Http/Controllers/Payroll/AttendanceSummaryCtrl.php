@@ -33,7 +33,6 @@ class AttendanceSummaryCtrl extends Controller
             ->first();
 
         if (!empty($is_processed)) {
-
             //start of process (check if already extracted);
             $processed_summarized_dtr = $this->fetchExtractedData($request, $pay_month_name);
 
@@ -149,7 +148,6 @@ class AttendanceSummaryCtrl extends Controller
             ->get();
 
         foreach ($ot_rendered as $ot) {
-
             $ot_details = OTDetails::where('pmonth', '=', $pay_month)
                 ->where('pyear', '=', $pay_year)
                 ->where('empid', '=', $empid)
@@ -302,7 +300,6 @@ class AttendanceSummaryCtrl extends Controller
                 //HOLIDAY WORK
                 //if inside holiday, deduct ob,wfh,rd count
                 if ($is_holiday >= 1) {
-
                     if ($ob > 0) {
                         $total_ob -= $ob;
                     }
@@ -518,7 +515,6 @@ class AttendanceSummaryCtrl extends Controller
                 ->first();
 
             if ($status->in_payroll == 1) {
-
                 tEmployee::where('empid', '=', $emp->empid)
                     ->update(['PayrollCutoff' => $status->payrollcutoff, 'payrollinclusion' => $status->in_payroll]);
 
