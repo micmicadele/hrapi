@@ -1,0 +1,21 @@
+<?php
+
+namespace App\Models\Employee;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class EntryInterview extends Model
+{
+    use HasFactory;
+
+    protected $table = 'tbl_entry_interview';
+    protected $primaryKey = "id";
+    protected $fillable = [
+        'empId',
+        'status',
+        'date_answered',
+    ];
+
+    public $timestamps = true;
+}
