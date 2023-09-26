@@ -46,7 +46,7 @@ class MenuCreatorCtrl extends Controller
         if (!empty($ee_exists)) {
             Menu::where('emp_id', '=', $request->Employee)->update(['menu_id' => $request->codes]);
         } else {
-            Menu::create(['emp_id', '=', $request->Employee] + ['menu_id' => $request->codes]);
+            Menu::create(['emp_id' => $request->Employee] + ['menu_id' => $request->codes]);
         }
 
         return response()->json(['message' => 'Success'], 200);
@@ -81,13 +81,14 @@ class MenuCreatorCtrl extends Controller
 
 
                 return response()->json(['message' => 'Log in Success', 'uac' => $array, 'empid' => $empid, 'isHR' => $is_hrmd, 'name' => trim($ee_data->Wname)]);
+            } else {
+                return response()->json(['message' => 'Log in Success', 'uac' => [], 'empid' => $empid, 'isHR' => $is_hrmd, 'name' => trim($ee_data->Wname)]);
             }
-
-
         }
 
+
         return response()->json(['message' =>
-            'We\'re sorry, User has no access.'], 400);
+        'We\'re sorry, User has no access.'], 400);
     }
 
     /**
