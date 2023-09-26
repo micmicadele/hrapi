@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
-use App\Models\PayrollExtraction\tEmployee;
 use App\Models\Tasks\SkipLevelBody;
 use App\Models\Tasks\SkipLevelHead;
 use Exception;
@@ -33,16 +32,42 @@ class SkipLevelCtrl extends Controller
     protected $update_rules = [
         'skip_level_head_id' => ['required'],
         'empid' => ['required'],
-
-
     ];
 
     protected $update_messages = [
         'skip_level_head_id.required' => 'This assessment does not exist!',
         'empid.required' => 'You are not authorized to do this!',
+    ];
 
+    protected $posting_rules = [
+        'skip_level_head_id' => ['required'],
+        'empid' => ['required'],
+        'G1Q1' => ['required'],
+        'G1Q2' => ['required'],
+        'G1Q3' => ['required'],
+        'G1Q4' => ['required'],
+        'G1Q5' => ['required'],
+        'G1Q6' => ['required'],
+        'G2Q1' => ['required'],
+        'G2Q2' => ['required'],
+        'G2Q3' => ['required'],
+        'G2Q4' => ['required'],
+        'G2Q5' => ['required'],
+        'G3Q1' => ['required'],
+        'G3Q2' => ['required'],
+        'G3Q3' => ['required'],
+        'G3Q4' => ['required'],
+        'G3Q5' => ['required'],
 
     ];
+
+    protected $posting_messages = [
+        'required' => 'Please complete the assessment',
+        'skip_level_head_id.required' => 'This assessment does not exist!',
+        'empid.required' => 'You are not authorized to do this!',
+    ];
+
+
     /**
      * Display a listing of the resource.
      */
@@ -87,7 +112,6 @@ class SkipLevelCtrl extends Controller
         $is_existing = $this->checkForDuplicate($data);
 
         if ($is_existing) {
-        if ($is_existing) {
             return response()->json(['message' => 'Assessment for this period was already set.'], 400);
         }
 
@@ -120,7 +144,7 @@ class SkipLevelCtrl extends Controller
             ->where('period', '=', $data->period)
             ->get();
 
-        if (count($is_existing) > 0) {
+
         if (count($is_existing) > 0) {
             return true;
         }
@@ -154,22 +178,27 @@ class SkipLevelCtrl extends Controller
     public function update(Request $request, string $headid)
     {
         date_default_timezone_set("Asia/Hong_Kong");
-        $validator = Validator::make($request->all(), $this->update_rules, $this->update_messages);
+
+        if ($request->is_posting == true) {
+            $validator = Validator::make($request->all(), $this->posting_rules, $this->posting_messages);
+        } else {
+            $validator = Validator::make($request->all(), $this->update_rules, $this->update_messages);
+        }
 
         if ($validator->fails()) {
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
         $assessment = SkipLevelBody::where('skip_level_head_id', '=', $headid)
-        ->where('empid', '=', $request->empid)
-        ->first();
+            ->where('empid', '=', $request->empid)
+            ->first();
 
         $posted = $request->is_posting == true ? 1 : 0;
 
         try {
             $assessment->update($request->all() + ['posted' => $posted] + ['updated_at' => date('Y-m-d H:i:s')]);
 
-            return response()->json([  'message' => 'Assessment scores has been successfully saved'], 200);
+            return response()->json(['message' => 'Assessment scores has been successfully saved'], 200);
         } catch (Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
@@ -193,17 +222,17 @@ class SkipLevelCtrl extends Controller
     public function printIndividualResult(string $id)
     {
         $head = SkipLevelBody::select('tEmployee.wname as evaluee_name', 'tEmployee.positn', 'tSkipLevelEvaluation.*')
-        ->join('tSkipLevelHead', 'tSkipLevelHead.id', '=', 'tSkipLevelEvaluation.skip_level_head_id')
-        ->join('tEmployee', 'tEmployee.empid', '=', 'tSkipLevelHead.evaluee')
-        ->where('tSkipLevelEvaluation.id', '=', $id)
-        ->where('tSkipLevelEvaluation.posted', '=', 1)
-        ->first();
+            ->join('tSkipLevelHead', 'tSkipLevelHead.id', '=', 'tSkipLevelEvaluation.skip_level_head_id')
+            ->join('tEmployee', 'tEmployee.empid', '=', 'tSkipLevelHead.evaluee')
+            ->where('tSkipLevelEvaluation.id', '=', $id)
+            ->where('tSkipLevelEvaluation.posted', '=', 1)
+            ->first();
 
         $evaluator = SkipLevelBody::select('tEmployee.wname as name', 'tEmployee.positn')
-        ->join('tEmployee', 'tEmployee.empid', '=', 'tSkipLevelEvaluation.empid')
-        ->where('tSkipLevelEvaluation.id', '=', $id)
-        ->where('tSkipLevelEvaluation.posted', '=', 1)
-        ->first();
+            ->join('tEmployee', 'tEmployee.empid', '=', 'tSkipLevelEvaluation.empid')
+            ->where('tSkipLevelEvaluation.id', '=', $id)
+            ->where('tSkipLevelEvaluation.posted', '=', 1)
+            ->first();
 
         $head->evaluator_name = $evaluator->name;
         $head->evaluator_position = $evaluator->positn;
@@ -273,11 +302,11 @@ class SkipLevelCtrl extends Controller
             DB::raw("SUM(CASE WHEN G3Q5 = 'B' THEN 1 ELSE 0 END) as G3Q5_count_B"),
             DB::raw("SUM(CASE WHEN G3Q5 = 'C' THEN 1 ELSE 0 END) as G3Q5_count_C")
         )
-        ->join('tSkipLevelEvaluation', 'tSkipLevelEvaluation.skip_level_head_id', '=', 'tSkipLevelHead.id')
-        ->join('tEmployee', 'tEmployee.empid', '=', 'tSkipLevelHead.evaluee')
-        ->where('tSkipLevelHead.id', '=', $id)
-        ->groupBy('tEmployee.wname', 'tSkipLevelHead.updated_at', 'tEmployee.positn')
-        ->first();
+            ->join('tSkipLevelEvaluation', 'tSkipLevelEvaluation.skip_level_head_id', '=', 'tSkipLevelHead.id')
+            ->join('tEmployee', 'tEmployee.empid', '=', 'tSkipLevelHead.evaluee')
+            ->where('tSkipLevelHead.id', '=', $id)
+            ->groupBy('tEmployee.wname', 'tSkipLevelHead.updated_at', 'tEmployee.positn')
+            ->first();
 
 
         if (!empty($data)) {
@@ -293,11 +322,19 @@ class SkipLevelCtrl extends Controller
         $assessment = SkipLevelHead::find($id);
 
         try {
-            $assessment->update(['status' => 1] + ['updated_at' => date('Y-m-d H:i:s')]);
             if (!empty($assessment)) {
-                SkipLevelBody::where('skip_level_head_id', '=', $id)->update(['posted' => 1] + ['updated_at' => date('Y-m-d H:i:s')]);
+                $check_if_posted = SkipLevelBody::where('skip_level_head_id', '=', $id)
+                ->where('posted', '=', 0)
+                ->get();
+
+                if (count($check_if_posted) > 0) {
+                    return response()->json(['message' => 'Evaluator Assessments are not yet posted.'], 400);
+                } else {
+                    $assessment->update(['status' => 1] + ['updated_at' => date('Y-m-d H:i:s')]);
+                    SkipLevelBody::where('skip_level_head_id', '=', $id)->update(['posted' => 1] + ['updated_at' => date('Y-m-d H:i:s')]);
+                }
             }
-            return response()->json([  'message' => 'Assessment scores has been successfully posted'], 200);
+            return response()->json(['message' => 'Assessment scores has been successfully posted'], 200);
         } catch (Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }

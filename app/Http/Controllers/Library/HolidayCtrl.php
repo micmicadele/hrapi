@@ -57,9 +57,7 @@ class HolidayCtrl extends Controller
 
         try {
             if ($request->Branches != null) {
-
                 foreach ($request->Branches as $value) {
-
                     $data->Branch = $value;
 
                     $check_if_existing = $this->checkIfExisting($data);
@@ -70,7 +68,6 @@ class HolidayCtrl extends Controller
                     Holiday::create($request->all() + ['UserDate' => date('Y-m-d H:i:s')] + ['Branch' => $value]);
                 }
             } else {
-
                 $data->Branch = null;
 
                 $check_if_existing = $this->checkIfExisting($data);
