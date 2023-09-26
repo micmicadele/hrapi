@@ -107,16 +107,39 @@ class LibraryCtrl extends Controller
         }
     }
 
-    public function getSupervisors()
+    public function getSupervisors(string $empid)
     {
-        $visor = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
-        ->where('eRem', '=', 'Active')
-        ->where('levelid', '=', 3)
-        ->orderBy('wname')
-        ->get();
+        $manager = tEmployee::select('Division', 'Department')
+        ->where('EmpID', '=', $empid)
+        ->first();
+
+        $Division = trim($manager->Division);
+        $Department = trim($manager->Department);
+
+        if ($Division == 'Eternal Gardens - Head Office') {
+            $visor = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+            ->where('eRem', '=', 'Active')
+            ->where('levelid', '=', 3)
+            ->where('Division', '=', $Division)
+            ->where('Department', '=', $Department)
+            ->orderBy('wname')
+            ->get();
+        } else {
+            $BR_Location = explode('-', $Division);
+
+            $visor = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+            ->where('eRem', '=', 'Active')
+            ->where('levelid', '=', 3)
+            ->where('Division', 'LIKE', '%' . $BR_Location[1] . '%')
+            ->orderBy('wname')
+            ->get();
+        }
+
 
         if ($visor) {
             return response()->json($visor);
         }
+
+        return response()->json([]);
     }
 }

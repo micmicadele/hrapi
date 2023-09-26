@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Payroll;
 use App\Http\Controllers\Controller;
 use App\Models\Libraries\Holiday;
 use App\Models\Libraries\TimeSchedLibrary;
+use App\Models\Other\HistoryTracker;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\OTDetails;
@@ -21,6 +22,7 @@ class AttendanceSummaryCtrl extends Controller
     public function finalizationOfDTR(Request $request)
     {
         set_time_limit(0);
+        date_default_timezone_set("Asia/Hong_Kong");
         //variables for summary
         //pay month from UI is -1 because we extract the timelogs from the past month and then set the pay month to the current
         //date handling
@@ -67,6 +69,14 @@ class AttendanceSummaryCtrl extends Controller
             //hr is not finished in finalizing dtr (optional)
             return response()->json(['message' => 'There are no finalized time logs yet!'], 400);
         }
+
+          //save history of action with date and time and program name (add empid in future)
+          HistoryTracker::create([
+            'program_name' => 'HRv2',
+            'action_type' => 'ATTENDANCE EXTRACTION of ' . $request->division,
+            'dateandtime' => date('Y-m-d h:i:s'),
+            'empid' => $request->UserID,
+          ]);
 
         //if dtr final has entries then loop through each individual employee
         foreach ($emp_included as $emp) {

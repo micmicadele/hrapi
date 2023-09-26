@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
+use App\Models\Other\Notification;
+use App\Models\Other\PersonToNotify;
 use App\Models\Tasks\SkipLevelBody;
 use App\Models\Tasks\SkipLevelHead;
 use Exception;
@@ -73,8 +75,28 @@ class SkipLevelCtrl extends Controller
      */
     public function index()
     {
-        $data = SkipLevelHead::select('tEmployee.wname as evaluee_name', 'tEmployee.positn', 'tSkipLevelHead.*')
+        $data = SkipLevelHead::select(
+            DB::raw("STUFF((SELECT ', ' + RTRIM(tEmployee.Fname) + ' '+ RTRIM(tEmployee.Lname) FROM tSkipLevelEvaluation left join tEmployee on tEmployee.EmpID = tSkipLevelEvaluation.empid  where tSkipLevelEvaluation.skip_level_head_id = tSkipLevelHead.id and tSkipLevelEvaluation.posted = 0 FOR XML PATH('') ), 1, 2, '') AS not_posted"),
+            'tEmployee.wname as evaluee_name',
+            'tEmployee.positn',
+            'tSkipLevelHead.status',
+            'tSkipLevelHead.evaluee',
+            'tSkipLevelHead.year',
+            'tSkipLevelHead.id',
+            'tSkipLevelHead.period',
+        )
             ->join('tEmployee', 'tEmployee.empid', '=', 'tSkipLevelHead.evaluee')
+            ->groupBy(
+                'tEmployee.wname',
+                'tEmployee.positn',
+                'tSkipLevelHead.id',
+                'tSkipLevelHead.status',
+                'tSkipLevelHead.evaluee',
+                'tSkipLevelHead.year',
+                'tSkipLevelHead.period',
+                'tSkipLevelHead.created_at',
+            )
+            ->orderBy('tSkipLevelHead.created_at', 'DESC')
             ->get();
 
         return response()->json($data, 200);
@@ -198,6 +220,29 @@ class SkipLevelCtrl extends Controller
         try {
             $assessment->update($request->all() + ['posted' => $posted] + ['updated_at' => date('Y-m-d H:i:s')]);
 
+            if ($request->is_posting == true) {
+                $assessment_head = SkipLevelHead::find($headid);
+                if (!empty($assessment_head)) {
+                    $check_if_posted = SkipLevelBody::where('skip_level_head_id', '=', $headid)
+                    ->where('posted', '=', 0)
+                    ->get();
+
+                    if (count($check_if_posted) == 0) {
+                        $assessment_head->update(['status' => 1] + ['updated_at' => date('Y-m-d H:i:s')]);
+
+                        $hr_personnel = PersonToNotify::where('feature', '=', 1)->first();
+
+                        Notification::create([
+                            'EmpID' => $hr_personnel?->empid ? $hr_personnel?->empid : 350,
+                            'transaction_id' => $headid,
+                            'transaction_type' => '1',
+                            'remarks' => 'Skip Level Assessment Posted!',
+                            'status' => 0,
+                        ]);
+                    }
+                }
+            }
+
             return response()->json(['message' => 'Assessment scores has been successfully saved'], 200);
         } catch (Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
@@ -210,7 +255,13 @@ class SkipLevelCtrl extends Controller
     public function showEvaluators(string $headid)
     {
 
-        $data = SkipLevelBody::select('tEmployee.wname', 'tEmployee.positn as position', 'tEmployee.division', 'tSkipLevelEvaluation.posted', 'tSkipLevelEvaluation.id')
+        $data = SkipLevelBody::select(
+            'tEmployee.wname',
+            'tEmployee.positn as position',
+            'tEmployee.division',
+            'tSkipLevelEvaluation.posted',
+            'tSkipLevelEvaluation.id'
+        )
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tSkipLevelEvaluation.empid')
             ->where('skip_level_head_id', '=', $headid)
             ->get();
@@ -331,7 +382,8 @@ class SkipLevelCtrl extends Controller
                     return response()->json(['message' => 'Evaluator Assessments are not yet posted.'], 400);
                 } else {
                     $assessment->update(['status' => 1] + ['updated_at' => date('Y-m-d H:i:s')]);
-                    SkipLevelBody::where('skip_level_head_id', '=', $id)->update(['posted' => 1] + ['updated_at' => date('Y-m-d H:i:s')]);
+                    SkipLevelBody::where('skip_level_head_id', '=', $id)
+                    ->update(['posted' => 1] + ['updated_at' => date('Y-m-d H:i:s')]);
                 }
             }
             return response()->json(['message' => 'Assessment scores has been successfully posted'], 200);

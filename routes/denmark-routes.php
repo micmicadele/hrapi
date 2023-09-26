@@ -5,6 +5,7 @@ use App\Http\Controllers\Tasks\ApplicantCtrl;
 use App\Http\Controllers\Library\HolidayCtrl;
 use App\Http\Controllers\Other\LibraryCtrl;
 use App\Http\Controllers\Other\MenuCreatorCtrl;
+use App\Http\Controllers\Other\NotificationsCtrl;
 use App\Http\Controllers\Payroll\AttendanceSummaryCtrl;
 use App\Http\Controllers\Tasks\ManpowerRequestCtrl;
 use App\Http\Controllers\Tasks\SkipLevelCtrl;
@@ -114,6 +115,12 @@ Route::group(
         //managers and up
         Route::get('/managers', [LibraryCtrl::class, 'getManagersAndUp']);
         //supervisors
-        Route::get('/supervisors', [LibraryCtrl::class, 'getSupervisors']);
+        Route::get('/supervisors/{empid}', [LibraryCtrl::class, 'getSupervisors']);
+        //notif
+        Route::get('/notifications/{empid}', [NotificationsCtrl::class, 'index']);
+        //notif db
+        Route::get('/notifications/dashboard/{empid}/{type}', [NotificationsCtrl::class, 'index']);
+        //mark notif as read
+        Route::get('/notifications/read/{empid}', [NotificationsCtrl::class, 'seenNotif']);
     }
 );

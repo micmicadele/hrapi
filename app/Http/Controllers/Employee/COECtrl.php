@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
 use App\Models\Employee\CertificateOfEmployment;
+use App\Models\Other\Notification;
+use App\Models\Other\PersonToNotify;
 use App\Models\PayrollExtraction\tEmployee;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -56,6 +58,17 @@ class COECtrl extends Controller
         $isCreated = CertificateOfEmployment::create($request->all());
 
         if ($isCreated) {
+            if ($request->is_hr == false) {
+                $hr_personnel = PersonToNotify::where('feature', '=', 3)->first();
+                Notification::create([
+                    'EmpID' => $hr_personnel?->empid ? $hr_personnel?->empid : 350,
+                    'transaction_id' => $isCreated->id,
+                    'transaction_type' => '4',
+                    'remarks' => 'New COE Request!',
+                    'status' => 0,
+                ]);
+            }
+
             $response = [
                 'message' => 'Certificate of Employment has been successfully saved',
             ];
