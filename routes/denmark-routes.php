@@ -1,12 +1,14 @@
 <?php
 
 use App\Http\Controllers\Employee\COECtrl;
+use App\Http\Controllers\Employee\EntryInterviewCtrl;
 use App\Http\Controllers\Tasks\ApplicantCtrl;
 use App\Http\Controllers\Library\HolidayCtrl;
 use App\Http\Controllers\Other\LibraryCtrl;
 use App\Http\Controllers\Other\MenuCreatorCtrl;
 use App\Http\Controllers\Other\NotificationsCtrl;
 use App\Http\Controllers\Payroll\AttendanceSummaryCtrl;
+use App\Http\Controllers\Tasks\APECtrl;
 use App\Http\Controllers\Tasks\ManpowerRequestCtrl;
 use App\Http\Controllers\Tasks\SkipLevelCtrl;
 use Illuminate\Support\Facades\Route;
@@ -48,6 +50,18 @@ Route::group(
     }
 );
 
+//APE
+Route::group(
+    ['prefix' => 'annual-physical-exam'],
+    function () {
+        Route::get('/', [APECtrl::class, 'index']);
+        Route::get('/show/{id}', [APECtrl::class, 'show']);
+        Route::post('/save', [APECtrl::class, 'store']);
+        Route::patch('/update/{id}', [APECtrl::class, 'update']);
+        Route::patch('/tag/{id}', [APECtrl::class, 'done']);
+    }
+);
+
 //COE
 Route::group(
     ['prefix' => 'coe-application'],
@@ -59,6 +73,18 @@ Route::group(
         Route::post('/save', [COECtrl::class, 'store']);
         Route::patch('/update/{id}', [COECtrl::class, 'update']);
         Route::patch('/approval', [COECtrl::class, 'updateApproval']);
+    }
+);
+
+//Entry Interview
+Route::group(
+    ['prefix' => 'entry-interview'],
+    function () {
+        Route::get('/', [EntryInterviewCtrl::class, 'index']);
+        Route::get('/show/{headid}/{empid}', [EntryInterviewCtrl::class, 'show']);
+        Route::get('/print/{headid}', [EntryInterviewCtrl::class, 'print']);
+        Route::post('/save', [EntryInterviewCtrl::class, 'store']);
+        Route::patch('/update/{headid}', [EntryInterviewCtrl::class, 'update']);
     }
 );
 

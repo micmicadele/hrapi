@@ -3,9 +3,88 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
+use App\Models\Tasks\AnnualPhysicalExam;
+use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 class APECtrl extends Controller
 {
     //
+
+    protected $rules = [
+        'empId' => ['required'],
+        'year' => ['required'],
+    ];
+
+    protected $messages = [
+        'empId.required' => 'Please choose an Employee!',
+        'year.required' => 'Please indicate year of APE!',
+
+    ];
+
+    public function index()
+    {
+        $data = AnnualPhysicalExam::select('tEmployee.wname', 'tApe.*')
+        ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
+        ->get();
+
+        return response()->json($data, 200);
+    }
+
+    public function store(Request $request)
+    {
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        try {
+            AnnualPhysicalExam::create($request->all());
+            return response()->json(['message' => 'New APE has been encoded.']);
+        } catch (Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function show(string $id)
+    {
+        $data = AnnualPhysicalExam::find($id);
+
+        if (!empty($data)) {
+            return response()->json($data, 200);
+        }
+        return response()->json(['message' => 'Unable to fetch data, please make sure it exists'], 400);
+    }
+
+    public function update(Request $request, string $id)
+    {
+        $APE = AnnualPhysicalExam::find($id);
+
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        try {
+            $APE->update($request->all());
+            return response()->json(['message' => 'APE has been updated.']);
+        } catch (Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function done(string $id)
+    {
+        $APE = AnnualPhysicalExam::find($id);
+
+        try {
+            $APE->update(['status' => 1]);
+            return response()->json(['message' => 'APE has been tagged as done.']);
+        } catch (Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
 }

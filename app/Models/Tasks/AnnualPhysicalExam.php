@@ -19,6 +19,7 @@ class AnnualPhysicalExam extends Model
         'dateApe',
         'dateFollowUp',
         'addedBy',
+        'status',
     ];
 
     public $timestamps = false;
