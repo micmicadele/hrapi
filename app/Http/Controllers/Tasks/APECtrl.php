@@ -25,9 +25,10 @@ class APECtrl extends Controller
 
     public function index()
     {
-        $data = AnnualPhysicalExam::select('tEmployee.wname', 'tApe.*')
-        ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
-        ->get();
+        $data = AnnualPhysicalExam::select('tEmployee.wname', 'tEmployee.Positn', 'tApe.*')
+            ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
+            ->where('year', '=', date('Y'))
+            ->get();
 
         return response()->json($data, 200);
     }
@@ -86,5 +87,48 @@ class APECtrl extends Controller
         } catch (Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
+    }
+
+    public function generateToExcel(Request $request)
+    {
+        $data = (object) [
+            'empid' => $request->empid,
+            'year' => $request->year,
+            'division' => $request->division,
+        ];
+
+        if ($request->type == 'Individual') {
+            $data = $this->excelInvidivual($data);
+        } else {
+            $data = $this->excelPerDivision($data);
+        }
+
+        if (!empty($data)) {
+            return response()->json($data, 200);
+        }
+
+        return response()->json([], 400);
+    }
+
+    public function excelInvidivual(object $data)
+    {
+        $info = AnnualPhysicalExam::select('tEmployee.wname', 'tEmployee.Positn', 'tApe.*')
+            ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
+            ->where('tApe.empId', '=', $data->empid)
+            ->where('tApe.year', '=', $data->year)
+            ->first();
+
+        return $info;
+    }
+
+    public function excelPerDivision(object $data)
+    {
+        $info = AnnualPhysicalExam::select('tEmployee.wname', 'tEmployee.Positn', 'tApe.*')
+        ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
+        ->where('tEmployee.division', '=', $data->division)
+        ->where('tApe.year', '=', $data->year)
+        ->get();
+
+        return $info;
     }
 }

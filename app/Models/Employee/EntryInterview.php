@@ -15,6 +15,7 @@ class EntryInterview extends Model
         'empId',
         'status',
         'date_answered',
+        'language',
     ];
 
     public $timestamps = true;

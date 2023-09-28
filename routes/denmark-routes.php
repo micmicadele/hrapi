@@ -57,6 +57,7 @@ Route::group(
         Route::get('/', [APECtrl::class, 'index']);
         Route::get('/show/{id}', [APECtrl::class, 'show']);
         Route::post('/save', [APECtrl::class, 'store']);
+        Route::post('/generateExcel', [APECtrl::class,'generateToExcel']);
         Route::patch('/update/{id}', [APECtrl::class, 'update']);
         Route::patch('/tag/{id}', [APECtrl::class, 'done']);
     }

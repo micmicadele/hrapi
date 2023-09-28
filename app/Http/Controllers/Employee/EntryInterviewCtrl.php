@@ -36,19 +36,20 @@ class EntryInterviewCtrl extends Controller
         protected $posting_rules = [
         'entry_interview_head_id' => ['required'],
         'empid' => ['required'],
-        'Q1' => ['required'],
-        'Q2' => ['required'],
-        'Q3' => ['required'],
-        'Q4' => ['required'],
-        'Q5' => ['required'],
-        'Q6' => ['required'],
-        'Q7' => ['required'],
-        'Q8' => ['required'],
-        'Q9' => ['required'],
-        'Q10' => ['required'],
+        'Q1' => ['required','max:255'],
+        'Q2' => ['required','max:255'],
+        'Q3' => ['required','max:255'],
+        'Q4' => ['required','max:255'],
+        'Q5' => ['required','max:255'],
+        'Q6' => ['required','max:255'],
+        'Q7' => ['required','max:255'],
+        'Q8' => ['required','max:255'],
+        'Q9' => ['required','max:255'],
+        'Q10' => ['required','max:255'],
         ];
 
         protected $posting_messages = [
+        'max' => 'Answers are limited to 255 characters.',
         'required' => 'Please complete the Interview',
         'entry_interview_head_id.required' => 'This Interview does not exist!',
         'empid.required' => 'You are not authorized to do this!',
@@ -120,7 +121,7 @@ class EntryInterviewCtrl extends Controller
      */
         public function show(string $headid, string $empid)
         {
-            $head = EntryInterview::select('tEmployee.Wname', 'tEmployee.Department', 'tEmployee.Positn', 'tEmployee.Division', 'tEmployee.dHired', DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'), 'entry_interview_answers.*')
+            $head = EntryInterview::select('tEmployee.Wname', 'tEmployee.Department', 'tEmployee.Positn', 'tbl_entry_interview.language', 'tEmployee.Division', 'tEmployee.dHired', DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'), 'entry_interview_answers.*')
             ->join('entry_interview_answers', 'entry_interview_answers.entry_interview_head_id', '=', 'tbl_entry_interview.id')
             ->join('tEmployee', 'tEmployee.empid', '=', 'tbl_entry_interview.empId')
             ->join('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tbl_entry_interview.empId')
@@ -140,7 +141,7 @@ class EntryInterviewCtrl extends Controller
 
         public function print(string $headid)
         {
-            $head = EntryInterview::select('tEmployee.Wname', 'tEmployee.Department', 'tEmployee.Positn', 'tEmployee.Division', 'tEmployee.dHired', DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'), 'entry_interview_answers.*')
+            $head = EntryInterview::select('tEmployee.Wname', 'tEmployee.Department', 'tEmployee.Positn', 'tbl_entry_interview.language', 'tEmployee.Division', 'tEmployee.dHired', DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'), 'entry_interview_answers.*')
             ->join('entry_interview_answers', 'entry_interview_answers.entry_interview_head_id', '=', 'tbl_entry_interview.id')
             ->join('tEmployee', 'tEmployee.empid', '=', 'tbl_entry_interview.empId')
             ->join('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tbl_entry_interview.empId')
@@ -178,6 +179,11 @@ class EntryInterviewCtrl extends Controller
             ->first();
 
             try {
+                //update language
+                EntryInterview::where('id', '=', $headid)
+                ->where('empId', '=', $request->empid)
+                ->update(['language' => $request->language]);
+
                 $assessment->update($request->all());
 
                 if ($request->is_posting == true) {
