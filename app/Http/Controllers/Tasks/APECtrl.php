@@ -96,12 +96,15 @@ class APECtrl extends Controller
             'empid' => $request->empId,
             'year' => $request->year,
             'division' => $request->division,
+            'class' => $request->class,
         ];
 
         if ($request->type == 'Individual') {
             $data = $this->excelInvidivual($data);
-        } else {
+        } elseif ($request->type == 'Division') {
             $data = $this->excelPerDivision($data);
+        } elseif ($request->type == 'Class') {
+            $data = $this->excelPerClass($data);
         }
 
         if ($data) {
@@ -118,6 +121,7 @@ class APECtrl extends Controller
             ->where('tApe.empId', '=', $data->empid)
             ->where('tApe.year', '=', $data->year)
             ->where('tEmployee.eRem', '=', 'Active')
+            ->orderBy('tEmployee.wname', 'asc')
             ->get();
 
         return $info;
@@ -129,6 +133,21 @@ class APECtrl extends Controller
         ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
         ->where('tEmployee.division', '=', $data->division)
         ->where('tApe.year', '=', $data->year)
+        ->where('tEmployee.eRem', '=', 'Active')
+        ->orderBy('tEmployee.wname', 'asc')
+        ->get();
+
+        return $info;
+    }
+
+    public function excelPerClass(object $data)
+    {
+        $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tApe.*')
+        ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
+        ->whereRaw('CAST(tApe.medical AS VARCHAR(MAX)) = ?', [$data->class])
+        ->where('tApe.year', '=', $data->year)
+        ->where('tEmployee.eRem', '=', 'Active')
+        ->orderBy('tEmployee.wname', 'asc')
         ->get();
 
         return $info;
