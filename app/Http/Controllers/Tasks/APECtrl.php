@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Tasks\AnnualPhysicalExam;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class APECtrl extends Controller
@@ -92,7 +93,7 @@ class APECtrl extends Controller
     public function generateToExcel(Request $request)
     {
         $data = (object) [
-            'empid' => $request->empid,
+            'empid' => $request->empId,
             'year' => $request->year,
             'division' => $request->division,
         ];
@@ -103,7 +104,7 @@ class APECtrl extends Controller
             $data = $this->excelPerDivision($data);
         }
 
-        if (!empty($data)) {
+        if ($data) {
             return response()->json($data, 200);
         }
 
@@ -112,18 +113,19 @@ class APECtrl extends Controller
 
     public function excelInvidivual(object $data)
     {
-        $info = AnnualPhysicalExam::select('tEmployee.wname', 'tEmployee.Positn', 'tApe.*')
+        $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tApe.*')
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
             ->where('tApe.empId', '=', $data->empid)
             ->where('tApe.year', '=', $data->year)
-            ->first();
+            ->where('tEmployee.eRem', '=', 'Active')
+            ->get();
 
         return $info;
     }
 
     public function excelPerDivision(object $data)
     {
-        $info = AnnualPhysicalExam::select('tEmployee.wname', 'tEmployee.Positn', 'tApe.*')
+        $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tApe.*')
         ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
         ->where('tEmployee.division', '=', $data->division)
         ->where('tApe.year', '=', $data->year)
