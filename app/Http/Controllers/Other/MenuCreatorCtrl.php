@@ -62,6 +62,7 @@ class MenuCreatorCtrl extends Controller
 
         $is_hrmd = 0;
 
+
         $menu = Menu::select('menu_id')->where('emp_id', '=', $empid)->first();
         $ee_data = tEmployee::where('eRem', '=', 'Active')
             ->where('EmpID', '=', $empid)
@@ -70,6 +71,9 @@ class MenuCreatorCtrl extends Controller
         if (!empty($ee_data)) {
             if (trim($ee_data->Department) == 'HRMD') {
                 $is_hrmd = 1;
+            }
+            if (trim($ee_data->Department) == 'Central HRD') {
+                $is_hrmd = 2;
             }
 
             if (!empty($menu)) {
