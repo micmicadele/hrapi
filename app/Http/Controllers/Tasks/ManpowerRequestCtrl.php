@@ -270,7 +270,7 @@ class ManpowerRequestCtrl extends Controller
                         'mrf_number' => $mrf->rsno,
                         'applicant' => $applicant->firstName . ' ' . $applicant->lastName,
                         'salary' => $mrf->salary1 . ' - ' . $mrf->salary2,
-                        'status' => $applicant->applicantStatus ? $applicant->applicantStatus : '',
+                        'status' => $applicant->applicationStatus ? $applicant->applicationStatus : '',
                         'hiring_date' => $applicant->targetHiringdate ? date('Y-m-d', strtotime($applicant->targetHiringdate)) : '',
                         'date_hired' => $applicant->dateHired ? date('Y-m-d', strtotime($applicant->dateHired)) : '',
                     ];
