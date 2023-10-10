@@ -16,28 +16,26 @@ class LeaveLedgerCtrl extends Controller
      */
     public function index()
     {
-        try {
-            $data = tEmployee::select(
-                'tEmployee.EmpID',
-                'tEmployee.wname',
-                'tEmployee.division',
-                'tEmployee.department',
-                DB::raw('hr_tbl_leavehist.vlused as Used_VL'),
-                DB::raw('hr_tbl_leavehist.slused as Used_SL'),
-                'hr_tbl_leavehist.vlearned as Earned_VL',
-                'hr_tbl_leavehist.slearned as Earned_SL',
-                'hr_tbl_leavehist.vlbalance as Remaining_VL',
-                'hr_tbl_leavehist.slbalance as Remaining_SL',
-            )
-                ->join('hr_tbl_leavehist', 'hr_tbl_leavehist.empid', '=', 'tEmployee.EmpID')
-                ->where('hr_tbl_leavehist.nyear', '=', date('Y'))
-                ->orderBy('tEmployee.wname', 'asc')
-                ->get();
+        $data = tEmployee::select(
+            'tEmployee.EmpID',
+            'tEmployee.wname',
+            'tEmployee.division',
+            'tEmployee.department',
+            'tEmployee.PayFreq',
+            'hr_tbl_leavehist.vlused as Used_VL',
+            'hr_tbl_leavehist.slused as Used_SL',
+            'hr_tbl_leavehist.vlearned as Earned_VL',
+            'hr_tbl_leavehist.slearned as Earned_SL',
+            'hr_tbl_leavehist.vlbalance as Remaining_VL',
+            'hr_tbl_leavehist.slbalance as Remaining_SL',
+        )
+            ->leftJoin('hr_tbl_leavehist', 'hr_tbl_leavehist.empid', '=', 'tEmployee.EmpID')
+            ->where('hr_tbl_leavehist.nyear', '=', date('Y'))
+            ->orderBy('tEmployee.wname', 'asc')
+            ->get();
 
-            return $data;
-        } catch (\Illuminate\Database\QueryException $ex) {
-            return response()->json(['message' => $ex->getMessage()], 400);
-            // Note any method of class PDOException can be called on $ex.
+        if ($data) {
+            return response()->json($data);
         }
     }
 
@@ -58,7 +56,7 @@ class LeaveLedgerCtrl extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
-    public function show($id)
+    public function show($EmpID)
     {
         try {
             $data = tEmployee::select(
@@ -66,15 +64,16 @@ class LeaveLedgerCtrl extends Controller
                 'tEmployee.wname',
                 'tEmployee.division',
                 'tEmployee.department',
-                DB::raw('hr_tbl_leavehist.vlearned - temployee.vl as Used_VL'),
-                DB::raw('hr_tbl_leavehist.slearned - temployee.sl as Used_SL'),
+                'tEmployee.PayFreq',
+                'hr_tbl_leavehist.vlused as Used_VL',
+                'hr_tbl_leavehist.slused as Used_SL',
                 'hr_tbl_leavehist.vlearned as Earned_VL',
                 'hr_tbl_leavehist.slearned as Earned_SL',
                 'tEmployee.vl as Remaining_VL',
                 'tEmployee.sl as Remaining_SL',
             )
-                ->join('hr_tbl_leavehist', 'hr_tbl_leavehist.empid', '=', 'tEmployee.EmpID')
-                ->where('hr_tbl_leavehist.empid', '=', $id)
+                ->leftJoin('hr_tbl_leavehist', 'hr_tbl_leavehist.empid', '=', 'tEmployee.EmpID')
+                ->where('tEmployee.empid', '=', $EmpID)
                 ->where('hr_tbl_leavehist.nyear', '=', date('Y'))
                 ->get();
 

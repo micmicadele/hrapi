@@ -4,6 +4,7 @@ use App\Http\Controllers\Employee\COECtrl;
 use App\Http\Controllers\Employee\EntryInterviewCtrl;
 use App\Http\Controllers\Tasks\ApplicantCtrl;
 use App\Http\Controllers\Library\HolidayCtrl;
+use App\Http\Controllers\Library\LeaveLedgerCtrl;
 use App\Http\Controllers\Other\LibraryCtrl;
 use App\Http\Controllers\Other\MenuCreatorCtrl;
 use App\Http\Controllers\Other\NotificationsCtrl;
@@ -113,6 +114,15 @@ Route::group(
     function () {
         Route::get('/cutoff', [AttendanceSummaryCtrl::class, 'getCutOff']);
         Route::post('/finalize', [AttendanceSummaryCtrl::class, 'finalizationOfDTR']);
+    }
+);
+
+// Leave ledger
+Route::group(
+    ['prefix' => 'leave-ledger'],
+    function () {
+        Route::get('/', [LeaveLedgerCtrl::class, 'index']);
+        Route::get('/{EmpID}', [LeaveLedgerCtrl::class, 'show']);
     }
 );
 
