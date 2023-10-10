@@ -124,6 +124,13 @@ class LibraryCtrl extends Controller
             ->where('Department', '=', $Department)
             ->orderBy('wname')
             ->get();
+        } elseif ($Division == 'KIA - Batangas' || $Division == 'Batangas Ventures') {
+            $visor = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+            ->where('eRem', '=', 'Active')
+            ->where('levelid', '=', 3)
+            ->where('Division', '=', $Division)
+            ->orderBy('wname')
+            ->get();
         } else {
             $BR_Location = explode('-', $Division);
 
