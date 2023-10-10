@@ -127,7 +127,8 @@ Route::group(
     ['prefix' => 'utility/libraries'],
     function () {
         //jd
-        Route::get('employees/active', [LibraryCtrl::class, 'getActiveEmployees']);
+        Route::post('/branch/employees', [LibraryCtrl::class, 'getEmployeesOfBranch']);
+        Route::get('/employees/active', [LibraryCtrl::class, 'getActiveEmployees']);
         //jd
         Route::get('/jd/{id}', [LibraryCtrl::class, 'getJobDescription']);
         //branches

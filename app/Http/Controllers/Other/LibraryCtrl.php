@@ -8,9 +8,9 @@ use App\Models\Libraries\Department;
 use App\Models\Libraries\JobDescription;
 use App\Models\Libraries\Position;
 use App\Models\PayrollExtraction\AttendanceSummary;
-use App\Models\PayrollExtraction\PayMaster;
 use App\Models\PayrollExtraction\tEmployee;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Http\Request;
 
 class LibraryCtrl extends Controller
 {
@@ -33,6 +33,25 @@ class LibraryCtrl extends Controller
             ->where('eRem', '=', 'Active')
             ->orderBy('wname')
             ->get();
+
+        if ($employees) {
+            return response()->json($employees);
+        }
+    }
+
+    public function getEmployeesOfBranch(Request $request)
+    {
+        $year = $request->year;
+        $employees = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+        ->where('eRem', '=', 'Active')
+        ->where('Division', '=', $request->branch)
+        ->whereNotIn('EmpID', function ($query) use ($year) {
+            $query->select('empId')
+                ->from('tApe')
+                ->where('year', '=', $year);
+        })
+        ->orderBy('wname')
+        ->get();
 
         if ($employees) {
             return response()->json($employees);

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class tEmployee extends Model
 {
     use HasFactory;
+
     protected $table = 'tEmployee';
 
     protected $fillable = [
