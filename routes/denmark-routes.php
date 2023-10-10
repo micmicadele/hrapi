@@ -84,8 +84,11 @@ Route::group(
         Route::get('/', [EntryInterviewCtrl::class, 'index']);
         Route::get('/show/{headid}/{empid}', [EntryInterviewCtrl::class, 'show']);
         Route::get('/print/{headid}', [EntryInterviewCtrl::class, 'print']);
+        Route::get('/tagInterviewAsFinished/{headid}/{empid}', [EntryInterviewCtrl::class, 'tagInterviewAsFinished']);
         Route::post('/save', [EntryInterviewCtrl::class, 'store']);
         Route::patch('/update/{headid}', [EntryInterviewCtrl::class, 'update']);
+        Route::patch('/setInterview/{headid}', [EntryInterviewCtrl::class, 'setInterview']);
+
     }
 );
 

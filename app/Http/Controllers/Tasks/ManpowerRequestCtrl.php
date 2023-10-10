@@ -7,6 +7,7 @@ use App\Models\Libraries\BranchLibrary;
 use App\Models\Libraries\JobDescription;
 use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
+use App\Models\PayrollExtraction\tEmployee;
 use App\Models\Tasks\ApplicantMonitoring;
 use App\Models\Tasks\ManpowerRequest;
 use Exception;
@@ -205,10 +206,30 @@ class ManpowerRequestCtrl extends Controller
         $manpower = ManpowerRequest::select('tmrf.*', 'lbBranch.BrAddress')
             ->join('lbBranch', 'lbBranch.BrLoc', '=', 'tmrf.branch')
             ->where('rsno', $mrfID)->first();
+
         if (!empty($manpower)) {
+
+            $req_by = $this->getEEDetails($manpower->requestby);
+            $check_by = $this->getEEDetails($manpower->chkby);
+            $check_by1 = $this->getEEDetails($manpower->chkby1);
+            $recapp = $this->getEEDetails($manpower->recapp);
+
+            $manpower->req_by_pos = trim($req_by->Positn);
+            $manpower->check_by_pos = trim($check_by->Positn);
+            $manpower->check_by1_pos = trim($check_by1->Positn);
+            $manpower->recapp_pos = trim($recapp->Positn);
+
+
             return response()->json(['message' => 'MRF has been found', 'data' => $manpower]);
         }
         return response()->json(['message' => 'MRF was not found'], 400);
+    }
+
+    public function getEEDetails(string $wname)
+    {
+        $data = tEmployee::where('wname', 'LIKE', '%'. $wname.'%')->first();
+
+        return $data;
     }
 
     public function generateExcel(Request $request)
@@ -249,7 +270,7 @@ class ManpowerRequestCtrl extends Controller
                         'mrf_number' => $mrf->rsno,
                         'applicant' => $applicant->firstName . ' ' . $applicant->lastName,
                         'salary' => $mrf->salary1 . ' - ' . $mrf->salary2,
-                        'status' => $applicant->applicantStatus ? $applicant->applicantStatus : '',
+                        'status' => $applicant->applicationStatus ? $applicant->applicationStatus : '',
                         'hiring_date' => $applicant->targetHiringdate ? date('Y-m-d', strtotime($applicant->targetHiringdate)) : '',
                         'date_hired' => $applicant->dateHired ? date('Y-m-d', strtotime($applicant->dateHired)) : '',
                     ];

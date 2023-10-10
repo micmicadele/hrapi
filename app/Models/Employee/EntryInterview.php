@@ -16,6 +16,9 @@ class EntryInterview extends Model
         'status',
         'date_answered',
         'language',
+        'interview_status',
+        'interview_date_time',
+        'zoom_link',
     ];
 
     public $timestamps = true;
