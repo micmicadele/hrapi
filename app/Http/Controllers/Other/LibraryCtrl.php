@@ -29,7 +29,7 @@ class LibraryCtrl extends Controller
 
     public function getActiveEmployees()
     {
-        $employees = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID',(DB::raw('RTRIM(PinCde) as PinCde')))
+        $employees = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID', (DB::raw('RTRIM(PinCde) as PinCde')))
             ->where('eRem', '=', 'Active')
             ->orderBy('wname')
             ->get();
@@ -122,6 +122,13 @@ class LibraryCtrl extends Controller
                 ->where('levelid', '=', 3)
                 ->where('Division', '=', $Division)
                 ->where('Department', '=', $Department)
+                ->orderBy('wname')
+                ->get();
+        } elseif ($Division == 'KIA - Batangas' || $Division == 'Batangas Ventures') {
+            $visor = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+                ->where('eRem', '=', 'Active')
+                ->where('levelid', '=', 3)
+                ->where('Division', '=', $Division)
                 ->orderBy('wname')
                 ->get();
         } else {
