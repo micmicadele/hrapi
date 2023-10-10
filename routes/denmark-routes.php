@@ -29,6 +29,7 @@ Route::group(
     function () {
         Route::get('/', [ManpowerRequestCtrl::class, 'index']);
         Route::get('/{id}', [ManpowerRequestCtrl::class, 'show']);
+        Route::get('/approve/{mrf_no}', [ManpowerRequestCtrl::class, 'approveMRF']);
         Route::get('/print/{id}', [ManpowerRequestCtrl::class, 'printManpowerRequest']);
         Route::get('/requestor/{id}', [ManpowerRequestCtrl::class, 'getManpowerRequestByRequestor']);
         Route::post('/generate', [ManpowerRequestCtrl::class, 'generateExcel']);
@@ -88,7 +89,6 @@ Route::group(
         Route::post('/save', [EntryInterviewCtrl::class, 'store']);
         Route::patch('/update/{headid}', [EntryInterviewCtrl::class, 'update']);
         Route::patch('/setInterview/{headid}', [EntryInterviewCtrl::class, 'setInterview']);
-
     }
 );
 

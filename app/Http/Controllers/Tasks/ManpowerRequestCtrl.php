@@ -208,7 +208,6 @@ class ManpowerRequestCtrl extends Controller
             ->where('rsno', $mrfID)->first();
 
         if (!empty($manpower)) {
-
             $req_by = $this->getEEDetails($manpower->requestby);
             $check_by = $this->getEEDetails($manpower->chkby);
             $check_by1 = $this->getEEDetails($manpower->chkby1);
@@ -227,7 +226,7 @@ class ManpowerRequestCtrl extends Controller
 
     public function getEEDetails(string $wname)
     {
-        $data = tEmployee::where('wname', 'LIKE', '%'. $wname.'%')->first();
+        $data = tEmployee::where('wname', 'LIKE', '%' . $wname . '%')->first();
 
         return $data;
     }
@@ -387,5 +386,25 @@ class ManpowerRequestCtrl extends Controller
             return response()->json(['message' => 'Data Found', 'data' => $array]);
         }
         return response()->json(['message' => 'No Applicant Data was found'], 400);
+    }
+
+    public function approveMRF(string $mrf_no)
+    {
+        $mrfID = str_pad($mrf_no, 8, '0', STR_PAD_LEFT);
+
+        $mrf = ManpowerRequest::find($mrfID);
+        try {
+            $mrf->update(['status' => 0]);
+
+            return response()->json(['message' => 'Manpower Request has been approved!'], 200);
+            DB::commit();
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+            return response()->json([
+            'success' => false,
+            'message' => 'Error: ' . $e->getMessage(),
+            ]);
+        }
     }
 }

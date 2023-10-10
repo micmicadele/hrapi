@@ -69,13 +69,12 @@ class ApplicantCtrl extends Controller
         $data = ApplicantMonitoring::where('id', $id)->first();
 
         if (!empty($data)) {
-            $mrf_details = ManpowerRequest::select('rsdate', 'position', 'salary1', 'salary2', 'branch')
+            $mrf_details = ManpowerRequest::select('rsdate', 'position', 'branch')
             ->where('rsno', '=', str_pad($data->mrfID, 8, '0', STR_PAD_LEFT))
             ->first();
 
             $data->position = $mrf_details->position;
             $data->branch = $mrf_details->branch;
-            $data->salary = $mrf_details?->salary1 . ' - ' . $mrf_details?->salary2;
 
             if ($data->dateHired !== '' && $data->dateHired !== null) {
                 $datetime1 = new DateTime($mrf_details?->rsdate);
