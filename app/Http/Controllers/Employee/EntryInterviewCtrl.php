@@ -216,13 +216,14 @@ class EntryInterviewCtrl extends Controller
         date_default_timezone_set("Asia/Hong_Kong");
 
         try {
-            //update language
             EntryInterview::where('id', '=', $headid)
-                ->where('empId', '=', $request->empid)
-                ->update(['zoom_link' => $request->zoom_link] +
-                    ['interview_status' => $request->interview_type] +
-                    ['interview_date' => date('Y-m-d', strtotime($request->interview_date_time))] +
-                    ['interview_date_time' => date('Y-m-d h:i:s', strtotime($request->interview_date_time))]);
+                ->where('empId', '=', $request->empId)
+                ->update(
+                    ['zoom_link' => $request->zoom_link] +
+                        ['interview_status' => $request->interview_type] +
+                        ['interview_date' => date('Y-m-d', strtotime($request->interview_date_time))] +
+                        ['interview_date_time' => date('Y-m-d h:i:s', strtotime($request->interview_date_time))]
+                );
 
             return response()->json(['message' => ($request->interview_type == 1 ? 'Zoom' : 'Face to Face') . ' interview was set.'], 200);
         } catch (Exception $e) {
