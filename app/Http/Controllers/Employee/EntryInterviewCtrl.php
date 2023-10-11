@@ -122,9 +122,9 @@ class EntryInterviewCtrl extends Controller
     public function show(string $headid, string $empid)
     {
         $head = EntryInterview::select('tEmployee.Wname', 'tEmployee.Fname', 'tEmployee.Department', 'tEmployee.Positn', 'tbl_entry_interview.language', 'tEmployee.Division', 'tEmployee.dHired', DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'), 'entry_interview_answers.*')
-            ->join('entry_interview_answers', 'entry_interview_answers.entry_interview_head_id', '=', 'tbl_entry_interview.id')
             ->join('tEmployee', 'tEmployee.empid', '=', 'tbl_entry_interview.empId')
-            ->join('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tbl_entry_interview.empId')
+            ->join('entry_interview_answers', 'entry_interview_answers.entry_interview_head_id', '=', 'tbl_entry_interview.id')
+            ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tbl_entry_interview.empId')
             ->where('tbl_entry_interview.id', '=', $headid)
             ->where('tbl_entry_interview.empId', '=', $empid)
             ->where('tbl_entry_interview.status', '=', 0)
@@ -220,9 +220,9 @@ class EntryInterviewCtrl extends Controller
             EntryInterview::where('id', '=', $headid)
                 ->where('empId', '=', $request->empid)
                 ->update(['zoom_link' => $request->zoom_link] +
-                 ['interview_status' => $request->interview_type] +
-                  ['interview_date' => date('Y-m-d', strtotime($request->interview_date_time))] +
-                   ['interview_date_time' => date('Y-m-d h:i:s', strtotime($request->interview_date_time))]);
+                    ['interview_status' => $request->interview_type] +
+                    ['interview_date' => date('Y-m-d', strtotime($request->interview_date_time))] +
+                    ['interview_date_time' => date('Y-m-d h:i:s', strtotime($request->interview_date_time))]);
 
             return response()->json(['message' => ($request->interview_type == 1 ? 'Zoom' : 'Face to Face') . ' interview was set.'], 200);
         } catch (Exception $e) {
