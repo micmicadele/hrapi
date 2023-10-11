@@ -123,7 +123,7 @@ class EntryInterviewCtrl extends Controller
     {
         $head = EntryInterview::select('tEmployee.Wname', 'tEmployee.Fname', 'tEmployee.Department', 'tEmployee.Positn', 'tbl_entry_interview.language', 'tEmployee.Division', 'tEmployee.dHired', DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'), 'entry_interview_answers.*')
             ->join('tEmployee', 'tEmployee.empid', '=', 'tbl_entry_interview.empId')
-            ->join('entry_interview_answers', 'entry_interview_answers.entry_interview_head_id', '=', 'tbl_entry_interview.id')
+            ->leftJoin('entry_interview_answers', 'entry_interview_answers.entry_interview_head_id', '=', 'tbl_entry_interview.id')
             ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tbl_entry_interview.empId')
             ->where('tbl_entry_interview.id', '=', $headid)
             ->where('tbl_entry_interview.empId', '=', $empid)
@@ -142,9 +142,9 @@ class EntryInterviewCtrl extends Controller
     public function print(string $headid)
     {
         $head = EntryInterview::select('tEmployee.Wname', 'tEmployee.Department', 'tEmployee.Positn', 'tbl_entry_interview.language', 'tEmployee.Division', 'tEmployee.dHired', DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'), 'entry_interview_answers.*')
-            ->leftJoin('entry_interview_answers', 'entry_interview_answers.entry_interview_head_id', '=', 'tbl_entry_interview.id')
             ->join('tEmployee', 'tEmployee.empid', '=', 'tbl_entry_interview.empId')
-            ->join('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tbl_entry_interview.empId')
+            ->leftJoin('entry_interview_answers', 'entry_interview_answers.entry_interview_head_id', '=', 'tbl_entry_interview.id')
+            ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tbl_entry_interview.empId')
             ->where('tbl_entry_interview.id', '=', $headid)
             ->where('tbl_entry_interview.status', '!=', 0)
             ->first();
