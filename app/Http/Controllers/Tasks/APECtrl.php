@@ -105,6 +105,8 @@ class APECtrl extends Controller
             $data = $this->excelPerDivision($data);
         } elseif ($request->type == 'Class') {
             $data = $this->excelPerClass($data);
+        } elseif ($request->type == 'DivClass') {
+            $data = $this->excelDivisionClass($data);
         }
 
         if ($data) {
@@ -144,6 +146,20 @@ class APECtrl extends Controller
     {
         $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tApe.*')
         ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
+        ->whereRaw('CAST(tApe.medical AS VARCHAR(MAX)) = ?', [$data->class])
+        ->where('tApe.year', '=', $data->year)
+        ->where('tEmployee.eRem', '=', 'Active')
+        ->orderBy('tEmployee.wname', 'asc')
+        ->get();
+
+        return $info;
+    }
+
+    public function excelDivisionClass(object $data)
+    {
+        $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tApe.*')
+        ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
+        ->where('tEmployee.division', '=', $data->division)
         ->whereRaw('CAST(tApe.medical AS VARCHAR(MAX)) = ?', [$data->class])
         ->where('tApe.year', '=', $data->year)
         ->where('tEmployee.eRem', '=', 'Active')

@@ -6,6 +6,7 @@ use App\Http\Controllers\Tasks\ApplicantCtrl;
 use App\Http\Controllers\Library\HolidayCtrl;
 use App\Http\Controllers\Library\LeaveLedgerCtrl;
 use App\Http\Controllers\Other\LibraryCtrl;
+use App\Http\Controllers\Other\LoDAPI\EmployeeDataTransferCtrl;
 use App\Http\Controllers\Other\MenuCreatorCtrl;
 use App\Http\Controllers\Other\NotificationsCtrl;
 use App\Http\Controllers\Payroll\AttendanceSummaryCtrl;
@@ -136,7 +137,9 @@ Route::resource('applicants', ApplicantCtrl::class);
 Route::group(
     ['prefix' => 'utility/libraries'],
     function () {
-        //jd
+        //employee
+        Route::get('/branch/list', [EmployeeDataTransferCtrl::class,'branch']);
+        Route::get('/employees/list', [EmployeeDataTransferCtrl::class,'index']);
         Route::post('/branch/employees', [LibraryCtrl::class, 'getEmployeesOfBranch']);
         Route::get('/employees/active', [LibraryCtrl::class, 'getActiveEmployees']);
         //jd
