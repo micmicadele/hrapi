@@ -188,7 +188,7 @@ class SkipLevelCtrl extends Controller
             ->where('tSkipLevelHead.id', '=', $headid)
             ->first();
 
-        $head->manager_name = $manager->name;
+        $head->manager_name = ucwords(strtolower($manager->name));
 
         if (!empty($head)) {
             return response()->json($head, 200);
