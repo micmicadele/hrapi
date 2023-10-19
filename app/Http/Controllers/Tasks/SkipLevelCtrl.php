@@ -179,7 +179,8 @@ class SkipLevelCtrl extends Controller
      */
     public function show(string $headid, string $empid)
     {
-        $head = SkipLevelBody::select('tEmployee.fname as evaluee_name', 'tSkipLevelEvaluation.*')
+        $head = SkipLevelHead::select('tEmployee.fn ame as evaluee_name', DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tSkipLevelHead.evaluee) as manager_name'), 'tSkipLevelEvaluation.*')
+            ->join('tSkiplevelEvaluation', 'tSkiplevelEvaluation.skip_level_head_id', '=', 'tSkipLevelHead.id')
             ->join('tEmployee', 'tEmployee.empid', '=', 'tSkipLevelEvaluation.empid')
             ->where('tSkipLevelEvaluation.skip_level_head_id', '=', $headid)
             ->where('tSkipLevelEvaluation.empid', '=', $empid)

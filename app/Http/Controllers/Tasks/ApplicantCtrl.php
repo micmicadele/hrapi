@@ -48,9 +48,22 @@ class ApplicantCtrl extends Controller
         if ($validator->fails()) {
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
+
+        $mrf = ManpowerRequest::find(str_pad($request->mrfID, 8, '0', STR_PAD_LEFT));
+
         try {
-             ManpowerRequest::where('rsno', '=', str_pad($request->mrfID, 8, '0', STR_PAD_LEFT))
-            ->update(['status' => $request->status]);
+            if ($request->status != 4) {
+                $mrf->update(['status' => $request->status]);
+            } else {
+                $hired = ApplicantMonitoring::selectRaw('COUNT(id) as count')
+                ->where('mrfID', '=', $request->mrfID)
+                ->where('applicationStatus', '=', 'Hired')
+                ->first();
+
+                if ($hired->count + 1 == $mrf->noofpersonnel) {
+                    $mrf->update(['status' => $request->status]);
+                }
+            }
 
             ApplicantMonitoring::create($request->all() + ['modifiedDate' => date('Y-m-d')]);
             return response()->json(['message' => 'New Applicant has been added successfully']);

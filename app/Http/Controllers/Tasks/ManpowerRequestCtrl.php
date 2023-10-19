@@ -267,6 +267,7 @@ class ManpowerRequestCtrl extends Controller
 
         $manpower = ManpowerRequest::select('tmrf.*')
             ->where('branch', 'LIKE', '%' . $data->company . '%')
+            ->where('status', '!=', 4)
             ->get();
 
         if (!empty($manpower)) {
@@ -302,6 +303,7 @@ class ManpowerRequestCtrl extends Controller
 
         $manpower = ManpowerRequest::select('tmrf.*')
             ->where('position', '=', $data->position)
+            ->where('status', '!=', 4)
             ->orderBy('branch')
             ->get();
 
@@ -338,6 +340,7 @@ class ManpowerRequestCtrl extends Controller
         $manpower = ManpowerRequest::select('tmrf.*')
             ->where('company', 'LIKE', '%' . $data->company . '%')
             ->where('position', '=', $data->position)
+            ->where('status', '!=', 4)
             ->get();
 
         if (!empty($manpower)) {
@@ -372,6 +375,7 @@ class ManpowerRequestCtrl extends Controller
 
         $manpower = ManpowerRequest::select('tmrf.*')
             ->where('branch', '=', $data->branch)
+            ->where('status', '!=', 4)
             ->get();
 
         if (!empty($manpower)) {
