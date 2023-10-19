@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Employee\COECtrl;
 use App\Http\Controllers\Employee\EntryInterviewCtrl;
+use App\Http\Controllers\Employee\ExitInterviewCtrl;
 use App\Http\Controllers\Tasks\ApplicantCtrl;
 use App\Http\Controllers\Library\HolidayCtrl;
 use App\Http\Controllers\Library\LeaveLedgerCtrl;
@@ -10,6 +11,7 @@ use App\Http\Controllers\Other\LoDAPI\EmployeeDataTransferCtrl;
 use App\Http\Controllers\Other\MenuCreatorCtrl;
 use App\Http\Controllers\Other\NotificationsCtrl;
 use App\Http\Controllers\Payroll\AttendanceSummaryCtrl;
+use App\Http\Controllers\Payroll\ThirteenthMonthAttendance;
 use App\Http\Controllers\Tasks\APECtrl;
 use App\Http\Controllers\Tasks\ManpowerRequestCtrl;
 use App\Http\Controllers\Tasks\SkipLevelCtrl;
@@ -29,10 +31,11 @@ Route::group(
 Route::group(
     ['prefix' => 'mrf'],
     function () {
-        Route::get('/', [ManpowerRequestCtrl::class, 'index']);
-        Route::get('/{id}', [ManpowerRequestCtrl::class, 'show']);
         Route::get('/approve/{mrf_no}', [ManpowerRequestCtrl::class, 'approveMRF']);
         Route::get('/print/{id}', [ManpowerRequestCtrl::class, 'printManpowerRequest']);
+        Route::get('/extractPositions', [ManpowerRequestCtrl::class, 'getPositions']);
+        Route::get('/{id}', [ManpowerRequestCtrl::class, 'show']);
+        Route::get('/', [ManpowerRequestCtrl::class, 'index']);
         Route::get('/requestor/{id}', [ManpowerRequestCtrl::class, 'getManpowerRequestByRequestor']);
         Route::post('/generate', [ManpowerRequestCtrl::class, 'generateExcel']);
         Route::post('/save', [ManpowerRequestCtrl::class, 'store']);
@@ -50,6 +53,7 @@ Route::group(
         Route::get('/print/{id}', [ApplicantCtrl::class, 'show']);
         Route::post('/save', [ApplicantCtrl::class, 'store']);
         Route::patch('/update/{id}', [ApplicantCtrl::class, 'update']);
+        Route::delete('/deleteApplicant/{id}', [ApplicantCtrl::class, 'delete']);
     }
 );
 
@@ -94,6 +98,14 @@ Route::group(
     }
 );
 
+//Exit Interview
+Route::group(
+    ['prefix' => 'exit-interview'],
+    function () {
+        Route::get('/', [ExitInterviewCtrl::class, 'index']);
+    }
+);
+
 //Skip Level
 Route::group(
     ['prefix' => 'skip-level'],
@@ -114,7 +126,11 @@ Route::group(
     ['prefix' => 'dtr'],
     function () {
         Route::get('/cutoff', [AttendanceSummaryCtrl::class, 'getCutOff']);
+        Route::get('/yearlySummary/{year}', [ThirteenthMonthAttendance::class, 'getYearlySummary']);
+        Route::get('/breakDown/{EmpID}/{year}', [ThirteenthMonthAttendance::class, 'showBreakdown']);
+        Route::post('/generateExcel', [ThirteenthMonthAttendance::class, 'extractToExcel']);
         Route::post('/finalize', [AttendanceSummaryCtrl::class, 'finalizationOfDTR']);
+        Route::post('/finalizeYearlySummary', [ThirteenthMonthAttendance::class, 'extractionOfThirteenthMonth']);
     }
 );
 

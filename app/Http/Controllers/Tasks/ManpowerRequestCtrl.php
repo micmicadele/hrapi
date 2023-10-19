@@ -46,6 +46,19 @@ class ManpowerRequestCtrl extends Controller
         return response()->json($ManpowerRequests, 200);
     }
 
+
+    public function getPositions()
+    {
+        $ManpowerRequests = ManpowerRequest::distinct()
+        ->select('position', 'branch', 'department')
+        ->orderBy('branch')
+        ->orderBy('department')
+        ->orderBy('position')
+        ->where('active', 1)
+        ->get();
+
+        return response()->json(['message' => 'Data Found', 'data' => $ManpowerRequests]);
+    }
     /**
      * Store a newly created resource in storage.
      */
@@ -258,7 +271,7 @@ class ManpowerRequestCtrl extends Controller
 
         if (!empty($manpower)) {
             foreach ($manpower as $mrf) {
-                $applicant_data = ApplicantMonitoring::where('mrfID', '=', +$mrf->rsno)->get();
+                $applicant_data = ApplicantMonitoring::where('mrfID', '=', +$mrf->rsno)->orderBy('applicationStatus')->get();
 
                 foreach ($applicant_data as $applicant) {
                     $applicant_arr = (object) [
@@ -266,7 +279,7 @@ class ManpowerRequestCtrl extends Controller
                         'branch' => $mrf->branch,
                         'mrf_number' => $mrf->rsno,
                         'applicant' => $applicant->firstName . ' ' . $applicant->lastName,
-                        'salary' => $mrf->salary1 . ' - ' . $mrf->salary2,
+                        'salary' => $applicant->salary ? $applicant->salary : 'Not Indicated',
                         'status' => $applicant->applicationStatus ? $applicant->applicationStatus : '',
                         'hiring_date' => $applicant->targetHiringdate ? date('Y-m-d', strtotime($applicant->targetHiringdate)) : '',
                         'date_hired' => $applicant->dateHired ? date('Y-m-d', strtotime($applicant->dateHired)) : '',
@@ -289,11 +302,12 @@ class ManpowerRequestCtrl extends Controller
 
         $manpower = ManpowerRequest::select('tmrf.*')
             ->where('position', '=', $data->position)
+            ->orderBy('branch')
             ->get();
 
         if (!empty($manpower)) {
             foreach ($manpower as $mrf) {
-                $applicant_data = ApplicantMonitoring::where('mrfID', '=', +$mrf->rsno)->get();
+                $applicant_data = ApplicantMonitoring::where('mrfID', '=', +$mrf->rsno)->orderBy('applicationStatus')->get();
 
                 foreach ($applicant_data as $applicant) {
                     $applicant_arr = (object) [
@@ -301,8 +315,8 @@ class ManpowerRequestCtrl extends Controller
                         'branch' => $mrf->branch,
                         'mrf_number' => $mrf->rsno,
                         'applicant' => $applicant->firstName . ' ' . $applicant->lastName,
-                        'salary' => $mrf->salary1 . ' - ' . $mrf->salary2,
-                        'status' => $applicant->applicantStatus ? $applicant->applicantStatus : '',
+                        'salary' => $applicant->salary ? $applicant->salary : 'Not Indicated',
+                        'status' => $applicant->applicationStatus ? $applicant->applicationStatus : '',
                         'hiring_date' => $applicant->targetHiringdate ? date('Y-m-d', strtotime($applicant->targetHiringdate)) : '',
                         'date_hired' => $applicant->dateHired ? date('Y-m-d', strtotime($applicant->dateHired)) : '',
                     ];
@@ -328,7 +342,7 @@ class ManpowerRequestCtrl extends Controller
 
         if (!empty($manpower)) {
             foreach ($manpower as $mrf) {
-                $applicant_data = ApplicantMonitoring::where('mrfID', '=', +$mrf->rsno)->get();
+                $applicant_data = ApplicantMonitoring::where('mrfID', '=', +$mrf->rsno)->orderBy('applicationStatus')->get();
 
                 foreach ($applicant_data as $applicant) {
                     $applicant_arr = (object) [
@@ -336,8 +350,8 @@ class ManpowerRequestCtrl extends Controller
                         'branch' => $mrf->branch,
                         'mrf_number' => $mrf->rsno,
                         'applicant' => $applicant->firstName . ' ' . $applicant->lastName,
-                        'salary' => $mrf->salary1 . ' - ' . $mrf->salary2,
-                        'status' => $applicant->applicantStatus ? $applicant->applicantStatus : '',
+                        'salary' => $applicant->salary ? $applicant->salary : 'Not Indicated',
+                        'status' => $applicant->applicationStatus ? $applicant->applicationStatus : '',
                         'hiring_date' => $applicant->targetHiringdate ? date('Y-m-d', strtotime($applicant->targetHiringdate)) : '',
                         'date_hired' => $applicant->dateHired ? date('Y-m-d', strtotime($applicant->dateHired)) : '',
                     ];
@@ -362,7 +376,7 @@ class ManpowerRequestCtrl extends Controller
 
         if (!empty($manpower)) {
             foreach ($manpower as $mrf) {
-                $applicant_data = ApplicantMonitoring::where('mrfID', '=', +$mrf->rsno)->get();
+                $applicant_data = ApplicantMonitoring::where('mrfID', '=', +$mrf->rsno)->orderBy('applicationStatus')->get();
 
                 foreach ($applicant_data as $applicant) {
                     $applicant_arr = (object) [
@@ -370,8 +384,8 @@ class ManpowerRequestCtrl extends Controller
                         'branch' => $mrf->branch,
                         'mrf_number' => $mrf->rsno,
                         'applicant' => $applicant->firstName . ' ' . $applicant->lastName,
-                        'salary' => $mrf->salary1 . ' - ' . $mrf->salary2,
-                        'status' => $applicant->applicantStatus ? $applicant->applicantStatus : '',
+                        'salary' => $applicant->salary ? $applicant->salary : 'Not Indicated',
+                        'status' => $applicant->applicationStatus ? $applicant->applicationStatus : '',
                         'hiring_date' => $applicant->targetHiringdate ? date('Y-m-d', strtotime($applicant->targetHiringdate)) : '',
                         'date_hired' => $applicant->dateHired ? date('Y-m-d', strtotime($applicant->dateHired)) : '',
                     ];

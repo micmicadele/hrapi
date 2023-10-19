@@ -7,6 +7,7 @@ use App\Models\Tasks\ApplicantMonitoring;
 use App\Models\Tasks\ManpowerRequest;
 use DateTime;
 use Exception;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -122,10 +123,17 @@ class ApplicantCtrl extends Controller
     }
 
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
+    public function delete(string $id)
+    {
+        $data = ApplicantMonitoring::find($id);
+        try {
+            if ($data) {
+                $data->delete();
+
+                return response()->json(['message' => 'Applicant has been successfully removed.'], 200);
+            }
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
 }
