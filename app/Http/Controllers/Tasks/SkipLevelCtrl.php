@@ -174,19 +174,21 @@ class SkipLevelCtrl extends Controller
         return false;
     }
 
-    /**
-     * Display the specified resource.
-     */
     public function show(string $headid, string $empid)
     {
-        $head = SkipLevelHead::select('tEmployee.fn ame as evaluee_name', DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tSkipLevelHead.evaluee) as manager_name'), 'tSkipLevelEvaluation.*')
-            ->join('tSkiplevelEvaluation', 'tSkiplevelEvaluation.skip_level_head_id', '=', 'tSkipLevelHead.id')
+        $head = SkipLevelBody::select('tEmployee.fname as evaluee_name', 'tSkipLevelEvaluation.*')
             ->join('tEmployee', 'tEmployee.empid', '=', 'tSkipLevelEvaluation.empid')
             ->where('tSkipLevelEvaluation.skip_level_head_id', '=', $headid)
             ->where('tSkipLevelEvaluation.empid', '=', $empid)
             ->where('tSkipLevelEvaluation.posted', '=', 0)
             ->first();
 
+        $manager = SkipLevelHead::select('tEmployee.wname as name')
+            ->join('tEmployee', 'tEmployee.EmpID', '=', 'tSkipLevelHead.evaluee')
+            ->where('tSkipLevelHead.id', '=', $headid)
+            ->first();
+
+        $head->manager_name = $manager->name;
 
         if (!empty($head)) {
             return response()->json($head, 200);
@@ -195,9 +197,7 @@ class SkipLevelCtrl extends Controller
         return response()->json(['message' => "You're not supposed to be here."], 400);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
+
     public function update(Request $request, string $headid)
     {
         date_default_timezone_set("Asia/Hong_Kong");
@@ -225,8 +225,8 @@ class SkipLevelCtrl extends Controller
                 $assessment_head = SkipLevelHead::find($headid);
                 if (!empty($assessment_head)) {
                     $check_if_posted = SkipLevelBody::where('skip_level_head_id', '=', $headid)
-                    ->where('posted', '=', 0)
-                    ->get();
+                        ->where('posted', '=', 0)
+                        ->get();
 
                     if (count($check_if_posted) == 0) {
                         $assessment_head->update(['status' => 1] + ['updated_at' => date('Y-m-d H:i:s')]);
@@ -234,7 +234,7 @@ class SkipLevelCtrl extends Controller
                         $hr_personnel = PersonToNotify::where('feature', '=', 1)->first();
 
                         Notification::create([
-                            'EmpID' => $hr_personnel?->empid ? $hr_personnel?->empid : 350,
+                            'EmpID' => $hr_personnel->empid ? $hr_personnel->empid : 350,
                             'transaction_id' => $headid,
                             'transaction_type' => '1',
                             'remarks' => 'Skip Level Assessment Posted!',
@@ -376,15 +376,15 @@ class SkipLevelCtrl extends Controller
         try {
             if (!empty($assessment)) {
                 $check_if_posted = SkipLevelBody::where('skip_level_head_id', '=', $id)
-                ->where('posted', '=', 0)
-                ->get();
+                    ->where('posted', '=', 0)
+                    ->get();
 
                 if (count($check_if_posted) > 0) {
                     return response()->json(['message' => 'Evaluator Assessments are not yet posted.'], 400);
                 } else {
                     $assessment->update(['status' => 1] + ['updated_at' => date('Y-m-d H:i:s')]);
                     SkipLevelBody::where('skip_level_head_id', '=', $id)
-                    ->update(['posted' => 1] + ['updated_at' => date('Y-m-d H:i:s')]);
+                        ->update(['posted' => 1] + ['updated_at' => date('Y-m-d H:i:s')]);
                 }
             }
             return response()->json(['message' => 'Assessment scores has been successfully posted'], 200);
