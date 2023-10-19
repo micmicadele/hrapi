@@ -26,7 +26,7 @@ class APECtrl extends Controller
 
     public function index()
     {
-        $data = AnnualPhysicalExam::select('tEmployee.wname', 'tEmployee.Positn', 'tApe.*')
+        $data = AnnualPhysicalExam::select('tEmployee.wname', 'tEmployee.Positn', 'tEmployee.division', 'tApe.*')
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
             ->where('year', '=', date('Y'))
             ->get();
@@ -118,7 +118,7 @@ class APECtrl extends Controller
 
     public function excelInvidivual(object $data)
     {
-        $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tApe.*')
+        $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tEmployee.division', 'tApe.*')
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
             ->where('tApe.empId', '=', $data->empid)
             ->where('tApe.year', '=', $data->year)
@@ -131,7 +131,7 @@ class APECtrl extends Controller
 
     public function excelPerDivision(object $data)
     {
-        $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tApe.*')
+        $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tEmployee.division', 'tApe.*')
         ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
         ->where('tEmployee.division', '=', $data->division)
         ->where('tApe.year', '=', $data->year)
@@ -144,7 +144,7 @@ class APECtrl extends Controller
 
     public function excelPerClass(object $data)
     {
-        $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tApe.*')
+        $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tEmployee.division', 'tApe.*')
         ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
         ->whereRaw('CAST(tApe.medical AS VARCHAR(MAX)) = ?', [$data->class])
         ->where('tApe.year', '=', $data->year)
@@ -157,7 +157,7 @@ class APECtrl extends Controller
 
     public function excelDivisionClass(object $data)
     {
-        $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tApe.*')
+        $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tEmployee.division', 'tApe.*')
         ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
         ->where('tEmployee.division', '=', $data->division)
         ->whereRaw('CAST(tApe.medical AS VARCHAR(MAX)) = ?', [$data->class])
