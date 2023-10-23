@@ -119,6 +119,11 @@ class COECtrl extends Controller
         $isUpdated = $coe->update($request->all());
 
         if ($isUpdated) {
+
+            Notification::where('transaction_type', '=', '4')
+            ->where('transaction_id', '=', $id)
+            ->update(['status' => 1]);
+
             $response = [
                 'message' => 'Certificate of Employment has been successfully updated',
 
