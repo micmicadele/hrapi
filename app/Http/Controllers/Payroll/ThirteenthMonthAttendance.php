@@ -31,7 +31,7 @@ class ThirteenthMonthAttendance extends Controller
             'tEmployee.payfreq',
             'tEmployee.payco',
             'zxbsamt.bsamt',
-            'tEmployee.dHired',
+            DB::raw('CAST(tEmployee.dHired as date) as dHired'),
         )
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSummOfThirtheenthMonth.EmpID')
             ->leftJoin('zxbsamt', 'zxbsamt.EmpID', '=', 'tEmployee.EmpID')
@@ -57,6 +57,7 @@ class ThirteenthMonthAttendance extends Controller
                 ->first();
 
             $monthly_breakdown = AttendanceSummaryThirtheent::select(
+                'days_worked',
                 'pay_month',
                 'pay_year',
                 'absences',
@@ -86,45 +87,55 @@ class ThirteenthMonthAttendance extends Controller
             ];
 
             foreach ($monthly_breakdown as $breakdown) {
-                      // Create a dynamic property name
-                      $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-vl';
+                // Create a dynamic property name
+                $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-days_worked';
 
-                      // Check if the property exists, and if not, create it
+                // Check if the property exists, and if not, create it
+                if (!property_exists($final_details, $property_name)) {
+                    $final_details->$property_name = new stdClass();
+                }
+
+                $final_details->$property_name = $breakdown['days_worked'];
+
+
+                $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-vl';
+
+                // Check if the property exists, and if not, create it
                 if (!property_exists($final_details, $property_name)) {
                     $final_details->$property_name = new stdClass();
                 }
 
                 $final_details->$property_name = $breakdown['vacation_leave'];
 
-                      // Create a dynamic property name
-                      $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-sl';
+                // Create a dynamic property name
+                $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-sl';
 
-                      // Check if the property exists, and if not, create it
+                // Check if the property exists, and if not, create it
                 if (!property_exists($final_details, $property_name)) {
                     $final_details->$property_name = new stdClass();
                 }
                 $final_details->$property_name = $breakdown['sick_leave'];
 
-                      // Create a dynamic property name
-                      $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-pl';
+                // Create a dynamic property name
+                $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-pl';
 
-                      // Check if the property exists, and if not, create it
+                // Check if the property exists, and if not, create it
                 if (!property_exists($final_details, $property_name)) {
                     $final_details->$property_name = new stdClass();
                 }
                 $final_details->$property_name = $breakdown['paternity_leave'];
-                      // Create a dynamic property name
-                      $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-ml';
+                // Create a dynamic property name
+                $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-ml';
 
-                      // Check if the property exists, and if not, create it
+                // Check if the property exists, and if not, create it
                 if (!property_exists($final_details, $property_name)) {
                     $final_details->$property_name = new stdClass();
                 }
                 $final_details->$property_name = $breakdown['maternity_leave'];
-                      // Create a dynamic property name
-                      $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-bl';
+                // Create a dynamic property name
+                $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-bl';
 
-                      // Check if the property exists, and if not, create it
+                // Check if the property exists, and if not, create it
                 if (!property_exists($final_details, $property_name)) {
                     $final_details->$property_name = new stdClass();
                 }

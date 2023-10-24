@@ -10,7 +10,7 @@ class ExitInterview extends Model
     use HasFactory;
 
     protected $table = 'tEmployee_exit';
-    protected $primaryKey = "uid";
+    protected $primaryKey = "Empid";
     protected $fillable = [
         'Empid',
         'supervisor',

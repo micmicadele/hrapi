@@ -103,6 +103,7 @@ Route::group(
     ['prefix' => 'exit-interview'],
     function () {
         Route::get('/', [ExitInterviewCtrl::class, 'index']);
+        Route::get('/show/{headid}/{empid}', [ExitInterviewCtrl::class, 'show']);
     }
 );
 
