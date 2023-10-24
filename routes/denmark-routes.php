@@ -104,6 +104,8 @@ Route::group(
     function () {
         Route::get('/', [ExitInterviewCtrl::class, 'index']);
         Route::get('/show/{headid}/{empid}', [ExitInterviewCtrl::class, 'show']);
+        Route::get('/print/{headid}/{empid}', [ExitInterviewCtrl::class, 'print']);
+        Route::patch('/update/{headid}', [ExitInterviewCtrl::class, 'update']);
     }
 );
 
@@ -132,6 +134,7 @@ Route::group(
         Route::post('/generateExcel', [ThirteenthMonthAttendance::class, 'extractToExcel']);
         Route::post('/finalize', [AttendanceSummaryCtrl::class, 'finalizationOfDTR']);
         Route::post('/finalizeYearlySummary', [ThirteenthMonthAttendance::class, 'extractionOfThirteenthMonth']);
+
     }
 );
 

@@ -17,24 +17,64 @@ use Illuminate\Support\Facades\Validator;
 class ExitInterviewCtrl extends Controller
 {
     protected $rules = [
-
+        'Empid' => ['required'],
+        'language' => ['required'],
+        'email' => ['required'],
+        'contact_number' => ['required'],
     ];
 
     protected $posting_rules = [
         'Empid' => ['required'],
-        'Q1' => ['required', 'max:255'],
-        'Q2' => ['required', 'max:255'],
-        'Q3' => ['required', 'max:255'],
-        'Q4' => ['required', 'max:255'],
-        'Q5' => ['required', 'max:255'],
-        'Q6' => ['required', 'max:255'],
-        'Q7' => ['required', 'max:255'],
-        'Q8' => ['required', 'max:255'],
-        'Q9' => ['required', 'max:255'],
-        'Q10' => ['required', 'max:255'],
+        'language' => ['required'],
+        'check1' => ['required', 'max:255'],
+        'question3' => ['required', 'max:255'],
+        'question4' => ['required', 'max:255'],
+        'question5' => ['required', 'max:255'],
+        'question6' => ['required', 'max:255'],
+        'radio7' => ['required', 'max:255'],
+        'radio8' => ['required', 'max:255'],
+        'radio9' => ['required', 'max:255'],
+        'question10' => ['required', 'max:255'],
+        'radio11' => ['required', 'max:255'],
+        'radio12' => ['required', 'max:255'],
+        'radio13' => ['required', 'max:255'],
+        'radio14' => ['required', 'max:255'],
+        'question15' => ['required', 'max:255'],
+        'question16' => ['required', 'max:255'],
+        'radio17' => ['required', 'max:255'],
+        'radio19' => ['required', 'max:255'],
+        'radio20' => ['required', 'max:255'],
+        'question20' => ['required', 'max:255'],
+        'radio21' => ['required', 'max:255'],
+        'radio22' => ['required', 'max:255'],
+        'question22' => ['required', 'max:255'],
+        'question23' => ['required', 'max:255'],
+        'radio24' => ['required', 'max:255'],
+        'radio25' => ['required', 'max:255'],
+        'job25' => ['required', 'max:255'],
+        'work25' => ['required', 'max:255'],
+        'skills25' => ['required', 'max:255'],
+        'worker25' => ['required', 'max:255'],
+        'leader25' => ['required', 'max:255'],
+        'super25' => ['required', 'max:255'],
+        'admin25' => ['required', 'max:255'],
+        'radio26' => ['required', 'max:255'],
+        'radio27' => ['required', 'max:255'],
+        'radio28' => ['required', 'max:255'],
+        'question29' => ['required', 'max:255'],
+        'radio30' => ['required', 'max:255'],
+        'radio31' => ['required', 'max:255'],
+        'radio32' => ['required', 'max:255'],
+        'question33' => ['required', 'max:255'],
+        'question34' => ['required', 'max:255'],
+        'radio35' => ['required', 'max:255'],
+        'radio36' => ['required', 'max:255'],
+        'radio37' => ['required', 'max:255'],
+        'question38' => ['required', 'max:255'],
+        'question39' => ['required', 'max:255'],
     ];
 
-    protected $posting_messages = [
+    protected $messages = [
         'max' => 'Answers are limited to 255 characters.',
         'required' => 'Please complete the Interview',
         'Empid.required' => 'You are not authorized to do this!',
@@ -52,20 +92,9 @@ class ExitInterviewCtrl extends Controller
         return response()->json($data, 200);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-
-    }
-
-    /**
-     * Display the specified resource.
-     */
     public function show(string $headid, string $empid)
     {
-        $head = ExitInterview::select('tEmployee.Wname', 'zxbsamt.bsamt', 'tEmployee.Sex', 'tEmployee.Fname', 'tEmployee.levelid', 'tEmployee.separatedate', 'tEmployee.Department', 'tEmployee.Positn', 'tEmployee.Division', DB::raw('CAST(tEmployee.dHired as date) as dHired'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'), 'tEmployee_exit.*')
+        $head = ExitInterview::select('tEmployee.Wname', 'tEmployee.Fname', 'zxbsamt.bsamt', 'tEmployee.Sex', 'tEmployee.Fname', 'tEmployee.levelid', 'tEmployee.separatedate', 'tEmployee.Department', 'tEmployee.Positn', 'tEmployee.Division', DB::raw('CAST(tEmployee.dHired as date) as dHired'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'), 'tEmployee_exit.*')
         ->join('tEmployee', 'tEmployee.EmpID', '=', 'tEmployee_exit.Empid')
         ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee_exit.Empid')
         ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee_exit.Empid')
@@ -103,14 +132,14 @@ class ExitInterviewCtrl extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(Request $request, string $headid)
     {
         date_default_timezone_set("Asia/Hong_Kong");
 
         if ($request->is_posting == true) {
-            $validator = Validator::make($request->all(), $this->posting_rules, $this->posting_messages);
+            $validator = Validator::make($request->all(), $this->posting_rules, $this->messages);
         } else {
-            $validator = Validator::make($request->all(), $this->rules, $this->posting_messages);
+            $validator = Validator::make($request->all(), $this->rules, $this->messages);
         }
 
         if ($validator->fails()) {
@@ -124,16 +153,15 @@ class ExitInterviewCtrl extends Controller
             $assessment->update($request->all());
 
             if ($request->is_posting == true) {
-
                 if (!empty($assessment_head)) {
                     if ($assessment->done == 0) {
-                        $assessment->update(['done' => 1] + ['donedate' => date('Y-m-d h:i:s')]);
+                        $assessment->update(['done' => 1] + ['forwardto' => 350] + ['donedate' => date('Y-m-d h:i:s')]);
 
                         $hr_personnel = PersonToNotify::where('feature', '=', 5)->first();
 
                         Notification::create([
                             'EmpID' => $hr_personnel?->empid ? $hr_personnel?->empid : 350,
-                            'transaction_id' => $request->Empid,
+                            'transaction_id' => $headid,
                             'transaction_type' => '6',
                             'remarks' => 'Exit Interview Posted!',
                             'status' => 0,
@@ -165,17 +193,25 @@ class ExitInterviewCtrl extends Controller
         }
     }
 
-    public function print(string $headid)
+    public function print(string $headid, string $empid)
     {
-        $head = ExitInterview::select('tEmployee.Wname', 'tEmployee.EmpID as Employee_ID', 'tEmployee.Department', 'tEmployee.Positn', 'tEmployee.Division', 'tEmployee.dHired', DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'), 'tEmployee_exit.*')
+        $head = ExitInterview::select('tEmployee.Wname', 'zxbsamt.bsamt', 'tEmployee.Sex', 'tEmployee.Fname', 'tEmployee.levelid', 'tEmployee.separatedate', 'tEmployee.Department', 'tEmployee.Positn', 'tEmployee.Division', DB::raw('CAST(tEmployee.dHired as date) as dHired'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'), 'tEmployee_exit.*')
         ->join('tEmployee', 'tEmployee.EmpID', '=', 'tEmployee_exit.Empid')
         ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee_exit.Empid')
+        ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee_exit.Empid')
         ->where('tEmployee_exit.uid', '=', $headid)
+        ->where('tEmployee_exit.Empid', '=', $empid)
+        ->where('tEmployee_exit.posted', '=', 1)
         ->first();
 
-        $EmploymentHist = EmploymentHistory::where('EmpId', '=', $head->Employee_ID)->orderBy('uid', 'asc')->first();
+        $entry_data = EmploymentHistory::where('Empid', '=', $empid)
+        ->orderBy('uid', 'asc')
+        ->first();
 
-        $head->EmploymentHistory = $EmploymentHist;
+        $head->entry_salary = $entry_data->Salary;
+        $head->entry_position = $entry_data->Positn;
+
+        $head->lengthofservice = $this->getLengthOfService($head->dHired, $head->separation);
 
         if (!empty($head)) {
             return response()->json($head, 200);

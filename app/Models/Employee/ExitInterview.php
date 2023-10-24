@@ -94,7 +94,9 @@ class ExitInterview extends Model
         'forwardto',
         'separation',
         'language',
+        'email',
+        'contact_number',
     ];
 
-    public $timestamps = true;
+    public $timestamps = false;
 }
