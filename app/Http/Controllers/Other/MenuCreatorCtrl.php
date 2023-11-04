@@ -83,7 +83,6 @@ class MenuCreatorCtrl extends Controller
                     array_push($array, ['code' => $value]);
                 }
 
-
                 return response()->json(['message' => 'Log in Success', 'uac' => $array, 'empid' => $empid, 'isHR' => $is_hrmd, 'name' => trim($ee_data->Wname)]);
             } else {
                 return response()->json(['message' => 'Log in Success', 'uac' => [], 'empid' => $empid, 'isHR' => $is_hrmd, 'name' => trim($ee_data->Wname)]);

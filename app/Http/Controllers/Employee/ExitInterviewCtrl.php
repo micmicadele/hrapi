@@ -7,12 +7,12 @@ use App\Models\Employee\EmploymentHistory;
 use App\Models\Employee\ExitInterview;
 use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
-use DateTime;
-use Exception;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use DateTime;
+use Exception;
 
 class ExitInterviewCtrl extends Controller
 {
@@ -85,9 +85,9 @@ class ExitInterviewCtrl extends Controller
     public function index()
     {
         $data = ExitInterview::select('tEmployee_exit.*', DB::raw('RTRIM(tEmployee.wname) as name'), 'division', 'department', 'positn as position', 'dHired')
-        ->join('tEmployee', 'tEmployee.EmpID', '=', 'tEmployee_exit.Empid')
-        ->orderBy('uid', 'desc')
-        ->get();
+            ->join('tEmployee', 'tEmployee.EmpID', '=', 'tEmployee_exit.Empid')
+            ->orderBy('uid', 'desc')
+            ->get();
 
         return response()->json($data, 200);
     }
@@ -95,17 +95,17 @@ class ExitInterviewCtrl extends Controller
     public function show(string $headid, string $empid)
     {
         $head = ExitInterview::select('tEmployee.Wname', 'tEmployee.Fname', 'zxbsamt.bsamt', 'tEmployee.Sex', 'tEmployee.Fname', 'tEmployee.levelid', 'tEmployee.separatedate', 'tEmployee.Department', 'tEmployee.Positn', 'tEmployee.Division', DB::raw('CAST(tEmployee.dHired as date) as dHired'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'), 'tEmployee_exit.*')
-        ->join('tEmployee', 'tEmployee.EmpID', '=', 'tEmployee_exit.Empid')
-        ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee_exit.Empid')
-        ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee_exit.Empid')
-        ->where('tEmployee_exit.uid', '=', $headid)
-        ->where('tEmployee_exit.Empid', '=', $empid)
-        ->where('tEmployee_exit.posted', '=', 1)
-        ->first();
+            ->join('tEmployee', 'tEmployee.EmpID', '=', 'tEmployee_exit.Empid')
+            ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee_exit.Empid')
+            ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee_exit.Empid')
+            ->where('tEmployee_exit.uid', '=', $headid)
+            ->where('tEmployee_exit.Empid', '=', $empid)
+            ->where('tEmployee_exit.posted', '=', 1)
+            ->first();
 
         $entry_data = EmploymentHistory::where('Empid', '=', $empid)
-        ->orderBy('uid', 'asc')
-        ->first();
+            ->orderBy('uid', 'asc')
+            ->first();
 
         $head->entry_salary = $entry_data->Salary;
         $head->entry_position = $entry_data->Positn;
@@ -153,20 +153,19 @@ class ExitInterviewCtrl extends Controller
             $assessment->update($request->all());
 
             if ($request->is_posting == true) {
-                if (!empty($assessment_head)) {
-                    if ($assessment->done == 0) {
-                        $assessment->update(['done' => 1] + ['forwardto' => 350] + ['donedate' => date('Y-m-d h:i:s')]);
 
-                        $hr_personnel = PersonToNotify::where('feature', '=', 5)->first();
+                if ($assessment->done == 0) {
+                    $assessment->update(['done' => 1] + ['forwardto' => 978] + ['donedate' => date('Y-m-d h:i:s')]);
 
-                        Notification::create([
-                            'EmpID' => $hr_personnel?->empid ? $hr_personnel?->empid : 350,
-                            'transaction_id' => $headid,
-                            'transaction_type' => '6',
-                            'remarks' => 'Exit Interview Posted!',
-                            'status' => 0,
-                        ]);
-                    }
+                    $hr_personnel = PersonToNotify::where('feature', '=', 5)->first();
+
+                    Notification::create([
+                        'EmpID' => $hr_personnel?->empid ? $hr_personnel?->empid : 350,
+                        'transaction_id' => $headid,
+                        'transaction_type' => '6',
+                        'remarks' => 'Exit Interview Posted!',
+                        'status' => 0,
+                    ]);
                 }
             }
 
@@ -196,17 +195,17 @@ class ExitInterviewCtrl extends Controller
     public function print(string $headid, string $empid)
     {
         $head = ExitInterview::select('tEmployee.Wname', 'zxbsamt.bsamt', 'tEmployee.Sex', 'tEmployee.Fname', 'tEmployee.levelid', 'tEmployee.separatedate', 'tEmployee.Department', 'tEmployee.Positn', 'tEmployee.Division', DB::raw('CAST(tEmployee.dHired as date) as dHired'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'), 'tEmployee_exit.*')
-        ->join('tEmployee', 'tEmployee.EmpID', '=', 'tEmployee_exit.Empid')
-        ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee_exit.Empid')
-        ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee_exit.Empid')
-        ->where('tEmployee_exit.uid', '=', $headid)
-        ->where('tEmployee_exit.Empid', '=', $empid)
-        ->where('tEmployee_exit.posted', '=', 1)
-        ->first();
+            ->join('tEmployee', 'tEmployee.EmpID', '=', 'tEmployee_exit.Empid')
+            ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee_exit.Empid')
+            ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee_exit.Empid')
+            ->where('tEmployee_exit.uid', '=', $headid)
+            ->where('tEmployee_exit.Empid', '=', $empid)
+            ->where('tEmployee_exit.posted', '=', 1)
+            ->first();
 
         $entry_data = EmploymentHistory::where('Empid', '=', $empid)
-        ->orderBy('uid', 'asc')
-        ->first();
+            ->orderBy('uid', 'asc')
+            ->first();
 
         $head->entry_salary = $entry_data->Salary;
         $head->entry_position = $entry_data->Positn;
@@ -218,5 +217,39 @@ class ExitInterviewCtrl extends Controller
         }
 
         return response()->json(['message' => "Exit Interview does not exist."], 400);
+    }
+
+    public function setInterview(Request $request, string $headid)
+    {
+        date_default_timezone_set("Asia/Hong_Kong");
+
+        try {
+            ExitInterview::where('uid', '=', $headid)
+                ->where('Empid', '=', $request->Empid)
+                ->update(
+                    ['zoom_link' => $request->zoom_link] +
+                        ['interview_status' => $request->interview_type] +
+                        ['interview_date' => date('Y-m-d', strtotime($request->interview_date_time))] +
+                        ['interview_date_time' => date('Y-m-d h:i:s', strtotime($request->interview_date_time))]
+                );
+
+            return response()->json(['message' => ($request->interview_type == 1 ? 'Zoom' : 'Face to Face') . ' interview was set.'], 200);
+        } catch (Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function tagInterviewAsFinished(string $headid, string $empid)
+    {
+        try {
+
+            ExitInterview::where('uid', '=', $headid)
+                ->where('Empid', '=', $empid)
+                ->update(['interview_status' => 3] + ['final' => 1] + ['finaldate' => date('Y-m-d h:i:s')]);
+
+            return response()->json(['message' => 'Interview was tagged as done.'], 200);
+        } catch (Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
     }
 }

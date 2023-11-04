@@ -105,7 +105,9 @@ Route::group(
         Route::get('/', [ExitInterviewCtrl::class, 'index']);
         Route::get('/show/{headid}/{empid}', [ExitInterviewCtrl::class, 'show']);
         Route::get('/print/{headid}/{empid}', [ExitInterviewCtrl::class, 'print']);
+        Route::get('/tagInterviewAsFinished/{headid}/{empid}', [ExitInterviewCtrl::class, 'tagInterviewAsFinished']);
         Route::patch('/update/{headid}', [ExitInterviewCtrl::class, 'update']);
+        Route::patch('/setInterview/{headid}', [ExitInterviewCtrl::class, 'setInterview']);
     }
 );
 

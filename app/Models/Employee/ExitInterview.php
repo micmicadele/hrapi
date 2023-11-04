@@ -96,6 +96,9 @@ class ExitInterview extends Model
         'language',
         'email',
         'contact_number',
+        'interview_status',
+        'interview_date_time',
+        'zoom_link',
     ];
 
     public $timestamps = false;

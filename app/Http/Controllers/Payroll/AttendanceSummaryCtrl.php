@@ -70,13 +70,13 @@ class AttendanceSummaryCtrl extends Controller
             return response()->json(['message' => 'There are no finalized time logs yet!'], 400);
         }
 
-          //save history of action with date and time and program name (add empid in future)
-          HistoryTracker::create([
-            'program_name' => 'HRv2',
-            'action_type' => 'ATTENDANCE EXTRACTION of ' . $request->division,
-            'dateandtime' => date('Y-m-d h:i:s'),
-            'empid' => $request->UserID,
-          ]);
+        //save history of action with date and time and program name (add empid in future)
+        HistoryTracker::create([
+          'program_name' => 'HRv2',
+          'action_type' => 'ATTENDANCE EXTRACTION of ' . $request->division,
+          'dateandtime' => date('Y-m-d h:i:s'),
+          'empid' => $request->UserID,
+        ]);
 
         //if dtr final has entries then loop through each individual employee
         foreach ($emp_included as $emp) {
