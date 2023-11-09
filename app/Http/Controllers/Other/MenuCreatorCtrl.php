@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Other;
 
 use App\Http\Controllers\Controller;
 use App\Models\Other\Menu;
+use App\Models\Other\PersonToNotify;
 use App\Models\PayrollExtraction\tEmployee;
+use Exception;
 use Illuminate\Http\Request;
 
 class MenuCreatorCtrl extends Controller
@@ -94,19 +96,27 @@ class MenuCreatorCtrl extends Controller
         'We\'re sorry, User has no access.'], 400);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
+
+    public function personsToNotify()
     {
-        //
+        $data = PersonToNotify::all()->toArray();
+
+        return response()->json($data);
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    public function update(Request $request, string $id)
     {
-        //
+        $request->validate([
+            'empid' => 'required',
+        ]);
+
+        $ee_to_notify = PersonToNotify::find($id);
+        try {
+            $ee_to_notify->update(['empid' => $request->empid]);
+
+            return response()->json(['message' => 'Success']);
+        } catch (Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
     }
 }

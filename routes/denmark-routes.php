@@ -11,8 +11,10 @@ use App\Http\Controllers\Other\LoDAPI\EmployeeDataTransferCtrl;
 use App\Http\Controllers\Other\MenuCreatorCtrl;
 use App\Http\Controllers\Other\NotificationsCtrl;
 use App\Http\Controllers\Payroll\AttendanceSummaryCtrl;
+use App\Http\Controllers\Payroll\ManagersAttendanceCtrl;
 use App\Http\Controllers\Payroll\ThirteenthMonthAttendance;
 use App\Http\Controllers\Tasks\APECtrl;
+use App\Http\Controllers\Tasks\CalamityFundCtrl;
 use App\Http\Controllers\Tasks\ManpowerRequestCtrl;
 use App\Http\Controllers\Tasks\SkipLevelCtrl;
 use Illuminate\Support\Facades\Route;
@@ -41,6 +43,17 @@ Route::group(
         Route::post('/save', [ManpowerRequestCtrl::class, 'store']);
         Route::patch('/delete/{id}', [ManpowerRequestCtrl::class, 'destroy']);
         Route::patch('/update/{id}', [ManpowerRequestCtrl::class, 'update']);
+    }
+);
+
+//cfd
+Route::group(
+    ['prefix' => 'cfd'],
+    function () {
+        Route::get('/', [CalamityFundCtrl::class, 'index']);
+        Route::get('/requestor/{empid}', [CalamityFundCtrl::class, 'getCFD']);
+        Route::post('/save', [CalamityFundCtrl::class, 'store']);
+        Route::patch('/approve/{id}', [CalamityFundCtrl::class, 'approveCFDRequest']);
     }
 );
 
@@ -136,7 +149,7 @@ Route::group(
         Route::post('/generateExcel', [ThirteenthMonthAttendance::class, 'extractToExcel']);
         Route::post('/finalize', [AttendanceSummaryCtrl::class, 'finalizationOfDTR']);
         Route::post('/finalizeYearlySummary', [ThirteenthMonthAttendance::class, 'extractionOfThirteenthMonth']);
-
+        Route::post('/finalizeManagersAttendance', [ManagersAttendanceCtrl::class, 'finalizationOfManagersAttendance']);
     }
 );
 

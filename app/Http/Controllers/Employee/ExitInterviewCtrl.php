@@ -149,11 +149,9 @@ class ExitInterviewCtrl extends Controller
         $assessment = ExitInterview::find($request->Empid);
 
         try {
-
             $assessment->update($request->all());
 
             if ($request->is_posting == true) {
-
                 if ($assessment->done == 0) {
                     $assessment->update(['done' => 1] + ['forwardto' => 978] + ['donedate' => date('Y-m-d h:i:s')]);
 
@@ -242,7 +240,6 @@ class ExitInterviewCtrl extends Controller
     public function tagInterviewAsFinished(string $headid, string $empid)
     {
         try {
-
             ExitInterview::where('uid', '=', $headid)
                 ->where('Empid', '=', $empid)
                 ->update(['interview_status' => 3] + ['final' => 1] + ['finaldate' => date('Y-m-d h:i:s')]);
