@@ -26,22 +26,15 @@ class ManagersAttendanceCtrl extends Controller
         $date_periods = $this->dateRangeHandler($request->pay_year, $request->pay_month);
         $total_days_of_month = date('t', strtotime($date_periods->start_period));
         $array = array();
-        $details = (object) [
-            'pmonth' => $pay_month_name,
-            'pyear' => $request->pay_year,
-            'division' => trim($request->division),
-        ];
 
         //fetch finalized data from tk to extract attendance summary
         $emp_included = DTRFinal::select('DtrFinal.empid', 'tEmployee.wname', 'tEmployee.PayFreq')
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'DtrFinal.empid')
             ->where('tEmployee.eRem', 'Active')
             ->where('tEmployee.payrollinclusion', 1)
-            ->where('tEmployee.division', '=', trim($request->division))
             ->where('tEmployee.levelid', '<=', 2)
             ->whereBetween('DtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
             ->whereNull('tEmployee.separatedate')
-            ->where('tEmployee.empid', '=', 5)
             ->distinct('DtrFinal.empid')
             ->orderBy('DtrFinal.empid', 'asc')
             ->get();
@@ -67,7 +60,7 @@ class ManagersAttendanceCtrl extends Controller
             $employee_id = trim($emp->empid);
 
             //cut off and employee details
-            $employee_details = (object) ['empid' => $employee_id, 'wname' => $employee_name, 'pay_freq' => trim($employee_payfreq), 'pyear' => trim($request->pay_year), 'pmonth' => trim($pay_month_name), 'total_days' => $total_days_of_month, 'division' => trim($request->division), 'month_number' => $request->pay_month];
+            $employee_details = (object) ['empid' => $employee_id, 'wname' => $employee_name, 'pay_freq' => trim($employee_payfreq), 'pyear' => trim($request->pay_year), 'pmonth' => trim($pay_month_name), 'total_days' => $total_days_of_month,  'month_number' => $request->pay_month];
 
             $final_data = $this->getDTRrecords($employee_id, $date_periods, $employee_details);
 
@@ -85,7 +78,7 @@ class ManagersAttendanceCtrl extends Controller
         }
 
         //return attendance summary after insertion
-       // $processed_summarized_dtr = $this->fetchExtractedData($request, $pay_month_name);
+        // $processed_summarized_dtr = $this->fetchExtractedData($request, $pay_month_name);
         return $array;
         //return response()->json(['message' => 'DTR has been successfully extracted!', 'data' => $processed_summarized_dtr, 'status' => 200], 200);
     }
@@ -107,7 +100,6 @@ class ManagersAttendanceCtrl extends Controller
     public function computeTotalHoursWorked(object $dtr_records, object $employee_details, object $date_periods)
     {
         //Variables
-
         $data = array();
 
         //loop through employee's dtr to review final summary of attendance

@@ -257,14 +257,6 @@ class ThirteenthMonthAttendance extends Controller
         set_time_limit(0);
         date_default_timezone_set("Asia/Hong_Kong");
 
-        //save history of action with date and time and program name (add empid in future)
-        // HistoryTracker::create([
-        //     'program_name' => 'HRv2',
-        //     'action_type' => 'ATTENDANCE EXTRACTION for 13th Month',
-        //     'dateandtime' => date('Y-m-d h:i:s'),
-        //     'empid' => $request->updated_by,
-        // ]);
-
         //assume 2 pay_months where 1 is start of month and other is last day of month
         $start_period = new DateTime($request->pay_from);
         $start_period->modify('first day of this month');
