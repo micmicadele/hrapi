@@ -3,6 +3,7 @@
 use App\Http\Controllers\Employee\COECtrl;
 use App\Http\Controllers\Employee\EntryInterviewCtrl;
 use App\Http\Controllers\Employee\ExitInterviewCtrl;
+use App\Http\Controllers\Employee\SuspensionEntryCtrl;
 use App\Http\Controllers\Tasks\ApplicantCtrl;
 use App\Http\Controllers\Library\HolidayCtrl;
 use App\Http\Controllers\Library\LeaveLedgerCtrl;
@@ -51,9 +52,21 @@ Route::group(
     ['prefix' => 'cfd'],
     function () {
         Route::get('/', [CalamityFundCtrl::class, 'index']);
+        Route::get('/members', [CalamityFundCtrl::class, 'getCFDMembers']);
         Route::get('/requestor/{empid}', [CalamityFundCtrl::class, 'getCFD']);
+        Route::get('/checkIfMember/{empid}', [CalamityFundCtrl::class, 'checkIfCFDMember']);
         Route::post('/save', [CalamityFundCtrl::class, 'store']);
-        Route::patch('/approve/{id}', [CalamityFundCtrl::class, 'approveCFDRequest']);
+        Route::patch('/approve', [CalamityFundCtrl::class, 'approveCFDRequest']);
+    }
+);
+
+//sus entry
+Route::group(
+    ['prefix' => 'suspension-entry'],
+    function () {
+        Route::get('/', [SuspensionEntryCtrl::class, 'index']);
+        Route::get('/for-approval/{empid}', [SuspensionEntryCtrl::class, 'getSusAppr']);
+        Route::post('/save', [SuspensionEntryCtrl::class, 'store']);
     }
 );
 

@@ -30,6 +30,7 @@ class NotificationsCtrl extends Controller
     {
         try {
             Notification::where('EmpID', '=', $empid)
+            ->where('transaction_type', '!=', 7)
             ->update(['status' => 1]);
         } catch (QueryException $e) {
             // Something went wrong with the query

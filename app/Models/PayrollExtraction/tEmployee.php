@@ -10,8 +10,10 @@ class tEmployee extends Model
     use HasFactory;
 
     protected $table = 'tEmployee';
+    protected $primaryKey = 'EmpID';
 
     protected $fillable = [
+        'BSalary',
         'PayrollCutoff',
         'payrollinclusion',
     ];

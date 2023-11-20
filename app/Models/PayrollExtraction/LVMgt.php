@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class LVMgt extends Model
 {
     use HasFactory;
+
     protected $table = 'tLvMgt';
     protected $fillable =
     [

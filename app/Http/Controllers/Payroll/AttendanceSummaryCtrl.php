@@ -59,7 +59,6 @@ class AttendanceSummaryCtrl extends Controller
             ->where('tEmployee.payrollinclusion', 1)
             ->where('tEmployee.division', '=', trim($request->division))
             ->whereBetween('DtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
-            ->whereNull('tEmployee.separatedate')
             ->distinct('DtrFinal.empid')
             ->orderBy('DtrFinal.empid', 'asc')
             ->get();

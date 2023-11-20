@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
+use App\Models\Other\Notification;
+use App\Models\PayrollExtraction\tEmployee;
 use App\Models\Tasks\CalamityFund;
 use Exception;
 use Illuminate\Database\QueryException;
@@ -15,26 +17,59 @@ class CalamityFundCtrl extends Controller
     //
     protected $rules = [
         'empId' => ['required'],
-        'reason' => ['required'],
+        'reason' => ['required', 'max:800'],
         'effectivityDate' => ['required'],
     ];
 
     protected $messages = [
         'empId.required' => 'Please select an Employee!',
         'reason.required' => 'Please indicate a reason!',
+        'reason.max' => 'Reason has exceeded maximum character length.',
         'effectivityDate.required' => 'Please indicate effectivity date!',
     ];
 
     public function index()
     {
-        $data = CalamityFund::select('tCfd.*', 'tEmployee.Wname as name', DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tCfd.approved) as Approver'))->leftJoin('tEmployee', 'tCfd.empId', '=', 'tEmployee.EmpID')->get();
+        $data = CalamityFund::select('tCfd.*', 'tEmployee.Wname as name', DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tCfd.approved) as Approver'))
+            ->leftJoin('tEmployee', 'tCfd.empId', '=', 'tEmployee.EmpID')
+            ->get();
+
         return response()->json($data, 200);
     }
 
     public function getCFD($empid)
     {
-        $data = CalamityFund::select('tCfd.*', 'tEmployee.Wname as name', DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tCfd.approved) as Approver'))->leftJoin('tEmployee', 'tCfd.empId', '=', 'tEmployee.EmpID')->where('tCfd.empId', '=', $empid)->get();
+        $data = CalamityFund::select('tCfd.*', 'tEmployee.Wname as name', DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tCfd.approved) as Approver'))
+            ->leftJoin('tEmployee', 'tCfd.empId', '=', 'tEmployee.EmpID')
+            ->where('tCfd.empId', '=', $empid)
+            ->get();
+
         return response()->json($data, 200);
+    }
+
+    public function checkIfCFDMember($empid)
+    {
+        $ee_details = tEmployee::find($empid);
+        $is_member = true;
+
+        if ($ee_details->Bsalary == 0) {
+            $is_member = false;
+        }
+
+        return response()->json(['is_cfd_member' => $is_member]);
+    }
+
+    public function getCFDMembers()
+    {
+        $employees = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID', (DB::raw('RTRIM(PinCde) as PinCde')))
+            ->where('eRem', '=', 'Active')
+            ->where('BSalary', '>', 0)
+            ->orderBy('wname')
+            ->get();
+
+        if ($employees) {
+            return response()->json($employees);
+        }
     }
 
     public function store(Request $request)
@@ -47,7 +82,15 @@ class CalamityFundCtrl extends Controller
         }
 
         try {
-            CalamityFund::create($request->all() + ['approved' => 350]);
+            $cfd = CalamityFund::create($request->all());
+
+            Notification::create([
+                'EmpID' => 350,
+                'transaction_id' => $cfd->id,
+                'transaction_type' => '7',
+                'remarks' => 'Calamity Fund Dismemberment Approval!',
+                'status' => 0,
+            ]);
 
             return response()->json(['message' => 'Calamity fund dismemberment request has been saved.']);
         } catch (QueryException $e) {
@@ -56,39 +99,71 @@ class CalamityFundCtrl extends Controller
     }
 
 
-    public function approveCFDRequest(Request $request, string $id)
+    public function approveCFDRequest(Request $request)
     {
-        $request->validate([
-            'empId' => 'required',
-        ]);
-
-        $cfd = CalamityFund::find($id);
-
-        $status = 0;
-        $approver = $request->approver;
-
         $next_approver = (array) [
-            350 => 176,
-            176 => 413,
-            413 => 5,
+            '350' => '176',
+            '176' => '413',
+            '413' => '5',
         ];
 
         try {
-            if ($next_approver[$request->approver] == 5 && $request->action == 'Approved') {
-                $status = 1;
-            } elseif ($request->action == 'Disapproved') {
-                $status = 2;
-            } elseif ($request->action == 'Cancelled') {
-                $status = 3;
-            } elseif ($request->action == 'Approved') {
-                $approver = $next_approver[$request->approver];
+            foreach ($request->Data as $value) {
+                $request->validate([
+                    'Data' => 'required',
+                    'action' => 'required',
+                ]);
+
+                $id = $value['id'];
+
+                $cfd = CalamityFund::find($id);
+
+                $status = 0;
+                $approver = $value['approver'];
+
+
+                if ($value['approver'] == 5 && $value['action'] == 'Approved') {
+                    $status = 1;
+                    $ee_details = tEmployee::find($cfd->empId);
+
+                    $ee_details->update(['BSalary' => 0]);
+
+                    //update notif
+                    $this->disableNotif($id);
+                } elseif ($value['action'] == 'Disapproved') {
+                    $status = 2;
+
+                    //update notif
+                    $this->disableNotif($id);
+                } elseif ($value['action'] == 'Cancelled') {
+                    $status = 3;
+
+                    //update notif
+                    $this->disableNotif($id);
+                } elseif ($value['action'] == 'Approved') {
+                    $approver = $next_approver[$value['approver'] ];
+
+                    //update notif
+                    Notification::where('transaction_type', '=', 7)
+                        ->where('transaction_id', '=', $id)
+                        ->update(['EmpID' => $approver]);
+                }
+
+
+                $cfd->update(['approved' => $approver] + ['status' => $status]);
             }
 
-            $cfd->update(['approved' => $approver] + ['status' => $status]);
 
             return response()->json(['message' => 'Calamity fund dismemberment request has been ' . $request->action]);
         } catch (Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
+    }
+
+    public function disableNotif($id)
+    {
+        Notification::where('transaction_type', '=', 7)
+        ->where('transaction_id', '=', $id)
+        ->update(['status' => 1]);
     }
 }
