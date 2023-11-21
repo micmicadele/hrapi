@@ -228,7 +228,7 @@ class ExitInterviewCtrl extends Controller
                     ['zoom_link' => $request->zoom_link] +
                         ['interview_status' => $request->interview_type] +
                         ['interview_date' => date('Y-m-d', strtotime($request->interview_date_time))] +
-                        ['interview_date_time' => date('Y-m-d h:i:s', strtotime($request->interview_date_time))]
+                        ['interview_date_time' => date('Y-m-d H:i:s', strtotime($request->interview_date_time))]
                 );
 
             return response()->json(['message' => ($request->interview_type == 1 ? 'Zoom' : 'Face to Face') . ' interview was set.'], 200);

@@ -47,6 +47,17 @@ class CalamityFundCtrl extends Controller
         return response()->json($data, 200);
     }
 
+    public function forApproval($empid)
+    {
+        $data = CalamityFund::select('tCfd.*', 'tEmployee.Wname as name')
+        ->leftJoin('tEmployee', 'tCfd.empId', '=', 'tEmployee.EmpID')
+        ->where('tCfd.approved', '=', $empid)
+        ->where('tCfd.status', '=', 0)
+        ->get();
+
+        return response()->json($data, 200);
+    }
+
     public function checkIfCFDMember($empid)
     {
         $ee_details = tEmployee::find($empid);

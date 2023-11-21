@@ -7,6 +7,7 @@ use App\Http\Controllers\Employee\SuspensionEntryCtrl;
 use App\Http\Controllers\Tasks\ApplicantCtrl;
 use App\Http\Controllers\Library\HolidayCtrl;
 use App\Http\Controllers\Library\LeaveLedgerCtrl;
+use App\Http\Controllers\Library\PositionCtrl;
 use App\Http\Controllers\Other\LibraryCtrl;
 use App\Http\Controllers\Other\LoDAPI\EmployeeDataTransferCtrl;
 use App\Http\Controllers\Other\MenuCreatorCtrl;
@@ -53,6 +54,7 @@ Route::group(
     function () {
         Route::get('/', [CalamityFundCtrl::class, 'index']);
         Route::get('/members', [CalamityFundCtrl::class, 'getCFDMembers']);
+        Route::get('/for-approval/{empid}', [CalamityFundCtrl::class, 'forApproval']);
         Route::get('/requestor/{empid}', [CalamityFundCtrl::class, 'getCFD']);
         Route::get('/checkIfMember/{empid}', [CalamityFundCtrl::class, 'checkIfCFDMember']);
         Route::post('/save', [CalamityFundCtrl::class, 'store']);
@@ -177,7 +179,8 @@ Route::group(
 
 //holiday
 Route::resource('libraries/holiday', HolidayCtrl::class);
-
+//position
+Route::resource('libraries/position', PositionCtrl::class);
 //applicant monitoring
 Route::resource('applicants', ApplicantCtrl::class);
 

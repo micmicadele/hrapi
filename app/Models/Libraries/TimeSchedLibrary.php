@@ -8,5 +8,6 @@ use Illuminate\Database\Eloquent\Model;
 class TimeSchedLibrary extends Model
 {
     use HasFactory;
+
     protected $table = 'lbTimeSched';
 }
