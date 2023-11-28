@@ -10,7 +10,7 @@ class AcknowledgementLetter extends Model
     use HasFactory;
 
     protected $table = 'tAl';
-
+    protected $primaryKey = 'empId';
     protected $fillable = [
         'empId',
         'type',

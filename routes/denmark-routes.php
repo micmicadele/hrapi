@@ -8,6 +8,7 @@ use App\Http\Controllers\Tasks\ApplicantCtrl;
 use App\Http\Controllers\Library\HolidayCtrl;
 use App\Http\Controllers\Library\LeaveLedgerCtrl;
 use App\Http\Controllers\Library\PositionCtrl;
+use App\Http\Controllers\Library\TimeSchedCtrl;
 use App\Http\Controllers\Other\LibraryCtrl;
 use App\Http\Controllers\Other\LoDAPI\EmployeeDataTransferCtrl;
 use App\Http\Controllers\Other\MenuCreatorCtrl;
@@ -15,6 +16,7 @@ use App\Http\Controllers\Other\NotificationsCtrl;
 use App\Http\Controllers\Payroll\AttendanceSummaryCtrl;
 use App\Http\Controllers\Payroll\ManagersAttendanceCtrl;
 use App\Http\Controllers\Payroll\ThirteenthMonthAttendance;
+use App\Http\Controllers\Tasks\AcknowledgementLetterCtrl;
 use App\Http\Controllers\Tasks\APECtrl;
 use App\Http\Controllers\Tasks\CalamityFundCtrl;
 use App\Http\Controllers\Tasks\ManpowerRequestCtrl;
@@ -31,9 +33,74 @@ Route::group(
     }
 );
 
+
+
+//COE
+Route::group(
+    ['prefix' => 'employee/coe-application'],
+    function () {
+        Route::get('/', [COECtrl::class, 'index']);
+        Route::get('/{id}', [COECtrl::class, 'show']);
+        Route::get('/requestor/{id}', [COECtrl::class, 'getCoeByRequestor']);
+        Route::get('/print/{id}', [COECtrl::class, 'printCoe']);
+        Route::post('/save', [COECtrl::class, 'store']);
+        Route::patch('/update/{id}', [COECtrl::class, 'update']);
+        Route::patch('/approval', [COECtrl::class, 'updateApproval']);
+    }
+);
+
+//sus entry
+Route::group(
+    ['prefix' => 'employee/suspension-entry'],
+    function () {
+        Route::get('/', [SuspensionEntryCtrl::class, 'index']);
+        Route::get('/for-approval/{empid}', [SuspensionEntryCtrl::class, 'getSusAppr']);
+        Route::post('/save', [SuspensionEntryCtrl::class, 'store']);
+    }
+);
+
+
+
+//Entry Interview
+Route::group(
+    ['prefix' => 'employee/entry-interview'],
+    function () {
+        Route::get('/', [EntryInterviewCtrl::class, 'index']);
+        Route::get('/show/{headid}/{empid}', [EntryInterviewCtrl::class, 'show']);
+        Route::get('/print/{headid}', [EntryInterviewCtrl::class, 'print']);
+        Route::get('/tagInterviewAsFinished/{headid}/{empid}', [EntryInterviewCtrl::class, 'tagInterviewAsFinished']);
+        Route::post('/save', [EntryInterviewCtrl::class, 'store']);
+        Route::patch('/update/{headid}', [EntryInterviewCtrl::class, 'update']);
+        Route::patch('/setInterview/{headid}', [EntryInterviewCtrl::class, 'setInterview']);
+    }
+);
+
+//Exit Interview
+Route::group(
+    ['prefix' => 'employee/exit-interview'],
+    function () {
+        Route::get('/', [ExitInterviewCtrl::class, 'index']);
+        Route::get('/show/{headid}/{empid}', [ExitInterviewCtrl::class, 'show']);
+        Route::get('/print/{headid}/{empid}', [ExitInterviewCtrl::class, 'print']);
+        Route::get('/tagInterviewAsFinished/{headid}/{empid}', [ExitInterviewCtrl::class, 'tagInterviewAsFinished']);
+        Route::patch('/update/{headid}', [ExitInterviewCtrl::class, 'update']);
+        Route::patch('/setInterview/{headid}', [ExitInterviewCtrl::class, 'setInterview']);
+    }
+);
+
+
+// Leave ledger
+Route::group(
+    ['prefix' => 'reports/leave-ledger'],
+    function () {
+        Route::get('/', [LeaveLedgerCtrl::class, 'index']);
+        Route::get('/{EmpID}', [LeaveLedgerCtrl::class, 'show']);
+    }
+);
+
 //mrf
 Route::group(
-    ['prefix' => 'mrf'],
+    ['prefix' => 'tasks/mrf'],
     function () {
         Route::get('/approve/{mrf_no}', [ManpowerRequestCtrl::class, 'approveMRF']);
         Route::get('/print/{id}', [ManpowerRequestCtrl::class, 'printManpowerRequest']);
@@ -48,9 +115,15 @@ Route::group(
     }
 );
 
+//applicant monitoring
+Route::resource('tasks/applicants', ApplicantCtrl::class);
+
+//acknowledgement letter
+Route::resource('tasks/acknowledgement-letter', AcknowledgementLetterCtrl::class);
+
 //cfd
 Route::group(
-    ['prefix' => 'cfd'],
+    ['prefix' => 'tasks/cfd'],
     function () {
         Route::get('/', [CalamityFundCtrl::class, 'index']);
         Route::get('/members', [CalamityFundCtrl::class, 'getCFDMembers']);
@@ -62,19 +135,10 @@ Route::group(
     }
 );
 
-//sus entry
-Route::group(
-    ['prefix' => 'suspension-entry'],
-    function () {
-        Route::get('/', [SuspensionEntryCtrl::class, 'index']);
-        Route::get('/for-approval/{empid}', [SuspensionEntryCtrl::class, 'getSusAppr']);
-        Route::post('/save', [SuspensionEntryCtrl::class, 'store']);
-    }
-);
 
 //applicant
 Route::group(
-    ['prefix' => 'applicant-monitoring'],
+    ['prefix' => 'tasks/applicant-monitoring'],
     function () {
         Route::get('/{mrfID}', [ApplicantCtrl::class, 'index']);
         Route::get('/applicant/{id}', [ApplicantCtrl::class, 'show']);
@@ -87,7 +151,7 @@ Route::group(
 
 //APE
 Route::group(
-    ['prefix' => 'annual-physical-exam'],
+    ['prefix' => 'tasks/annual-physical-exam'],
     function () {
         Route::get('/', [APECtrl::class, 'index']);
         Route::get('/show/{id}', [APECtrl::class, 'show']);
@@ -98,50 +162,9 @@ Route::group(
     }
 );
 
-//COE
-Route::group(
-    ['prefix' => 'coe-application'],
-    function () {
-        Route::get('/', [COECtrl::class, 'index']);
-        Route::get('/{id}', [COECtrl::class, 'show']);
-        Route::get('/requestor/{id}', [COECtrl::class, 'getCoeByRequestor']);
-        Route::get('/print/{id}', [COECtrl::class, 'printCoe']);
-        Route::post('/save', [COECtrl::class, 'store']);
-        Route::patch('/update/{id}', [COECtrl::class, 'update']);
-        Route::patch('/approval', [COECtrl::class, 'updateApproval']);
-    }
-);
-
-//Entry Interview
-Route::group(
-    ['prefix' => 'entry-interview'],
-    function () {
-        Route::get('/', [EntryInterviewCtrl::class, 'index']);
-        Route::get('/show/{headid}/{empid}', [EntryInterviewCtrl::class, 'show']);
-        Route::get('/print/{headid}', [EntryInterviewCtrl::class, 'print']);
-        Route::get('/tagInterviewAsFinished/{headid}/{empid}', [EntryInterviewCtrl::class, 'tagInterviewAsFinished']);
-        Route::post('/save', [EntryInterviewCtrl::class, 'store']);
-        Route::patch('/update/{headid}', [EntryInterviewCtrl::class, 'update']);
-        Route::patch('/setInterview/{headid}', [EntryInterviewCtrl::class, 'setInterview']);
-    }
-);
-
-//Exit Interview
-Route::group(
-    ['prefix' => 'exit-interview'],
-    function () {
-        Route::get('/', [ExitInterviewCtrl::class, 'index']);
-        Route::get('/show/{headid}/{empid}', [ExitInterviewCtrl::class, 'show']);
-        Route::get('/print/{headid}/{empid}', [ExitInterviewCtrl::class, 'print']);
-        Route::get('/tagInterviewAsFinished/{headid}/{empid}', [ExitInterviewCtrl::class, 'tagInterviewAsFinished']);
-        Route::patch('/update/{headid}', [ExitInterviewCtrl::class, 'update']);
-        Route::patch('/setInterview/{headid}', [ExitInterviewCtrl::class, 'setInterview']);
-    }
-);
-
 //Skip Level
 Route::group(
-    ['prefix' => 'skip-level'],
+    ['prefix' => 'tasks/skip-level'],
     function () {
         Route::get('/', [SkipLevelCtrl::class, 'index']);
         Route::get('/show/{headid}/{empid}', [SkipLevelCtrl::class, 'show']);
@@ -154,9 +177,12 @@ Route::group(
     }
 );
 
+
+
+
 //payroll processing
 Route::group(
-    ['prefix' => 'dtr'],
+    ['prefix' => 'utility/dtr'],
     function () {
         Route::get('/cutoff', [AttendanceSummaryCtrl::class, 'getCutOff']);
         Route::get('/yearlySummary/{year}', [ThirteenthMonthAttendance::class, 'getYearlySummary']);
@@ -168,21 +194,13 @@ Route::group(
     }
 );
 
-// Leave ledger
-Route::group(
-    ['prefix' => 'leave-ledger'],
-    function () {
-        Route::get('/', [LeaveLedgerCtrl::class, 'index']);
-        Route::get('/{EmpID}', [LeaveLedgerCtrl::class, 'show']);
-    }
-);
 
 //holiday
 Route::resource('libraries/holiday', HolidayCtrl::class);
 //position
 Route::resource('libraries/position', PositionCtrl::class);
-//applicant monitoring
-Route::resource('applicants', ApplicantCtrl::class);
+//time schedule
+Route::resource('libraries/time-schedule', TimeSchedCtrl::class);
 
 //Libraries
 Route::group(

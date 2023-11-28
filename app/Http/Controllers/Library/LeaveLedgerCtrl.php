@@ -84,26 +84,22 @@ class LeaveLedgerCtrl extends Controller
         }
     }
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function update(Request $request, $id)
+    public function getLeaveCreditsOnDateRange(Request $request)
     {
-        //
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy($id)
+
+    public function dateRangeHandler($pay_year, $pay_month)
     {
-        //
+        //define post data
+        $pay_year = (int) $pay_year;
+        $pay_month = $pay_month;
+
+        //date range (start and end) on chosen month
+        $start_period = $pay_year . '-' . $pay_month . '-' . '01';
+        $end_period =  date('Y-m-t', strtotime($start_period));
+
+        //return object
+        return (object) ['start_period' => $start_period, 'end_period' => $end_period];
     }
 }
