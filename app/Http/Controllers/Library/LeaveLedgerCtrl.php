@@ -86,8 +86,23 @@ class LeaveLedgerCtrl extends Controller
 
     public function getLeaveCreditsOnDateRange(Request $request)
     {
+        $date_periods = $this->dateRangeHandler($request->pay_year, 1);
+
+        $ee_data = tEmployee::whereBetween('dHired', [$date_periods->start_period, $date_periods->end_period])
+            ->get();
+
+        foreach ($ee_data as $value) {
+            $date_hired = $value['dHired'];
+        }
     }
 
+    public function getDays()
+    {
+    }
+
+    public function getMonths()
+    {
+    }
 
     public function dateRangeHandler($pay_year, $pay_month)
     {
@@ -97,7 +112,7 @@ class LeaveLedgerCtrl extends Controller
 
         //date range (start and end) on chosen month
         $start_period = $pay_year . '-' . $pay_month . '-' . '01';
-        $end_period =  date('Y-m-t', strtotime($start_period));
+        $end_period =  date('Y-m-t', strtotime($pay_year . '-12-31'));
 
         //return object
         return (object) ['start_period' => $start_period, 'end_period' => $end_period];
