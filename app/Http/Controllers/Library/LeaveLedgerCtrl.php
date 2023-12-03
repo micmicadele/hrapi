@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Library;
 
 use App\Http\Controllers\Controller;
 use App\Models\PayrollExtraction\tEmployee;
+use DateTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -84,24 +85,124 @@ class LeaveLedgerCtrl extends Controller
         }
     }
 
-    public function getLeaveCreditsOnDateRange(Request $request)
+    public function getLeaveCreditsOfAllEmployees(Request $request)
     {
+        set_time_limit(0);
+        date_default_timezone_set("Asia/Hong_Kong");
+
         $date_periods = $this->dateRangeHandler($request->pay_year, 1);
 
-        $ee_data = tEmployee::whereBetween('dHired', [$date_periods->start_period, $date_periods->end_period])
+        $final_data = array();
+
+        $ee_data = tEmployee::select('EmpID', 'wname', 'dHired', 'Positn', 'Division')
+            ->where('eRem', '=', 'Active')
+            ->orderBy('wname', 'asc')
             ->get();
 
         foreach ($ee_data as $value) {
-            $date_hired = $value['dHired'];
+
+            $computed = 0;
+
+            $ee = (object) [
+                'date_hired' => date('Y-m-d', strtotime($value['dHired'])),
+                'EmployeeID' => trim($value['EmpID']),
+                'Name' => trim($value['wname']),
+                'Position' => trim($value['Positn']),
+                'Division' => trim($value['Division']),
+            ];
+
+            $data = (object) [
+                'total_days_of_hiring_month' => date('t', strtotime($ee->date_hired)),
+                'total_months' => $this->getMonths($ee->date_hired, $date_periods->end_period),
+                'days_hired_minus_total' => $this->getDays($ee->date_hired),
+            ];
+
+            $first_val = 1.25 * $data->total_months;
+            $second_val = ($data->days_hired_minus_total / 31) * 1.25;
+
+            if(date('Y', strtotime($ee->date_hired)) < $request->pay_year) {
+                $computed_leave = 15.00;
+            } else {
+                $computed_leave = round($first_val + $second_val, 2);
+            }
+
+
+            //add vl and sl credits to object
+            $ee->vacation_leave = $computed_leave;
+            $ee->sick_leave = $computed_leave;
+
+            array_push($final_data, $ee);
         }
+
+        return response()->json($final_data);
     }
 
-    public function getDays()
+    public function getLeaveCreditsOnDateRange(Request $request)
     {
+        set_time_limit(0);
+        date_default_timezone_set("Asia/Hong_Kong");
+
+        $date_periods = $this->dateRangeHandler($request->pay_year, 1);
+
+        $final_data = array();
+
+        $ee_data = tEmployee::select('EmpID', 'wname', 'dHired', 'Positn', 'Division')
+            ->whereBetween('dHired', [$date_periods->start_period, $date_periods->end_period])
+            ->where('eRem', '=', 'Active')
+            ->orderBy('wname', 'asc')
+            ->get();
+
+        foreach ($ee_data as $value) {
+
+            $ee = (object) [
+                'date_hired' => date('Y-m-d', strtotime($value['dHired'])),
+                'EmployeeID' => trim($value['EmpID']),
+                'Name' => trim($value['wname']),
+                'Position' => trim($value['Positn']),
+                'Division' => trim($value['Division']),
+            ];
+
+            $data = (object) [
+                'total_days_of_hiring_month' => date('t', strtotime($ee->date_hired)),
+                'total_months' => $this->getMonths($ee->date_hired, $date_periods->end_period),
+                'days_hired_minus_total' => $this->getDays($ee->date_hired),
+            ];
+
+            $first_val = 1.25 * $data->total_months;
+            $second_val = ($data->days_hired_minus_total / 31) * 1.25;
+
+            $computed_leave = round($first_val + $second_val, 2);
+
+            //add vl and sl credits to object
+            $ee->vacation_leave = $computed_leave;
+            $ee->sick_leave = $computed_leave;
+
+            array_push($final_data, $ee);
+        }
+
+        return response()->json($final_data);
     }
 
-    public function getMonths()
+    public function getDays($date_hired)
     {
+        $end_of_hire_month = date('Y-m-t', strtotime($date_hired));
+
+        $datetime1 = new DateTime($date_hired);
+        $datetime2 = new DateTime($end_of_hire_month);
+        $interval = $datetime1->diff($datetime2);
+        $elapsed = $interval->format('%d');
+
+        return (int) $elapsed;
+    }
+
+    public function getMonths($date_hired, $end_period)
+    {
+        $datetime1 = new DateTime($date_hired);
+        $datetime2 = new DateTime($end_period);
+        $interval = $datetime1->diff($datetime2);
+        $elapsed = $interval->format('%m');
+
+        return (int) $elapsed;
     }
 
     public function dateRangeHandler($pay_year, $pay_month)

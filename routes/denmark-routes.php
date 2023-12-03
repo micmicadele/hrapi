@@ -95,6 +95,8 @@ Route::group(
     function () {
         Route::get('/', [LeaveLedgerCtrl::class, 'index']);
         Route::get('/{EmpID}', [LeaveLedgerCtrl::class, 'show']);
+        Route::post('/generate-new-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOnDateRange']);
+        Route::post('/generate-all-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOfAllEmployees']);
     }
 );
 
