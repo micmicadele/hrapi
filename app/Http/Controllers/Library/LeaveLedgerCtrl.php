@@ -100,8 +100,7 @@ class LeaveLedgerCtrl extends Controller
             ->get();
 
         foreach ($ee_data as $value) {
-
-            $computed = 0;
+            $computed_leave = 0;
 
             $ee = (object) [
                 'date_hired' => date('Y-m-d', strtotime($value['dHired'])),
@@ -120,7 +119,7 @@ class LeaveLedgerCtrl extends Controller
             $first_val = 1.25 * $data->total_months;
             $second_val = ($data->days_hired_minus_total / 31) * 1.25;
 
-            if(date('Y', strtotime($ee->date_hired)) < $request->pay_year) {
+            if (date('Y', strtotime($ee->date_hired)) < $request->pay_year) {
                 $computed_leave = 15.00;
             } else {
                 $computed_leave = round($first_val + $second_val, 2);
@@ -153,7 +152,6 @@ class LeaveLedgerCtrl extends Controller
             ->get();
 
         foreach ($ee_data as $value) {
-
             $ee = (object) [
                 'date_hired' => date('Y-m-d', strtotime($value['dHired'])),
                 'EmployeeID' => trim($value['EmpID']),

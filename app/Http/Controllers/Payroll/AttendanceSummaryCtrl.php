@@ -346,6 +346,14 @@ class AttendanceSummaryCtrl extends Controller
                         }
                     } elseif ($rest_days == $today && $ob >= 0.5) {
                         $total_rest_days -= $ob;
+                    } elseif ($ob >= 0.5 && $wfh >= 0.5) {
+                        if ($ob == 1 && $wfh == 1) {
+                            $total_ob -= 1;
+                        }
+
+                        if ($ob == 0.5 && $wfh == 0.5) {
+                            $total_ob -= 0.5;
+                        }
                     }
                 }
             }
