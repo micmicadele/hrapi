@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Utilities;
 
 use App\Http\Controllers\Controller;
+use App\Models\Other\HistoryTracker;
 use DateTime;
 use Illuminate\Http\Request;
 
@@ -21,35 +22,14 @@ class HelpersCtrl extends Controller
         return $diff;
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function saveTransactionHistory(object $data)
     {
-        //
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
+        //save history of action with date and time and program name (add empid in future)
+        HistoryTracker::create([
+            'program_name' => $data->program_name,
+            'action_type' => $data->action_type,
+            'dateandtime' => date('Y-m-d h:i:s'),
+            'empid' => $data->UserID,
+        ]);
     }
 }

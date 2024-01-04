@@ -158,7 +158,7 @@ Route::group(
         Route::get('/', [APECtrl::class, 'index']);
         Route::get('/show/{id}', [APECtrl::class, 'show']);
         Route::post('/save', [APECtrl::class, 'store']);
-        Route::post('/generateExcel', [APECtrl::class,'generateToExcel']);
+        Route::post('/generateExcel', [APECtrl::class, 'generateToExcel']);
         Route::patch('/update/{id}', [APECtrl::class, 'update']);
         Route::patch('/tag/{id}', [APECtrl::class, 'done']);
     }
@@ -199,6 +199,17 @@ Route::group(
 
 //holiday
 Route::resource('libraries/holiday', HolidayCtrl::class);
+Route::group(
+    ['prefix' => 'libraries/holiday'],
+    function () {
+        Route::get('/', [HolidayCtrl::class, 'index']);
+        Route::post('/', [HolidayCtrl::class, 'store']);
+        Route::post('/load-holidays', [HolidayCtrl::class, 'loadLegalHolidays']);
+        Route::patch('/{id}', [HolidayCtrl::class, 'update']);
+        Route::delete('/{UserID}/{id}', [HolidayCtrl::class, 'destroy']);
+    }
+);
+
 //position
 Route::resource('libraries/position', PositionCtrl::class);
 //time schedule
@@ -209,8 +220,8 @@ Route::group(
     ['prefix' => 'utility/libraries'],
     function () {
         //employee
-        Route::get('/branch/list', [EmployeeDataTransferCtrl::class,'branch']);
-        Route::get('/employees/list', [EmployeeDataTransferCtrl::class,'index']);
+        Route::get('/branch/list', [EmployeeDataTransferCtrl::class, 'branch']);
+        Route::get('/employees/list', [EmployeeDataTransferCtrl::class, 'index']);
         Route::post('/branch/employees', [LibraryCtrl::class, 'getEmployeesOfBranch']);
         Route::get('/employees/active', [LibraryCtrl::class, 'getActiveEmployees']);
         //jd
