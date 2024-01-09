@@ -28,7 +28,8 @@ class AttendanceSummaryCtrl extends Controller
         //pay month from UI is -1 because we extract the timelogs from the past month and then set the pay month to the current
         //date handling
         $pay_month_name = DateTime::createFromFormat('!m', intval($request->pay_month >= 12 ? 1 : intval($request->pay_month + 1)))->format('F');
-        $date_periods = $this->dateRangeHandler($request->pay_year, $request->pay_month);
+
+        $date_periods = $this->dateRangeHandler($request->pay_month >= 12 ? $request->pay_year - 1 : $request->pay_year, $request->pay_month);
         $total_days_of_month = date('t', strtotime($date_periods->start_period));
 
         $is_processed = PayMaster::where('pmonth', '=', $pay_month_name)
@@ -129,7 +130,7 @@ class AttendanceSummaryCtrl extends Controller
         //return attendance summary after insertion
         $processed_summarized_dtr = $this->fetchExtractedData($request, $pay_month_name);
 
-        return response()->json(['message' => 'DTR has been successfully extracted!','data' => $processed_summarized_dtr, 'status' => 200], 200);
+        return response()->json(['message' => 'DTR has been successfully extracted!', 'data' => $processed_summarized_dtr, 'status' => 200], 200);
     }
 
     public function getDTRrecords($employee_id, object $date_periods, object $sum_val, object $employee_details)
@@ -505,8 +506,8 @@ class AttendanceSummaryCtrl extends Controller
 
     public function updatePayrollStatus($request)
     {
-        $pay_month =  intval($request->pay_month >= 12 ? 1 : intval($request->pay_month + 1));
-        $pay_year = intval($request->pay_month >= 12 ? intval($request->pay_year + 1) : intval($request->pay_year));
+        $pay_month = $request->pay_month;
+        $pay_year = $request->pay_year;
 
         $date_periods = $this->dateRangeHandler($pay_year, $pay_month);
 
