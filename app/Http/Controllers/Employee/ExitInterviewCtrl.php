@@ -1,0 +1,253 @@
+<?php
+
+namespace App\Http\Controllers\Employee;
+
+use App\Http\Controllers\Controller;
+use App\Models\Employee\EmploymentHistory;
+use App\Models\Employee\ExitInterview;
+use App\Models\Other\Notification;
+use App\Models\Other\PersonToNotify;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use DateTime;
+use Exception;
+
+class ExitInterviewCtrl extends Controller
+{
+    protected $rules = [
+        'Empid' => ['required'],
+        'language' => ['required'],
+        'email' => ['required'],
+        'contact_number' => ['required'],
+    ];
+
+    protected $posting_rules = [
+        'Empid' => ['required'],
+        'language' => ['required'],
+        'check1' => ['required', 'min:2','max:255'],
+        'question3' => ['required', 'min:2','max:255'],
+        'question4' => ['required', 'min:2','max:255'],
+        'question5' => ['required', 'min:2','max:255'],
+        'question6' => ['required', 'min:2','max:255'],
+        'radio7' => ['required', 'min:2','max:255'],
+        'radio8' => ['required', 'min:2','max:255'],
+        'radio9' => ['required', 'min:2','max:255'],
+        'question10' => ['required', 'min:2','max:255'],
+        'radio11' => ['required', 'min:2','max:255'],
+        'radio12' => ['required', 'min:2','max:255'],
+        'radio13' => ['required', 'min:2','max:255'],
+        'radio14' => ['required', 'min:2','max:255'],
+        'question15' => ['required', 'min:2','max:255'],
+        'question16' => ['required', 'min:2','max:255'],
+        'radio17' => ['required', 'min:2','max:255'],
+        'radio19' => ['required', 'min:2','max:255'],
+        'radio20' => ['required', 'min:2','max:255'],
+        'question20' => ['required', 'min:2','max:255'],
+        'radio21' => ['required', 'min:2','max:255'],
+        'radio22' => ['required', 'min:2','max:255'],
+        'question22' => ['required', 'min:2','max:255'],
+        'question23' => ['required', 'min:2','max:255'],
+        'radio24' => ['required', 'min:2','max:255'],
+        'radio25' => ['required', 'min:2','max:255'],
+        'job25' => ['required', 'min:2','max:255'],
+        'work25' => ['required', 'min:2','max:255'],
+        'skills25' => ['required', 'min:2','max:255'],
+        'worker25' => ['required', 'min:2','max:255'],
+        'leader25' => ['required', 'min:2','max:255'],
+        'super25' => ['required', 'min:2','max:255'],
+        'admin25' => ['required', 'min:2','max:255'],
+        'radio26' => ['required', 'min:2','max:255'],
+        'radio27' => ['required', 'min:2','max:255'],
+        'radio28' => ['required', 'min:2','max:255'],
+        'question29' => ['required', 'min:2','max:255'],
+        'radio30' => ['required', 'min:2','max:255'],
+        'radio31' => ['required', 'min:2','max:255'],
+        'radio32' => ['required', 'min:2','max:255'],
+        'question33' => ['required', 'min:2','max:255'],
+        'question34' => ['required', 'min:2','max:255'],
+        'radio35' => ['required', 'min:2','max:255'],
+        'radio36' => ['required', 'min:2','max:255'],
+        'radio37' => ['required', 'min:2','max:255'],
+        'question38' => ['required', 'min:2','max:255'],
+        'question39' => ['required', 'min:2','max:255'],
+    ];
+
+    protected $messages = [
+        'min' => 'Please provide answers for all the questions.',
+        'max' => 'Answers are limited to 255 characters.',
+        'required' => 'Please complete the Interview',
+        'Empid.required' => 'You are not authorized to do this!',
+    ];
+    /**
+     * Display a listing of the resource.
+     */
+    public function index()
+    {
+        $data = ExitInterview::select('tEmployee_exit.*', DB::raw('RTRIM(tEmployee.wname) as name'), 'division', 'department', 'positn as position', 'dHired')
+            ->join('tEmployee', 'tEmployee.EmpID', '=', 'tEmployee_exit.Empid')
+            ->orderBy('uid', 'desc')
+            ->get();
+
+        return response()->json($data, 200);
+    }
+
+    public function show(string $headid, string $empid)
+    {
+        $head = ExitInterview::select('tEmployee.Wname', 'tEmployee.Fname', 'zxbsamt.bsamt', 'tEmployee.Sex', 'tEmployee.Fname', 'tEmployee.levelid', 'tEmployee.separatedate', 'tEmployee.Department', 'tEmployee.Positn', 'tEmployee.Division', DB::raw('CAST(tEmployee.dHired as date) as dHired'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'), 'tEmployee_exit.*')
+            ->join('tEmployee', 'tEmployee.EmpID', '=', 'tEmployee_exit.Empid')
+            ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee_exit.Empid')
+            ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee_exit.Empid')
+            ->where('tEmployee_exit.uid', '=', $headid)
+            ->where('tEmployee_exit.Empid', '=', $empid)
+            ->where('tEmployee_exit.posted', '=', 1)
+            ->first();
+
+        $entry_data = EmploymentHistory::where('Empid', '=', $empid)
+            ->orderBy('uid', 'asc')
+            ->first();
+
+        $head->entry_salary = $entry_data->Salary;
+        $head->entry_position = $entry_data->Positn;
+
+        $head->lengthofservice = $this->getLengthOfService($head->dHired, $head->separation);
+
+        if (!empty($head)) {
+            return response()->json($head, 200);
+        }
+
+        return response()->json(['message' => "You're not supposed to be here."], 400);
+    }
+
+    public function getLengthOfService($date1, $date2)
+    {
+        $d1 = new DateTime($date1);
+        $d2 = new DateTime($date2);
+
+        $diff = $d2->diff($d1);
+
+        return $diff->y . ' year(s)' . ' and ' . $diff->m . ' month(s)';
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(Request $request, string $headid)
+    {
+        date_default_timezone_set("Asia/Hong_Kong");
+
+        if ($request->is_posting == true) {
+            $validator = Validator::make($request->all(), $this->posting_rules, $this->messages);
+        } else {
+            $validator = Validator::make($request->all(), $this->rules, $this->messages);
+        }
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $assessment = ExitInterview::find($request->Empid);
+
+        try {
+            $assessment->update($request->all());
+
+            if ($request->is_posting == true) {
+                if ($assessment->done == 0) {
+                    $assessment->update(['done' => 1] + ['forwardto' => 978] + ['donedate' => date('Y-m-d h:i:s')]);
+
+                    $hr_personnel = PersonToNotify::where('feature', '=', 5)->first();
+
+                    Notification::create([
+                        'EmpID' => $hr_personnel?->empid ? $hr_personnel?->empid : 350,
+                        'transaction_id' => $headid,
+                        'transaction_type' => '6',
+                        'remarks' => 'Exit Interview Posted!',
+                        'status' => 0,
+                    ]);
+                }
+            }
+
+            return response()->json(['message' => 'Exit Interview answers has been successfully saved'], 200);
+        } catch (Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(string $id)
+    {
+        $data = ExitInterview::find($id);
+        try {
+            if ($data) {
+                $data->delete();
+
+                return response()->json(['message' => 'Exit Interview has been successfully removed.'], 200);
+            }
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function print(string $headid, string $empid)
+    {
+        $head = ExitInterview::select('tEmployee.Wname', 'zxbsamt.bsamt', 'tEmployee.Sex', 'tEmployee.Fname', 'tEmployee.levelid', 'tEmployee.separatedate', 'tEmployee.Department', 'tEmployee.Positn', 'tEmployee.Division', DB::raw('CAST(tEmployee.dHired as date) as dHired'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'), 'tEmployee_exit.*')
+            ->join('tEmployee', 'tEmployee.EmpID', '=', 'tEmployee_exit.Empid')
+            ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee_exit.Empid')
+            ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee_exit.Empid')
+            ->where('tEmployee_exit.uid', '=', $headid)
+            ->where('tEmployee_exit.Empid', '=', $empid)
+            ->where('tEmployee_exit.posted', '=', 1)
+            ->first();
+
+        $entry_data = EmploymentHistory::where('Empid', '=', $empid)
+            ->orderBy('uid', 'asc')
+            ->first();
+
+        $head->entry_salary = $entry_data->Salary;
+        $head->entry_position = $entry_data->Positn;
+
+        $head->lengthofservice = $this->getLengthOfService($head->dHired, $head->separation);
+
+        if (!empty($head)) {
+            return response()->json($head, 200);
+        }
+
+        return response()->json(['message' => "Exit Interview does not exist."], 400);
+    }
+
+    public function setInterview(Request $request, string $headid)
+    {
+        date_default_timezone_set("Asia/Hong_Kong");
+
+        try {
+            ExitInterview::where('uid', '=', $headid)
+                ->where('Empid', '=', $request->Empid)
+                ->update(
+                    ['zoom_link' => $request->zoom_link] +
+                        ['interview_status' => $request->interview_type] +
+                        ['interview_date' => date('Y-m-d', strtotime($request->interview_date_time))] +
+                        ['interview_date_time' => date('Y-m-d H:i:s', strtotime($request->interview_date_time))]
+                );
+
+            return response()->json(['message' => ($request->interview_type == 1 ? 'Zoom' : 'Face to Face') . ' interview was set.'], 200);
+        } catch (Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function tagInterviewAsFinished(string $headid, string $empid)
+    {
+        try {
+            ExitInterview::where('uid', '=', $headid)
+                ->where('Empid', '=', $empid)
+                ->update(['interview_status' => 3] + ['final' => 1] + ['finaldate' => date('Y-m-d h:i:s')]);
+
+            return response()->json(['message' => 'Interview was tagged as done.'], 200);
+        } catch (Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+}

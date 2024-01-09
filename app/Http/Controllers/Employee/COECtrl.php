@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
 use App\Models\Employee\CertificateOfEmployment;
+use App\Models\Other\Notification;
+use App\Models\Other\PersonToNotify;
 use App\Models\PayrollExtraction\tEmployee;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +34,10 @@ class COECtrl extends Controller
     public function index()
     {
         //
-        $data = CertificateOfEmployment::select('tCoe.*', 'tEmployee.Wname')->join('tEmployee', 'tCoe.empId', '=', 'tEmployee.EmpID')->orderBy('tCoe.id', 'DESC')->get();
+        $data = CertificateOfEmployment::select('tCoe.*', 'tEmployee.Wname')
+        ->join('tEmployee', 'tCoe.empId', '=', 'tEmployee.EmpID')
+        ->orderBy('tCoe.id', 'desc')
+        ->get();
 
         return response()->json($data, 200);
     }
@@ -56,6 +61,17 @@ class COECtrl extends Controller
         $isCreated = CertificateOfEmployment::create($request->all());
 
         if ($isCreated) {
+            if ($request->is_hr == false) {
+                $hr_personnel = PersonToNotify::where('feature', '=', 3)->first();
+                Notification::create([
+                    'EmpID' => $hr_personnel?->empid ? $hr_personnel?->empid : 350,
+                    'transaction_id' => $isCreated->id,
+                    'transaction_type' => '4',
+                    'remarks' => 'New COE Request!',
+                    'status' => 0,
+                ]);
+            }
+
             $response = [
                 'message' => 'Certificate of Employment has been successfully saved',
             ];
@@ -106,6 +122,10 @@ class COECtrl extends Controller
         $isUpdated = $coe->update($request->all());
 
         if ($isUpdated) {
+            Notification::where('transaction_type', '=', '4')
+                ->where('transaction_id', '=', $id)
+                ->update(['status' => 1]);
+
             $response = [
                 'message' => 'Certificate of Employment has been successfully updated',
 
@@ -124,7 +144,11 @@ class COECtrl extends Controller
 
     public function getCoeByRequestor($id)
     {
-        $data = CertificateOfEmployment::select('tCoe.*', 'tEmployee.Wname')->leftJoin('tEmployee', 'tCoe.empId', '=', 'tEmployee.EmpID')->where('tCoe.empId', '=', $id)->get();
+        $data = CertificateOfEmployment::select('tCoe.*', 'tEmployee.Wname')
+        ->leftJoin('tEmployee', 'tCoe.empId', '=', 'tEmployee.EmpID')
+        ->where('tCoe.empId', '=', $id)
+        ->orderBy('tCoe.id', 'desc')
+        ->get();
         return response()->json($data, 200);
     }
 

@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Payroll;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Libraries\Holiday;
 use App\Models\Libraries\TimeSchedLibrary;
+use App\Models\Other\HistoryTracker;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\OTDetails;
@@ -21,11 +23,13 @@ class AttendanceSummaryCtrl extends Controller
     public function finalizationOfDTR(Request $request)
     {
         set_time_limit(0);
+        date_default_timezone_set("Asia/Hong_Kong");
         //variables for summary
         //pay month from UI is -1 because we extract the timelogs from the past month and then set the pay month to the current
         //date handling
         $pay_month_name = DateTime::createFromFormat('!m', intval($request->pay_month >= 12 ? 1 : intval($request->pay_month + 1)))->format('F');
-        $date_periods = $this->dateRangeHandler($request->pay_year, $request->pay_month);
+
+        $date_periods = $this->dateRangeHandler($request->pay_month >= 12 ? $request->pay_year - 1 : $request->pay_year, $request->pay_month);
         $total_days_of_month = date('t', strtotime($date_periods->start_period));
 
         $is_processed = PayMaster::where('pmonth', '=', $pay_month_name)
@@ -33,7 +37,6 @@ class AttendanceSummaryCtrl extends Controller
             ->first();
 
         if (!empty($is_processed)) {
-
             //start of process (check if already extracted);
             $processed_summarized_dtr = $this->fetchExtractedData($request, $pay_month_name);
 
@@ -58,7 +61,6 @@ class AttendanceSummaryCtrl extends Controller
             ->where('tEmployee.payrollinclusion', 1)
             ->where('tEmployee.division', '=', trim($request->division))
             ->whereBetween('DtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
-            ->whereNull('tEmployee.separatedate')
             ->distinct('DtrFinal.empid')
             ->orderBy('DtrFinal.empid', 'asc')
             ->get();
@@ -68,6 +70,17 @@ class AttendanceSummaryCtrl extends Controller
             //hr is not finished in finalizing dtr (optional)
             return response()->json(['message' => 'There are no finalized time logs yet!'], 400);
         }
+
+
+        $history_data = (object) [
+            'program_name' => 'HRv2',
+            'action_type' => 'ATTENDANCE EXTRACTION of ' . $request->division,
+            'UserID' => $request->UserID,
+        ];
+
+        $helper = new HelpersCtrl();
+
+        $helper->saveTransactionHistory($history_data);
 
         //if dtr final has entries then loop through each individual employee
         foreach ($emp_included as $emp) {
@@ -117,7 +130,7 @@ class AttendanceSummaryCtrl extends Controller
         //return attendance summary after insertion
         $processed_summarized_dtr = $this->fetchExtractedData($request, $pay_month_name);
 
-        return response()->json(['message' => 'DTR has been successfully extracted!','data' => $processed_summarized_dtr, 'status' => 200], 200);
+        return response()->json(['message' => 'DTR has been successfully extracted!', 'data' => $processed_summarized_dtr, 'status' => 200], 200);
     }
 
     public function getDTRrecords($employee_id, object $date_periods, object $sum_val, object $employee_details)
@@ -149,7 +162,6 @@ class AttendanceSummaryCtrl extends Controller
             ->get();
 
         foreach ($ot_rendered as $ot) {
-
             $ot_details = OTDetails::where('pmonth', '=', $pay_month)
                 ->where('pyear', '=', $pay_year)
                 ->where('empid', '=', $empid)
@@ -302,7 +314,6 @@ class AttendanceSummaryCtrl extends Controller
                 //HOLIDAY WORK
                 //if inside holiday, deduct ob,wfh,rd count
                 if ($is_holiday >= 1) {
-
                     if ($ob > 0) {
                         $total_ob -= $ob;
                     }
@@ -340,6 +351,14 @@ class AttendanceSummaryCtrl extends Controller
                         }
                     } elseif ($rest_days == $today && $ob >= 0.5) {
                         $total_rest_days -= $ob;
+                    } elseif ($ob >= 0.5 && $wfh >= 0.5) {
+                        if ($ob == 1 && $wfh == 1) {
+                            $total_ob -= 1;
+                        }
+
+                        if ($ob == 0.5 && $wfh == 0.5) {
+                            $total_ob -= 0.5;
+                        }
                     }
                 }
             }
@@ -349,17 +368,22 @@ class AttendanceSummaryCtrl extends Controller
         $special_holiday -=  $ot_rendered['special_ot'];
         $legal_holiday -=  $ot_rendered['legal_ot'];
 
+        $less_8_discreps = 0;
+
+        if (trim($employee_details->pay_freq) == 'Semi-Monthly') {
+            $less_8_discreps = $ot_rendered['rd_less_8_ot'] + $ot_rendered['legal_less_8_ot']  + $ot_rendered['special_less_8_ot'];
+        }
+
         $discreps = $sum_val->sum_absent +  $total_ob +  $sum_val->sum_sus +  $total_rest_days
             +  $sum_val->sum_vl +  $sum_val->sum_sl  +  $sum_val->sum_bl +  $total_wfh + $sum_val->sum_ml +
             $sum_val->sum_pl +  $special_holiday +  $legal_holiday +  $ot_rendered['legal_ot'] +  $ot_rendered['special_ot'] +
-            $ot_rendered['rd_ot'] + $ot_rendered['rd_less_8_ot'] + $ot_rendered['legal_less_8_ot']  + $ot_rendered['special_less_8_ot'];
+            $ot_rendered['rd_ot'] + $less_8_discreps;
 
         //add up total days worked
         $total_days_worked = (float) $employee_details->total_days - (float) $discreps;
 
         if (trim($employee_details->pay_freq) == 'Semi-Monthly') {
             $check_if_new_hire = $this->isNewlyHired($employee_details, $total_rest_days, trim($employee_details->pmonth));
-
 
             if (!empty($check_if_new_hire)) {
                 return $check_if_new_hire;
@@ -482,8 +506,8 @@ class AttendanceSummaryCtrl extends Controller
 
     public function updatePayrollStatus($request)
     {
-        $pay_month =  intval($request->pay_month >= 12 ? 1 : intval($request->pay_month + 1));
-        $pay_year = intval($request->pay_month >= 12 ? intval($request->pay_year + 1) : intval($request->pay_year));
+        $pay_month = $request->pay_month;
+        $pay_year = $request->pay_year;
 
         $date_periods = $this->dateRangeHandler($pay_year, $pay_month);
 
@@ -518,7 +542,6 @@ class AttendanceSummaryCtrl extends Controller
                 ->first();
 
             if ($status->in_payroll == 1) {
-
                 tEmployee::where('empid', '=', $emp->empid)
                     ->update(['PayrollCutoff' => $status->payrollcutoff, 'payrollinclusion' => $status->in_payroll]);
 
@@ -544,7 +567,7 @@ class AttendanceSummaryCtrl extends Controller
         }
     }
 
-    public function getCutOff()
+    public function getCutOff($year)
     {
         $all_summary = AttendanceSummary::select(
             DB::raw('RTRIM(pmonth) as month'),
@@ -553,7 +576,7 @@ class AttendanceSummaryCtrl extends Controller
             DB::raw('RTRIM(pay_freq) as pay_freq'),
             DB::raw('RTRIM(division) as division')
         )
-        ->where('pyear', '=', date('Y'))
+        ->where('pyear', '=', $year)
         ->distinct()
         ->orderBy('month_order', 'desc')
         ->orderBy('year', 'desc')

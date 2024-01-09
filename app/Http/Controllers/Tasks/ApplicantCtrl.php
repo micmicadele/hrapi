@@ -7,6 +7,7 @@ use App\Models\Tasks\ApplicantMonitoring;
 use App\Models\Tasks\ManpowerRequest;
 use DateTime;
 use Exception;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -47,9 +48,22 @@ class ApplicantCtrl extends Controller
         if ($validator->fails()) {
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
+
+        $mrf = ManpowerRequest::find(str_pad($request->mrfID, 8, '0', STR_PAD_LEFT));
+
         try {
-             ManpowerRequest::where('rsno', '=', str_pad($request->mrfID, 8, '0', STR_PAD_LEFT))
-            ->update(['status' => $request->status]);
+            if ($request->status != 4) {
+                $mrf->update(['status' => $request->status]);
+            } else {
+                $hired = ApplicantMonitoring::selectRaw('COUNT(id) as count')
+                ->where('mrfID', '=', $request->mrfID)
+                ->where('applicationStatus', '=', 'Hired')
+                ->first();
+
+                if ($hired->count + 1 == $mrf->noofpersonnel) {
+                    $mrf->update(['status' => $request->status]);
+                }
+            }
 
             ApplicantMonitoring::create($request->all() + ['modifiedDate' => date('Y-m-d')]);
             return response()->json(['message' => 'New Applicant has been added successfully']);
@@ -69,13 +83,12 @@ class ApplicantCtrl extends Controller
         $data = ApplicantMonitoring::where('id', $id)->first();
 
         if (!empty($data)) {
-            $mrf_details = ManpowerRequest::select('rsdate', 'position', 'salary1', 'salary2', 'branch')
+            $mrf_details = ManpowerRequest::select('rsdate', 'position', 'branch')
             ->where('rsno', '=', str_pad($data->mrfID, 8, '0', STR_PAD_LEFT))
             ->first();
 
             $data->position = $mrf_details->position;
             $data->branch = $mrf_details->branch;
-            $data->salary = $mrf_details?->salary1 . ' - ' . $mrf_details?->salary2;
 
             if ($data->dateHired !== '' && $data->dateHired !== null) {
                 $datetime1 = new DateTime($mrf_details?->rsdate);
@@ -123,10 +136,17 @@ class ApplicantCtrl extends Controller
     }
 
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
+    public function delete(string $id)
+    {
+        $data = ApplicantMonitoring::find($id);
+        try {
+            if ($data) {
+                $data->delete();
+
+                return response()->json(['message' => 'Applicant has been successfully removed.'], 200);
+            }
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
 }

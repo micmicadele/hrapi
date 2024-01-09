@@ -29,7 +29,9 @@ class ApplicantMonitoring extends Model
         'dateHired',
         'applicationStatus',
         'modifiedBy',
-        'modifiedDate'
+        'modifiedDate',
+        'salary',
+        'remarks',
     ];
 
     public $timestamps = false;

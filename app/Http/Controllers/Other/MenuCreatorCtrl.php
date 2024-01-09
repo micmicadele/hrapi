@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Other;
 
 use App\Http\Controllers\Controller;
 use App\Models\Other\Menu;
+use App\Models\Other\PersonToNotify;
 use App\Models\PayrollExtraction\tEmployee;
+use Exception;
 use Illuminate\Http\Request;
 
 class MenuCreatorCtrl extends Controller
@@ -46,7 +48,7 @@ class MenuCreatorCtrl extends Controller
         if (!empty($ee_exists)) {
             Menu::where('emp_id', '=', $request->Employee)->update(['menu_id' => $request->codes]);
         } else {
-            Menu::create(['emp_id', '=', $request->Employee] + ['menu_id' => $request->codes]);
+            Menu::create(['emp_id' => $request->Employee] + ['menu_id' => $request->codes]);
         }
 
         return response()->json(['message' => 'Success'], 200);
@@ -62,6 +64,7 @@ class MenuCreatorCtrl extends Controller
 
         $is_hrmd = 0;
 
+
         $menu = Menu::select('menu_id')->where('emp_id', '=', $empid)->first();
         $ee_data = tEmployee::where('eRem', '=', 'Active')
             ->where('EmpID', '=', $empid)
@@ -71,6 +74,9 @@ class MenuCreatorCtrl extends Controller
             if (trim($ee_data->Department) == 'HRMD') {
                 $is_hrmd = 1;
             }
+            if (trim($ee_data->Department) == 'Central HRD') {
+                $is_hrmd = 2;
+            }
 
             if (!empty($menu)) {
                 $codes = explode(",", $menu->menu_id);
@@ -79,31 +85,38 @@ class MenuCreatorCtrl extends Controller
                     array_push($array, ['code' => $value]);
                 }
 
-
                 return response()->json(['message' => 'Log in Success', 'uac' => $array, 'empid' => $empid, 'isHR' => $is_hrmd, 'name' => trim($ee_data->Wname)]);
+            } else {
+                return response()->json(['message' => 'Log in Success', 'uac' => [], 'empid' => $empid, 'isHR' => $is_hrmd, 'name' => trim($ee_data->Wname)]);
             }
-
-            return response()->json(['message' =>
-            'We\'re sorry, User has no access.'], 400);
         }
 
+
         return response()->json(['message' =>
-        'Inactive\Resigned Employee.'], 400);
+        'We\'re sorry, User has no access.'], 400);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
+
+    public function personsToNotify()
+    {
+        $data = PersonToNotify::all()->toArray();
+
+        return response()->json($data);
+    }
+
     public function update(Request $request, string $id)
     {
-        //
-    }
+        $request->validate([
+            'empid' => 'required',
+        ]);
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
+        $ee_to_notify = PersonToNotify::find($id);
+        try {
+            $ee_to_notify->update(['empid' => $request->empid]);
+
+            return response()->json(['message' => 'Success']);
+        } catch (Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
     }
 }

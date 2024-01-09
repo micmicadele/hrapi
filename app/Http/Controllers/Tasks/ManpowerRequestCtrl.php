@@ -4,10 +4,11 @@ namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
 use App\Models\Libraries\BranchLibrary;
-use App\Models\Libraries\JobDescription;
+use App\Models\Other\Notification;
+use App\Models\Other\PersonToNotify;
+use App\Models\PayrollExtraction\tEmployee;
 use App\Models\Tasks\ApplicantMonitoring;
 use App\Models\Tasks\ManpowerRequest;
-use Exception;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -37,14 +38,28 @@ class ManpowerRequestCtrl extends Controller
      */
     public function index()
     {
-        $ManpowerRequests = ManpowerRequest::select(DB::raw('COUNT(tApplicant.mrfID) as applicants'), 'tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno')
+        $ManpowerRequests = ManpowerRequest::select(DB::raw('COUNT(tApplicant.mrfID) as applicants'), DB::raw("STUFF((SELECT ', ' + RTRIM(firstName) + ' ' + RTRIM(lastName) FROM tApplicant where tApplicant.mrfid = tmrf.rsno FOR XML PATH('') ), 1, 2, '') AS applicant_names"), 'tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno')
             ->leftJoin('tApplicant', 'tApplicant.mrfID', '=', 'tMrf.rsno')
             ->groupBy('tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno')
-            ->orderBy('rsno', 'DESC')->where('active', 1)->get();
+            ->orderBy('rsno', 'desc')->where('active', 1)
+            ->get();
 
         return response()->json($ManpowerRequests, 200);
     }
 
+
+    public function getPositions()
+    {
+        $ManpowerRequests = ManpowerRequest::distinct()
+        ->select('position', 'branch', 'department')
+        ->orderBy('branch')
+        ->orderBy('department')
+        ->orderBy('position')
+        ->where('active', 1)
+        ->get();
+
+        return response()->json(['message' => 'Data Found', 'data' => $ManpowerRequests]);
+    }
     /**
      * Store a newly created resource in storage.
      */
@@ -76,6 +91,17 @@ class ManpowerRequestCtrl extends Controller
                 ]);
             } else {
                 return response($created->error(), 400);
+            }
+
+            if ($request->is_hr == 0) {
+                $hr_personnel = PersonToNotify::where('feature', '=', 2)->first();
+                Notification::create([
+                    'EmpID' => $hr_personnel?->empid ? $hr_personnel?->empid : 350,
+                    'transaction_id' => $rsnumber,
+                    'transaction_type' => '2',
+                    'remarks' => 'New Manpower Request!',
+                    'status' => 0,
+                ]);
             }
 
             return response()->json(['message' => 'MRF has been saved']);
@@ -133,6 +159,17 @@ class ManpowerRequestCtrl extends Controller
             $brcode = BranchLibrary::select('BrCode')->where('BrLoc', '=', $request->branch)->first();
             $ManpowerRequest->update($request->all() + ['brcode' => $brcode->BrCode]);
 
+            if ($request->is_hr == 0) {
+                $hr_personnel = PersonToNotify::where('feature', '=', 2)->first();
+                Notification::create([
+                    'EmpID' => $hr_personnel?->empid ? $hr_personnel?->empid : 350,
+                    'transaction_id' => $id,
+                    'transaction_type' => '3',
+                    'remarks' => 'Updated Manpower Request!',
+                    'status' => 0,
+                ]);
+            }
+
             return response()->json(['message' => 'Manpower Request has been updated successfully'], 200);
             DB::commit();
         } catch (QueryException $e) {
@@ -163,12 +200,16 @@ class ManpowerRequestCtrl extends Controller
 
         return response($response, 201);
     }
+
     public function getManpowerRequestByRequestor($id)
     {
-        return ManpowerRequest::select(DB::raw('COUNT(tApplicant.mrfID) as applicants'), 'tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno')
+        return ManpowerRequest::select(DB::raw('COUNT(tApplicant.mrfID) as applicants'), DB::raw("STUFF((SELECT ', ' + RTRIM(firstName) + ' ' + RTRIM(lastName) FROM tApplicant where tApplicant.mrfid = tmrf.rsno FOR XML PATH('') ), 1, 2, '') AS applicant_names"), 'tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno')
             ->leftJoin('tApplicant', 'tApplicant.mrfID', '=', 'tMrf.rsno')
             ->groupBy('tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno')
-            ->orderBy('rsno', 'DESC')->where('requested_empid', $id)->where('active', 1)->get();
+            ->orderBy('rsno', 'desc')
+            ->where('requested_empid', $id)
+            ->where('active', 1)
+            ->get();
     }
 
     public function printManpowerRequest($id)
@@ -177,10 +218,29 @@ class ManpowerRequestCtrl extends Controller
         $manpower = ManpowerRequest::select('tmrf.*', 'lbBranch.BrAddress')
             ->join('lbBranch', 'lbBranch.BrLoc', '=', 'tmrf.branch')
             ->where('rsno', $mrfID)->first();
+
         if (!empty($manpower)) {
+            $req_by = $this->getEEDetails($manpower->requestby);
+            $check_by = $this->getEEDetails($manpower->chkby);
+            $check_by1 = $this->getEEDetails($manpower->chkby1);
+            $recapp = $this->getEEDetails($manpower->recapp);
+
+            $manpower->req_by_pos = trim($req_by->Positn);
+            $manpower->check_by_pos = trim($check_by->Positn);
+            $manpower->check_by1_pos = trim($check_by1->Positn);
+            $manpower->recapp_pos = trim($recapp->Positn);
+
+
             return response()->json(['message' => 'MRF has been found', 'data' => $manpower]);
         }
         return response()->json(['message' => 'MRF was not found'], 400);
+    }
+
+    public function getEEDetails(string $wname)
+    {
+        $data = tEmployee::where('wname', 'LIKE', '%' . $wname . '%')->first();
+
+        return $data;
     }
 
     public function generateExcel(Request $request)
@@ -207,23 +267,24 @@ class ManpowerRequestCtrl extends Controller
         $array = array();
 
         $manpower = ManpowerRequest::select('tmrf.*')
-        ->where('branch', 'LIKE', '%' . $data->company . '%')
-        ->get();
+            ->where('branch', 'LIKE', '%' . $data->company . '%')
+            ->where('status', '!=', 4)
+            ->get();
 
         if (!empty($manpower)) {
             foreach ($manpower as $mrf) {
-                $applicant_data = ApplicantMonitoring::where('mrfID', '=', +$mrf->rsno)->get();
+                $applicant_data = ApplicantMonitoring::where('mrfID', '=', +$mrf->rsno)->orderBy('applicationStatus')->get();
 
                 foreach ($applicant_data as $applicant) {
                     $applicant_arr = (object) [
-                    'position' => $mrf->position,
-                    'branch' => $mrf->branch,
-                    'mrf_number' => $mrf->rsno,
-                    'applicant' => $applicant->firstName . ' ' . $applicant->lastName,
-                    'salary' => $mrf->salary1 . ' - ' . $mrf->salary2,
-                    'status' => $applicant->applicantStatus ? $applicant->applicantStatus : '',
-                    'hiring_date' => $applicant->targetHiringdate ? date('Y-m-d', strtotime($applicant->targetHiringdate)) : '',
-                    'date_hired' => $applicant->dateHired ? date('Y-m-d', strtotime($applicant->dateHired)) : '',
+                        'position' => $mrf->position,
+                        'branch' => $mrf->branch,
+                        'mrf_number' => $mrf->rsno,
+                        'applicant' => $applicant->firstName . ' ' . $applicant->lastName,
+                        'salary' => $applicant->salary ? $applicant->salary : 'Not Indicated',
+                        'status' => $applicant->applicationStatus ? $applicant->applicationStatus : '',
+                        'hiring_date' => $applicant->targetHiringdate ? date('Y-m-d', strtotime($applicant->targetHiringdate)) : '',
+                        'date_hired' => $applicant->dateHired ? date('Y-m-d', strtotime($applicant->dateHired)) : '',
                     ];
 
                     array_push($array, $applicant_arr);
@@ -242,23 +303,25 @@ class ManpowerRequestCtrl extends Controller
         $array = array();
 
         $manpower = ManpowerRequest::select('tmrf.*')
-        ->where('position', '=', $data->position)
-        ->get();
+            ->where('position', '=', $data->position)
+            ->where('status', '!=', 4)
+            ->orderBy('branch')
+            ->get();
 
         if (!empty($manpower)) {
             foreach ($manpower as $mrf) {
-                $applicant_data = ApplicantMonitoring::where('mrfID', '=', +$mrf->rsno)->get();
+                $applicant_data = ApplicantMonitoring::where('mrfID', '=', +$mrf->rsno)->orderBy('applicationStatus')->get();
 
                 foreach ($applicant_data as $applicant) {
                     $applicant_arr = (object) [
-                    'position' => $mrf->position,
-                    'branch' => $mrf->branch,
-                    'mrf_number' => $mrf->rsno,
-                    'applicant' => $applicant->firstName . ' ' . $applicant->lastName,
-                    'salary' => $mrf->salary1 . ' - ' . $mrf->salary2,
-                    'status' => $applicant->applicantStatus ? $applicant->applicantStatus : '',
-                    'hiring_date' => $applicant->targetHiringdate ? date('Y-m-d', strtotime($applicant->targetHiringdate)) : '',
-                    'date_hired' => $applicant->dateHired ? date('Y-m-d', strtotime($applicant->dateHired)) : '',
+                        'position' => $mrf->position,
+                        'branch' => $mrf->branch,
+                        'mrf_number' => $mrf->rsno,
+                        'applicant' => $applicant->firstName . ' ' . $applicant->lastName,
+                        'salary' => $applicant->salary ? $applicant->salary : 'Not Indicated',
+                        'status' => $applicant->applicationStatus ? $applicant->applicationStatus : '',
+                        'hiring_date' => $applicant->targetHiringdate ? date('Y-m-d', strtotime($applicant->targetHiringdate)) : '',
+                        'date_hired' => $applicant->dateHired ? date('Y-m-d', strtotime($applicant->dateHired)) : '',
                     ];
 
                     array_push($array, $applicant_arr);
@@ -276,24 +339,25 @@ class ManpowerRequestCtrl extends Controller
         $array = array();
 
         $manpower = ManpowerRequest::select('tmrf.*')
-        ->where('company', 'LIKE', '%' . $data->company . '%')
-        ->where('position', '=', $data->position)
-        ->get();
+            ->where('company', 'LIKE', '%' . $data->company . '%')
+            ->where('position', '=', $data->position)
+            ->where('status', '!=', 4)
+            ->get();
 
         if (!empty($manpower)) {
             foreach ($manpower as $mrf) {
-                $applicant_data = ApplicantMonitoring::where('mrfID', '=', +$mrf->rsno)->get();
+                $applicant_data = ApplicantMonitoring::where('mrfID', '=', +$mrf->rsno)->orderBy('applicationStatus')->get();
 
                 foreach ($applicant_data as $applicant) {
                     $applicant_arr = (object) [
-                    'position' => $mrf->position,
-                    'branch' => $mrf->branch,
-                    'mrf_number' => $mrf->rsno,
-                    'applicant' => $applicant->firstName . ' ' . $applicant->lastName,
-                    'salary' => $mrf->salary1 . ' - ' . $mrf->salary2,
-                    'status' => $applicant->applicantStatus ? $applicant->applicantStatus : '',
-                    'hiring_date' => $applicant->targetHiringdate ? date('Y-m-d', strtotime($applicant->targetHiringdate)) : '',
-                    'date_hired' => $applicant->dateHired ? date('Y-m-d', strtotime($applicant->dateHired)) : '',
+                        'position' => $mrf->position,
+                        'branch' => $mrf->branch,
+                        'mrf_number' => $mrf->rsno,
+                        'applicant' => $applicant->firstName . ' ' . $applicant->lastName,
+                        'salary' => $applicant->salary ? $applicant->salary : 'Not Indicated',
+                        'status' => $applicant->applicationStatus ? $applicant->applicationStatus : '',
+                        'hiring_date' => $applicant->targetHiringdate ? date('Y-m-d', strtotime($applicant->targetHiringdate)) : '',
+                        'date_hired' => $applicant->dateHired ? date('Y-m-d', strtotime($applicant->dateHired)) : '',
                     ];
 
                     array_push($array, $applicant_arr);
@@ -311,23 +375,24 @@ class ManpowerRequestCtrl extends Controller
         $array = array();
 
         $manpower = ManpowerRequest::select('tmrf.*')
-        ->where('branch', '=', $data->branch)
-        ->get();
+            ->where('branch', '=', $data->branch)
+            ->where('status', '!=', 4)
+            ->get();
 
         if (!empty($manpower)) {
             foreach ($manpower as $mrf) {
-                $applicant_data = ApplicantMonitoring::where('mrfID', '=', +$mrf->rsno)->get();
+                $applicant_data = ApplicantMonitoring::where('mrfID', '=', +$mrf->rsno)->orderBy('applicationStatus')->get();
 
                 foreach ($applicant_data as $applicant) {
                     $applicant_arr = (object) [
-                    'position' => $mrf->position,
-                    'branch' => $mrf->branch,
-                    'mrf_number' => $mrf->rsno,
-                    'applicant' => $applicant->firstName . ' ' . $applicant->lastName,
-                    'salary' => $mrf->salary1 . ' - ' . $mrf->salary2,
-                    'status' => $applicant->applicantStatus ? $applicant->applicantStatus : '',
-                    'hiring_date' => $applicant->targetHiringdate ? date('Y-m-d', strtotime($applicant->targetHiringdate)) : '',
-                    'date_hired' => $applicant->dateHired ? date('Y-m-d', strtotime($applicant->dateHired)) : '',
+                        'position' => $mrf->position,
+                        'branch' => $mrf->branch,
+                        'mrf_number' => $mrf->rsno,
+                        'applicant' => $applicant->firstName . ' ' . $applicant->lastName,
+                        'salary' => $applicant->salary ? $applicant->salary : 'Not Indicated',
+                        'status' => $applicant->applicationStatus ? $applicant->applicationStatus : '',
+                        'hiring_date' => $applicant->targetHiringdate ? date('Y-m-d', strtotime($applicant->targetHiringdate)) : '',
+                        'date_hired' => $applicant->dateHired ? date('Y-m-d', strtotime($applicant->dateHired)) : '',
                     ];
 
                     array_push($array, $applicant_arr);
@@ -338,5 +403,25 @@ class ManpowerRequestCtrl extends Controller
             return response()->json(['message' => 'Data Found', 'data' => $array]);
         }
         return response()->json(['message' => 'No Applicant Data was found'], 400);
+    }
+
+    public function approveMRF(string $mrf_no)
+    {
+        $mrfID = str_pad($mrf_no, 8, '0', STR_PAD_LEFT);
+
+        $mrf = ManpowerRequest::find($mrfID);
+        try {
+            $mrf->update(['status' => 0]);
+
+            return response()->json(['message' => 'Manpower Request has been approved!'], 200);
+            DB::commit();
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+            return response()->json([
+            'success' => false,
+            'message' => 'Error: ' . $e->getMessage(),
+            ]);
+        }
     }
 }

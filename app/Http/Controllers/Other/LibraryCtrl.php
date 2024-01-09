@@ -8,9 +8,9 @@ use App\Models\Libraries\Department;
 use App\Models\Libraries\JobDescription;
 use App\Models\Libraries\Position;
 use App\Models\PayrollExtraction\AttendanceSummary;
-use App\Models\PayrollExtraction\PayMaster;
 use App\Models\PayrollExtraction\tEmployee;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Http\Request;
 
 class LibraryCtrl extends Controller
 {
@@ -29,10 +29,29 @@ class LibraryCtrl extends Controller
 
     public function getActiveEmployees()
     {
-        $employees = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+        $employees = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID', (DB::raw('RTRIM(PinCde) as PinCde')))
             ->where('eRem', '=', 'Active')
             ->orderBy('wname')
             ->get();
+
+        if ($employees) {
+            return response()->json($employees);
+        }
+    }
+
+    public function getEmployeesOfBranch(Request $request)
+    {
+        $year = $request->year;
+        $employees = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+        ->where('eRem', '=', 'Active')
+        ->where('Division', '=', $request->branch)
+        ->whereNotIn('EmpID', function ($query) use ($year) {
+            $query->select('empId')
+                ->from('tApe')
+                ->where('year', '=', $year);
+        })
+        ->orderBy('wname')
+        ->get();
 
         if ($employees) {
             return response()->json($employees);
@@ -83,11 +102,11 @@ class LibraryCtrl extends Controller
     public function getExecutives()
     {
         $execs = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
-        ->where('eRem', '=', 'Active')
-        ->where('levelid', '=', 1)
-        ->orWhere('positn', '=', 'HRMD MANAGER')
-        ->orderBy('wname')
-        ->get();
+            ->where('eRem', '=', 'Active')
+            ->where('levelid', '=', 1)
+            ->orWhere('positn', '=', 'HRMD MANAGER')
+            ->orderBy('wname')
+            ->get();
 
         if ($execs) {
             return response()->json($execs);
@@ -97,26 +116,56 @@ class LibraryCtrl extends Controller
     public function getManagersAndUp()
     {
         $execs = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
-        ->where('eRem', '=', 'Active')
-        ->where('levelid', '<=', 2)
-        ->orderBy('wname')
-        ->get();
+            ->where('eRem', '=', 'Active')
+            ->where('levelid', '<=', 2)
+            ->orderBy('wname')
+            ->get();
 
         if ($execs) {
             return response()->json($execs);
         }
     }
 
-    public function getSupervisors()
+    public function getSupervisors(string $empid)
     {
-        $visor = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
-        ->where('eRem', '=', 'Active')
-        ->where('levelid', '=', 3)
-        ->orderBy('wname')
-        ->get();
+        $manager = tEmployee::select('Division', 'Department')
+            ->where('EmpID', '=', $empid)
+            ->first();
+
+        $Division = trim($manager->Division);
+        $Department = trim($manager->Department);
+
+        if ($Division == 'Eternal Gardens - Head Office') {
+            $visor = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+                ->where('eRem', '=', 'Active')
+                ->where('levelid', '=', 3)
+                ->where('Division', '=', $Division)
+                ->where('Department', '=', $Department)
+                ->orderBy('wname')
+                ->get();
+        } elseif ($Division == 'KIA - Batangas' || $Division == 'Batangas Ventures') {
+            $visor = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+                ->where('eRem', '=', 'Active')
+                ->where('levelid', '=', 3)
+                ->where('Division', '=', $Division)
+                ->orderBy('wname')
+                ->get();
+        } else {
+            $BR_Location = explode('-', $Division);
+
+            $visor = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+                ->where('eRem', '=', 'Active')
+                ->where('levelid', '=', 3)
+                ->where('Division', 'LIKE', '%' . $BR_Location[1] . '%')
+                ->orderBy('wname')
+                ->get();
+        }
+
 
         if ($visor) {
             return response()->json($visor);
         }
+
+        return response()->json([]);
     }
 }
