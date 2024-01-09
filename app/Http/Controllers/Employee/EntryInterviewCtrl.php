@@ -63,6 +63,7 @@ class EntryInterviewCtrl extends Controller
     {
         $data = EntryInterview::select('tEmployee.wname', 'tEmployee.dHired', 'tbl_entry_interview.*')
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tbl_entry_interview.empId')
+            ->orderBy('EmpID', 'desc')
             ->get();
 
         return response()->json($data, 200);

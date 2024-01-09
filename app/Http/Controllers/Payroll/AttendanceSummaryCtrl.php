@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Payroll;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Libraries\Holiday;
 use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Other\HistoryTracker;
@@ -69,13 +70,16 @@ class AttendanceSummaryCtrl extends Controller
             return response()->json(['message' => 'There are no finalized time logs yet!'], 400);
         }
 
-        //save history of action with date and time and program name (add empid in future)
-        HistoryTracker::create([
-          'program_name' => 'HRv2',
-          'action_type' => 'ATTENDANCE EXTRACTION of ' . $request->division,
-          'dateandtime' => date('Y-m-d h:i:s'),
-          'empid' => $request->UserID,
-        ]);
+
+        $history_data = (object) [
+            'program_name' => 'HRv2',
+            'action_type' => 'ATTENDANCE EXTRACTION of ' . $request->division,
+            'UserID' => $request->UserID,
+        ];
+
+        $helper = new HelpersCtrl();
+
+        $helper->saveTransactionHistory($history_data);
 
         //if dtr final has entries then loop through each individual employee
         foreach ($emp_included as $emp) {
@@ -562,7 +566,7 @@ class AttendanceSummaryCtrl extends Controller
         }
     }
 
-    public function getCutOff()
+    public function getCutOff($year)
     {
         $all_summary = AttendanceSummary::select(
             DB::raw('RTRIM(pmonth) as month'),
@@ -571,7 +575,7 @@ class AttendanceSummaryCtrl extends Controller
             DB::raw('RTRIM(pay_freq) as pay_freq'),
             DB::raw('RTRIM(division) as division')
         )
-        ->where('pyear', '=', date('Y'))
+        ->where('pyear', '=', $year)
         ->distinct()
         ->orderBy('month_order', 'desc')
         ->orderBy('year', 'desc')

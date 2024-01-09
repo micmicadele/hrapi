@@ -32,6 +32,7 @@ class CalamityFundCtrl extends Controller
     {
         $data = CalamityFund::select('tCfd.*', 'tEmployee.Wname as name', DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tCfd.approved) as Approver'))
             ->leftJoin('tEmployee', 'tCfd.empId', '=', 'tEmployee.EmpID')
+            ->orderBy('tCfd.id', 'desc')
             ->get();
 
         return response()->json($data, 200);
@@ -42,6 +43,7 @@ class CalamityFundCtrl extends Controller
         $data = CalamityFund::select('tCfd.*', 'tEmployee.Wname as name', DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tCfd.approved) as Approver'))
             ->leftJoin('tEmployee', 'tCfd.empId', '=', 'tEmployee.EmpID')
             ->where('tCfd.empId', '=', $empid)
+            ->orderBy('tCfd.id', 'desc')
             ->get();
 
         return response()->json($data, 200);
@@ -53,6 +55,7 @@ class CalamityFundCtrl extends Controller
         ->leftJoin('tEmployee', 'tCfd.empId', '=', 'tEmployee.EmpID')
         ->where('tCfd.approved', '=', $empid)
         ->where('tCfd.status', '=', 0)
+        ->orderBy('tCfd.id', 'desc')
         ->get();
 
         return response()->json($data, 200);

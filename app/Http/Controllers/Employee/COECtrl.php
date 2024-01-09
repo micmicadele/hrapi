@@ -34,7 +34,10 @@ class COECtrl extends Controller
     public function index()
     {
         //
-        $data = CertificateOfEmployment::select('tCoe.*', 'tEmployee.Wname')->join('tEmployee', 'tCoe.empId', '=', 'tEmployee.EmpID')->orderBy('tCoe.id', 'DESC')->get();
+        $data = CertificateOfEmployment::select('tCoe.*', 'tEmployee.Wname')
+        ->join('tEmployee', 'tCoe.empId', '=', 'tEmployee.EmpID')
+        ->orderBy('tCoe.id', 'desc')
+        ->get();
 
         return response()->json($data, 200);
     }
@@ -141,7 +144,11 @@ class COECtrl extends Controller
 
     public function getCoeByRequestor($id)
     {
-        $data = CertificateOfEmployment::select('tCoe.*', 'tEmployee.Wname')->leftJoin('tEmployee', 'tCoe.empId', '=', 'tEmployee.EmpID')->where('tCoe.empId', '=', $id)->get();
+        $data = CertificateOfEmployment::select('tCoe.*', 'tEmployee.Wname')
+        ->leftJoin('tEmployee', 'tCoe.empId', '=', 'tEmployee.EmpID')
+        ->where('tCoe.empId', '=', $id)
+        ->orderBy('tCoe.id', 'desc')
+        ->get();
         return response()->json($data, 200);
     }
 

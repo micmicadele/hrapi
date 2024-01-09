@@ -102,7 +102,7 @@ class HolidayCtrl extends Controller
                     if (!empty($check_if_existing)) {
                         return $check_if_existing;
                     }
-                    Holiday::create($request->all() + ['UserDate' => date('Y-m-d H:i:s')] + ['Branch' => $value]);
+                    Holiday::create($request->all() + ['UserDate' => date('Y-m-d h:i:s')] + ['Branch' => $value]);
                 }
             } else {
                 $data->Branch = null;
@@ -113,7 +113,7 @@ class HolidayCtrl extends Controller
                     return $check_if_existing;
                 }
 
-                Holiday::create($request->all() + ['UserDate' => date('Y-m-d H:i:s')] + ['Branch' => null]);
+                Holiday::create($request->all() + ['UserDate' => date('Y-m-d h:i:s')] + ['Branch' => null]);
             }
 
             $history_data = (object) [

@@ -41,7 +41,8 @@ class ManpowerRequestCtrl extends Controller
         $ManpowerRequests = ManpowerRequest::select(DB::raw('COUNT(tApplicant.mrfID) as applicants'), DB::raw("STUFF((SELECT ', ' + RTRIM(firstName) + ' ' + RTRIM(lastName) FROM tApplicant where tApplicant.mrfid = tmrf.rsno FOR XML PATH('') ), 1, 2, '') AS applicant_names"), 'tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno')
             ->leftJoin('tApplicant', 'tApplicant.mrfID', '=', 'tMrf.rsno')
             ->groupBy('tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno')
-            ->orderBy('rsno', 'DESC')->where('active', 1)->get();
+            ->orderBy('rsno', 'desc')->where('active', 1)
+            ->get();
 
         return response()->json($ManpowerRequests, 200);
     }
@@ -205,7 +206,7 @@ class ManpowerRequestCtrl extends Controller
         return ManpowerRequest::select(DB::raw('COUNT(tApplicant.mrfID) as applicants'), DB::raw("STUFF((SELECT ', ' + RTRIM(firstName) + ' ' + RTRIM(lastName) FROM tApplicant where tApplicant.mrfid = tmrf.rsno FOR XML PATH('') ), 1, 2, '') AS applicant_names"), 'tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno')
             ->leftJoin('tApplicant', 'tApplicant.mrfID', '=', 'tMrf.rsno')
             ->groupBy('tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno')
-            ->orderBy('rsno', 'DESC')
+            ->orderBy('rsno', 'desc')
             ->where('requested_empid', $id)
             ->where('active', 1)
             ->get();

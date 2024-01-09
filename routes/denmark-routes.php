@@ -155,7 +155,7 @@ Route::group(
 Route::group(
     ['prefix' => 'tasks/annual-physical-exam'],
     function () {
-        Route::get('/', [APECtrl::class, 'index']);
+        Route::get('/{year}', [APECtrl::class, 'index']);
         Route::get('/show/{id}', [APECtrl::class, 'show']);
         Route::post('/save', [APECtrl::class, 'store']);
         Route::post('/generateExcel', [APECtrl::class, 'generateToExcel']);
@@ -168,7 +168,7 @@ Route::group(
 Route::group(
     ['prefix' => 'tasks/skip-level'],
     function () {
-        Route::get('/', [SkipLevelCtrl::class, 'index']);
+        Route::get('/{year}', [SkipLevelCtrl::class, 'index']);
         Route::get('/show/{headid}/{empid}', [SkipLevelCtrl::class, 'show']);
         Route::get('/print/individual/{id}', [SkipLevelCtrl::class, 'printIndividualResult']);
         Route::get('/print/overall/{id}', [SkipLevelCtrl::class, 'printOverAllResult']);
@@ -186,7 +186,7 @@ Route::group(
 Route::group(
     ['prefix' => 'utility/dtr'],
     function () {
-        Route::get('/cutoff', [AttendanceSummaryCtrl::class, 'getCutOff']);
+        Route::get('/cutoff/{year}', [AttendanceSummaryCtrl::class, 'getCutOff']);
         Route::get('/yearlySummary/{year}', [ThirteenthMonthAttendance::class, 'getYearlySummary']);
         Route::get('/breakDown/{EmpID}/{year}', [ThirteenthMonthAttendance::class, 'showBreakdown']);
         Route::post('/generateExcel', [ThirteenthMonthAttendance::class, 'extractToExcel']);

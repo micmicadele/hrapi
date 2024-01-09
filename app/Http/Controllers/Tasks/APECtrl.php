@@ -24,11 +24,11 @@ class APECtrl extends Controller
 
     ];
 
-    public function index()
+    public function index($year)
     {
         $data = AnnualPhysicalExam::select('tEmployee.wname', 'tEmployee.Positn', 'tEmployee.division', 'tApe.*')
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
-            ->where('year', '=', date('Y'))
+            ->where('year', '=', $year)
             ->get();
 
         return response()->json($data, 200);

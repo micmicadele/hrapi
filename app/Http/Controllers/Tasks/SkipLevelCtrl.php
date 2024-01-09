@@ -73,7 +73,7 @@ class SkipLevelCtrl extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index($year)
     {
         $data = SkipLevelHead::select(
             DB::raw("STUFF((SELECT ', ' + RTRIM(tEmployee.Fname) + ' '+ RTRIM(tEmployee.Lname) FROM tSkipLevelEvaluation left join tEmployee on tEmployee.EmpID = tSkipLevelEvaluation.empid  where tSkipLevelEvaluation.skip_level_head_id = tSkipLevelHead.id and tSkipLevelEvaluation.posted = 0 FOR XML PATH('') ), 1, 2, '') AS not_posted"),
@@ -96,7 +96,8 @@ class SkipLevelCtrl extends Controller
                 'tSkipLevelHead.period',
                 'tSkipLevelHead.created_at',
             )
-            ->orderBy('tSkipLevelHead.created_at', 'DESC')
+            ->where('tSkipLevelHead.year', '=', $year)
+            ->orderBy('tSkipLevelHead.created_at', 'desc')
             ->get();
 
         return response()->json($data, 200);
