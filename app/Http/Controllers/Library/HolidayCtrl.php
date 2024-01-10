@@ -33,13 +33,9 @@ class HolidayCtrl extends Controller
         'HolRate.required' => 'Please indicate holiday rate!',
     ];
 
-    public function index()
+    public function index($year)
     {
-        $current_year = date('Y');
-
-        date_default_timezone_set("Asia/Singapore");
-
-        $Holidays = Holiday::whereYear('CalDate', '=', $current_year)
+        $Holidays = Holiday::whereYear('CalDate', '=', $year)
             ->orderBy('CalDate', 'asc')->get();
 
         return response()->json($Holidays, 200);

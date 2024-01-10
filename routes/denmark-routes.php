@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Employee\COECtrl;
+use App\Http\Controllers\Employee\EmployeeInformationCtrl;
 use App\Http\Controllers\Employee\EntryInterviewCtrl;
 use App\Http\Controllers\Employee\ExitInterviewCtrl;
 use App\Http\Controllers\Employee\SuspensionEntryCtrl;
@@ -59,7 +60,15 @@ Route::group(
     }
 );
 
-
+//Employee Info Sheet
+Route::group(
+    ['prefix' => 'employee/information-sheet'],
+    function () {
+        Route::get('/', [EmployeeInformationCtrl::class, 'index']);
+        Route::get('/{EmpID}', [EmployeeInformationCtrl::class, 'show']);
+        Route::patch('/update/{EmpID}', [EmployeeInformationCtrl::class, 'update']);
+    }
+);
 
 //Entry Interview
 Route::group(
@@ -198,11 +207,11 @@ Route::group(
 
 
 //holiday
-Route::resource('libraries/holiday', HolidayCtrl::class);
+// Route::resource('libraries/holiday', HolidayCtrl::class);
 Route::group(
     ['prefix' => 'libraries/holiday'],
     function () {
-        Route::get('/', [HolidayCtrl::class, 'index']);
+        Route::get('/{year}', [HolidayCtrl::class, 'index']);
         Route::post('/', [HolidayCtrl::class, 'store']);
         Route::post('/load-holidays', [HolidayCtrl::class, 'loadLegalHolidays']);
         Route::patch('/{id}', [HolidayCtrl::class, 'update']);
