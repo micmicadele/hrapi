@@ -19,8 +19,8 @@ class EmployeeInformationCtrl extends Controller
      */
 
     protected $rules = [
-       'EmpID' => ['required', 'unique:tEmployee'],
-       'atmAcctNum' => ['unique:tEmployee'],
+        'EmpID' => ['required', 'unique:tEmployee'],
+        'atmAcctNum' => ['unique:tEmployee'],
     ];
 
     protected $update_rules = [
@@ -45,6 +45,15 @@ class EmployeeInformationCtrl extends Controller
         return response()->json($all_employees, 200);
     }
 
+    public function dataForNonHR($EmpID)
+    {
+        $all_employees = EmployeeInformation::select('EmpID', DB::raw('RTRIM(tEmployee.wname) as name'), DB::raw('RTRIM(tEmployee.Positn) as position'), DB::raw('RTRIM(tEmployee.Division) as division'), 'dHired', DB::raw('RTRIM(tEmployee.eRem) as status'))
+            ->where('EmpID', '=', $EmpID)
+            ->orderBy('EmpID', 'desc')
+            ->get();
+
+        return response()->json($all_employees, 200);
+    }
     /**
      * Store a newly created resource in storage.
      */
@@ -86,8 +95,8 @@ class EmployeeInformationCtrl extends Controller
         try {
 
             $employee_primary_data = EmployeeInformation::find($EmpID);
-            return ($request->all());
-            $employee_primary_data->update($request);
+
+            $employee_primary_data->update($request->all());
 
             $helper = new HelpersCtrl();
 
@@ -95,7 +104,7 @@ class EmployeeInformationCtrl extends Controller
 
             DB::commit();
             return response()
-                ->json(['message' => "You have successfully updated the Employee details!"]);
+                ->json(['message' => "You have successfully updated the employee details!"]);
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();
@@ -104,8 +113,6 @@ class EmployeeInformationCtrl extends Controller
                 'message' => 'Error: ' . $e->getMessage()
             ]);
         }
-
-
     }
 
     /**

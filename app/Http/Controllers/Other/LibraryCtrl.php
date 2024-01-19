@@ -43,15 +43,15 @@ class LibraryCtrl extends Controller
     {
         $year = $request->year;
         $employees = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
-        ->where('eRem', '=', 'Active')
-        ->where('Division', '=', $request->branch)
-        ->whereNotIn('EmpID', function ($query) use ($year) {
-            $query->select('empId')
-                ->from('tApe')
-                ->where('year', '=', $year);
-        })
-        ->orderBy('wname')
-        ->get();
+            ->where('eRem', '=', 'Active')
+            ->where('Division', '=', $request->branch)
+            ->whereNotIn('EmpID', function ($query) use ($year) {
+                $query->select('empId')
+                    ->from('tApe')
+                    ->where('year', '=', $year);
+            })
+            ->orderBy('wname')
+            ->get();
 
         if ($employees) {
             return response()->json($employees);

@@ -14,6 +14,7 @@ use App\Http\Controllers\Other\LibraryCtrl;
 use App\Http\Controllers\Other\LoDAPI\EmployeeDataTransferCtrl;
 use App\Http\Controllers\Other\MenuCreatorCtrl;
 use App\Http\Controllers\Other\NotificationsCtrl;
+use App\Http\Controllers\Other\PHGeoCode\PhilGeoCodeCtrl;
 use App\Http\Controllers\Payroll\AttendanceSummaryCtrl;
 use App\Http\Controllers\Payroll\ManagersAttendanceCtrl;
 use App\Http\Controllers\Payroll\ThirteenthMonthAttendance;
@@ -65,7 +66,8 @@ Route::group(
     ['prefix' => 'employee/information-sheet'],
     function () {
         Route::get('/', [EmployeeInformationCtrl::class, 'index']);
-        Route::get('/{EmpID}', [EmployeeInformationCtrl::class, 'show']);
+        Route::get('/show/{EmpID}', [EmployeeInformationCtrl::class, 'show']);
+        Route::get('/fetch-non-hr-data/{EmpID}', [EmployeeInformationCtrl::class, 'dataForNonHR']);
         Route::patch('/update/{EmpID}', [EmployeeInformationCtrl::class, 'update']);
     }
 );
@@ -97,6 +99,13 @@ Route::group(
     }
 );
 
+//Suspension Entry
+Route::group(
+    ['prefix' => 'employee/suspension-entry'],
+    function () {
+        Route::get('/', [SuspensionEntryCtrl::class, 'getEmployeesWithViolation']);
+    }
+);
 
 // Leave ledger
 Route::group(
@@ -212,6 +221,7 @@ Route::group(
     ['prefix' => 'libraries/holiday'],
     function () {
         Route::get('/{year}', [HolidayCtrl::class, 'index']);
+        Route::get('/get-holiday/{id}', [HolidayCtrl::class, 'show']);
         Route::post('/', [HolidayCtrl::class, 'store']);
         Route::post('/load-holidays', [HolidayCtrl::class, 'loadLegalHolidays']);
         Route::patch('/{id}', [HolidayCtrl::class, 'update']);
@@ -223,6 +233,19 @@ Route::group(
 Route::resource('libraries/position', PositionCtrl::class);
 //time schedule
 Route::resource('libraries/time-schedule', TimeSchedCtrl::class);
+
+//geocode
+Route::group(
+    ['prefix' => 'libraries/phil-geo-code'],
+    function () {
+        Route::get('/regions', [PhilGeoCodeCtrl::class, 'getRegions']);
+        Route::get('/provinces/{regionCode}', [PhilGeoCodeCtrl::class, 'getProvinces']);
+        Route::get('/cities/{provinceCode}', [PhilGeoCodeCtrl::class, 'getCities']);
+        Route::get('/barangays/{cityCode}', [PhilGeoCodeCtrl::class, 'getBarangays']);
+        Route::post('/load-data', [PhilGeoCodeCtrl::class, 'store']);
+    }
+);
+
 
 //Libraries
 Route::group(

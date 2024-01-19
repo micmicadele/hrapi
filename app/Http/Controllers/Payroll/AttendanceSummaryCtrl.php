@@ -576,12 +576,12 @@ class AttendanceSummaryCtrl extends Controller
             DB::raw('RTRIM(pay_freq) as pay_freq'),
             DB::raw('RTRIM(division) as division')
         )
-        ->where('pyear', '=', $year)
-        ->distinct()
-        ->orderBy('month_order', 'desc')
-        ->orderBy('year', 'desc')
-        ->orderBy('division', 'asc')
-        ->get();
+            ->where('pyear', '=', $year)
+            ->distinct()
+            ->orderBy('month_order', 'desc')
+            ->orderBy('year', 'desc')
+            ->orderBy('division', 'asc')
+            ->get();
 
         return response($all_summary, 200);
     }
