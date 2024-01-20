@@ -51,16 +51,6 @@ Route::group(
     }
 );
 
-//sus entry
-Route::group(
-    ['prefix' => 'employee/suspension-entry'],
-    function () {
-        Route::get('/', [SuspensionEntryCtrl::class, 'index']);
-        Route::get('/for-approval/{empid}', [SuspensionEntryCtrl::class, 'getSusAppr']);
-        Route::post('/save', [SuspensionEntryCtrl::class, 'store']);
-    }
-);
-
 //Employee Info Sheet
 Route::group(
     ['prefix' => 'employee/information-sheet'],
@@ -103,7 +93,9 @@ Route::group(
 Route::group(
     ['prefix' => 'employee/suspension-entry'],
     function () {
-        Route::get('/', [SuspensionEntryCtrl::class, 'getEmployeesWithViolation']);
+        Route::get('/', [SuspensionEntryCtrl::class, 'index']);
+        Route::get('/employees-with-violations', [SuspensionEntryCtrl::class, 'getEmployeesWithViolation']);
+        Route::get('/fetch-suspensions/{EmpID}', [SuspensionEntryCtrl::class, 'getViolationOfEmployee']);
     }
 );
 

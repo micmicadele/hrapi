@@ -15,7 +15,7 @@ class SuspensionEntryCtrl extends Controller
 
     public function index()
     {
-        $data = SuspensionEntry::select()
+        $data = SuspensionEntry::select(DB::raw('tEmployee.wname as Full_name'))
             ->leftJoin('tEmployee', 'tLBT_SuspensionHist.EmpId', '=', 'tEmployee.EmpID')
             ->get();
 
@@ -52,9 +52,9 @@ class SuspensionEntryCtrl extends Controller
 
     public function getViolationOfEmployee(string $EmpID)
     {
-        $violations = EmployeeViolations::select('penalty', 'violationtype', 'description', 'vdate')
+        $violations = EmployeeViolations::select('UniqueId', 'penalty', 'violationtype', 'description', 'vdate')
             ->leftJoin('tEmployee', 'tViolation.empid', '=', 'tEmployee.EmpID')
-            ->where('empid', '=', $EmpID)
+            ->where('tViolation.empid', '=', $EmpID)
             ->where('susdates', '=', '')
             ->where('penalty', 'like', '%SUSPENSION%')
             ->orderBy('vdate', 'desc')
