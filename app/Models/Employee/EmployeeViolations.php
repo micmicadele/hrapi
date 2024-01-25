@@ -12,5 +12,9 @@ class EmployeeViolations extends Model
     protected $table = 'tViolation';
     protected $primaryKey = "UniqueId";
 
+    protected $fillable = [
+        'susdates'
+    ];
+
     public $timestamps = false;
 }

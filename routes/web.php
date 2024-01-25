@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Employee\COECtrl;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -12,6 +13,18 @@ use Illuminate\Support\Facades\Route;
 | be assigned to the "web" middleware group. Make something great!
 |
 */
+//printing routes
+
+Route::group(
+    ['prefix' => 'print'],
+    function () {
+        Route::get('/generate-coe/{id}', [COECtrl::class, 'printCoe']);
+    }
+);
+
+
+
+
 
 Route::get('/', function () {
     return view('welcome');

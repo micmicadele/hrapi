@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Libraries\BranchLibrary;
 use App\Models\Libraries\Department;
 use App\Models\Libraries\JobDescription;
+use App\Models\Libraries\LBUsers;
 use App\Models\Libraries\Position;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\tEmployee;
@@ -167,5 +168,12 @@ class LibraryCtrl extends Controller
         }
 
         return response()->json([]);
+    }
+
+    public function getApprovers(string $EmpID)
+    {
+        $approvers = LBUsers::find($EmpID);
+
+        return response()->json([$approvers]);
     }
 }

@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Payroll;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Other\HistoryTracker;
+use App\Models\PayrollExtraction\BusinessTrip;
 use App\Models\PayrollExtraction\DTRFinal;
 use DateTime;
 use Illuminate\Http\Request;
@@ -46,12 +48,14 @@ class ManagersAttendanceCtrl extends Controller
         }
 
         //save history of action with date and time and program name (add empid in future)
-        HistoryTracker::create([
+        $data = (object) [
             'program_name' => 'HRv2',
             'action_type' => 'MANAGERS ATTENDANCE',
-            'dateandtime' => date('Y-m-d h:i:s'),
-            'empid' => $request->UserID,
-        ]);
+            'UserID' => $request->UserID,
+        ];
+        $save_history = new HelpersCtrl();
+
+        $save_history->saveTransactionHistory($data);
 
         //if dtr final has entries then loop through each individual employee
         foreach ($emp_included as $emp) {
@@ -112,25 +116,29 @@ class ManagersAttendanceCtrl extends Controller
             $ob = (float) $dtr->ob;
             $tr_date = date('Y-m-d', strtotime($dtr->trdate));
 
-            $time_schedule = TimeSchedLibrary::where('timeid', '=', $dtr->timeid)->first();
-
-            $rest_day = (array) [
-                '0' => is_null($time_schedule->timeinsun1) && is_null($time_schedule->timeoutsun1) ? 0 : 10,
-                '1' => is_null($time_schedule->timein1) && is_null($time_schedule->timeout1) ? 1 : 10,
-                '2' => is_null($time_schedule->timeintue1) && is_null($time_schedule->timeouttue1) ? 2 : 10,
-                '3' => is_null($time_schedule->timeinwed1) && is_null($time_schedule->timeoutwed1) ? 3 : 10,
-                '4' => is_null($time_schedule->timeinthu1) && is_null($time_schedule->timeoutthu1) ? 4 : 10,
-                '5' => is_null($time_schedule->timeinfri1) && is_null($time_schedule->timeoutfri1) ? 5 : 10,
-                '6' => is_null($time_schedule->timeinsat1) && is_null($time_schedule->timeoutsat1) ? 6 : 10,
-            ];
-
-            //get rest day based on time id
             if ($absent <= 0.5) {
+                $time_schedule = TimeSchedLibrary::where('timeid', '=', $dtr->timeid)->first();
+
+                $rest_day = (array) [
+                    '0' => is_null($time_schedule->timeinsun1) && is_null($time_schedule->timeoutsun1) ? 0 : 10,
+                    '1' => is_null($time_schedule->timein1) && is_null($time_schedule->timeout1) ? 1 : 10,
+                    '2' => is_null($time_schedule->timeintue1) && is_null($time_schedule->timeouttue1) ? 2 : 10,
+                    '3' => is_null($time_schedule->timeinwed1) && is_null($time_schedule->timeoutwed1) ? 3 : 10,
+                    '4' => is_null($time_schedule->timeinthu1) && is_null($time_schedule->timeoutthu1) ? 4 : 10,
+                    '5' => is_null($time_schedule->timeinfri1) && is_null($time_schedule->timeoutfri1) ? 5 : 10,
+                    '6' => is_null($time_schedule->timeinsat1) && is_null($time_schedule->timeoutsat1) ? 6 : 10,
+                ];
+
+                //get rest day based on time id
+
                 if ($rest_day[$today] == 10) {
-                    if ($ob >= 0.5) {
-                        $mins = 'OBOB';
+                    if ($ob == 0.5) {
+                        $mins = $this->computeOBMinutes($time_schedule, $employee_details->empid, $tr_date, $dtr->in1, $dtr->out1,);
                         array_push($data, $mins);
-                    } else {
+                    } elseif ($dtr->wfh == 1 || $dtr->ob == 1) {
+                        $mins = (object) ['date' => $tr_date, 'total_minutes' => 480];
+                        array_push($data, $mins);
+                    } elseif ($dtr->hol == 0) {
                         $mins = $this->getTotalMinutes($dtr->in1, $dtr->out1, $tr_date);
                         array_push($data, $mins);
                     }
@@ -153,8 +161,52 @@ class ManagersAttendanceCtrl extends Controller
         return (object) ['date' => $tr_date, 'total_minutes' => $total_minutes];
     }
 
-    public function computeOBMinutes($tr_date)
+    public function getMinimumLog(object $time_schedule)
     {
+
+        $min_log = (array) [
+            '0' =>  (object) ['in' => $time_schedule->timeinsun1, 'out' => $time_schedule->timeoutsun1],
+            '1' =>  (object) ['in' => $time_schedule->timein1, 'out' => $time_schedule->timeoutsun1],
+            '2' =>  (object) ['in' => $time_schedule->timeintue1, 'out' => $time_schedule->timeouttue1],
+            '3' =>  (object) ['in' => $time_schedule->timeinwed1, 'out' => $time_schedule->timeoutwed1],
+            '4' =>  (object) ['in' => $time_schedule->timeinthu1, 'out' => $time_schedule->timeoutthu1],
+            '5' =>  (object) ['in' => $time_schedule->timeinfri1, 'out' => $time_schedule->timeoutfri1],
+            '6' =>  (object) ['in' => $time_schedule->timeinsat1, 'out' => $time_schedule->timeoutsat1],
+        ];
+
+        return $min_log;
+    }
+
+    public function computeOBMinutes(object $time_schedule, $empid, $tr_date, $in, $out)
+    {
+        $minutes = 0;
+
+        $today = date('w', strtotime($tr_date));
+
+        $min_log = $this->getMinimumLog($time_schedule, $tr_date);
+
+        $ob_trip =   BusinessTrip::select('dDepTime', 'dArvTime')
+            ->where('EmpID', '=', $empid)
+            ->whereDate('dFrom', '=', $tr_date)
+            ->first();
+
+        $min_in = date('h:i:s', strtotime($min_log[$today]->in));
+        $min_out = date('h:i:s', strtotime($min_log[$today]->out));
+
+        $ob_departure = $ob_trip?->dDepTime ? $ob_trip->dDepTime : date('Y-m-d h:i:s', strtotime($tr_date . ' ' . $min_in));
+        $ob_arrival = $ob_trip?->dArvTime ? $ob_trip->dArvTime : date('Y-m-d h:i:s', strtotime($tr_date . ' ' . $min_out));
+
+        if ($in <= $ob_departure && $out >= $ob_arrival) {
+            $minutes = $this->getTotalMinutes($in, $out, $tr_date);
+        } elseif ($in <= $ob_departure && $out < $ob_arrival) {
+            $minutes = $this->getTotalMinutes($in, $ob_arrival, $tr_date);
+        } elseif ($in > $ob_departure && $out >= $ob_arrival) {
+            $minutes = $this->getTotalMinutes($ob_departure, $out, $tr_date);
+        } elseif ($in > $ob_departure && $out < $ob_arrival) {
+            $minutes = $this->getTotalMinutes($ob_departure, $out, $tr_date);
+        }
+
+        return (object) ['date' => $tr_date, 'total_minutes' => $minutes->total_minutes];
     }
 
 

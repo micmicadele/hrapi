@@ -10,6 +10,8 @@ use App\Models\PayrollExtraction\tEmployee;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Barryvdh\DomPDF\Facade\Pdf;
+
 
 class COECtrl extends Controller
 {
@@ -35,9 +37,9 @@ class COECtrl extends Controller
     {
         //
         $data = CertificateOfEmployment::select('tCoe.*', 'tEmployee.Wname')
-        ->join('tEmployee', 'tCoe.empId', '=', 'tEmployee.EmpID')
-        ->orderBy('tCoe.id', 'desc')
-        ->get();
+            ->join('tEmployee', 'tCoe.empId', '=', 'tEmployee.EmpID')
+            ->orderBy('tCoe.id', 'desc')
+            ->get();
 
         return response()->json($data, 200);
     }
@@ -145,10 +147,10 @@ class COECtrl extends Controller
     public function getCoeByRequestor($id)
     {
         $data = CertificateOfEmployment::select('tCoe.*', 'tEmployee.Wname')
-        ->leftJoin('tEmployee', 'tCoe.empId', '=', 'tEmployee.EmpID')
-        ->where('tCoe.empId', '=', $id)
-        ->orderBy('tCoe.id', 'desc')
-        ->get();
+            ->leftJoin('tEmployee', 'tCoe.empId', '=', 'tEmployee.EmpID')
+            ->where('tCoe.empId', '=', $id)
+            ->orderBy('tCoe.id', 'desc')
+            ->get();
         return response()->json($data, 200);
     }
 
@@ -187,32 +189,35 @@ class COECtrl extends Controller
 
     public function printCoe($id)
     {
-        $coe = CertificateOfEmployment::find($id);
+        // $coe = CertificateOfEmployment::find($id);
 
-        if (!empty($coe)) {
-            $employee = tEmployee::select(DB::raw('tEmployee.sex,tEmployee.separatedate,tEmployee.positn,tEmployee.fname,tEmployee.lname,tEmployee.mname,tEmployee.suffix,tEmployee.dhired,tEmployee.payFreq,tEmployee.CStatus,lbbranch.brloc as busname'))->join('lbbranch', 'tEmployee.division', '=', 'lbbranch.brloc')->where('tEmployee.EmpID', $coe->empId)->first();
+        // if (!empty($coe)) {
+        //     $employee = tEmployee::select(DB::raw('tEmployee.sex,tEmployee.separatedate,tEmployee.positn,tEmployee.fname,tEmployee.lname,tEmployee.mname,tEmployee.suffix,tEmployee.dhired,tEmployee.payFreq,tEmployee.CStatus,lbbranch.brloc as busname'))->join('lbbranch', 'tEmployee.division', '=', 'lbbranch.brloc')->where('tEmployee.EmpID', $coe->empId)->first();
 
-            $salary = DB::table('zxBsAmt')->where('EmpID', $coe->empId)->first();
+        //     $salary = DB::table('zxBsAmt')->where('EmpID', $coe->empId)->first();
 
-            $prefixName = '';
+        //     $prefixName = '';
 
-            if (trim($employee->CStatus) === 'Married' && trim($employee->sex) === 'Female') {
-                $prefixName = 'Mrs.';
-            } elseif (trim($employee->sex) === 'Male') {
-                $prefixName = 'Mr.';
-            } else {
-                $prefixName = 'Ms.';
-            }
+        //     if (trim($employee->CStatus) === 'Married' && trim($employee->sex) === 'Female') {
+        //         $prefixName = 'Mrs.';
+        //     } elseif (trim($employee->sex) === 'Male') {
+        //         $prefixName = 'Mr.';
+        //     } else {
+        //         $prefixName = 'Ms.';
+        //     }
 
-            $employee->salary = $salary->BSAmt;
-            $employee->prefixName = $prefixName;
+        //     $employee->salary = $salary->BSAmt;
+        //     $employee->prefixName = $prefixName;
 
-            $response =  [
-                'coe' => $coe,
-                'employee' => $employee
-            ];
+        //     $response =  [
+        //         'coe' => $coe,
+        //         'employee' => $employee
+        //     ];
 
-            return response()->json($response, 200);
-        }
+
+        $pdf = Pdf::loadView('COE.print_coe', [])->setPaper('Legal', 'landscape');
+
+        return $pdf->stream("COE_EMPLOYEE_ID_" . $id . ".pdf");
+        //}
     }
 }

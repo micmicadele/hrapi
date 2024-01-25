@@ -96,6 +96,7 @@ Route::group(
         Route::get('/', [SuspensionEntryCtrl::class, 'index']);
         Route::get('/employees-with-violations', [SuspensionEntryCtrl::class, 'getEmployeesWithViolation']);
         Route::get('/fetch-suspensions/{EmpID}', [SuspensionEntryCtrl::class, 'getViolationOfEmployee']);
+        Route::post('/save-suspensions', [SuspensionEntryCtrl::class, 'store']);
     }
 );
 
