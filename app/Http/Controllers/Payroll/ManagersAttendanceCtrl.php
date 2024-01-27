@@ -105,7 +105,8 @@ class ManagersAttendanceCtrl extends Controller
     {
         //Variables
         $data = array();
-
+        $total_rendered_hours = 0;
+        $required_rendered_hours = 0;
         //loop through employee's dtr to review final summary of attendance
         foreach ($dtr_records as $dtr) {
             //used to set current rest day (to avoid nesting inside of multiple if else)
@@ -115,6 +116,7 @@ class ManagersAttendanceCtrl extends Controller
             $absent = (float) $dtr->absent;
             $ob = (float) $dtr->ob;
             $tr_date = date('Y-m-d', strtotime($dtr->trdate));
+            $mins = (object) ['date' => $tr_date, 'total_minutes' => 0];
 
             if ($absent <= 0.5) {
                 $time_schedule = TimeSchedLibrary::where('timeid', '=', $dtr->timeid)->first();
@@ -129,22 +131,38 @@ class ManagersAttendanceCtrl extends Controller
                     '6' => is_null($time_schedule->timeinsat1) && is_null($time_schedule->timeoutsat1) ? 6 : 10,
                 ];
 
-                //get rest day based on time id
-
                 if ($rest_day[$today] == 10) {
-                    if ($ob == 0.5) {
-                        $mins = $this->computeOBMinutes($time_schedule, $employee_details->empid, $tr_date, $dtr->in1, $dtr->out1,);
-                        array_push($data, $mins);
-                    } elseif ($dtr->wfh == 1 || $dtr->ob == 1) {
-                        $mins = (object) ['date' => $tr_date, 'total_minutes' => 480];
-                        array_push($data, $mins);
-                    } elseif ($dtr->hol == 0) {
-                        $mins = $this->getTotalMinutes($dtr->in1, $dtr->out1, $tr_date);
-                        array_push($data, $mins);
+
+                    //compute required rendered hours
+                    //get rest day based on time id
+                    $time_id = $this->getMinimumLog($time_schedule, $today);
+
+                    $minimum_time_in = date('Y-m-d h:i:s', strtotime($tr_date . ' ' . $time_id->min_in));
+                    $minimum_time_out = date('Y-m-d h:i:s', strtotime($tr_date . ' ' . $time_id->min_out));
+
+                    $required_rendered_hours += (int) $this->getTotalMinutes($minimum_time_in, $minimum_time_out, $tr_date)->total_minutes;
+
+                    if ($dtr->hol == 0) {
+
+                        if ($ob == 0.5) {
+                            $mins = $this->computeOBMinutes($time_schedule, $employee_details->empid, $tr_date, $dtr->in1, $dtr->out1,);
+                        } elseif ($dtr->wfh == 1 || $dtr->ob == 1) {
+                            $mins = (object) ['date' => $tr_date, 'total_minutes' => 480];
+                        } else {
+                            $mins = $this->getTotalMinutes($dtr->in1, $dtr->out1, $tr_date);
+                        }
+
+                        if ($dtr->sl !== 1 || $dtr->vl !== 1 || $dtr->el !== 1 || $dtr->bl !== 1 || $dtr->pl !== 1 || $dtr->ml !== 1 || $dtr->sus !== 1) {
+                            $total_rendered_hours += $mins->total_minutes;
+                            array_push($data, $mins);
+                        }
                     }
                 }
             }
         }
+
+        $employee_details->total_rendered = $total_rendered_hours;
+        $employee_details->required_rendered = $required_rendered_hours;
 
         return ['employee_details' => $employee_details, 'minutes' => $data];
     }
@@ -161,7 +179,7 @@ class ManagersAttendanceCtrl extends Controller
         return (object) ['date' => $tr_date, 'total_minutes' => $total_minutes];
     }
 
-    public function getMinimumLog(object $time_schedule)
+    public function getMinimumLog(object $time_schedule, $key)
     {
 
         $min_log = (array) [
@@ -174,7 +192,7 @@ class ManagersAttendanceCtrl extends Controller
             '6' =>  (object) ['in' => $time_schedule->timeinsat1, 'out' => $time_schedule->timeoutsat1],
         ];
 
-        return $min_log;
+        return  (object) ['min_in' => date('h:i:s', strtotime($min_log[$key]->in)), 'min_out' => date('h:i:s', strtotime($min_log[$key]->out))];
     }
 
     public function computeOBMinutes(object $time_schedule, $empid, $tr_date, $in, $out)
@@ -183,18 +201,15 @@ class ManagersAttendanceCtrl extends Controller
 
         $today = date('w', strtotime($tr_date));
 
-        $min_log = $this->getMinimumLog($time_schedule, $tr_date);
+        $time_id = $this->getMinimumLog($time_schedule, $today);
 
         $ob_trip =   BusinessTrip::select('dDepTime', 'dArvTime')
             ->where('EmpID', '=', $empid)
             ->whereDate('dFrom', '=', $tr_date)
             ->first();
 
-        $min_in = date('h:i:s', strtotime($min_log[$today]->in));
-        $min_out = date('h:i:s', strtotime($min_log[$today]->out));
-
-        $ob_departure = $ob_trip?->dDepTime ? $ob_trip->dDepTime : date('Y-m-d h:i:s', strtotime($tr_date . ' ' . $min_in));
-        $ob_arrival = $ob_trip?->dArvTime ? $ob_trip->dArvTime : date('Y-m-d h:i:s', strtotime($tr_date . ' ' . $min_out));
+        $ob_departure = $ob_trip?->dDepTime ? $ob_trip->dDepTime : date('Y-m-d h:i:s', strtotime($tr_date . ' ' . $time_id->min_in));
+        $ob_arrival = $ob_trip?->dArvTime ? $ob_trip->dArvTime : date('Y-m-d h:i:s', strtotime($tr_date . ' ' . $time_id->min_out));
 
         if ($in <= $ob_departure && $out >= $ob_arrival) {
             $minutes = $this->getTotalMinutes($in, $out, $tr_date);
