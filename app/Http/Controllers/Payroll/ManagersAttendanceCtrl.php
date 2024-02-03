@@ -5,9 +5,10 @@ namespace App\Http\Controllers\Payroll;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Libraries\TimeSchedLibrary;
-use App\Models\Other\HistoryTracker;
 use App\Models\PayrollExtraction\BusinessTrip;
 use App\Models\PayrollExtraction\DTRFinal;
+use App\Models\PayrollExtraction\ManagerAttendanceSummary;
+use App\Models\PayrollExtraction\ManagerAttendanceSummaryDetails;
 use DateTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,9 +26,11 @@ class ManagersAttendanceCtrl extends Controller
 
         //date handling
         $pay_month_name = DateTime::createFromFormat('!m', intval($request->pay_month))->format('F');
-        $date_periods = $this->dateRangeHandler($request->pay_year, $request->pay_month);
+        $pay_year = $request->pay_month <= 1 ? $request->pay_year - 1 : $request->pay_year;
+
+        $date_periods = $this->dateRangeHandler($request->pay_month <= 1 ? $request->pay_year - 1 : $request->pay_year, intval($request->pay_month <= 1 ? 12 : intval($request->pay_month - 1)));
+
         $total_days_of_month = date('t', strtotime($date_periods->start_period));
-        $array = array();
 
         //fetch finalized data from tk to extract attendance summary
         $emp_included = DTRFinal::select('DtrFinal.empid', 'tEmployee.wname', 'tEmployee.PayFreq')
@@ -42,7 +45,7 @@ class ManagersAttendanceCtrl extends Controller
             ->get();
 
         //empty DTR Final
-        if (empty($emp_included)) {
+        if (count($emp_included) == 0) {
             //hr is not finished in finalizing dtr (optional)
             return response()->json(['message' => 'There are no finalized time logs yet!'], 400);
         }
@@ -53,9 +56,12 @@ class ManagersAttendanceCtrl extends Controller
             'action_type' => 'MANAGERS ATTENDANCE',
             'UserID' => $request->UserID,
         ];
+
         $save_history = new HelpersCtrl();
 
         $save_history->saveTransactionHistory($data);
+
+        $this->deleteData($pay_month_name, $pay_year);
 
         //if dtr final has entries then loop through each individual employee
         foreach ($emp_included as $emp) {
@@ -64,49 +70,61 @@ class ManagersAttendanceCtrl extends Controller
             $employee_id = trim($emp->empid);
 
             //cut off and employee details
-            $employee_details = (object) ['empid' => $employee_id, 'wname' => $employee_name, 'pay_freq' => trim($employee_payfreq), 'pyear' => trim($request->pay_year), 'pmonth' => trim($pay_month_name), 'total_days' => $total_days_of_month,  'month_number' => $request->pay_month];
+            $employee_details = (array) ['empid' => $employee_id, 'wname' => $employee_name, 'pay_freq' => trim($employee_payfreq), 'pay_year' => trim($request->pay_year), 'pay_month' => trim($pay_month_name), 'total_days_of_month' => $total_days_of_month,  'month_number' => $request->pay_month];
 
             $final_data = $this->getDTRrecords($employee_id, $date_periods, $employee_details);
 
-
             try {
-                //add
-                array_push($array, $final_data);
-                //add ot details
 
-                //DB::commit();
+                ManagerAttendanceSummary::create($final_data['employee_details']);
+
+                foreach ($final_data['minutes'] as $value) {
+
+                    $data = (array) [
+                        'empid' => $final_data['employee_details']['empid'],
+                        'pay_year' => $final_data['employee_details']['pay_year'],
+                        'pay_month' => $final_data['employee_details']['pay_month'],
+                        'transaction_date' => $value->transaction_date,
+                        'total_minutes' => $value->total_minutes,
+                        'total_hours' => $value->total_hours,
+                        'minutes_over_hour' => $value->minutes_over_hour
+                    ];
+
+                    ManagerAttendanceSummaryDetails::create($data);
+                }
+
+                DB::commit();
             } catch (\Illuminate\Database\QueryException $ex) {
                 return response()->json(['message' => $ex->getMessage()], 400);
                 // Note any method of class PDOException can be called on $ex.
             }
         }
 
-        //return attendance summary after insertion
-        // $processed_summarized_dtr = $this->fetchExtractedData($request, $pay_month_name);
-        return $array;
-        //return response()->json(['message' => 'DTR has been successfully extracted!', 'data' => $processed_summarized_dtr, 'status' => 200], 200);
+        return response()->json(['message' => 'DTR has been successfully extracted!'], 200);
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function getDTRrecords(string $employee_id, object $date_periods, object $employee_details)
+    public function getDTRrecords(string $employee_id, object $date_periods, array $employee_details)
     {
         $dtr_records = DTRFinal::where('empid', '=', $employee_id)
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->orderBy('trdate', 'asc')->get();
 
-        $additional_data = $this->computeTotalHoursWorked($dtr_records, $employee_details, $date_periods);
+        $additional_data = $this->computeTotalHoursWorked($dtr_records, $employee_details);
 
         return $additional_data;
     }
 
-    public function computeTotalHoursWorked(object $dtr_records, object $employee_details, object $date_periods)
+    public function computeTotalHoursWorked(object $dtr_records, array $employee_details)
     {
         //Variables
         $data = array();
         $total_rendered_hours = 0;
         $required_rendered_hours = 0;
+        $minutes_over = 0;
+
         //loop through employee's dtr to review final summary of attendance
         foreach ($dtr_records as $dtr) {
             //used to set current rest day (to avoid nesting inside of multiple if else)
@@ -133,36 +151,41 @@ class ManagersAttendanceCtrl extends Controller
 
                 if ($rest_day[$today] == 10) {
 
-                    //compute required rendered hours
-                    //get rest day based on time id
-                    $time_id = $this->getMinimumLog($time_schedule, $today);
+                    if ($dtr->hol == 0 && $dtr->sl == 0 && $dtr->vl == 0 && $dtr->el == 0 && $dtr->bl == 0 && $dtr->pl == 0 && $dtr->ml == 0 && $dtr->sus == 0) {
 
-                    $minimum_time_in = date('Y-m-d h:i:s', strtotime($tr_date . ' ' . $time_id->min_in));
-                    $minimum_time_out = date('Y-m-d h:i:s', strtotime($tr_date . ' ' . $time_id->min_out));
+                        //compute required rendered hours
+                        //get rest day based on time id
+                        $time_id = $this->getMinimumLog($time_schedule, $today);
 
-                    $required_rendered_hours += (int) $this->getTotalMinutes($minimum_time_in, $minimum_time_out, $tr_date)->total_minutes;
+                        $minimum_time_in = date('Y-m-d h:i:s', strtotime($tr_date . ' ' . $time_id->min_in));
+                        $minimum_time_out = date('Y-m-d h:i:s', strtotime($tr_date . ' ' . $time_id->min_out));
 
-                    if ($dtr->hol == 0) {
+                        $required_rendered_hours += (int) $this->getTotalMinutes($minimum_time_in, $minimum_time_out, $tr_date)->total_hours;
+
+                        //reference
+                        $mins->time_id = $dtr->timeid;
 
                         if ($ob == 0.5) {
-                            $mins = $this->computeOBMinutes($time_schedule, $employee_details->empid, $tr_date, $dtr->in1, $dtr->out1,);
+                            $mins = $this->computeOBMinutes($time_schedule, $employee_details['empid'], $tr_date, $dtr->in1, $dtr->out1,);
                         } elseif ($dtr->wfh == 1 || $dtr->ob == 1) {
-                            $mins = (object) ['date' => $tr_date, 'total_minutes' => 480];
+                            $mins = (object) ['transaction_date' => $tr_date, 'total_minutes' => 480, 'total_hours' => 8, 'minutes_over_hour' => 0];
                         } else {
                             $mins = $this->getTotalMinutes($dtr->in1, $dtr->out1, $tr_date);
                         }
 
-                        if ($dtr->sl !== 1 || $dtr->vl !== 1 || $dtr->el !== 1 || $dtr->bl !== 1 || $dtr->pl !== 1 || $dtr->ml !== 1 || $dtr->sus !== 1) {
-                            $total_rendered_hours += $mins->total_minutes;
-                            array_push($data, $mins);
-                        }
+                        //push
+                        $minutes_over += $mins->minutes_over_hour;
+                        $total_rendered_hours += $mins->total_hours;
+                        //
+                        array_push($data, $mins);
                     }
                 }
             }
         }
 
-        $employee_details->total_rendered = $total_rendered_hours;
-        $employee_details->required_rendered = $required_rendered_hours;
+        $employee_details['total_rendered_hours'] = round($total_rendered_hours, 2) + (int) ($minutes_over / 60);
+        $employee_details['minutes_over_hour'] =  ($minutes_over) - ((int) ($minutes_over / 60) * 60);
+        $employee_details['required_rendered_hours'] = round($required_rendered_hours, 2);
 
         return ['employee_details' => $employee_details, 'minutes' => $data];
     }
@@ -176,7 +199,7 @@ class ManagersAttendanceCtrl extends Controller
 
         $total_minutes = (floatval($diff->h) * 60) + floatval($diff->i);
 
-        return (object) ['date' => $tr_date, 'total_minutes' => $total_minutes];
+        return (object) ['transaction_date' => $tr_date, 'total_minutes' => $total_minutes, 'total_hours' => floatval($diff->h), 'minutes_over_hour' => floatval($diff->i)];
     }
 
     public function getMinimumLog(object $time_schedule, $key)
@@ -221,7 +244,7 @@ class ManagersAttendanceCtrl extends Controller
             $minutes = $this->getTotalMinutes($ob_departure, $out, $tr_date);
         }
 
-        return (object) ['date' => $tr_date, 'total_minutes' => $minutes->total_minutes];
+        return (object) ['transaction_date' => $tr_date, 'total_minutes' => $minutes->total_minutes, 'total_hours' => $minutes->total_hours, 'minutes_over_hour' => $minutes->minutes_over_hour];
     }
 
 
@@ -237,5 +260,32 @@ class ManagersAttendanceCtrl extends Controller
 
         //return object
         return (object) ['start_period' => $start_period, 'end_period' => $end_period];
+    }
+
+    public function deleteData($pay_month, $pay_year)
+    {
+        ManagerAttendanceSummary::where('pay_month', '=', $pay_month)
+            ->where('pay_year', '=', $pay_year)
+            ->delete();
+        //
+        ManagerAttendanceSummaryDetails::where('pay_month', '=', $pay_month)
+            ->where('pay_year', '=', $pay_year)
+            ->delete();
+    }
+
+    public function getCutOff($year)
+    {
+        $all_summary = ManagerAttendanceSummary::select(
+            DB::raw('RTRIM(pay_month) as month'),
+            DB::raw('RTRIM(pay_year) as year'),
+            DB::raw("MONTH(pay_month + '1,1') as month_order"),
+        )
+            ->where('pay_year', '=', $year)
+            ->distinct()
+            ->orderBy('month_order', 'desc')
+            ->orderBy('year', 'desc')
+            ->get();
+
+        return response($all_summary, 200);
     }
 }

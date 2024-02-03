@@ -198,6 +198,7 @@ Route::group(
     ['prefix' => 'utility/dtr'],
     function () {
         Route::get('/cutoff/{year}', [AttendanceSummaryCtrl::class, 'getCutOff']);
+        Route::get('/manager/cutoffs/{year}', [ManagersAttendanceCtrl::class, 'getCutOff']);
         Route::get('/yearlySummary/{year}', [ThirteenthMonthAttendance::class, 'getYearlySummary']);
         Route::get('/breakDown/{EmpID}/{year}', [ThirteenthMonthAttendance::class, 'showBreakdown']);
         Route::post('/generateExcel', [ThirteenthMonthAttendance::class, 'extractToExcel']);

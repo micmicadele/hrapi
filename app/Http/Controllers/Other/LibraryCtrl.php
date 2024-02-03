@@ -9,6 +9,7 @@ use App\Models\Libraries\JobDescription;
 use App\Models\Libraries\LBUsers;
 use App\Models\Libraries\Position;
 use App\Models\PayrollExtraction\AttendanceSummary;
+use App\Models\PayrollExtraction\ManagerAttendanceSummary;
 use App\Models\PayrollExtraction\tEmployee;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
