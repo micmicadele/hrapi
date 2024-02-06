@@ -9,6 +9,7 @@ use App\Models\Employee\EmployeeViolations;
 use App\Models\Employee\SuspensionEntry;
 use App\Models\Libraries\LBUsers;
 use App\Models\Other\Notification;
+use Exception;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -27,8 +28,9 @@ class SuspensionEntryCtrl extends Controller
 
     public function index()
     {
-        $data = SuspensionEntry::select(DB::raw('tEmployee.wname as Full_name'), 'tEmployee.EmpID', 'FinalStatus as status')
+        $data = SuspensionEntry::select('RecordNo', DB::raw('tEmployee.wname as Full_name'), 'tEmployee.EmpID', 'FinalStatus as status')
             ->leftJoin('tEmployee', 'tLBT_SuspensionHist.EmpId', '=', 'tEmployee.EmpID')
+            ->orderBy('UniqueId', 'desc')
             ->get();
 
         return response()->json($data, 200);
@@ -36,9 +38,10 @@ class SuspensionEntryCtrl extends Controller
 
     public function getSusAppr($empid)
     {
-        $data = SuspensionEntry::select(DB::raw('tEmployee.wname as Full_name'), 'tEmployee.EmpID', 'FinalStatus as status')
+        $data = SuspensionEntry::select('RecordNo', DB::raw('tEmployee.wname as Full_name'), 'tEmployee.EmpID', 'FinalStatus as status')
             ->leftJoin('tEmployee', 'tLBT_SuspensionHist.EmpId', '=', 'tEmployee.EmpID')
             ->where('tLBT_SuspensionHist.EmpId', '=', $empid)
+            ->orderBy('UniqueId', 'desc')
             ->get();
 
         return response()->json($data, 200);
@@ -71,12 +74,12 @@ class SuspensionEntryCtrl extends Controller
             $first_approver = $approvers->Executive3;
         }
 
-
         $data = (array) [
             'DateFiled' => date('Y-m-d h:i:s'),
             'susDates' => join(',', $request->susDates),
             'Reason' => $request->ViolationID['description'],
             'RecordNo' => $request->ViolationID['UniqueId'],
+            'FinalStatus' => 0,
             'forwardto' => $first_approver,
             'EmpId' => $request->EmpID,
         ];
@@ -100,7 +103,6 @@ class SuspensionEntryCtrl extends Controller
                         'status' => 0,
                     ]);
                 }
-
 
                 return response()->json(['message' => 'Suspension dates has been saved and is set for approval.'], 200);
             } else {
@@ -165,6 +167,86 @@ class SuspensionEntryCtrl extends Controller
         return response()->json($suspensions, 200);
     }
 
+    public function getSuspensionDetails(string $headuid)
+    {
+        $data = SuspensionEntry::select(DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_SuspensionHist.EmpId) as Employee'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_SuspensionHist.forwardto) as Approver'), 'tLBT_SuspensionHist.*')
+            ->where('RecordNo', '=', $headuid)
+            ->first();
+
+        return response()->json($data);
+    }
+
+    public function getForApproval(string $empid)
+    {
+        $data = SuspensionEntry::select(DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_SuspensionHist.EmpId) as Employee'), 'tLBT_SuspensionHist.*')
+            ->where('FinalStatus', '=', 0)
+            ->where('forwardto', '=', $empid)
+            ->get();
+
+        return response()->json($data);
+    }
+
+    public function approveSuspensionEntry(Request $request)
+    {
+        $next_approver = (array) [
+            '350' => '176',
+            '176' => '413',
+            '413' => '5',
+        ];
+
+        try {
+            foreach ($request->Data as $value) {
+                $request->validate([
+                    'Data' => 'required',
+                    'action' => 'required',
+                ]);
+
+                $id = $value['id'];
+
+                $cfd = SuspensionEntry::find($id);
+
+                $status = 0;
+                $approver = $value['approver'];
+
+
+                if ($value['approver'] == 5 && $value['action'] == 'Approved') {
+                    $status = 1;
+                    $ee_details = SuspensionEntry::find($cfd->empId);
+
+                    $ee_details->update(['BSalary' => 0]);
+
+                    //update notif
+                    $this->disableNotif($id);
+                } elseif ($value['action'] == 'Disapproved') {
+                    $status = 2;
+
+                    //update notif
+                    $this->disableNotif($id);
+                } elseif ($value['action'] == 'Cancelled') {
+                    $status = 3;
+
+                    //update notif
+                    $this->disableNotif($id);
+                } elseif ($value['action'] == 'Approved') {
+                    $approver = $next_approver[$value['approver']];
+
+                    //update notif
+                    Notification::where('transaction_type', '=', 7)
+                        ->where('transaction_id', '=', $id)
+                        ->update(['EmpID' => $approver]);
+                }
+
+
+                $cfd->update(['approved' => $approver] + ['status' => $status]);
+            }
+
+
+            return response()->json(['message' => 'Calamity fund dismemberment request has been ' . $request->action]);
+        } catch (Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
     public function checkIfAlreadySet(string $id)
     {
         $forApproval = SuspensionEntry::where('RecordNo', '=', $id)
@@ -175,12 +257,10 @@ class SuspensionEntryCtrl extends Controller
             ->where('susdates', '!=', '')
             ->first();
 
-        if ($forApproval->FinalStatus == 1 || $violationData->susdates != '') {
-            return response()->json(['Suspension Dates were already set and approved.']);
-        } elseif (
-            $forApproval->FinalStatus == 0
-        ) {
-            return response()->json(['Suspension Dates is pending for Approval.']);
+        if (!empty($forApproval) && ($forApproval?->FinalStatus == 1 || $violationData?->susdates != '')) {
+            return response()->json(['message' => 'Suspension Dates were already set' . $forApproval?->FinalStatus == 1 ? 'and approved.' : '.'], 400);
+        } elseif (!empty($forApproval) && ($forApproval?->FinalStatus == 0)) {
+            return response()->json(['message' => 'Suspension Dates is pending for Approval.'], 400);
         }
     }
 }

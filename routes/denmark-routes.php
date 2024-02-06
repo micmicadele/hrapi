@@ -94,6 +94,8 @@ Route::group(
     ['prefix' => 'employee/suspension-entry'],
     function () {
         Route::get('/', [SuspensionEntryCtrl::class, 'index']);
+        Route::get('/non-hr/{empid}', [SuspensionEntryCtrl::class, 'getSusAppr']);
+        Route::get('/details/{headuid}', [SuspensionEntryCtrl::class, 'getSuspensionDetails']);
         Route::get('/employees-with-violations', [SuspensionEntryCtrl::class, 'getEmployeesWithViolation']);
         Route::get('/fetch-suspensions/{EmpID}', [SuspensionEntryCtrl::class, 'getViolationOfEmployee']);
         Route::post('/save-suspensions', [SuspensionEntryCtrl::class, 'store']);

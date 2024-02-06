@@ -31,7 +31,7 @@ class LeaveLedgerCtrl extends Controller
             'hr_tbl_leavehist.slbalance as Remaining_SL',
         )
             ->leftJoin('hr_tbl_leavehist', 'hr_tbl_leavehist.empid', '=', 'tEmployee.EmpID')
-            ->where('hr_tbl_leavehist.nyear', '=', date('Y'))
+            ->where('hr_tbl_leavehist.nyear', '=', '2023')
             ->orderBy('tEmployee.wname', 'asc')
             ->get();
 
@@ -75,7 +75,7 @@ class LeaveLedgerCtrl extends Controller
             )
                 ->leftJoin('hr_tbl_leavehist', 'hr_tbl_leavehist.empid', '=', 'tEmployee.EmpID')
                 ->where('tEmployee.empid', '=', $EmpID)
-                ->where('hr_tbl_leavehist.nyear', '=', date('Y'))
+                ->where('hr_tbl_leavehist.nyear', '=', 2023)
                 ->get();
 
             return $data;
@@ -148,6 +148,8 @@ class LeaveLedgerCtrl extends Controller
         $ee_data = tEmployee::select('EmpID', 'wname', 'dHired', 'Positn', 'Division')
             ->whereBetween('dHired', [$date_periods->start_period, $date_periods->end_period])
             ->where('eRem', '=', 'Active')
+            ->where('PayFreq', '=', 'Monthly')
+            ->where('Division', '!=', 'Eternal Gardens - Head Office')
             ->orderBy('wname', 'asc')
             ->get();
 
