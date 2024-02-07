@@ -372,16 +372,14 @@ class AttendanceSummaryCtrl extends Controller
 
         $less_8_discreps = 0;
 
-        $other_discreps = $ot_rendered['legal_ot'] +  $ot_rendered['special_ot'] + $ot_rendered['rd_ot'];
-
         if (trim($employee_details->pay_freq) == 'Semi-Monthly') {
             $less_8_discreps = $ot_rendered['rd_less_8_ot'] + $ot_rendered['legal_less_8_ot']  + $ot_rendered['special_less_8_ot'];
-            $other_discreps = 0;
         }
 
         $discreps = $sum_val->sum_absent +  $total_ob +  $sum_val->sum_sus +  $total_rest_days
             +  $sum_val->sum_vl +  $sum_val->sum_sl  +  $sum_val->sum_bl +  $total_wfh + $sum_val->sum_ml +
-            $sum_val->sum_pl +  $special_holiday +  $legal_holiday +  $other_discreps + $less_8_discreps;
+            $sum_val->sum_pl +  $special_holiday +  $legal_holiday +  $ot_rendered['legal_ot'] +  $ot_rendered['special_ot'] +
+            $ot_rendered['rd_ot'] + $less_8_discreps;
 
         //add up total days worked
         $total_days_worked = (float) $employee_details->total_days - (float) $discreps;
