@@ -28,9 +28,9 @@ class AttendanceSummaryCtrl extends Controller
         //pay month from UI is -1 because we extract the timelogs from the past month and then set the pay month to the current
         //date handling
         //date handling
-        $pay_month_name = DateTime::createFromFormat('!m', intval($request->pay_month <= 1 ? 12 : intval($request->pay_month - 1)))->format('F');
+        $pay_month_name = DateTime::createFromFormat('!m', intval($request->pay_month))->format('F');
 
-        $date_periods = $this->dateRangeHandler($request->pay_month <= 1 ? $request->pay_year - 1 : $request->pay_year, $request->pay_month);
+        $date_periods = $this->dateRangeHandler($request->pay_month <= 1 ? $request->pay_year - 1 : $request->pay_year, $request->pay_month <= 1 ? 12 : $request->pay_month - 1);
 
         $total_days_of_month = date('t', strtotime($date_periods->start_period));
 
