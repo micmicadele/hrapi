@@ -41,6 +41,7 @@ class EmployeeInformationExtractorCtrl extends Controller
 
             $employee_primary_data = EmployeeInformation::select('Division', 'PayCo', 'wname', 'Positn', 'dHired', 'separatedate')
                 ->where('Division', '=', $request->Branches)
+                ->where('EmpID', '<=', 3000)
                 ->orderBy('wname')
                 ->get();
 
