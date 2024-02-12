@@ -1,0 +1,100 @@
+<?php
+
+namespace App\Http\Controllers\Reports;
+
+use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Employee\EmployeeInformation;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+
+class EmployeeInformationExtractorCtrl extends Controller
+{
+    /**
+     * Display a listing of the resource.
+     */
+    public function index()
+    {
+        //
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request)
+    {
+
+        $history_data = (object) [
+            'program_name' => 'HRv2',
+            'action_type' => 'Extract Information for ' . $request->Branches,
+            'UserID' => $request->EmpID,
+        ];
+
+        $final_array = array();
+
+        try {
+
+            $helper = new HelpersCtrl();
+
+            $helper->saveTransactionHistory($history_data);
+
+            $employee_primary_data = EmployeeInformation::select('Division', 'PayCo', 'wname', 'Positn', 'dHired', 'separatedate')
+                ->where('Division', '=', $request->Branches)
+                ->orderBy('wname')
+                ->get();
+
+            foreach ($employee_primary_data as $value) {
+
+                $years = $helper->getInfoBetweenDate($value['dHired'], date('Y-m-d'));
+
+                $data = (array) [
+                    'Division' => trim($value['Division']),
+                    'Paying_Company' => trim($value['PayCo']),
+                    'Full_Name' => trim($value['wname']),
+                    'Position' => trim($value['Positn']),
+                    'Date_Hired' => $value['dHired'],
+                    'Separate_Date' => isset($value['separatedate']) ? $value['separatedate'] : 'Active',
+                    'Years_In_Service' => $years->y . ' year(s) and ' . $years->m . ' month(s).',
+                ];
+
+
+                array_push($final_array, $data);
+            }
+
+
+            return response()
+                ->json(['message' => "Records found!", 'data' => $final_array]);
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    /**
+     * Display the specified resource.
+     */
+    public function show(string $id)
+    {
+        //
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(Request $request, string $id)
+    {
+        //
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(string $id)
+    {
+        //
+    }
+}

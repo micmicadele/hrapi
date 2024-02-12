@@ -18,6 +18,7 @@ use App\Http\Controllers\Other\PHGeoCode\PhilGeoCodeCtrl;
 use App\Http\Controllers\Payroll\AttendanceSummaryCtrl;
 use App\Http\Controllers\Payroll\ManagersAttendanceCtrl;
 use App\Http\Controllers\Payroll\ThirteenthMonthAttendance;
+use App\Http\Controllers\Reports\EmployeeInformationExtractorCtrl;
 use App\Http\Controllers\Tasks\AcknowledgementLetterCtrl;
 use App\Http\Controllers\Tasks\APECtrl;
 use App\Http\Controllers\Tasks\CalamityFundCtrl;
@@ -110,6 +111,14 @@ Route::group(
         Route::get('/{EmpID}', [LeaveLedgerCtrl::class, 'show']);
         Route::post('/generate-new-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOnDateRange']);
         Route::post('/generate-all-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOfAllEmployees']);
+    }
+);
+
+// Employee Extractor
+Route::group(
+    ['prefix' => 'reports/employee-information-extractor'],
+    function () {
+        Route::post('/', [EmployeeInformationExtractorCtrl::class, 'store']);
     }
 );
 
