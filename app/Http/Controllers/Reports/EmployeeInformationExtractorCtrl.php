@@ -46,7 +46,7 @@ class EmployeeInformationExtractorCtrl extends Controller
 
             foreach ($employee_primary_data as $value) {
 
-                $years = $helper->getInfoBetweenDate($value['dHired'], date('Y-m-d'));
+                $years = $helper->getInfoBetweenDate($value['dHired'], isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : date('Y-m-d'));
 
                 $data = (array) [
                     'Division' => trim($value['Division']),
