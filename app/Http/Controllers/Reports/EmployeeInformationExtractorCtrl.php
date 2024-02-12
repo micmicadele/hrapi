@@ -53,8 +53,8 @@ class EmployeeInformationExtractorCtrl extends Controller
                     'Paying_Company' => trim($value['PayCo']),
                     'Full_Name' => trim($value['wname']),
                     'Position' => trim($value['Positn']),
-                    'Date_Hired' => $value['dHired'],
-                    'Separate_Date' => isset($value['separatedate']) ? $value['separatedate'] : 'Active',
+                    'Date_Hired' => date('Y-m-d', strtotime($value['dHired'])),
+                    'Separate_Date' => isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : 'Active',
                     'Years_In_Service' => $years->y . ' year(s) and ' . $years->m . ' month(s).',
                 ];
 
