@@ -118,6 +118,7 @@ Route::group(
 Route::group(
     ['prefix' => 'reports/employee-information-extractor'],
     function () {
+        Route::get('/', [EmployeeInformationExtractorCtrl::class, 'index']);
         Route::post('/', [EmployeeInformationExtractorCtrl::class, 'store']);
     }
 );

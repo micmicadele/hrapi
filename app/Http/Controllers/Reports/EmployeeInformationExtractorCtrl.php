@@ -16,7 +16,35 @@ class EmployeeInformationExtractorCtrl extends Controller
      */
     public function index()
     {
-        //
+        $helper = new HelpersCtrl();
+        $final_array = array();
+
+        $employee_primary_data = EmployeeInformation::select('Division', 'PayCo', 'wname', 'Positn', 'dHired', 'separatedate')
+            ->where('EmpID', '<=', 3000)
+            ->orderBy('wname')
+            ->get();
+
+        foreach ($employee_primary_data as $value) {
+
+            $years = $helper->getInfoBetweenDate($value['dHired'], isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : date('Y-m-d'));
+
+            $data = (array) [
+                'Division' => trim($value['Division']),
+                'Paying_Company' => trim($value['PayCo']),
+                'Full_Name' => trim($value['wname']),
+                'Position' => trim($value['Positn']),
+                'Date_Hired' => date('Y-m-d', strtotime($value['dHired'])),
+                'Separate_Date' => isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : 'Active',
+                'Years_In_Service' => $years->y . ' year(s) and ' . $years->m . ' month(s).',
+            ];
+
+
+            array_push($final_array, $data);
+        }
+
+
+        return response()
+            ->json($final_array);
     }
 
     /**
