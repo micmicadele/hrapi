@@ -2,9 +2,12 @@
 
 use App\Http\Controllers\Employee\COECtrl;
 use App\Http\Controllers\Employee\EmployeeInformationCtrl;
+use App\Http\Controllers\Employee\EmployeeSalaryEntryCtrl;
+use App\Http\Controllers\Employee\EmployeeStatusCtrl;
 use App\Http\Controllers\Employee\EntryInterviewCtrl;
 use App\Http\Controllers\Employee\ExitInterviewCtrl;
 use App\Http\Controllers\Employee\SuspensionEntryCtrl;
+use App\Http\Controllers\Library\DepartmentCtrl;
 use App\Http\Controllers\Tasks\ApplicantCtrl;
 use App\Http\Controllers\Library\HolidayCtrl;
 use App\Http\Controllers\Library\LeaveLedgerCtrl;
@@ -100,6 +103,19 @@ Route::group(
         Route::get('/employees-with-violations', [SuspensionEntryCtrl::class, 'getEmployeesWithViolation']);
         Route::get('/fetch-suspensions/{EmpID}', [SuspensionEntryCtrl::class, 'getViolationOfEmployee']);
         Route::post('/save-suspensions', [SuspensionEntryCtrl::class, 'store']);
+    }
+);
+
+//status and salary entry
+Route::group(
+    ['prefix' => 'employee'],
+    function () {
+        Route::get('/', [EmployeeStatusCtrl::class, 'index']);
+        Route::get('/status/{empid}', [EmployeeStatusCtrl::class, 'show']);
+        Route::get('/salary-information', [EmployeeSalaryEntryCtrl::class, 'index']);
+        Route::get('/salary-information/{EmpID}', [EmployeeSalaryEntryCtrl::class, 'viewInfo']);
+        Route::get('/edit-salary-information/{EmpID}', [EmployeeSalaryEntryCtrl::class, 'show']);
+        Route::patch('/edit-salary-information/{EmpID}', [EmployeeSalaryEntryCtrl::class, 'update']);
     }
 );
 
@@ -237,6 +253,11 @@ Route::group(
 
 //position
 Route::resource('libraries/position', PositionCtrl::class);
+
+//department
+//position
+Route::resource('libraries/department', DepartmentCtrl::class);
+
 //time schedule
 Route::resource('libraries/time-schedule', TimeSchedCtrl::class);
 

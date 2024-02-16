@@ -9,7 +9,7 @@ class ZXBSAmt extends Model
 {
     use HasFactory;
     protected $table = 'zxBSAmt';
-    protected $primaryKey ='EmpID';
+    protected $primaryKey = 'EmpID';
 
     protected $fillable =
     [

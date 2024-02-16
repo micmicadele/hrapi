@@ -19,7 +19,14 @@ class EmployeeInformationExtractorCtrl extends Controller
         $helper = new HelpersCtrl();
         $final_array = array();
 
-        $employee_primary_data = EmployeeInformation::select('Division', 'PayCo', 'wname', 'Positn', 'dHired', 'separatedate')
+        $level = (array) [
+            1 => 'Executive',
+            2 => 'Manager',
+            3 => 'Supervisor',
+            4 => 'Rank and File',
+        ];
+
+        $employee_primary_data = EmployeeInformation::select('LevelID', 'Division', 'PayCo', 'wname', 'Positn', 'dHired', 'separatedate')
             ->where('EmpID', '<=', 3000)
             ->orderBy('wname')
             ->get();
@@ -36,8 +43,8 @@ class EmployeeInformationExtractorCtrl extends Controller
                 'Date_Hired' => date('Y-m-d', strtotime($value['dHired'])),
                 'Separate_Date' => isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : 'Active',
                 'Years_In_Service' => $years->y . ' year(s) and ' . $years->m . ' month(s).',
+                'Level' => $level[$value['LevelID']],
             ];
-
 
             array_push($final_array, $data);
         }
@@ -59,6 +66,13 @@ class EmployeeInformationExtractorCtrl extends Controller
             'UserID' => $request->EmpID,
         ];
 
+        $level = (array) [
+            1 => 'Executive',
+            2 => 'Manager',
+            3 => 'Supervisor',
+            4 => 'Rank and File',
+        ];
+
         $final_array = array();
 
         try {
@@ -67,7 +81,7 @@ class EmployeeInformationExtractorCtrl extends Controller
 
             $helper->saveTransactionHistory($history_data);
 
-            $employee_primary_data = EmployeeInformation::select('Division', 'PayCo', 'wname', 'Positn', 'dHired', 'separatedate')
+            $employee_primary_data = EmployeeInformation::select('LevelID', 'Division', 'PayCo', 'wname', 'Positn', 'dHired', 'separatedate')
                 ->where('Division', '=', $request->Branches)
                 ->where('EmpID', '<=', 3000)
                 ->orderBy('wname')
@@ -85,6 +99,7 @@ class EmployeeInformationExtractorCtrl extends Controller
                     'Date_Hired' => date('Y-m-d', strtotime($value['dHired'])),
                     'Separate_Date' => isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : 'Active',
                     'Years_In_Service' => $years->y . ' year(s) and ' . $years->m . ' month(s).',
+                    'Level' => $level[$value['LevelID']],
                 ];
 
 

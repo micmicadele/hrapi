@@ -1,0 +1,181 @@
+<?php
+
+namespace App\Http\Controllers\Employee;
+
+use App\Http\Controllers\Controller;
+use App\Models\Employee\EmployeeInformation;
+use App\Models\PayrollExtraction\ZXBSAmt;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+
+class EmployeeSalaryEntryCtrl extends Controller
+{
+    protected $rules = [
+        'BSAmt' => ['required', 'numeric'],
+        'ECOLA' => ['required', 'numeric'],
+        'AllowT' => ['required', 'numeric'],
+        'TShield' => ['required', 'numeric'],
+        'ktf_investment' => ['required', 'numeric'],
+        'atmgroup' => ['required'],
+    ];
+
+    protected $messages = [
+        'BSAmt.numeric' => 'Basic Salary value must be a number!',
+        'ECOLA.numeric' => 'ECOLA value must be a number!',
+        'AllowT.numeric' => 'Allowance value must be a number!',
+        'TShield.numeric' => 'Tax Shield value must be a number!',
+        'ktf_investment.numeric' => 'KTF Investor value must be a number!',
+    ];
+
+    protected $bsamt = [
+        'TShield',
+        'AllowT',
+        'ECOLA',
+        'BSAmt',
+        'UserID'
+    ];
+
+    protected $ktf = [
+        'ktf_investment',
+        'atmgroup',
+    ];
+
+    public function index()
+    {
+        $final = array();
+
+        $data = EmployeeInformation::select('EmpID', 'wname', 'division', 'payfreq', 'payco', 'eRem', 'payrollinclusion')
+            ->where('empid', '<=', 3000)
+            ->where('eRem', '=', 'Active')
+            ->orderBy('EmpID', 'asc')
+            ->get();
+
+        foreach ($data as $value) {
+            $data = (array) [
+                'EmpID' => trim($value['EmpID']),
+                'wname' => trim($value['wname']),
+                'division' => trim($value['division']),
+                'payfreq' => trim($value['payfreq']),
+                'payco' => trim($value['payco']),
+                'status' => (int) $value['payrollinclusion'],
+                'eRem' => trim($value['eRem']),
+            ];
+
+            array_push($final, $data);
+        }
+
+        return response()->json($final);
+    }
+    /**
+     * Display the specified resource.
+     */
+    public function show(string $EmpID)
+    {
+
+
+        $employee_data = EmployeeInformation::select('tEmployee.EmpID', 'Wname', 'Positn', 'Division', 'Department', 'atmgroup', 'ktf_investment', 'zxBSAmt.BSAmt', 'zxBSAmt.ECOLA', 'zxBSAmt.AllowT', 'zxBSAmt.TShield')
+            ->leftJoin('zxBSAmt', 'zxBSAmt.EmpID', '=', 'tEmployee.EmpID')
+            ->where('tEmployee.EmpID', '=', $EmpID)
+            ->first();
+
+        if (!empty($employee_data)) {
+
+            $data = (object) [
+                'EmpID' => trim($employee_data->EmpID),
+                'Wname' => trim($employee_data->Wname),
+                'Positn' => trim($employee_data->Positn),
+                'Division' => trim($employee_data->Division),
+                'Department' => trim($employee_data->Department),
+                'atmgroup' => $employee_data->atmgroup,
+                'ktf_investment' => $employee_data->ktf_investment,
+                'BSAmt' => $employee_data->BSAmt,
+                'ECOLA' => $employee_data->ECOLA,
+                'AllowT' => $employee_data->AllowT,
+                'TShield' => $employee_data->TShield,
+            ];
+
+
+            return response()->json(['data' => $data]);
+        }
+    }
+
+    public function viewInfo(string $EmpID)
+    {
+
+        $level = (array) [
+            1 => 'Executive',
+            2 => 'Manager',
+            3 => 'Supervisor',
+            4 => 'Rank and File',
+        ];
+
+        $employee_data = EmployeeInformation::select('tEmployee.EmpID', 'Wname', 'LevelID', 'Positn', 'dHired', 'Division', 'Department', 'PayrollCutoff', 'atmgroup', 'ktf_investment', 'zxBSAmt.BSAmt', 'zxBSAmt.ECOLA', 'zxBSAmt.AllowT', 'zxBSAmt.TShield')
+            ->leftJoin('zxBSAmt', 'zxBSAmt.EmpID', '=', 'tEmployee.EmpID')
+            ->where('tEmployee.EmpID', '=', $EmpID)
+            ->first();
+
+        if (!empty($employee_data)) {
+
+            $data = (object) [
+                'EmpID' => trim($employee_data->EmpID),
+                'Name' => trim($employee_data->Wname),
+                'Position' => trim($employee_data->Positn),
+                'dHired' => date('Y-m-d', strtotime($employee_data->dHired)),
+                'Division' => trim($employee_data->Division),
+                'Department' => trim($employee_data->Department),
+                'AtmGroup' => $employee_data->atmgroup == 1 ? 'EGMPC' : 'BVMPC',
+                'KTF_Investment' => $employee_data->ktf_investment,
+                'BasicSalary' => $employee_data->BSAmt,
+                'ECOLA' => $employee_data->ECOLA,
+                'Allowance' => $employee_data->AllowT,
+                'TShield' => $employee_data->TShield,
+                'Level' => $level[$employee_data->LevelID],
+            ];
+
+
+            return response()->json($data);
+        }
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(Request $request, string $EmpID)
+    {
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        try {
+            $ktf_investors = EmployeeInformation::find($EmpID);
+            $bs_amt = ZXBSAmt::find($EmpID);
+
+            $ktf_investors->update($request->only($this->ktf));
+            $bs_amt->update($request->only($this->bsamt));
+
+            DB::commit();
+            return response()
+                ->json(['message' => "You have successfully updated the salary of " . trim($this->formatString($ktf_investors->Lname)) . ', ' . trim($this->formatString($ktf_investors->Fname)) . '!']);
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    public function formatString(string $string)
+    {
+        $lower_case = strtolower($string);
+
+        $val = ucwords($lower_case);
+
+        return $val;
+    }
+}
