@@ -43,7 +43,7 @@ class EmployeeInformationExtractorCtrl extends Controller
                 'Date_Hired' => date('Y-m-d', strtotime($value['dHired'])),
                 'Separate_Date' => isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : 'Active',
                 'Years_In_Service' => $years->y . ' year(s) and ' . $years->m . ' month(s).',
-                'Level' => $level[$value['LevelID']],
+                'Level' => $value['LevelID'] ? $level[(int) $value['LevelID']] : 'Not Defined',
             ];
 
             array_push($final_array, $data);
@@ -99,7 +99,7 @@ class EmployeeInformationExtractorCtrl extends Controller
                     'Date_Hired' => date('Y-m-d', strtotime($value['dHired'])),
                     'Separate_Date' => isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : 'Active',
                     'Years_In_Service' => $years->y . ' year(s) and ' . $years->m . ' month(s).',
-                    'Level' => $level[$value['LevelID']],
+                    'Level' => $level[(int)$value['LevelID']],
                 ];
 
 
