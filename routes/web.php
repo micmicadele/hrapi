@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Employee\COECtrl;
+use App\Http\Controllers\Timekeeper\ComputationCtrl;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -19,6 +20,7 @@ Route::group(
     ['prefix' => 'print'],
     function () {
         Route::get('/generate-coe/{id}', [COECtrl::class, 'printCoe']);
+        Route::get('/generate-timekeeper/{id}', [ComputationCtrl::class, 'printTimekeeper']);
     }
 );
 
