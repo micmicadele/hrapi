@@ -19,9 +19,10 @@ use Illuminate\Support\Facades\DB;
 
 class DataFetchCtrl extends Controller
 {
+    //fetch Employee Information
     public function getAllEmployees(string $status = 'Active')
     {
-        $employee_details = EmployeeInformation::select()
+        $employee_details = EmployeeInformation::select('EmpID', DB::raw('RTRIM(Wname) as Wname'))
             ->where('eRem', '=', $status)
             ->orderBy('Wname', 'asc')
             ->get();
@@ -34,7 +35,7 @@ class DataFetchCtrl extends Controller
 
     public function getEmployeesByBranch(string $division, string $pay_freq, string $status = 'Active')
     {
-        $employee_details = EmployeeInformation::select()
+        $employee_details = EmployeeInformation::select('EmpID', DB::raw('RTRIM(Wname) as Wname'))
             ->where('Division', '=', $division)
             ->where('PayFreq', '=', $pay_freq)
             ->where('eRem', '=', $status)
@@ -49,11 +50,52 @@ class DataFetchCtrl extends Controller
 
     public function getEmployeeInformation(string $employee_id)
     {
-        $employee_details = EmployeeInformation::select()
+        $employee_details = EmployeeInformation::select(
+            'tEmployee.EmpID',
+            'tEmployee.Fname',
+            'tEmployee.Lname',
+            'tEmployee.Wname',
+            'tEmployee.LevelID',
+            'tEmployee.Division',
+            'tEmployee.dHired',
+            'tEmployee.eRem',
+            'tEmployee.separateDate',
+            'tEmployee.Sex',
+            'tEmployee.TimeID',
+            'tEmployee.PayFreq',
+            DB::raw('SUM(hr_tbl_leavehist.slbalance) as SL'),
+            DB::raw('SUM(hr_tbl_leavehist.vlbalance) as VL')
+        )
+            ->leftJoin('hr_tbl_leavehist', 'tEmployee.EmpID', '=', 'hr_tbl_leavehist.empid')
             ->where('EmpID', '=', $employee_id)
             ->first();
 
         return $employee_details;
+    }
+
+
+    // fetching of other details
+
+    public function getSchedule(int $timeid, string $tr_date)
+    {
+
+        if ($tr_date == null || empty($tr_date)) {
+            return 'Current Date not initialized';
+        }
+
+        $date = new DateTime($tr_date);
+
+        $columns = $this->getTimeSchedColumns($date->format('Y-m-d'));
+
+        $time_id = TimeSchedLibrary::select($columns)
+            ->where('timeid', '=', $timeid)
+            ->first();
+
+        if (!empty($time_id)) {
+            return $time_id;
+        }
+
+        return false;
     }
 
     public function getHoliday(string $tr_date, string $division)
@@ -246,27 +288,7 @@ class DataFetchCtrl extends Controller
         return false;
     }
 
-    public function getSchedule(int $timeid, string $tr_date)
-    {
 
-        if ($tr_date == null || empty($tr_date)) {
-            return 'Current Date not initialized';
-        }
-
-        $date = new DateTime($tr_date);
-
-        $columns = $this->getTimeSchedColumns($date->format('Y-m-d'));
-
-        $time_id = TimeSchedLibrary::select($columns)
-            ->where('timeid', '=', $timeid)
-            ->first();
-
-        if (!empty($time_id)) {
-            return $time_id;
-        }
-
-        return false;
-    }
 
     public function getRequiredLogs(string $tr_date, string $employee_id)
     {

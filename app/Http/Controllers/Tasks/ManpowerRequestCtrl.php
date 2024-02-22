@@ -224,7 +224,10 @@ class ManpowerRequestCtrl extends Controller
             $check_by = $manpower?->chkby ? $this->getEEDetails($manpower->chkby) : '';
             $check_by1 = $manpower?->chkby1 ? $this->getEEDetails($manpower->chkby1) : '';
             $recapp = $manpower?->recapp ? $this->getEEDetails($manpower->recapp) : '';
+            $noted_by = $this->getEEDetails('MOJICA, EVAN ROJALES');
 
+            $manpower->noted_by = 'MOJICA, EVAN ROJALES';
+            $manpower->noted_by_pos = $noted_by != '' ? trim($noted_by->Positn) : '';
             $manpower->req_by_pos = $req_by != '' ? trim($req_by->Positn) : '';
             $manpower->check_by_pos = $check_by != '' ? trim($check_by->Positn) : '';
             $manpower->check_by1_pos = $check_by1 != '' ? trim($check_by1->Positn) : '';

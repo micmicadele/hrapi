@@ -26,7 +26,7 @@ class EmployeeInformationExtractorCtrl extends Controller
             4 => 'Rank and File',
         ];
 
-        $employee_primary_data = EmployeeInformation::select('LevelID', 'Division', 'PayCo', 'wname', 'Positn', 'dHired', 'separatedate')
+        $employee_primary_data = EmployeeInformation::select('LevelID', 'Division', 'PayCo', 'wname', 'Positn', 'dHired', 'separatedate', 'TIN', 'HAddr')
             ->where('EmpID', '<=', 3000)
             ->orderBy('wname')
             ->get();
@@ -44,6 +44,8 @@ class EmployeeInformationExtractorCtrl extends Controller
                 'Separate_Date' => isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : 'Active',
                 'Years_In_Service' => $years->y . ' year(s) and ' . $years->m . ' month(s).',
                 'Level' => $value['LevelID'] ? $level[(int) $value['LevelID']] : 'Not Defined',
+                'TIN' => trim($value['TIN']) ? '# - '. $value['TIN'] : 'Not Defined',
+                'HAddr' => trim($value['HAddr']) ? $value['HAddr'] : 'Not Defined',
             ];
 
             array_push($final_array, $data);
@@ -81,7 +83,7 @@ class EmployeeInformationExtractorCtrl extends Controller
 
             $helper->saveTransactionHistory($history_data);
 
-            $employee_primary_data = EmployeeInformation::select('LevelID', 'Division', 'PayCo', 'wname', 'Positn', 'dHired', 'separatedate')
+            $employee_primary_data = EmployeeInformation::select('LevelID', 'Division', 'PayCo', 'wname', 'Positn', 'dHired', 'separatedate', 'TIN', 'HAddr')
                 ->where('Division', '=', $request->Branches)
                 ->where('EmpID', '<=', 3000)
                 ->orderBy('wname')
@@ -99,7 +101,9 @@ class EmployeeInformationExtractorCtrl extends Controller
                     'Date_Hired' => date('Y-m-d', strtotime($value['dHired'])),
                     'Separate_Date' => isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : 'Active',
                     'Years_In_Service' => $years->y . ' year(s) and ' . $years->m . ' month(s).',
-                    'Level' => $level[(int)$value['LevelID']],
+                    'Level' => $value['LevelID'] ? $level[(int) $value['LevelID']] : 'Not Defined',
+                    'TIN' => trim($value['TIN']) ? '#'. $value['TIN'] : 'Not Defined',
+                    'HAddr' => trim($value['HAddr']) ? $value['HAddr'] : 'Not Defined',
                 ];
 
 
