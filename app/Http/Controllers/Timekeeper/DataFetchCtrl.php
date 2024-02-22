@@ -3,10 +3,14 @@
 namespace App\Http\Controllers\Timekeeper;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EmployeeSuspensions;
+use App\Models\Employee\EmployeeViolations;
+use App\Models\Libraries\ApprovedCRD;
 use App\Models\Libraries\ApprovedLeave;
 use App\Models\Libraries\ApprovedOB;
+use App\Models\Libraries\ApprovedOBL;
 use App\Models\Libraries\ApprovedOvertime;
 use App\Models\Libraries\ApprovedTimeAdjustment;
 use App\Models\Libraries\ApprovedWFH;
@@ -50,6 +54,8 @@ class DataFetchCtrl extends Controller
 
     public function getEmployeeInformation(string $employee_id)
     {
+        $helper = new HelpersCtrl();
+
         $employee_details = EmployeeInformation::select(
             'tEmployee.EmpID',
             'tEmployee.Fname',
@@ -70,12 +76,44 @@ class DataFetchCtrl extends Controller
             ->where('EmpID', '=', $employee_id)
             ->first();
 
+        // Compute years in service
+        $dateHired = new DateTime($employee_details->dHired);
+        $currentDate = new DateTime();
+        if (!empty($employee_details->separateDate)) {
+            $currentDate = new DateTime($employee_details->separateDate);
+        }
+
+        $interval = $helper->getInfoBetweenDate($dateHired, $currentDate);
+
+        $monthDiff = $interval->format('%m');
+        $yearDiff = $interval->format('%y');
+        $service = "-";
+        if ($yearDiff == 1) {
+            $service = $yearDiff . " YEAR IN SERVICE";
+        }
+        if ($yearDiff > 1) {
+            $service = $yearDiff . " YEARS IN SERVICE";
+        }
+        if ($yearDiff <= 0 && $monthDiff == 1) {
+            $service = $monthDiff . " MONTH IN SERVICE";
+        }
+        if ($yearDiff <= 0 && $monthDiff > 1) {
+            $service = $monthDiff . " MONTHS IN SERVICE";
+        }
+        $employee_details->YearsInService = $service;
+
+
+        //set leave to proper
+        $employee_details->VL = ($yearDiff <= 0) ? 0 : $employee_details->VL;
+        $employee_details->VL = ($employee_details->VL <= 0) ? 0 : $employee_details->VL;
+
+        $employee_details->SL = ($yearDiff <= 0) ? 0 : $employee_details->SL;
+        $employee_details->SL = ($employee_details->SL <= 0) ? 0 : $employee_details->SL;
+
         return $employee_details;
     }
 
-
     // fetching of other details
-
     public function getSchedule(int $timeid, string $tr_date)
     {
 
@@ -93,6 +131,42 @@ class DataFetchCtrl extends Controller
 
         if (!empty($time_id)) {
             return $time_id;
+        }
+
+        return false;
+    }
+
+    public function getBusinessLunch(string $tr_date, string $employee_id)
+    {
+        $date = new DateTime($tr_date);
+
+        $currentDate = $date->format('Y-m-d');
+
+        $ob_lunch = ApprovedOBL::where('EmpID', '=', $employee_id)
+        ->whereDate('OBDate', '=', $currentDate)
+        ->where('FinalStatus', '=', 1)
+        ->first();
+
+        if (!empty($ob_lunch)) {
+            return $ob_lunch;
+        }
+
+        return false;
+    }
+
+    public function getChangeRestDay(string $tr_date, string $employee_id)
+    {
+        $date = new DateTime($tr_date);
+
+        $currentDate = $date->format('Y-m-d');
+
+        $crd = ApprovedCRD::where('EmpID', '=', $employee_id)
+        ->whereDate('Date2', '=', $currentDate)
+        ->where('FinalStatus', '=', 1)
+        ->first();
+
+        if (!empty($crd)) {
+            return $crd;
         }
 
         return false;
@@ -117,14 +191,26 @@ class DataFetchCtrl extends Controller
         return (array) ['details' => $holiday, 'is_holiday' => $is_holiday];
     }
 
-    public function getOvertime(string $tr_date, string $employee_id)
+    public function getOvertime(string $tr_date, string $employee_id, int $is_next_day_log_out)
     {
         $date = new DateTime($tr_date);
+        $next_day = $date->modify('+1 day');
 
-        $overtime = ApprovedOvertime::select('tFrom', 'tTo')
+        if ($is_next_day_log_out == 1) {
+            $overtime = ApprovedOvertime::select('tFrom', 'tTo')
+            ->where('EmpID', '=', $employee_id)
+            ->whereBetween('trdate', [$date->format('Y-m-d'), $next_day->format('Y-m-d')])
+            ->orderBy('tFrom', 'DESC')
+            ->get();
+
+        } else {
+            $overtime = ApprovedOvertime::select('tFrom', 'tTo')
             ->where('EmpID', '=', $employee_id)
             ->whereDate('trdate', '=', $date->format('Y-m-d'))
+            ->orderBy('tFrom', 'DESC')
             ->get();
+
+        }
 
         if (count($overtime) > 0) {
             return $overtime;
@@ -190,6 +276,8 @@ class DataFetchCtrl extends Controller
     {
         $date = new DateTime($tr_date);
 
+        $this->updateSuspensions($employee_id);
+
         $suspension = EmployeeSuspensions::where('empid', '=', $employee_id)
             ->whereRaw('? between CAST(dFrom AS DATE)  AND CAST(dTo AS DATE)', [$date])
             ->get();
@@ -204,6 +292,8 @@ class DataFetchCtrl extends Controller
     public function getBusinessTrip(string $employee_id, string $tr_date, int $level_id)
     {
         $date = new DateTime($tr_date);
+
+        $level_id <= 2 ?? $this->updateExecArvDate($employee_id);
 
         $col = $level_id <= 2 ? 'ExecArvDate' : 'dArvDate';
 
@@ -288,8 +378,6 @@ class DataFetchCtrl extends Controller
         return false;
     }
 
-
-
     public function getRequiredLogs(string $tr_date, string $employee_id)
     {
         $date = new DateTime($tr_date);
@@ -371,11 +459,73 @@ class DataFetchCtrl extends Controller
         return (array) ['max' => max($all_logs), 'min' => min($all_logs)];
     }
 
+    public function updateExecArvDate(string $employee_id)
+    {
+        $param = null;
+
+        $ob = ApprovedOB::where('empid', '=', $employee_id)
+        ->where(function ($query) use ($param) {
+            $query->where('dArvDate', '!=', '')
+                ->orWhere('dArvDate', '!=', $param);
+        })
+        ->first();
+
+        $ob->update(['ExecArvDate' => date('Y-m-d', strtotime($ob->dArvDate))]);
+    }
+
+    public function updateSuspensions(string $employee_id)
+    {
+        $violation = EmployeeViolations::select('UniqueId', 'susdates')
+            ->where('penalty', '=', '%SUSPENSIONS%')
+            ->where('susdates', '!=', '')
+            ->where('empid', '=', $employee_id)
+            ->first();
+
+        if (count($violation) > 0) {
+
+            foreach ($violation as $val) {
+
+                $susdates = explode(',', $val->susdates);
+
+                if (count($susdates) > 0) {
+
+                    $headid = $val->UniqueId;
+
+                    foreach ($susdates as $key => $value) {
+
+                        $sus_date = date('Y-m-d', strtotime($value));
+
+                        $is_suspension = EmployeeSuspensions::select('headuid')
+                            ->where('headuid', '=', $headid)
+                            ->where('empid', '=', $employee_id)
+                            ->whereDate('dFrom', '=', $sus_date)
+                            ->first();
+
+                        if (count($is_suspension) == 0) {
+
+                            $data = (array) [
+                                'headuid' => $headid,
+                                'empid' => $employee_id,
+                                'dFrom' => $sus_date,
+                                'dTo' => $sus_date,
+                            ];
+
+                            EmployeeSuspensions::create($data);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     public static function getTimeSchedColumns(string $tr_date)
     {
 
         $columns = "";
-        $dayName = date('D', strtotime($tr_date));
+
+        $date = new DateTime($tr_date);
+
+        $dayName = $date->format('D');
 
         switch ($dayName) {
             case 'Mon':

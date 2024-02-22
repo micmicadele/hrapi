@@ -8,5 +8,5 @@ use Illuminate\Database\Eloquent\Model;
 class ApprovedOBL extends Model
 {
     use HasFactory;
-    protected $table = '';
+    protected $table = 'tLBT_ObLunch';
 }

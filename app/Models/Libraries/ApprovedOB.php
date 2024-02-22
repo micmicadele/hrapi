@@ -9,4 +9,10 @@ class ApprovedOB extends Model
 {
     use HasFactory;
     protected $table = 'tFldWork';
+
+    protected $fillable = [
+        'ExecArvDate'
+    ];
+
+    public $timestamps = false;
 }

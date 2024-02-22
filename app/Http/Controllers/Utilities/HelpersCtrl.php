@@ -13,6 +13,48 @@ class HelpersCtrl extends Controller
     /**
      * Display a listing of the resource.
      */
+    public function dateRangeHandler($pay_year, $pay_month)
+    {
+        //define post data
+        $pay_year = (int) $pay_year;
+        $pay_month = $pay_month;
+
+        //date range (start and end) on chosen month
+        $start_period = $pay_year . '-' . $pay_month . '-' . '01';
+        $end_period =  date('Y-m-t', strtotime($start_period));
+
+        //return object
+        return (object) ['start_period' => $start_period, 'end_period' => $end_period];
+    }
+
+    public function getYearsInService(string $employee_id)
+    {
+        $server = 'http://172.28.1.2';
+
+        $imgsrc =  $server  . '/Photo/' . $employee_id . ".png";
+        $type = '.png';
+
+
+        if (!file_exists($imgsrc)) {
+            $imgsrc =  $server . '/Photo/' .  $employee_id . ".jpg";
+            $type = '.jpg';
+            if (file_exists($imgsrc)) {
+                $hasImage = true;
+            } else {
+                $imgsrc =   $server . '/Photo/' .  $employee_id . ".jpeg";
+                $type = '.jpeg';
+                if (file_exists($imgsrc)) {
+                    $hasImage = true;
+                } else {
+                    $type = ''; // No image found
+                    $hasImage = false;
+                }
+            }
+        }
+
+        return (array) ['source' => $imgsrc, 'has_image' => $hasImage, 'type' => $type];
+    }
+
     public function getInfoBetweenDate($date1, $date2)
     {
         $d1 = new DateTime($date1);
