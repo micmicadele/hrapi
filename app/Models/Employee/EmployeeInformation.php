@@ -79,6 +79,25 @@ class EmployeeInformation extends Model
         'PagIBIGMP2',
         'payslippin',
         'leveltype',
+        "hunit",
+        "hlot",
+        "hstreet",
+        "hbuilding",
+        "hsubd",
+        "hregion",
+        "hprovince",
+        "hcity",
+        "hbrgy",
+        "punit",
+        "plot",
+        "pstreet",
+        "pbuilding",
+        "psubd",
+        "pregion",
+        "pprovince",
+        "pcity",
+        "pbrgy",
+        'ktf_investment'
     ];
     public $timestamps = false;
 }

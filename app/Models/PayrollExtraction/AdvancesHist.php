@@ -9,7 +9,7 @@ class AdvancesHist extends Model
 {
     use HasFactory;
     protected $table = 'tAdvancesHist';
-    protected $fillable = 
+    protected $fillable =
     [
         'empid',
         'Ma',

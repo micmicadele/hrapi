@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\DB;
 class SkipLevelCtrl extends Controller
 {
     protected $rules = [
-        'evaluator' => ['required', 'string', 'max:55'],
-        'evaluee' => ['required', 'string', 'max:55'],
+        'evaluator' => ['required'],
+        'evaluee' => ['required'],
         'year' => ['required', 'numeric'],
         'period' => ['required', 'string', 'max:55'],
 

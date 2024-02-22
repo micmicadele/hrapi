@@ -9,6 +9,8 @@ class ZXBSAmt extends Model
 {
     use HasFactory;
     protected $table = 'zxBSAmt';
+    protected $primaryKey = 'EmpID';
+
     protected $fillable =
     [
         'EmpID',
@@ -24,4 +26,6 @@ class ZXBSAmt extends Model
         'UserDate',
         'effectivity',
     ];
+
+    public $timestamps = false;
 }

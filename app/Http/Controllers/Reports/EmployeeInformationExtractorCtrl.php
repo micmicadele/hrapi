@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Http\Controllers\Reports;
+
+use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Employee\EmployeeInformation;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+
+class EmployeeInformationExtractorCtrl extends Controller
+{
+    /**
+     * Display a listing of the resource.
+     */
+    public function index()
+    {
+        $helper = new HelpersCtrl();
+        $final_array = array();
+
+        $level = (array) [
+            1 => 'Executive',
+            2 => 'Manager',
+            3 => 'Supervisor',
+            4 => 'Rank and File',
+        ];
+
+        $employee_primary_data = EmployeeInformation::select('LevelID', 'Division', 'PayCo', 'wname', 'Positn', 'dHired', 'separatedate', 'TIN', 'HAddr')
+            ->where('EmpID', '<=', 3000)
+            ->orderBy('wname')
+            ->get();
+
+        foreach ($employee_primary_data as $value) {
+
+            $years = $helper->getInfoBetweenDate($value['dHired'], isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : date('Y-m-d'));
+
+            $data = (array) [
+                'Division' => trim($value['Division']),
+                'Paying_Company' => trim($value['PayCo']),
+                'Full_Name' => trim($value['wname']),
+                'Position' => trim($value['Positn']),
+                'Date_Hired' => date('Y-m-d', strtotime($value['dHired'])),
+                'Separate_Date' => isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : 'Active',
+                'Years_In_Service' => $years->y . ' year(s) and ' . $years->m . ' month(s).',
+                'Level' => $value['LevelID'] ? $level[(int) $value['LevelID']] : 'Not Defined',
+                'TIN' => trim($value['TIN']) ? '# - '. $value['TIN'] : 'Not Defined',
+                'HAddr' => trim($value['HAddr']) ? $value['HAddr'] : 'Not Defined',
+            ];
+
+            array_push($final_array, $data);
+        }
+
+
+        return response()
+            ->json($final_array);
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request)
+    {
+
+        $history_data = (object) [
+            'program_name' => 'HRv2',
+            'action_type' => 'Extract Information for ' . $request->Branches,
+            'UserID' => $request->EmpID,
+        ];
+
+        $level = (array) [
+            1 => 'Executive',
+            2 => 'Manager',
+            3 => 'Supervisor',
+            4 => 'Rank and File',
+        ];
+
+        $final_array = array();
+
+        try {
+
+            $helper = new HelpersCtrl();
+
+            $helper->saveTransactionHistory($history_data);
+
+            $employee_primary_data = EmployeeInformation::select('LevelID', 'Division', 'PayCo', 'wname', 'Positn', 'dHired', 'separatedate', 'TIN', 'HAddr')
+                ->where('Division', '=', $request->Branches)
+                ->where('EmpID', '<=', 3000)
+                ->orderBy('wname')
+                ->get();
+
+            foreach ($employee_primary_data as $value) {
+
+                $years = $helper->getInfoBetweenDate($value['dHired'], isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : date('Y-m-d'));
+
+                $data = (array) [
+                    'Division' => trim($value['Division']),
+                    'Paying_Company' => trim($value['PayCo']),
+                    'Full_Name' => trim($value['wname']),
+                    'Position' => trim($value['Positn']),
+                    'Date_Hired' => date('Y-m-d', strtotime($value['dHired'])),
+                    'Separate_Date' => isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : 'Active',
+                    'Years_In_Service' => $years->y . ' year(s) and ' . $years->m . ' month(s).',
+                    'Level' => $value['LevelID'] ? $level[(int) $value['LevelID']] : 'Not Defined',
+                    'TIN' => trim($value['TIN']) ? '#'. $value['TIN'] : 'Not Defined',
+                    'HAddr' => trim($value['HAddr']) ? $value['HAddr'] : 'Not Defined',
+                ];
+
+
+                array_push($final_array, $data);
+            }
+
+
+            return response()
+                ->json(['message' => "Records found!", 'data' => $final_array]);
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    /**
+     * Display the specified resource.
+     */
+    public function show(string $id)
+    {
+        //
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(Request $request, string $id)
+    {
+        //
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(string $id)
+    {
+        //
+    }
+}

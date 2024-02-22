@@ -27,9 +27,11 @@ class AttendanceSummaryCtrl extends Controller
         //variables for summary
         //pay month from UI is -1 because we extract the timelogs from the past month and then set the pay month to the current
         //date handling
-        $pay_month_name = DateTime::createFromFormat('!m', intval($request->pay_month >= 12 ? 1 : intval($request->pay_month + 1)))->format('F');
+        //date handling
+        $pay_month_name = DateTime::createFromFormat('!m', intval($request->pay_month))->format('F');
 
-        $date_periods = $this->dateRangeHandler($request->pay_month >= 12 ? $request->pay_year - 1 : $request->pay_year, $request->pay_month);
+        $date_periods = $this->dateRangeHandler($request->pay_month <= 1 ? $request->pay_year - 1 : $request->pay_year, $request->pay_month <= 1 ? 12 : $request->pay_month - 1);
+
         $total_days_of_month = date('t', strtotime($date_periods->start_period));
 
         $is_processed = PayMaster::where('pmonth', '=', $pay_month_name)
@@ -383,7 +385,7 @@ class AttendanceSummaryCtrl extends Controller
         $total_days_worked = (float) $employee_details->total_days - (float) $discreps;
 
         if (trim($employee_details->pay_freq) == 'Semi-Monthly') {
-            $check_if_new_hire = $this->isNewlyHired($employee_details, $total_rest_days, trim($employee_details->pmonth));
+            $check_if_new_hire = $this->isNewlyHired($employee_details, $total_rest_days);
 
             if (!empty($check_if_new_hire)) {
                 return $check_if_new_hire;
@@ -576,12 +578,12 @@ class AttendanceSummaryCtrl extends Controller
             DB::raw('RTRIM(pay_freq) as pay_freq'),
             DB::raw('RTRIM(division) as division')
         )
-        ->where('pyear', '=', $year)
-        ->distinct()
-        ->orderBy('month_order', 'desc')
-        ->orderBy('year', 'desc')
-        ->orderBy('division', 'asc')
-        ->get();
+            ->where('pyear', '=', $year)
+            ->distinct()
+            ->orderBy('month_order', 'desc')
+            ->orderBy('year', 'desc')
+            ->orderBy('division', 'asc')
+            ->get();
 
         return response($all_summary, 200);
     }

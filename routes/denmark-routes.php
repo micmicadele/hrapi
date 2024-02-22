@@ -1,9 +1,13 @@
 <?php
 
 use App\Http\Controllers\Employee\COECtrl;
+use App\Http\Controllers\Employee\EmployeeInformationCtrl;
+use App\Http\Controllers\Employee\EmployeeSalaryEntryCtrl;
+use App\Http\Controllers\Employee\EmployeeStatusCtrl;
 use App\Http\Controllers\Employee\EntryInterviewCtrl;
 use App\Http\Controllers\Employee\ExitInterviewCtrl;
 use App\Http\Controllers\Employee\SuspensionEntryCtrl;
+use App\Http\Controllers\Library\DepartmentCtrl;
 use App\Http\Controllers\Tasks\ApplicantCtrl;
 use App\Http\Controllers\Library\HolidayCtrl;
 use App\Http\Controllers\Library\LeaveLedgerCtrl;
@@ -13,9 +17,13 @@ use App\Http\Controllers\Other\LibraryCtrl;
 use App\Http\Controllers\Other\LoDAPI\EmployeeDataTransferCtrl;
 use App\Http\Controllers\Other\MenuCreatorCtrl;
 use App\Http\Controllers\Other\NotificationsCtrl;
+use App\Http\Controllers\Other\PHGeoCode\PhilGeoCodeCtrl;
 use App\Http\Controllers\Payroll\AttendanceSummaryCtrl;
 use App\Http\Controllers\Payroll\ManagersAttendanceCtrl;
 use App\Http\Controllers\Payroll\ThirteenthMonthAttendance;
+use App\Http\Controllers\Reports\AdvancesLedgerCtrl;
+use App\Http\Controllers\Reports\EmployeeInformationExtractorCtrl;
+use App\Http\Controllers\Reports\LoanLedgerCtrl;
 use App\Http\Controllers\Tasks\AcknowledgementLetterCtrl;
 use App\Http\Controllers\Tasks\APECtrl;
 use App\Http\Controllers\Tasks\CalamityFundCtrl;
@@ -49,17 +57,16 @@ Route::group(
     }
 );
 
-//sus entry
+//Employee Info Sheet
 Route::group(
-    ['prefix' => 'employee/suspension-entry'],
+    ['prefix' => 'employee/information-sheet'],
     function () {
-        Route::get('/', [SuspensionEntryCtrl::class, 'index']);
-        Route::get('/for-approval/{empid}', [SuspensionEntryCtrl::class, 'getSusAppr']);
-        Route::post('/save', [SuspensionEntryCtrl::class, 'store']);
+        Route::get('/', [EmployeeInformationCtrl::class, 'index']);
+        Route::get('/show/{EmpID}', [EmployeeInformationCtrl::class, 'show']);
+        Route::get('/fetch-non-hr-data/{EmpID}', [EmployeeInformationCtrl::class, 'dataForNonHR']);
+        Route::patch('/update/{EmpID}', [EmployeeInformationCtrl::class, 'update']);
     }
 );
-
-
 
 //Entry Interview
 Route::group(
@@ -88,6 +95,31 @@ Route::group(
     }
 );
 
+//Suspension Entry
+Route::group(
+    ['prefix' => 'employee/suspension-entry'],
+    function () {
+        Route::get('/', [SuspensionEntryCtrl::class, 'index']);
+        Route::get('/non-hr/{empid}', [SuspensionEntryCtrl::class, 'getSusAppr']);
+        Route::get('/details/{headuid}', [SuspensionEntryCtrl::class, 'getSuspensionDetails']);
+        Route::get('/employees-with-violations', [SuspensionEntryCtrl::class, 'getEmployeesWithViolation']);
+        Route::get('/fetch-suspensions/{EmpID}', [SuspensionEntryCtrl::class, 'getViolationOfEmployee']);
+        Route::post('/save-suspensions', [SuspensionEntryCtrl::class, 'store']);
+    }
+);
+
+//status and salary entry
+Route::group(
+    ['prefix' => 'employee'],
+    function () {
+        Route::get('/', [EmployeeStatusCtrl::class, 'index']);
+        Route::get('/status/{empid}', [EmployeeStatusCtrl::class, 'show']);
+        Route::get('/salary-information', [EmployeeSalaryEntryCtrl::class, 'index']);
+        Route::get('/salary-information/{EmpID}', [EmployeeSalaryEntryCtrl::class, 'viewInfo']);
+        Route::get('/edit-salary-information/{EmpID}', [EmployeeSalaryEntryCtrl::class, 'show']);
+        Route::patch('/edit-salary-information/{EmpID}', [EmployeeSalaryEntryCtrl::class, 'update']);
+    }
+);
 
 // Leave ledger
 Route::group(
@@ -97,6 +129,33 @@ Route::group(
         Route::get('/{EmpID}', [LeaveLedgerCtrl::class, 'show']);
         Route::post('/generate-new-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOnDateRange']);
         Route::post('/generate-all-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOfAllEmployees']);
+    }
+);
+
+// advances ledger
+Route::group(
+    ['prefix' => 'reports/advances'],
+    function () {
+        Route::get('get-advances/{EmpID}', [AdvancesLedgerCtrl::class, 'getAdvances']);
+
+    }
+);
+
+// Leave ledger
+Route::group(
+    ['prefix' => 'reports/loans'],
+    function () {
+        Route::get('get-loans/{EmpID}', [LoanLedgerCtrl::class, 'getLoans']);
+
+    }
+);
+
+// Employee Extractor
+Route::group(
+    ['prefix' => 'reports/employee-information-extractor'],
+    function () {
+        Route::get('/', [EmployeeInformationExtractorCtrl::class, 'index']);
+        Route::post('/', [EmployeeInformationExtractorCtrl::class, 'store']);
     }
 );
 
@@ -187,6 +246,7 @@ Route::group(
     ['prefix' => 'utility/dtr'],
     function () {
         Route::get('/cutoff/{year}', [AttendanceSummaryCtrl::class, 'getCutOff']);
+        Route::get('/manager/cutoffs/{year}', [ManagersAttendanceCtrl::class, 'getCutOff']);
         Route::get('/yearlySummary/{year}', [ThirteenthMonthAttendance::class, 'getYearlySummary']);
         Route::get('/breakDown/{EmpID}/{year}', [ThirteenthMonthAttendance::class, 'showBreakdown']);
         Route::post('/generateExcel', [ThirteenthMonthAttendance::class, 'extractToExcel']);
@@ -198,11 +258,12 @@ Route::group(
 
 
 //holiday
-Route::resource('libraries/holiday', HolidayCtrl::class);
+// Route::resource('libraries/holiday', HolidayCtrl::class);
 Route::group(
     ['prefix' => 'libraries/holiday'],
     function () {
-        Route::get('/', [HolidayCtrl::class, 'index']);
+        Route::get('/{year}', [HolidayCtrl::class, 'index']);
+        Route::get('/get-holiday/{id}', [HolidayCtrl::class, 'show']);
         Route::post('/', [HolidayCtrl::class, 'store']);
         Route::post('/load-holidays', [HolidayCtrl::class, 'loadLegalHolidays']);
         Route::patch('/{id}', [HolidayCtrl::class, 'update']);
@@ -212,8 +273,26 @@ Route::group(
 
 //position
 Route::resource('libraries/position', PositionCtrl::class);
+
+//department
+//position
+Route::resource('libraries/department', DepartmentCtrl::class);
+
 //time schedule
 Route::resource('libraries/time-schedule', TimeSchedCtrl::class);
+
+//geocode
+Route::group(
+    ['prefix' => 'libraries/phil-geo-code'],
+    function () {
+        Route::get('/regions', [PhilGeoCodeCtrl::class, 'getRegions']);
+        Route::get('/provinces/{regionCode}', [PhilGeoCodeCtrl::class, 'getProvinces']);
+        Route::get('/cities/{provinceCode}', [PhilGeoCodeCtrl::class, 'getCities']);
+        Route::get('/barangays/{cityCode}', [PhilGeoCodeCtrl::class, 'getBarangays']);
+        Route::post('/load-data', [PhilGeoCodeCtrl::class, 'store']);
+    }
+);
+
 
 //Libraries
 Route::group(

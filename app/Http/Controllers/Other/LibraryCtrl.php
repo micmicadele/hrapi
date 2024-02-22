@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Libraries\BranchLibrary;
 use App\Models\Libraries\Department;
 use App\Models\Libraries\JobDescription;
+use App\Models\Libraries\LBUsers;
 use App\Models\Libraries\Position;
 use App\Models\PayrollExtraction\AttendanceSummary;
+use App\Models\PayrollExtraction\ManagerAttendanceSummary;
 use App\Models\PayrollExtraction\tEmployee;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
@@ -43,15 +45,15 @@ class LibraryCtrl extends Controller
     {
         $year = $request->year;
         $employees = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
-        ->where('eRem', '=', 'Active')
-        ->where('Division', '=', $request->branch)
-        ->whereNotIn('EmpID', function ($query) use ($year) {
-            $query->select('empId')
-                ->from('tApe')
-                ->where('year', '=', $year);
-        })
-        ->orderBy('wname')
-        ->get();
+            ->where('eRem', '=', 'Active')
+            ->where('Division', '=', $request->branch)
+            ->whereNotIn('EmpID', function ($query) use ($year) {
+                $query->select('empId')
+                    ->from('tApe')
+                    ->where('year', '=', $year);
+            })
+            ->orderBy('wname')
+            ->get();
 
         if ($employees) {
             return response()->json($employees);
@@ -167,5 +169,12 @@ class LibraryCtrl extends Controller
         }
 
         return response()->json([]);
+    }
+
+    public function getApprovers(string $EmpID)
+    {
+        $approvers = LBUsers::find($EmpID);
+
+        return response()->json([$approvers]);
     }
 }

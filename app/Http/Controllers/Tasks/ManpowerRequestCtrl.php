@@ -51,12 +51,12 @@ class ManpowerRequestCtrl extends Controller
     public function getPositions()
     {
         $ManpowerRequests = ManpowerRequest::distinct()
-        ->select('position', 'branch', 'department')
-        ->orderBy('branch')
-        ->orderBy('department')
-        ->orderBy('position')
-        ->where('active', 1)
-        ->get();
+            ->select('position', 'branch', 'department')
+            ->orderBy('branch')
+            ->orderBy('department')
+            ->orderBy('position')
+            ->where('active', 1)
+            ->get();
 
         return response()->json(['message' => 'Data Found', 'data' => $ManpowerRequests]);
     }
@@ -220,15 +220,18 @@ class ManpowerRequestCtrl extends Controller
             ->where('rsno', $mrfID)->first();
 
         if (!empty($manpower)) {
-            $req_by = $this->getEEDetails($manpower->requestby);
-            $check_by = $this->getEEDetails($manpower->chkby);
-            $check_by1 = $this->getEEDetails($manpower->chkby1);
-            $recapp = $this->getEEDetails($manpower->recapp);
+            $req_by = $manpower?->requestby ? $this->getEEDetails($manpower->requestby) : '';
+            $check_by = $manpower?->chkby ? $this->getEEDetails($manpower->chkby) : '';
+            $check_by1 = $manpower?->chkby1 ? $this->getEEDetails($manpower->chkby1) : '';
+            $recapp = $manpower?->recapp ? $this->getEEDetails($manpower->recapp) : '';
+            $noted_by = $this->getEEDetails('MOJICA, EVAN ROJALES');
 
-            $manpower->req_by_pos = trim($req_by->Positn);
-            $manpower->check_by_pos = trim($check_by->Positn);
-            $manpower->check_by1_pos = trim($check_by1->Positn);
-            $manpower->recapp_pos = trim($recapp->Positn);
+            $manpower->noted_by = 'MOJICA, EVAN ROJALES';
+            $manpower->noted_by_pos = $noted_by != '' ? trim($noted_by->Positn) : '';
+            $manpower->req_by_pos = $req_by != '' ? trim($req_by->Positn) : '';
+            $manpower->check_by_pos = $check_by != '' ? trim($check_by->Positn) : '';
+            $manpower->check_by1_pos = $check_by1 != '' ? trim($check_by1->Positn) : '';
+            $manpower->recapp_pos = $recapp != '' ? trim($recapp->Positn) : '';
 
 
             return response()->json(['message' => 'MRF has been found', 'data' => $manpower]);
@@ -419,8 +422,8 @@ class ManpowerRequestCtrl extends Controller
             // Something went wrong with the query
             DB::rollback();
             return response()->json([
-            'success' => false,
-            'message' => 'Error: ' . $e->getMessage(),
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage(),
             ]);
         }
     }
