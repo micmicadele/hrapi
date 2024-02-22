@@ -1,0 +1,449 @@
+<?php
+
+namespace App\Http\Controllers\Timekeeper;
+
+use App\Http\Controllers\Controller;
+use App\Models\Employee\EmployeeInformation;
+use App\Models\Employee\EmployeeSuspensions;
+use App\Models\Libraries\ApprovedLeave;
+use App\Models\Libraries\ApprovedOB;
+use App\Models\Libraries\ApprovedOvertime;
+use App\Models\Libraries\ApprovedTimeAdjustment;
+use App\Models\Libraries\ApprovedWFH;
+use App\Models\Libraries\EarlyDismissal;
+use App\Models\Libraries\Holiday;
+use App\Models\Libraries\TimeSchedLibrary;
+use App\Models\Libraries\WorkSuspension;
+use DateTime;
+use Illuminate\Support\Facades\DB;
+
+class DataFetchCtrl extends Controller
+{
+    public function getAllEmployees(string $status = 'Active')
+    {
+        $employee_details = EmployeeInformation::select()
+            ->where('eRem', '=', $status)
+            ->orderBy('Wname', 'asc')
+            ->get();
+
+        if (count($employee_details) > 0) {
+            return $employee_details;
+        }
+        return [];
+    }
+
+    public function getEmployeesByBranch(string $division, string $pay_freq, string $status = 'Active')
+    {
+        $employee_details = EmployeeInformation::select()
+            ->where('Division', '=', $division)
+            ->where('PayFreq', '=', $pay_freq)
+            ->where('eRem', '=', $status)
+            ->orderBy('Wname', 'asc')
+            ->get();
+
+        if (count($employee_details) > 0) {
+            return $employee_details;
+        }
+        return [];
+    }
+
+    public function getEmployeeInformation(string $employee_id)
+    {
+        $employee_details = EmployeeInformation::select()
+            ->where('EmpID', '=', $employee_id)
+            ->first();
+
+        return $employee_details;
+    }
+
+    public function getHoliday(string $tr_date, string $division)
+    {
+        $is_holiday = false;
+        $holiday_date = new DateTime($tr_date);
+
+        $holiday = Holiday::where('CalDate', '=', $holiday_date)
+            ->where(function ($query) use ($division) {
+                $query->where('Branch', '=', null)
+                    ->orWhere('Branch', '=', $division);
+            })
+            ->first();
+
+        if (!empty($holiday)) {
+            $is_holiday = true;
+        }
+
+        return (array) ['details' => $holiday, 'is_holiday' => $is_holiday];
+    }
+
+    public function getOvertime(string $tr_date, string $employee_id)
+    {
+        $date = new DateTime($tr_date);
+
+        $overtime = ApprovedOvertime::select('tFrom', 'tTo')
+            ->where('EmpID', '=', $employee_id)
+            ->whereDate('trdate', '=', $date->format('Y-m-d'))
+            ->get();
+
+        if (count($overtime) > 0) {
+            return $overtime;
+        }
+
+        return [];
+    }
+
+    public function getLeave(string $employee_id, string $tr_date, string $type)
+    {
+        $date = new DateTime($tr_date);
+
+        $leave = ApprovedLeave::select('dFrom', 'dTo', 'NumDays')
+            ->where('EmpID', '=', $employee_id)
+            ->whereRaw('? between CAST(dFrom AS DATE)  AND CAST(dTo AS DATE)', [$date])
+            ->where('LvType', 'LIKE', '%' . $type . '%')
+            ->get();
+
+        if (count($leave) > 0) {
+            return $leave;
+        }
+
+        return [];
+    }
+
+    public function getWFH(string $employee_id, string $tr_date)
+    {
+        $date = new DateTime($tr_date);
+
+        $WFH = ApprovedWFH::select('tWFH.*')
+            ->innerJoin('tLBT_WfhHist', 'tWFH.Projcode', '=', 'tLBT_WfhHist.Projcode')
+            ->whereDate('tWFH.trdate', '=', $date->format('Y-m-d'))
+            ->where('tLBT_WfhHist.EmpId', '=', $employee_id)
+            ->get();
+
+        if (count($WFH) > 0) {
+            return $WFH;
+        }
+
+        return [];
+    }
+
+    public function getTotalEL(string $employee_id, string $start_date)
+    {
+        $date =new DateTime($start_date);
+        $year = date('Y', strtotime($start_date));
+
+        $leave = ApprovedLeave::select(DB::raw("SUM(NumDays) as total_el"))
+            ->where('EmpID', '=', $employee_id)
+            ->where('LvType', 'LIKE', '%EMERGENCY%')
+            ->whereDate('dFrom', '<', $date->format('Y-m-d'))
+            ->whereYear('dTo', '=', $year)
+            ->first();
+
+        if (!empty($leave)) {
+            return (float) $leave->total_el;
+        }
+
+        return 0;
+    }
+
+    public function getSuspension(string $employee_id, string $tr_date)
+    {
+        $date = new DateTime($tr_date);
+
+        $suspension = EmployeeSuspensions::where('empid', '=', $employee_id)
+            ->whereRaw('? between CAST(dFrom AS DATE)  AND CAST(dTo AS DATE)', [$date])
+            ->get();
+
+        if (count($suspension) > 0) {
+            return $suspension;
+        }
+
+        return [];
+    }
+
+    public function getBusinessTrip(string $employee_id, string $tr_date, int $level_id)
+    {
+        $date = new DateTime($tr_date);
+
+        $col = $level_id <= 2 ? 'ExecArvDate' : 'dArvDate';
+
+        $suspension = ApprovedOB::select('EstNumDays', 'dDepDate', 'dDepTime', 'dArvDate', 'dArvTime', 'Description')
+            ->where('EmpID', '=', $employee_id)
+            ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(' . $col . ' AS DATE)', [$date])
+            ->whereYear('dArvDate', '>', 2000)
+            ->whereYear('ArvDateEdit', '>', 2000)
+            ->get();
+
+        if (count($suspension) > 0) {
+            return $suspension;
+        }
+
+        return [];
+    }
+
+    public function approvedTimeAdjustment(string $employee_id, string $tr_date)
+    {
+        $date = new DateTime($tr_date);
+
+        $time_adjustment = ApprovedTimeAdjustment::select('status')
+            ->where('EmpID', '=', $employee_id)
+            ->whereDate('trdate', '=', $date->format('Y-m-d'))
+            ->first();
+
+        if (!empty($time_adjustment)) {
+            return $time_adjustment;
+        }
+
+        return false;
+    }
+
+    public function getWorkSuspension(string $tr_date, string $division)
+    {
+        $date = new DateTime($tr_date);
+
+        $work_sus = WorkSuspension::select('reason')
+            ->whereDate('dateSuspend', '=', $date->format('Y-m-d'))
+            ->where(function ($query) use ($division) {
+                $query->where('branch', '=', null)
+                    ->orWhere('branch', '=', $division);
+            })
+            ->first();
+
+        if (!empty($work_sus)) {
+            return $work_sus;
+        }
+
+        return false;
+    }
+
+    public function getDismissal(string $tr_date, string $division)
+    {
+        $date = new DateTime($tr_date);
+
+        $dismissal = EarlyDismissal::select('dateDismiss')
+            ->whereDate('dateDismiss', '=', $date->format('Y-m-d'))
+            ->where(function ($query) use ($division) {
+                $query->where('branch', '=', '')
+                    ->orWhere('branch', '=', $division);
+            })
+            ->first();
+
+        if (!empty($dismissal)) {
+            return $dismissal;
+        }
+
+        return false;
+    }
+
+    public function isFlexi(int $timeid)
+    {
+        $time_id = TimeSchedLibrary::select('isFlexi')
+            ->where('timeid', '=', $timeid)
+            ->first();
+
+        if (!empty($dismissal)) {
+            return $time_id->isFlexi == 1 ? true : false;
+        }
+
+        return false;
+    }
+
+    public function getSchedule(int $timeid, string $tr_date)
+    {
+
+        if ($tr_date == null || empty($tr_date)) {
+            return 'Current Date not initialized';
+        }
+
+        $date = new DateTime($tr_date);
+
+        $columns = $this->getTimeSchedColumns($date->format('Y-m-d'));
+
+        $time_id = TimeSchedLibrary::select($columns)
+            ->where('timeid', '=', $timeid)
+            ->first();
+
+        if (!empty($time_id)) {
+            return $time_id;
+        }
+
+        return false;
+    }
+
+    public function getRequiredLogs(string $tr_date, string $employee_id)
+    {
+        $date = new DateTime($tr_date);
+
+        $no_of_logs = 0;
+
+        $requiredLogs = (array) [
+            'LOG1' => null,
+            'LOG2' => null,
+            'LOG3' => null,
+            'LOG4' => null,
+        ];
+
+        $ee_data = $this->getEmployeeInformation($employee_id);
+
+        $schedule = $this->getSchedule($ee_data->TimeID, $date->format('Y-m-d'));
+
+        $requiredLogs['LOG1'] = (is_null($schedule->in1) || empty($schedule->in1)) ? null : new DateTime($schedule->in1);
+        $requiredLogs['LOG2'] = (is_null($schedule->out1) || empty($schedule->out1)) ? null : new DateTime($schedule->out1);
+        $requiredLogs['LOG3'] = (is_null($schedule->in2) || empty($schedule->in2)) ? null : new DateTime($schedule->in2);
+        $requiredLogs['LOG4'] = (is_null($schedule->out2) || empty($schedule->out2)) ? null : new DateTime($schedule->out2);
+
+        foreach ($requiredLogs as $key => $value) {
+            if (!is_null($value[$key])) {
+                $value[$key]->setDate($date->format('Y'), $date->format('m'), $date->format('d'));
+            }
+
+            $no_of_logs += (is_null($value[$key])) ? 0 : 1;
+        }
+
+        // IF EARLY DISMISSAL FOUND, REPLACE LOG2, OR LOG4
+        $isDismissed = $this->getDismissal($date->format('Y-m-d'), $ee_data->Division);
+
+        if ($isDismissed) {
+
+            if ($no_of_logs == 2) {
+                $requiredLogs['LOG2'] = new DateTime($isDismissed->dateDismiss);
+            }
+
+            if ($no_of_logs == 4) {
+                $requiredLogs['LOG4'] =  new DateTime($isDismissed->dateDismiss);
+            }
+        }
+
+
+        // Modify the out if Next day logout
+        if ($schedule->NextDayLogOut) {
+            if ($no_of_logs > 2) {
+                if (!is_null($requiredLogs['LOG4'])) {
+                    $requiredLogs['LOG4'] = $requiredLogs['LOG4']->modify('+1 day');
+                } else {
+                    if ($requiredLogs['LOG1']->format('H') > $requiredLogs['LOG2']->format('H')) {
+                        $requiredLogs['LOG2'] = $requiredLogs['LOG2']->modify('+1 day');
+                    }
+                }
+            }
+        }
+
+        $logs = (array) [
+            $requiredLogs['LOG1'],
+            $requiredLogs['LOG2'],
+            $requiredLogs['LOG3'],
+            $requiredLogs['LOG4']
+        ];
+
+        $min_and_max_logs = $this->getMinAndMaxLogs($logs);
+
+        return (array) ['is_required' => true, 'min_and_max_logs' => $min_and_max_logs, 'no_of_logs' => $no_of_logs, 'requiredLogs' => $requiredLogs, 'schedule' => $schedule];
+    }
+
+    public static function getMinAndMaxLogs(array $logs)
+    {
+        $all_logs = array_filter($logs);
+
+        if (empty($all_logs)) {
+            return (array) ['max' => 0, 'min' => 0];
+        }
+
+        return (array) ['max' => max($all_logs), 'min' => min($all_logs)];
+    }
+
+    public static function getTimeSchedColumns(string $tr_date)
+    {
+
+        $columns = "";
+        $dayName = date('D', strtotime($tr_date));
+
+        switch ($dayName) {
+            case 'Mon':
+                $columns = "timein1 as in1, timeout1 as out1, timein2 as in2,timeout2 as out2";
+                break;
+            case 'Tue':
+                $columns = "timeintue1 as in1, timeouttue1 as out1, timeintue2 as in2, timeouttue2 as out2";
+                break;
+            case 'Wed':
+                $columns = "timeinwed1 as in1, timeoutwed1 as out1, timeinwed2 as in2, timeoutwed2 as out2";
+                break;
+            case 'Thu':
+                $columns = "timeinthu1 as in1, timeoutthu1 as out1, timeinthu2 as in2, timeoutthu2 as out2";
+                break;
+            case 'Fri':
+                $columns = "timeinfri1 as in1, timeoutfri1 as out1, timeinfri2 as in2, timeoutfri2 as out2";
+                break;
+            case 'Sat':
+                $columns = "timeinsat1 as in1, timeoutsat1 as out1, timeinsat2 as in2, timeoutsat2 as out2";
+                break;
+            case 'Sun':
+                $columns = "timeinsun1 as in1, timeoutsun1 as out1, timeinsun2 as in2, timeoutsun2 as out2";
+                break;
+        }
+
+        return $columns;
+    }
+
+    public function getOTCodes(object $details)
+    {
+        /**
+         *  OT Code Table
+         *
+        Type                      Code       Sum
+     -----------------------------------------------
+     | Regular                     1        1      |
+     | Restday                     2        2      |
+     | Legal                       3        3      |
+     | Special                     6        6      |
+     | Restday + Special           5        8      |
+     | Restday + Legal             4        5      |
+     | Legal + Special             7        9      |
+     | Restday + Legal + Special   8        11     |
+     -----------------------------------------------
+
+         **/
+        $sum = 0;
+        $code = 0;
+
+        $requiredLogs = $this->getRequiredLogs($details->tr_date, $details->employee_id);
+        $holiday = $this->getHoliday($details->tr_date, $details->division);
+
+        if ($holiday['is_holiday']) {
+            $sum += ($requiredLogs['is_required']) ? 0 : 2;
+            $sum += ($holiday['details']->HolType == 'Legal') ? 3 : 0;
+            $sum += ($holiday['details']->HolType == 'Special') ? 6 : 0;
+        } else {
+            $sum += ($requiredLogs['is_required']) ? 1 : 2;
+        }
+
+        switch ($sum) {
+            case 1:
+                $code = 1;
+                break;
+            case 2:
+                $code = 2;
+                break;
+            case 3:
+                $code = 3;
+                break;
+            case 6:
+                $code = 6;
+                break;
+            case 8:
+                $code = 5;
+                break;
+            case 5:
+                $code = 4;
+                break;
+            case 9:
+                $code = 7;
+                break;
+            case 11:
+                $code = 8;
+                break;
+            default:
+                $code = 0;
+                break;
+        }
+
+        return $code;
+    }
+}

@@ -21,7 +21,9 @@ use App\Http\Controllers\Other\PHGeoCode\PhilGeoCodeCtrl;
 use App\Http\Controllers\Payroll\AttendanceSummaryCtrl;
 use App\Http\Controllers\Payroll\ManagersAttendanceCtrl;
 use App\Http\Controllers\Payroll\ThirteenthMonthAttendance;
+use App\Http\Controllers\Reports\AdvancesLedgerCtrl;
 use App\Http\Controllers\Reports\EmployeeInformationExtractorCtrl;
+use App\Http\Controllers\Reports\LoanLedgerCtrl;
 use App\Http\Controllers\Tasks\AcknowledgementLetterCtrl;
 use App\Http\Controllers\Tasks\APECtrl;
 use App\Http\Controllers\Tasks\CalamityFundCtrl;
@@ -127,6 +129,24 @@ Route::group(
         Route::get('/{EmpID}', [LeaveLedgerCtrl::class, 'show']);
         Route::post('/generate-new-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOnDateRange']);
         Route::post('/generate-all-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOfAllEmployees']);
+    }
+);
+
+// advances ledger
+Route::group(
+    ['prefix' => 'reports/advances'],
+    function () {
+        Route::get('get-advances/{EmpID}', [AdvancesLedgerCtrl::class, 'getAdvances']);
+
+    }
+);
+
+// Leave ledger
+Route::group(
+    ['prefix' => 'reports/loans'],
+    function () {
+        Route::get('get-loans/{EmpID}', [LoanLedgerCtrl::class, 'getLoans']);
+
     }
 );
 
