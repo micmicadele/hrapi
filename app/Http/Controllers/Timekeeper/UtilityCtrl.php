@@ -16,6 +16,12 @@ class UtilityCtrl extends Controller
     {
         $final_array = array();
 
+        $helper = new HelpersCtrl();
+        $monthNo = date('m', strtotime($month));
+        $date_periods = $helper->dateRangeHandler($year, $monthNo);
+        // set date period
+        $period = $date_periods->start_period . ' - ' . $date_periods->end_period;
+
         $attendance = AttendanceSummary::where('pmonth', '=', $month)
             ->where('pyear', '=', $year)
             ->where('division', '=', trim($division))
@@ -31,12 +37,19 @@ class UtilityCtrl extends Controller
                 ->where('empid', '=', $employee_id)
                 ->get();
 
-            $merged = (array) ['attendance' => $value, 'ot' => $ot];
+            $merged = (array) ['attendance' => $value, 'ot' =>  $ot];
 
             array_push($final_array, $merged);
         }
 
-        $pdf = Pdf::loadView('TimeKeeper.print_tk', ['data' => $final_array])->setPaper('legal', 'landscape');
+        $head = [
+            'period' => $period,
+            'division' => trim($attendance[0]->division),
+        ];
+
+        // return $final_array;
+
+        $pdf = Pdf::loadView('TimeKeeper.print_attendance', ['head' => $head, 'data' => $final_array])->setPaper('legal', 'landscape');
         return $pdf->stream('Summary_Of_Attendance_.' . $pay_freq . '_for_' . $division . ".pdf");
     }
 

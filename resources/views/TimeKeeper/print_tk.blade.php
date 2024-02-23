@@ -177,9 +177,6 @@
 
         <div style="position: relative; top:26mm;">
             <table cellspacing='0' cellpadding='0' width="100%" style='font-size:15px; position:relative; '>
-                @php
-
-                @endphp
                 @foreach ($body as $row)
                     <tr style="border:1px solid #A7A7A7">
                         <td width="14mm" align="center" style="padding-top:1mm; font-size:8px;">
