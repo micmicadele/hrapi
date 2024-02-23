@@ -17,19 +17,19 @@ class UtilityCtrl extends Controller
         $final_array = array();
 
         $attendance = AttendanceSummary::where('pmonth', '=', $month)
-        ->where('pyear', '=', $year)
-        ->where('division', '=', trim($division))
-        ->where('pay_freq', '=', $pay_freq)
-        ->orderBy('wname', 'asc')
-        ->get();
+            ->where('pyear', '=', $year)
+            ->where('division', '=', trim($division))
+            ->where('pay_freq', '=', $pay_freq)
+            ->orderBy('wname', 'asc')
+            ->get();
 
-        foreach($attendance as $value) {
+        foreach ($attendance as $value) {
             $employee_id = $value['empid'];
 
             $ot = OTDetails::where('pmonth', '=', $month)
-            ->where('pyear', '=', $year)
-            ->where('empid', '=', $employee_id)
-            ->get();
+                ->where('pyear', '=', $year)
+                ->where('empid', '=', $employee_id)
+                ->get();
 
             $merged = (array) ['attendance' => $value, 'ot' => $ot];
 
@@ -37,7 +37,7 @@ class UtilityCtrl extends Controller
         }
 
         $pdf = Pdf::loadView('TimeKeeper.print_tk', ['data' => $final_array])->setPaper('legal', 'landscape');
-        return $pdf->stream('Summary_Of_Attendance_.'. $pay_freq .'_for_' . $division . ".pdf");
+        return $pdf->stream('Summary_Of_Attendance_.' . $pay_freq . '_for_' . $division . ".pdf");
     }
 
     public function printTimekeeper(string $month, string $year, string $employee_id)
@@ -47,19 +47,21 @@ class UtilityCtrl extends Controller
 
         $month_name = DateTime::createFromFormat('!m', intval($month))->format('F');
 
-        $date_periods = $helper->dateRangeHandler($month, $year);
+        $date_periods = $helper->dateRangeHandler($year, $month);
 
         $head = $ee->getEmployeeInformation($employee_id);
 
         $head->month = $month_name;
-        $head->period = $date_periods->start_period. ' - '.$date_periods->end_period;
+        $head->period = $date_periods->start_period . ' - ' . $date_periods->end_period;
 
         $dtr = DTRFinal::where('EmpID', '=', $employee_id)
-        ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period ])
-        ->orderBy('trdate', 'asc')
-        ->get();
+            ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->orderBy('trdate', 'asc')
+            ->get();
 
-        $pdf = Pdf::loadView('TimeKeeper.print_tk', ['head' => $head, 'body' => $dtr])->setPaper('legal', 'portrait');
-        return $pdf->stream('daily_time_record_.'. $employee_id .'_for_' . $date_periods->start_period. ' - '.$date_periods->end_period . ".pdf"); // ->download if postman
+        // return $dtr;
+
+        $pdf = Pdf::loadView('TimeKeeper.print_tk', ['head' => $head, 'body' => $dtr])->setPaper('a4', 'landscape');
+        return $pdf->stream('daily_time_record_.' . $employee_id . '_for_' . $date_periods->start_period . ' - ' . $date_periods->end_period . ".pdf"); // ->download
     }
 }

@@ -17,7 +17,6 @@ class HelpersCtrl extends Controller
     {
         //define post data
         $pay_year = (int) $pay_year;
-        $pay_month = $pay_month;
 
         //date range (start and end) on chosen month
         $start_period = $pay_year . '-' . $pay_month . '-' . '01';
