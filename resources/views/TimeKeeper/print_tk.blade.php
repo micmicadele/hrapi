@@ -51,17 +51,29 @@
             <div style='position:absolute; width:24mm; height:10mm; left:0mm; top:0mm; background:#7e7e7e; '>
             </div>
 
+            {{-- left side --}}
             <div style='position:absolute; left:2mm; top:10mm; font-size:18px;'>
-                <b>{{ $head->EmpID }} - {{ $head->Wname }}</b>
+                <strong>{{ $head->EmpID }} - {{ $head->Wname }}</strong>
             </div>
             <div style='position:absolute; left:2mm; top:18mm; font-size:14px;'>
                 <strong>{{ strtoupper($head->Division) }}</strong>
             </div>
             <div style='position:absolute; left:2mm; top:24mm; font-size:12px'>
-                <strong>PERIOD:</strong> {{ $head->period }}
+                <strong>PERIOD: {{ $head->period }}</strong>
             </div>
             <div style='position:absolute; left:2mm; top:29mm; font-size:12px'>
                 <strong>{{ strtoupper($head->PayFreq) }}</strong>
+            </div>
+
+            {{-- right side --}}
+            <div style='position:absolute; right:2mm; top:12mm; font-size:12px;'>
+                <b>DATE HIRED: {{ date('M d, Y', strtotime($head->dHired)) }}</b>
+            </div>
+            <div style='position:absolute; right:2mm; top:18mm; font-size:12px;'>
+                <strong>{{ $head->YearsInService }}</strong>
+            </div>
+            <div style='position:absolute; right:2mm; top:24mm; font-size:12px;'>
+                <b>TIME ID: {{ $head->TimeID }}</b>
             </div>
 
             <div style='position:absolute; width:284mm; height:7mm; left:0mm; top:35mm;'>
@@ -193,7 +205,6 @@
                         </td>
                         <td width="14mm" align="center" style="padding-top:1mm; font-size:8px; ">
                             {{ (int) $row['absent'] }}
-                            {{-- awop --}}
                         </td>
                         <td width="14mm" align="center" style="padding-top:1mm; font-size:8px; ">
                             {{ (int) $row['sus'] }}
@@ -229,7 +240,7 @@
                             {{ (int) $row['wfh'] }}
                         </td>
                         <td align="center" style="padding-top:1mm; font-size:8px; ">
-                            {{ (int) $row['uniqueid'] }}
+                            {{ (int) $row['timeid'] }}
                         </td>
                     </tr>
                 @endforeach
