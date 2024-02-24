@@ -95,12 +95,12 @@
                             bgcolor='E3E3E3'>
                             <b>UT</b>
                         </td>
-                        <td rowspan="2" width="45mm"
+                        <td rowspan="2" width="35mm"
                             style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                             bgcolor='E3E3E3'>
                             <b>OVERTIME DESCRIPTION</b>
                         </td>
-                        <td rowspan="2" width="14mm"
+                        <td rowspan="2" width="17mm"
                             style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                             bgcolor='E3E3E3'>
                             <b>OVERTIME MINUTES</b>
@@ -125,7 +125,7 @@
                             bgcolor='E3E3E3'>
                             <b>OT</b>
                         </td>
-                        <td rowspan="2" width="14mm"
+                        <td rowspan="2" width="17mm"
                             style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                             bgcolor='E3E3E3'>
                             <b>WORK SUS</b>
@@ -163,23 +163,23 @@
                             align='center' bgcolor='E3E3E3'>
                             <b>LEGAL HOLIDAY</b>
                         </td>
-                        <td width="12mm" rowspan="2"
+                        <td width="14mm" rowspan="2"
                             style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                             bgcolor='E3E3E3'>
                             <b>TOTAL</b>
                         </td>
                     </tr>
                     <tr>
-                        <td align='center' width="15mm" bgcolor='E3E3E3'
+                        <td align='center' width="16mm" bgcolor='E3E3E3'
                             style="font-size:11px; height:6mm; text-align:center; color:#222222;">
                             Unrendered</td>
-                        <td align='center' width="15mm" bgcolor='E3E3E3'
+                        <td align='center' width="16mm" bgcolor='E3E3E3'
                             style="font-size:11px; height:6mm; text-align:center; color:#222222;">
                             Rendered</td>
-                        <td align='center' width="15mm" bgcolor='E3E3E3'
+                        <td align='center' width="16mm" bgcolor='E3E3E3'
                             style="font-size:11px; height:6mm; text-align:center; color:#222222;">
                             Unrendered</td>
-                        <td align='center' width="15mm" bgcolor='E3E3E3'
+                        <td align='center' width="16mm" bgcolor='E3E3E3'
                             style="font-size:11px; height:6mm; text-align:center; color:#222222;">
                             Rendered</td>
                     </tr>
@@ -198,81 +198,88 @@
             </table>
         </footer>
 
-        <div style="position: relative; top:23mm;">
+        <div style="position: relative; top:23mm; width:284mm; ">
             <table cellspacing='0' cellpadding='0' width="100%" style='font-size:15px; position:relative; '>
                 @foreach ($data as $row)
                     @php
-                        // initialize here
+                        $ot_description = '';
+                        $ot_total_min = 0;
                     @endphp
+                    @foreach ($row['ot'] as $item)
+                        @php
+                            $ot_description .= $item['ov_desc'] . '<br />';
+                            $ot_total_min += (int) $item['total_minutes'];
+                        @endphp
+                    @endforeach
                     <tr style="border:1px solid #A7A7A7">
-                        <td width="50mm" align="center" style="padding-top:1mm; font-size:8px;">
+                        <td width="50mm" align="left" style="font-size:8px;">
                             {{ $row['attendance']['wname'] }}
                         </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:8px;">
-                            {{ $row['attendance']['days_work'] }}
+                        <td width="14mm" align="center" style="padding:1px 0 1px 0; font-size:8px;">
+                            {{ (int) $row['attendance']['days_work'] }}
                         </td>
-                        <td width="10mm" align="center" style="padding-top:1mm; font-size:8px;">
-                            {{ $row['attendance']['absent'] }}
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0; font-size:8px;">
+                            {{ (int) $row['attendance']['absent'] }}
                         </td>
-                        <td width="10mm" align="center" style="padding-top:1mm; font-size:8px;">
-                            {{ $row['attendance']['suspension'] }}
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0; font-size:8px;">
+                            {{ (int) $row['attendance']['suspension'] }}
                         </td>
-                        <td width="10mm" align="center" style="padding-top:1mm; font-size:8px;">
-                            {{ $row['attendance']['late'] }}
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0; font-size:8px;">
+                            {{ (int) $row['attendance']['late'] }}
                         </td>
-                        <td width="10mm" align="center" style="padding-top:1mm; font-size:8px;">
-                            {{ $row['attendance']['undertime'] }}
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0; font-size:8px;">
+                            {{ (int) $row['attendance']['undertime'] }}
                         </td>
-                        <td width="45mm" align="center" style="padding-top:1mm; font-size:8px;">
-                            {{-- {{ $row['ot']['ov_desc'] }} --}}
+                        <td width="35mm" align="left" style="padding:1px 0 1px 0; font-size:8px;">
+                            {!! $ot_description !!}
                         </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:8px;">
-                            {{-- {{ $row['ot']['total_minutes'] }} --}}
+                        <td width="17mm" align="center" style="padding:1px 0 1px 0; font-size:8px;">
+                            {{ $ot_total_min }}
                         </td>
-                        <td width="10mm" align="center" style="padding-top:1mm; font-size:8px;">
-                            {{ $row['attendance']['night_diff'] }}
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0; font-size:8px;">
+                            {{ (int) $row['attendance']['night_diff'] }}
                         </td>
-                        <td width="10mm" align="center" style="padding-top:1mm; font-size:8px;">
-                            {{ $row['attendance']['official_business'] }}
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0; font-size:8px;">
+                            {{ (int) $row['attendance']['official_business'] }}
                         </td>
-                        <td width="10mm" align="center" style="padding-top:1mm; font-size:8px;">
-                            {{ $row['attendance']['rest_days'] }}
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0; font-size:8px;">
+                            {{ (int) $row['attendance']['rest_days'] }}
                         </td>
-                        <td width="10mm" align="center" style="padding-top:1mm; font-size:8px;">
-                            {{ $row['attendance']['ot_count'] }}
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0; font-size:8px;">
+                            {{ (int) $row['attendance']['ot_count'] }}
                         </td>
-                        <td width="10mm" align="center" style="padding-top:1mm; font-size:8px;">
-                            {{ $row['attendance']['work_suspension'] }}
+                        <td width="17mm" align="center" style="padding:1px 0 1px 0; font-size:8px;">
+                            {{ (int) $row['attendance']['work_suspension'] }}
                         </td>
-                        <td width="10mm" align="center" style="padding-top:1mm; font-size:8px;">
-                            {{ $row['attendance']['work_from_home'] }}
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0; font-size:8px;">
+                            {{ (int) $row['attendance']['work_from_home'] }}
                         </td>
-                        <td width="10mm" align="center" style="padding-top:1mm; font-size:8px;">
-                            {{ $row['attendance']['vacation_leave'] }}
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0; font-size:8px;">
+                            {{ (int) $row['attendance']['vacation_leave'] }}
                         </td>
-                        <td width="10mm" align="center" style="padding-top:1mm; font-size:8px;">
-                            {{ $row['attendance']['sick_leave'] }}
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0; font-size:8px;">
+                            {{ (int) $row['attendance']['sick_leave'] }}
                         </td>
-                        <td width="10mm" align="center" style="padding-top:1mm; font-size:8px;">
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0; font-size:8px;">
                             {{ (int) $row['attendance']['paternity_leave'] + (int) $row['attendance']['maternity_leave'] }}
                         </td>
-                        <td width="10mm" align="center" style="padding-top:1mm; font-size:8px;">
-                            {{ $row['attendance']['bereavement_leave'] }}
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0; font-size:8px;">
+                            {{ (int) $row['attendance']['bereavement_leave'] }}
                         </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:8px;">
-                            {{ $row['attendance']['rendered_SH'] }}
+                        <td width="16mm" align="center" style="padding:1px 0 1px 0; font-size:8px;">
+                            {{ (int) $row['attendance']['unrendered_SH'] }}
                         </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:8px;">
-                            {{ $row['attendance']['unrendered_SH'] }}
+                        <td width="16mm" align="center" style="padding:1px 0 1px 0; font-size:8px;">
+                            {{ (int) $row['attendance']['rendered_SH'] }}
                         </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:8px;">
-                            {{ $row['attendance']['rendered_LH'] }}
+                        <td width="16mm" align="center" style="padding:1px 0 1px 0; font-size:8px;">
+                            {{ (int) $row['attendance']['unrendered_LH'] }}
                         </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:8px;">
-                            {{ $row['attendance']['unrendered_LH'] }}
+                        <td width="16mm" align="center" style="padding:1px 0 1px 0; font-size:8px;">
+                            {{ (int) $row['attendance']['rendered_LH'] }}
                         </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:8px;">
-                            {{ $row['attendance']['total'] }}
+                        <td width="14mm" align="center" style="padding:1px 0 1px 0; font-size:8px;">
+                            {{ (int) $row['attendance']['total'] }}
                         </td>
                     </tr>
                 @endforeach
