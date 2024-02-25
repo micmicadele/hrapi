@@ -45,6 +45,7 @@ class UtilityCtrl extends Controller
         $head = [
             'period' => $period,
             'division' => trim($attendance[0]->division),
+            'total_ee' => count($final_array),
         ];
 
         // return $final_array;
