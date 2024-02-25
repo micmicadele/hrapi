@@ -206,12 +206,12 @@
                 @foreach ($data as $row)
                     @php
                         $ot_description = '';
-                        $ot_total_min = 0;
+                        $ot_total_min = '';
                     @endphp
                     @foreach ($row['ot'] as $item)
                         @php
                             $ot_description .= $item['ov_desc'] . '<br />';
-                            $ot_total_min .= $item['total_minutes'] . '<br />';
+                            $ot_total_min .= (int) $item['total_minutes'] . '<br />';
                         @endphp
                     @endforeach
                     <tr style="border:1px solid #A7A7A7">
@@ -237,7 +237,7 @@
                             {!! $ot_description !!}
                         </td>
                         <td width="17mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ $ot_total_min }}
+                            {!! $ot_total_min !!}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
                             {{ (int) $row['attendance']['night_diff'] }}
