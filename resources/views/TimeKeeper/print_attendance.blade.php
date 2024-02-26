@@ -41,7 +41,6 @@
         @php
             // initialize
             date_default_timezone_set('Asia/Hong_Kong');
-
         @endphp
         <!-- Define header and footer blocks before your content -->
         <header>
@@ -187,26 +186,20 @@
             </div>
         </header>
 
-        <footer>
-            <table class='page_footer' style='width: 100%; font-size:15px; '>
-                <tr style="border-top: solid 1px #A7A7A7;">
-                    <td style='text-align: left; width: 25%; font-size:9px;'>
-                        <b>Total Employees: {{ $head['total_ee'] }}</b>
-                    </td>
-                    <td style='text-align: center; width: 50%; font-size:9px;'><b>Run date:<?php echo date('j-F Y h:i a'); ?></b></td>
-                    <td colspan="2" style='text-align: right; width: 25%; font-size:9px;'><strong
-                            class="page-number"></strong>
-                    </td>
-                </tr>
-            </table>
-        </footer>
 
-        <div style="position: relative; top:23mm; width:284mm; ">
+
+        <div id="table-container" style="position: relative; top:23mm; bottom:0mm; width:284mm; ">
             <table cellspacing='0' cellpadding='0' width="100%" style='font-size:15px; position:relative; '>
+                @php
+                    $total_rows = 1;
+                @endphp
                 @foreach ($data as $row)
                     @php
                         $ot_description = '';
                         $ot_total_min = '';
+                        $count = 0;
+
+                        $count = $row['ot'] ? count($row['ot']) : 0;
                     @endphp
                     @foreach ($row['ot'] as $item)
                         @php
@@ -285,11 +278,179 @@
                             {{ (int) $row['attendance']['total'] }}
                         </td>
                     </tr>
+                    @php
+                        $total_rows = $count != 0 ? ($total_rows += $count) : $total_rows + 1;
+                    @endphp
+                    @if ($total_rows > 40)
+                        @php
+                            $total_rows = 1;
+                        @endphp
+            </table>
+
+            <div style="position: fixed; bottom: 10px; left: 0px; right: 0px; height: 50px;">
+                <table style='width: 100%; font-size:15px; '>
+                    <tr style="border-top: solid 1px #A7A7A7;">
+                        <td style='text-align: left; width: 25%; font-size:9px;'>
+                            <b>Total Employees: {{ $head['total_ee'] }}</b>
+                        </td>
+                        <td style='text-align: center; width: 50%; font-size:9px;'><b>Run date:<?php echo date('j-F Y h:i a'); ?></b>
+                        </td>
+                        <td colspan="2" style='text-align: right; width: 25%; font-size:9px;'><strong
+                                class="page-number"></strong>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <div style="page-break-after: always; "></div>
+
+            <table cellspacing='0' cellpadding='0' width="100%"
+                style='position:relative; border:1px solid #7e7e7e; font-size:11px; top:-25mm;'>
+                <tr>
+                    <td rowspan="2" width="50mm"
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                        bgcolor='E3E3E3'>
+                        <b>EMPLOYEE NAME</b>
+                    </td>
+                    <td rowspan="2" width="14mm"
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                        bgcolor='E3E3E3'>
+                        <b>DAYS WORKED</b>
+                    </td>
+                    <td rowspan="2" width="10mm"
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                        bgcolor='E3E3E3'>
+                        <b>AB</b>
+                    </td>
+                    <td rowspan="2" width="10mm"
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                        bgcolor='E3E3E3'>
+                        <b>SUS</b>
+                    </td>
+                    <td rowspan="2" width="10mm"
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                        bgcolor='E3E3E3'>
+                        <b>LT</b>
+                    </td>
+                    <td rowspan="2" width="10mm"
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                        bgcolor='E3E3E3'>
+                        <b>UT</b>
+                    </td>
+                    <td rowspan="2" width="35mm"
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                        bgcolor='E3E3E3'>
+                        <b>OVERTIME DESCRIPTION</b>
+                    </td>
+                    <td rowspan="2" width="17mm"
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                        bgcolor='E3E3E3'>
+                        <b>OVERTIME MINUTES</b>
+                    </td>
+                    <td rowspan="2" width="10mm"
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                        bgcolor='E3E3E3'>
+                        <b>ND</b>
+                    </td>
+                    <td rowspan="2" width="10mm"
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                        bgcolor='E3E3E3'>
+                        <b>OB</b>
+                    </td>
+                    <td rowspan="2" width="10mm"
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                        bgcolor='E3E3E3'>
+                        <b>RD</b>
+                    </td>
+                    <td rowspan="2" width="10mm"
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                        bgcolor='E3E3E3'>
+                        <b>OT</b>
+                    </td>
+                    <td rowspan="2" width="17mm"
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                        bgcolor='E3E3E3'>
+                        <b>WORK SUS</b>
+                    </td>
+                    <td rowspan="2" width="10mm"
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                        bgcolor='E3E3E3'>
+                        <b>WFH</b>
+                    </td>
+                    <td rowspan="2" width="10mm"
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                        bgcolor='E3E3E3'>
+                        <b>VL</b>
+                    </td>
+                    <td rowspan="2" width="10mm"
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                        bgcolor='E3E3E3'>
+                        <b>SL</b>
+                    </td>
+                    <td rowspan="2" width="10mm"
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                        bgcolor='E3E3E3'>
+                        <b>PML</b>
+                    </td>
+                    <td rowspan="2" width="10mm"
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                        bgcolor='E3E3E3'>
+                        <b>BL</b>
+                    </td>
+                    <td colspan="2" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        align='center' bgcolor='E3E3E3'>
+                        <b>SPECIAL HOLIDAY</b>
+                    </td>
+                    <td colspan="2" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        align='center' bgcolor='E3E3E3'>
+                        <b>LEGAL HOLIDAY</b>
+                    </td>
+                    <td width="14mm" rowspan="2"
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                        bgcolor='E3E3E3'>
+                        <b>TOTAL</b>
+                    </td>
+                </tr>
+                <tr>
+                    <td align='center' width="16mm" bgcolor='E3E3E3'
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;">
+                        Unrendered</td>
+                    <td align='center' width="16mm" bgcolor='E3E3E3'
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;">
+                        Rendered</td>
+                    <td align='center' width="16mm" bgcolor='E3E3E3'
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;">
+                        Unrendered</td>
+                    <td align='center' width="16mm" bgcolor='E3E3E3'
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;">
+                        Rendered</td>
+                </tr>
+            </table>
+
+            <table cellspacing='0' cellpadding='0' width="100%"
+                style='font-size:15px; position:relative; top:-24mm;'>
+                @endif
                 @endforeach
+            </table>
 
         </div>
 
+        <footer>
+            <table class='page_footer' style='width: 100%; font-size:15px; '>
+                <tr style="border-top: solid 1px #A7A7A7;">
+                    <td style='text-align: left; width: 25%; font-size:9px;'>
+                        <b>Total Employees: {{ $head['total_ee'] }}</b>
+                    </td>
+                    <td style='text-align: center; width: 50%; font-size:9px;'><b>Run date:<?php echo date('j-F Y h:i a'); ?></b></td>
+                    <td colspan="2" style='text-align: right; width: 25%; font-size:9px;'><strong
+                            class="page-number"></strong>
+                    </td>
+                </tr>
+            </table>
+        </footer>
+
     </page>
+
 </body>
 
 </html>
