@@ -73,7 +73,21 @@ class DataFetchCtrl extends Controller
             DB::raw('SUM(hr_tbl_leavehist.vlbalance) as VL')
         )
             ->leftJoin('hr_tbl_leavehist', 'tEmployee.EmpID', '=', 'hr_tbl_leavehist.empid')
-            ->where('EmpID', '=', $employee_id)
+            ->groupBy(
+                'tEmployee.EmpID',
+                'tEmployee.Fname',
+                'tEmployee.Lname',
+                'tEmployee.Wname',
+                'tEmployee.LevelID',
+                'tEmployee.Division',
+                'tEmployee.dHired',
+                'tEmployee.eRem',
+                'tEmployee.separateDate',
+                'tEmployee.Sex',
+                'tEmployee.TimeID',
+                'tEmployee.PayFreq',
+            )
+            ->where('tEmployee.EmpID', '=', $employee_id)
             ->first();
 
         // Compute years in service
@@ -83,7 +97,7 @@ class DataFetchCtrl extends Controller
             $currentDate = new DateTime($employee_details->separateDate);
         }
 
-        $interval = $helper->getInfoBetweenDate($dateHired, $currentDate);
+        $interval = $helper->getInfoBetweenDate($dateHired->format('Y-m-d'), $currentDate->format('Y-m-d'));
 
         $monthDiff = $interval->format('%m');
         $yearDiff = $interval->format('%y');
@@ -143,9 +157,9 @@ class DataFetchCtrl extends Controller
         $currentDate = $date->format('Y-m-d');
 
         $ob_lunch = ApprovedOBL::where('EmpID', '=', $employee_id)
-        ->whereDate('OBDate', '=', $currentDate)
-        ->where('FinalStatus', '=', 1)
-        ->first();
+            ->whereDate('OBDate', '=', $currentDate)
+            ->where('FinalStatus', '=', 1)
+            ->first();
 
         if (!empty($ob_lunch)) {
             return $ob_lunch;
@@ -161,9 +175,9 @@ class DataFetchCtrl extends Controller
         $currentDate = $date->format('Y-m-d');
 
         $crd = ApprovedCRD::where('EmpID', '=', $employee_id)
-        ->whereDate('Date2', '=', $currentDate)
-        ->where('FinalStatus', '=', 1)
-        ->first();
+            ->whereDate('Date2', '=', $currentDate)
+            ->where('FinalStatus', '=', 1)
+            ->first();
 
         if (!empty($crd)) {
             return $crd;
@@ -198,18 +212,16 @@ class DataFetchCtrl extends Controller
 
         if ($is_next_day_log_out == 1) {
             $overtime = ApprovedOvertime::select('tFrom', 'tTo')
-            ->where('EmpID', '=', $employee_id)
-            ->whereBetween('trdate', [$date->format('Y-m-d'), $next_day->format('Y-m-d')])
-            ->orderBy('tFrom', 'DESC')
-            ->get();
-
+                ->where('EmpID', '=', $employee_id)
+                ->whereBetween('trdate', [$date->format('Y-m-d'), $next_day->format('Y-m-d')])
+                ->orderBy('tFrom', 'DESC')
+                ->get();
         } else {
             $overtime = ApprovedOvertime::select('tFrom', 'tTo')
-            ->where('EmpID', '=', $employee_id)
-            ->whereDate('trdate', '=', $date->format('Y-m-d'))
-            ->orderBy('tFrom', 'DESC')
-            ->get();
-
+                ->where('EmpID', '=', $employee_id)
+                ->whereDate('trdate', '=', $date->format('Y-m-d'))
+                ->orderBy('tFrom', 'DESC')
+                ->get();
         }
 
         if (count($overtime) > 0) {
@@ -255,7 +267,7 @@ class DataFetchCtrl extends Controller
 
     public function getTotalEL(string $employee_id, string $start_date)
     {
-        $date =new DateTime($start_date);
+        $date = new DateTime($start_date);
         $year = date('Y', strtotime($start_date));
 
         $leave = ApprovedLeave::select(DB::raw("SUM(NumDays) as total_el"))
@@ -464,11 +476,11 @@ class DataFetchCtrl extends Controller
         $param = null;
 
         $ob = ApprovedOB::where('empid', '=', $employee_id)
-        ->where(function ($query) use ($param) {
-            $query->where('dArvDate', '!=', '')
-                ->orWhere('dArvDate', '!=', $param);
-        })
-        ->first();
+            ->where(function ($query) use ($param) {
+                $query->where('dArvDate', '!=', '')
+                    ->orWhere('dArvDate', '!=', $param);
+            })
+            ->first();
 
         $ob->update(['ExecArvDate' => date('Y-m-d', strtotime($ob->dArvDate))]);
     }
