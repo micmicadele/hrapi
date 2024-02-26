@@ -3,13 +3,22 @@
 namespace App\Http\Controllers\Timekeeper;
 
 use App\Http\Controllers\Controller;
+use Carbon\Carbon;
 use DateTime;
 use Illuminate\Http\Request;
 
 class ComputationCtrl extends Controller
-{
-    public function computeAbsent()
+{   
+
+    public function processDTR()
     {
+
+    }
+    
+    public function computeAbsent(string $tr_date)
+    {
+        $date = new DateTime($tr_date);
+
         $isAbsent = $this->renderedLogs == 0;
         $isNoLogOut = '';
 
@@ -23,7 +32,7 @@ class ComputationCtrl extends Controller
         }
 
         $dateHired = new Carbon($this->dateHired);
-        if ($dateHired->greaterThan($this->currentDate)) {
+        if ($dateHired->greaterThan($date)) {
             return 1;
         }
 
@@ -53,7 +62,7 @@ class ComputationCtrl extends Controller
         return $absent;
     }
 
-    public function computeUnderTime()
+    public function computeUnderTime(array $logs)
     {
         $isAbsent = $this->renderedLogs == 0;
         $isNoLogOut = '';
@@ -115,7 +124,7 @@ class ComputationCtrl extends Controller
         return $totalUnderTime;
     }
 
-    public function computeLates()
+    public function computeLates(string $tr_date)
     {
         $totalLates = 0;
 
@@ -173,8 +182,8 @@ class ComputationCtrl extends Controller
     {
         $minutes = 0;
 
-        $date1 = new \DateTime($base_time->format('Y-m-d H:i'));
-        $date2 = new \DateTime($end_time->format('Y-m-d H:i'));
+        $date1 = new DateTime($base_time->format('Y-m-d H:i'));
+        $date2 = new DateTime($end_time->format('Y-m-d H:i'));
         $interval = $date1->diff($date2);
         $minutes += $interval->format('%i');
         $minutes += $interval->format('%h') * 60;

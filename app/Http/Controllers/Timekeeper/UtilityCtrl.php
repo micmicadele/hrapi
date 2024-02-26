@@ -44,12 +44,10 @@ class UtilityCtrl extends Controller
 
         $head = [
             'period' => $period,
-            'division' => trim($attendance[0]->division),
+            'division' => trim($division),
             'total_ee' => count($final_array),
         ];
-
-        // return $final_array;
-
+   
         $pdf = Pdf::loadView('TimeKeeper.print_attendance', ['head' => $head, 'data' => $final_array])->setPaper('legal', 'landscape');
         return $pdf->stream('Summary_Of_Attendance_.' . $pay_freq . '_for_' . $division . ".pdf");
     }

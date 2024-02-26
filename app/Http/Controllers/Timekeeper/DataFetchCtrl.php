@@ -16,6 +16,8 @@ use App\Models\Libraries\ApprovedTimeAdjustment;
 use App\Models\Libraries\ApprovedWFH;
 use App\Models\Libraries\EarlyDismissal;
 use App\Models\Libraries\Holiday;
+use App\Models\Libraries\LeaveApplications;
+use App\Models\Libraries\OBApplications;
 use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Libraries\WorkSuspension;
 use DateTime;
@@ -28,13 +30,14 @@ class DataFetchCtrl extends Controller
     {
         $employee_details = EmployeeInformation::select('EmpID', DB::raw('RTRIM(Wname) as Wname'))
             ->where('eRem', '=', $status)
+            ->where('EmpID', '<', 4000)
             ->orderBy('Wname', 'asc')
             ->get();
 
-        if (count($employee_details) > 0) {
-            return $employee_details;
-        }
-        return [];
+            if (count($employee_details) > 0) {
+                return response()->json($employee_details);
+            }
+            return response()->json([]);
     }
 
     public function getEmployeesByBranch(string $division, string $pay_freq, string $status = 'Active')
@@ -43,13 +46,14 @@ class DataFetchCtrl extends Controller
             ->where('Division', '=', $division)
             ->where('PayFreq', '=', $pay_freq)
             ->where('eRem', '=', $status)
+            ->where('EmpID', '<', 4000)
             ->orderBy('Wname', 'asc')
             ->get();
 
         if (count($employee_details) > 0) {
-            return $employee_details;
+            return response()->json($employee_details);
         }
-        return [];
+        return response()->json([]);
     }
 
     public function getEmployeeInformation(string $employee_id)
@@ -93,6 +97,7 @@ class DataFetchCtrl extends Controller
         // Compute years in service
         $dateHired = new DateTime($employee_details->dHired);
         $currentDate = new DateTime();
+        
         if (!empty($employee_details->separateDate)) {
             $currentDate = new DateTime($employee_details->separateDate);
         }
@@ -101,7 +106,9 @@ class DataFetchCtrl extends Controller
 
         $monthDiff = $interval->format('%m');
         $yearDiff = $interval->format('%y');
+
         $service = "-";
+
         if ($yearDiff == 1) {
             $service = $yearDiff . " YEAR IN SERVICE";
         }
@@ -114,17 +121,87 @@ class DataFetchCtrl extends Controller
         if ($yearDiff <= 0 && $monthDiff > 1) {
             $service = $monthDiff . " MONTHS IN SERVICE";
         }
+
         $employee_details->YearsInService = $service;
 
 
         //set leave to proper
-        $employee_details->VL = ($yearDiff <= 0) ? 0 : $employee_details->VL;
-        $employee_details->VL = ($employee_details->VL <= 0) ? 0 : $employee_details->VL;
+        $employee_details->VL = ($yearDiff <= 0) ? 0 : round($employee_details->VL,2);
+        $employee_details->VL = ($employee_details->VL <= 0) ? 0 : round($employee_details->VL,2);
 
-        $employee_details->SL = ($yearDiff <= 0) ? 0 : $employee_details->SL;
-        $employee_details->SL = ($employee_details->SL <= 0) ? 0 : $employee_details->SL;
+        $employee_details->SL = ($yearDiff <= 0) ? 0 : round($employee_details->SL,2);
+        $employee_details->SL = ($employee_details->SL <= 0) ? 0 : round($employee_details->SL,2);
+
+        $employee_details->ImageSource = $this->getImageURL($employee_details->EmpID);
 
         return $employee_details;
+    }
+
+    //fetch pending
+    public function getPendingLeave(string $employee_id,  string $month, int $year, $type)
+    {
+        $helper = new HelpersCtrl();
+
+        $date_periods = $helper->dateRangeHandler($year <= 1 ? $year - 1 : $year, $month <= 1 ? 12 : $month - 1);
+
+        $leave = LeaveApplications::where('EmpID', '=', $employee_id)
+            ->whereBetween('StartDate', [$date_periods->start_period, $date_periods->end_period])
+            ->where('LeaveType', 'LIKE', '%' . $type . '%')
+            ->where(function ($query) {
+                $query->where('FinalStatus', '=', 2)
+                    ->orWhere('FinalStatus', '=', 0);
+            })
+            ->get();
+
+        if (count($leave) > 0) {
+            return response()->json($leave);
+        }
+
+        return response()->json([]);
+    }
+
+    public function getPendingOB(string $employee_id, string $month, int $year)
+    {
+        $helper = new HelpersCtrl();
+        $date_periods = $helper->dateRangeHandler($year <= 1 ? $year - 1 : $year, $month <= 1 ? 12 : $month - 1);
+
+        $ob = OBApplications::where('EmpID', '=', $employee_id)
+            ->whereBetween('DepDate', [$date_periods->start_period, $date_periods->end_period])
+            ->whereYear('dArvDate', '>', 2000)
+            ->whereYear('ArvDateEdit', '>', 2000)
+            ->where(function ($query) {
+                $query->where('FinalStatus', '=', 2)
+                    ->orWhere('FinalStatus', '=', 0);
+            })
+            ->get();
+
+            if (count($ob) > 0) {
+                return response()->json($ob);
+            }
+    
+            return response()->json([]);
+    }
+
+    public function getUneditedOB(string $employee_id, string $month, int $year)
+    {
+        $helper = new HelpersCtrl();
+
+        $date_periods = $helper->dateRangeHandler($year <= 1 ? $year - 1 : $year, $month <= 1 ? 12 : $month - 1);
+
+        $ob = ApprovedOB::where('EmpID', '=', $employee_id)
+            ->whereBetween('dFrom', [$date_periods->start_period, $date_periods->end_period])
+            ->where(function ($query) {
+                $query->whereYear('ArvDateEdit', '<', 2000)
+                    ->orWhere('ArvDateEdit', '=', null);
+            })
+            ->get();
+
+       
+            if (count($ob) > 0) {
+                return response()->json($ob);
+            }
+    
+            return response()->json([]);
     }
 
     // fetching of other details
@@ -309,15 +386,15 @@ class DataFetchCtrl extends Controller
 
         $col = $level_id <= 2 ? 'ExecArvDate' : 'dArvDate';
 
-        $suspension = ApprovedOB::select('EstNumDays', 'dDepDate', 'dDepTime', 'dArvDate', 'dArvTime', 'Description')
+        $ob = ApprovedOB::select('EstNumDays', 'dDepDate', 'dDepTime', 'dArvDate', 'dArvTime', 'Description')
             ->where('EmpID', '=', $employee_id)
             ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(' . $col . ' AS DATE)', [$date])
             ->whereYear('dArvDate', '>', 2000)
             ->whereYear('ArvDateEdit', '>', 2000)
             ->get();
 
-        if (count($suspension) > 0) {
-            return $suspension;
+        if (count($ob) > 0) {
+            return $ob;
         }
 
         return [];
@@ -529,6 +606,24 @@ class DataFetchCtrl extends Controller
             }
         }
     }
+    public function getImageURL($EmpID)
+    {
+        $drivePath = 'http://172.28.1.2/Photo/';
+        $imgExtensions = ['.png', '.jpg', '.jpeg'];
+    
+        foreach ($imgExtensions as $extension) {
+            $imgsrc = $drivePath . $EmpID . $extension;
+ 
+            if (file_exists($imgsrc)) {
+                return $imgsrc;
+            }
+        }
+    
+        return null; // No image found
+    }
+    
+ 
+    
 
     public static function getTimeSchedColumns(string $tr_date)
     {

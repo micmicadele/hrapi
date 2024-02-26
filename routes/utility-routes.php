@@ -1,3 +1,44 @@
 <?php
 
+use App\Http\Controllers\Timekeeper\ComputationCtrl;
+use App\Http\Controllers\Timekeeper\DataFetchCtrl;
 use Illuminate\Support\Facades\Route;
+
+
+//COE
+Route::group(
+    ['prefix' => 'utility'],
+    function () {
+
+        //employee
+        Route::group(
+            ['prefix' => '/employee-information'],
+            function () {
+                Route::get('/get-all-employees/{status}', [DataFetchCtrl::class, 'getAllEmployees']);
+                Route::get('/get-employee-information/{employee_id}', [DataFetchCtrl::class, 'getEmployeeInformation']);
+                Route::get('/get-branch-employees/{division}/{pay_freq}/{status}', [DataFetchCtrl::class, 'getEmployeesByBranch']);
+           
+            }
+        );
+
+        //pending applications
+        Route::group(
+            ['prefix' => '/pending-applications'],
+            function () {
+                Route::get('/get-pending-ob/{employee_id}/{month}/{year}', [DataFetchCtrl::class, 'getPendingOB']);
+                Route::get('/get-unedited-ob/{employee_id}/{month}/{year}', [DataFetchCtrl::class, 'getUneditedOB']);
+                Route::get('/get-pending-leave/{employee_id}/{month}/{year}/{type}', [DataFetchCtrl::class, 'getAllEmployees']);
+            }
+        );
+
+
+          //extract dtr
+          Route::group(
+            ['prefix' => '/dtr-extraction'],
+            function () {
+                Route::post('/calculate', [ComputationCtrl::class, 'processDTR']);
+            }
+        );
+   
+    }
+);
