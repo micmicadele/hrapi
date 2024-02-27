@@ -11,14 +11,15 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
 
 class UtilityCtrl extends Controller
-{   
+{
 
     public function printFinalizedDTROfEmployee()
     {
-        
+        set_time_limit(0);
     }
     public function printSummaryOfAttendance(string $month, string $year, string $division, string $pay_freq)
     {
+        set_time_limit(0);
         $final_array = array();
 
         $helper = new HelpersCtrl();
@@ -59,6 +60,7 @@ class UtilityCtrl extends Controller
 
     public function printTimekeeper(string $month, string $year, string $employee_id)
     {
+        set_time_limit(0);
         $helper = new HelpersCtrl();
         $ee = new DataFetchCtrl();
 
@@ -68,8 +70,8 @@ class UtilityCtrl extends Controller
 
         $head = $ee->getEmployeeInformation($employee_id);
 
-        $head->month = $month_name;
-        $head->period = $date_periods->start_period . ' - ' . $date_periods->end_period;
+        $head['data']->month = $month_name;
+        $head['data']->period = $date_periods->start_period . ' - ' . $date_periods->end_period;
 
         $dtr = DTRFinal::where('EmpID', '=', $employee_id)
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
@@ -82,11 +84,12 @@ class UtilityCtrl extends Controller
 
     public function printFinalReport(string $employee_id, string $start_period, string $end_period)
     {
+        set_time_limit(0);
         $ee = new DataFetchCtrl();
 
         $head = $ee->getEmployeeInformation($employee_id);
-        $head->start_period = $start_period;
-        $head->end_period = $end_period;
+        $head['data']->start_period = $start_period;
+        $head['data']->end_period = $end_period;
 
         $body = [
             'date' => [
@@ -117,6 +120,6 @@ class UtilityCtrl extends Controller
         // return $body;
 
         $pdf = Pdf::loadView('TimeKeeper.print_final_report', ['head' => $head, 'data' => $body])->setPaper('a4', 'landscape');
-        return $pdf->stream('finalized_data-.' . $employee_id . '_for_' . $head->start_period . ' - ' . $head->end_period . ".pdf"); // ->download
+        return $pdf->stream('finalized_data-.' . $employee_id . '_for_' . $head['data']->start_period . ' - ' . $head['data']->end_period . ".pdf"); // ->download
     }
 }

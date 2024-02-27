@@ -1,0 +1,20 @@
+<?php
+
+namespace App\Models\PayrollExtraction;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class TKRemarks extends Model
+{
+    use HasFactory;
+
+    protected $table = 'lbdateAdj';
+
+    protected $fillable =
+    [
+        'dateModified',
+    ];
+
+    public $timestamps = false;
+}
