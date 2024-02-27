@@ -22,6 +22,7 @@ Route::group(
         Route::get('/generate-coe/{id}', [COECtrl::class, 'printCoe']);
         Route::get('/generate-timekeeper/{month}/{year}/{employee_id}', [UtilityCtrl::class, 'printTimekeeper']);
         Route::get('/generate-attendance/{month}/{year}/{division}/{pay_freq}', [UtilityCtrl::class, 'printSummaryOfAttendance']);
+        Route::get('/generate-final-report/{employee_id}/{start_period}/{end_period}', [UtilityCtrl::class, 'printFinalReport']);
     }
 );
 
