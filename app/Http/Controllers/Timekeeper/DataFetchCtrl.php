@@ -484,7 +484,7 @@ class DataFetchCtrl extends Controller
 
         $ee_data = $this->getEmployeeInformation($employee_id);
 
-        $schedule = $this->getSchedule($ee_data->TimeID, $date->format('Y-m-d'));
+        $schedule = $this->getSchedule($ee_data['data']->TimeID, $date->format('Y-m-d'));
 
         $requiredLogs['LOG1'] = (is_null($schedule->in1) || empty($schedule->in1)) ? null : new DateTime($schedule->in1);
         $requiredLogs['LOG2'] = (is_null($schedule->out1) || empty($schedule->out1)) ? null : new DateTime($schedule->out1);
@@ -500,7 +500,7 @@ class DataFetchCtrl extends Controller
         }
 
         // IF EARLY DISMISSAL FOUND, REPLACE LOG2, OR LOG4
-        $isDismissed = $this->getDismissal($date->format('Y-m-d'), $ee_data->Division);
+        $isDismissed = $this->getDismissal($date->format('Y-m-d'), $ee_data['data']->Division);
 
         if ($isDismissed) {
 

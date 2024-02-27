@@ -13,7 +13,11 @@ class ComputationCtrl extends Controller
     public function processDTR()
     {
     }
+    public function computeFlexiTime()
+    {
 
+    }
+    
     public function computeNightDiff()
     {
 
@@ -27,9 +31,9 @@ class ComputationCtrl extends Controller
  
         $time_id_details = $data_fetch->getRequiredLogs($tr_date, $employee_id);
         $ee_info = $data_fetch->getEmployeeInformation($employee_id);
-        $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id, $ee_info->TimeID);
-        $ob = $data_fetch->getBusinessTrip($employee_id, $tr_date, $ee_info->LevelID);
-        $isHoliday = $data_fetch->getHoliday($tr_date, $ee_info->division);
+        $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id, $ee_info['data']->TimeID);
+        $ob = $data_fetch->getBusinessTrip($employee_id, $tr_date, $ee_info['data']->LevelID);
+        $isHoliday = $data_fetch->getHoliday($tr_date, $ee_info['data']->division);
 
         $overtime = $data_fetch->getOvertime($tr_date, $employee_id, $time_id_details['schedule']->NextDayLogOut);
         $isWFH = $data_fetch->getWFH($employee_id, $tr_date);
@@ -396,7 +400,7 @@ class ComputationCtrl extends Controller
 
         $time_id_details = $data_fetch->getRequiredLogs($tr_date, $employee_id);
         $ee_info = $data_fetch->getEmployeeInformation($employee_id);
-        $holiday = $data_fetch->getHoliday($tr_date, $ee_info->division);
+        $holiday = $data_fetch->getHoliday($tr_date, $ee_info['data']->division);
 
         $ot = 0;
 
@@ -439,11 +443,11 @@ class ComputationCtrl extends Controller
         $data_fetch = new DataFetchCtrl();
 
         $ee_info = $data_fetch->getEmployeeInformation($employee_id);
-        $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id, $ee_info->TimeID);
+        $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id, $ee_info['data']->TimeID);
 
-        $isExecutive = $ee_info->LeveID <= 2;
+        $isExecutive = $ee_info['data']->LeveID <= 2;
 
-        $ob = $data_fetch->getBusinessTrip($employee_id, $tr_date, $ee_info->LevelID);
+        $ob = $data_fetch->getBusinessTrip($employee_id, $tr_date, $ee_info['data']->LevelID);
 
         if (!$ob) {
             return 0;
@@ -492,7 +496,7 @@ class ComputationCtrl extends Controller
 
         $time_id_details = $data_fetch->getRequiredLogs($tr_date, $employee_id);
         $ee_info = $data_fetch->getEmployeeInformation($employee_id);
-        $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id, $ee_info->TimeID);
+        $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id, $ee_info['data']->TimeID);
 
         $isAbsent = $rendered_logs['no_of_logs'] == 0;
         $isNoLogOut = '';
@@ -507,12 +511,12 @@ class ComputationCtrl extends Controller
             return 0;
         }
 
-        $dateHired = new Carbon($ee_info->dHired);
+        $dateHired = new Carbon($ee_info['data']->dHired);
         if ($dateHired->greaterThan($date)) {
             return 1;
         }
 
-        if (!$time_id_details['no_of_logs'] || $data_fetch->getSuspension($employee_id, $tr_date) || $data_fetch->isFlexi($ee_info->TimeID)) {
+        if (!$time_id_details['no_of_logs'] || $data_fetch->getSuspension($employee_id, $tr_date) || $data_fetch->isFlexi($ee_info['data']->TimeID)) {
             return 0;
         }
 
@@ -545,8 +549,8 @@ class ComputationCtrl extends Controller
 
         $time_id_details = $data_fetch->getRequiredLogs($tr_date, $employee_id);
         $ee_info = $data_fetch->getEmployeeInformation($employee_id);
-        $holiday = $data_fetch->getHoliday($tr_date, $ee_info->division);
-        $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id, $ee_info->TimeID);
+        $holiday = $data_fetch->getHoliday($tr_date, $ee_info['data']->division);
+        $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id, $ee_info['data']->TimeID);
 
         $isAbsent = $rendered_logs['no_of_logs'] == 0;
         $isNoLogOut = '';
@@ -574,7 +578,7 @@ class ComputationCtrl extends Controller
         }
 
         if ($time_id_details['no_of_logs'] == 4) {
-            if ($ee_info->LevelID < 4) {
+            if ($ee_info['data']->LevelID < 4) {
                 if ($time_id_details['no_of_logs'] == 4) {
                     if ($rendered_logs['no_of_logs'] < 4) {
                         if ($rendered_logs['min_and_max_logs']['min']->format('A') == "AM") {
@@ -614,8 +618,8 @@ class ComputationCtrl extends Controller
 
         $time_id_details = $data_fetch->getRequiredLogs($tr_date, $employee_id);
         $ee_info = $data_fetch->getEmployeeInformation($employee_id);
-        $holiday = $data_fetch->getHoliday($tr_date, $ee_info->division);
-        $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id, $ee_info->TimeID);
+        $holiday = $data_fetch->getHoliday($tr_date, $ee_info['data']->division);
+        $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id, $ee_info['data']->TimeID);
 
         $totalLates = 0;
 
@@ -625,7 +629,7 @@ class ComputationCtrl extends Controller
         }
 
         if ($time_id_details['no_of_logs']  == 4) {
-            if ($ee_info->LevelID < 4) {
+            if ($ee_info['data']->LevelID < 4) {
                 if ($rendered_logs['min_and_max_logs']['min']->format('A') == "AM") {
                     $totalLates += $this->computeMinutes($time_id_details['min_and_max_logs']['min'], $rendered_logs['min_and_max_logs']['min']);
                 } else {
