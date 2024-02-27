@@ -26,32 +26,27 @@ class HelpersCtrl extends Controller
         return (object) ['start_period' => $start_period, 'end_period' => $end_period];
     }
 
-    public function getYearsInService(string $employee_id)
+    public function getImageSource(string $employee_id)
     {
         $server = 'http://172.28.1.2';
-
-        $imgsrc =  $server  . '/Photo/' . $employee_id . ".png";
-        $type = '.png';
-
-
-        if (!file_exists($imgsrc)) {
-            $imgsrc =  $server . '/Photo/' .  $employee_id . ".jpg";
-            $type = '.jpg';
+        $supportedExtensions = ['.png', '.jpg', '.jpeg'];
+        $hasImage = false;
+        $type = '';
+    
+        foreach ($supportedExtensions as $extension) {
+            $imgsrc = $server . '/Photo/' . $employee_id . $extension;
             if (file_exists($imgsrc)) {
                 $hasImage = true;
-            } else {
-                $imgsrc =   $server . '/Photo/' .  $employee_id . ".jpeg";
-                $type = '.jpeg';
-                if (file_exists($imgsrc)) {
-                    $hasImage = true;
-                } else {
-                    $type = ''; // No image found
-                    $hasImage = false;
-                }
+                $type = $extension;
+                break;
             }
         }
-
-        return (array) ['source' => $imgsrc, 'has_image' => $hasImage, 'type' => $type];
+    
+        return [
+            'source' => $hasImage ? $imgsrc : null,
+            'has_image' => $hasImage,
+            'type' => $type
+        ];
     }
 
     public function getInfoBetweenDate($date1, $date2)

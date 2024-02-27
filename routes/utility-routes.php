@@ -36,7 +36,7 @@ Route::group(
           Route::group(
             ['prefix' => '/dtr-extraction'],
             function () {
-                Route::post('/calculate', [ComputationCtrl::class, 'processDTR']);
+                Route::get('/calculate/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeOverTime']);
             }
         );
    

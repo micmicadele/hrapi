@@ -116,7 +116,6 @@ class AttendanceSummaryCtrl extends Controller
             $this->getOvertimeDetails($employee_id, $date_periods, $request->pay_year, $pay_month_name, $request->division);
             $final_data = $this->getDTRrecords($employee_id, $date_periods, $sum_val, $employee_details);
 
-
             try {
                 //add
                 AttendanceSummary::create($final_data);

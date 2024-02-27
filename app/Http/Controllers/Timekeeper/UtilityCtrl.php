@@ -11,7 +11,12 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
 
 class UtilityCtrl extends Controller
-{
+{   
+
+    public function printFinalizedDTROfEmployee()
+    {
+        
+    }
     public function printSummaryOfAttendance(string $month, string $year, string $division, string $pay_freq)
     {
         $final_array = array();
@@ -70,8 +75,6 @@ class UtilityCtrl extends Controller
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->orderBy('trdate', 'asc')
             ->get();
-
-        // return $head;
 
         $pdf = Pdf::loadView('TimeKeeper.print_tk', ['head' => $head, 'body' => $dtr])->setPaper('a4', 'landscape');
         return $pdf->stream('daily_time_record_.' . $employee_id . '_for_' . $date_periods->start_period . ' - ' . $date_periods->end_period . ".pdf"); // ->download

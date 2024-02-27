@@ -20,6 +20,7 @@ use App\Models\Libraries\LeaveApplications;
 use App\Models\Libraries\OBApplications;
 use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Libraries\WorkSuspension;
+use App\Models\PayrollExtraction\TDTRBranch;
 use DateTime;
 use Illuminate\Support\Facades\DB;
 
@@ -60,11 +61,12 @@ class DataFetchCtrl extends Controller
     {
         $helper = new HelpersCtrl();
 
+
         $employee_details = EmployeeInformation::select(
             'tEmployee.EmpID',
             'tEmployee.Fname',
             'tEmployee.Lname',
-            'tEmployee.Wname',
+            DB::raw("CONCAT(RTRIM(Lname), ', ', RTRIM(Fname)) as Wname"),
             'tEmployee.LevelID',
             'tEmployee.Division',
             'tEmployee.dHired',
@@ -132,9 +134,9 @@ class DataFetchCtrl extends Controller
         $employee_details->SL = ($yearDiff <= 0) ? 0 : round($employee_details->SL,2);
         $employee_details->SL = ($employee_details->SL <= 0) ? 0 : round($employee_details->SL,2);
 
-        $employee_details->ImageSource = $this->getImageURL($employee_details->EmpID);
+        $employee_details->ImageSource = $helper->getImageSource($employee_details->EmpID);
 
-        return $employee_details;
+         return response()->json($employee_details);
     }
 
     //fetch pending
@@ -142,7 +144,7 @@ class DataFetchCtrl extends Controller
     {
         $helper = new HelpersCtrl();
 
-        $date_periods = $helper->dateRangeHandler($year <= 1 ? $year - 1 : $year, $month <= 1 ? 12 : $month - 1);
+        $date_periods = $helper->dateRangeHandler((int) $year <= 1 ? $year - 1 : $year, (int) $month <= 1 ? 12 : $month - 1);
 
         $leave = LeaveApplications::where('EmpID', '=', $employee_id)
             ->whereBetween('StartDate', [$date_periods->start_period, $date_periods->end_period])
@@ -160,14 +162,14 @@ class DataFetchCtrl extends Controller
         return response()->json([]);
     }
 
-    public function getPendingOB(string $employee_id, string $month, int $year)
+    public function getPendingOB(string $employee_id, string $month, string $year)
     {
         $helper = new HelpersCtrl();
-        $date_periods = $helper->dateRangeHandler($year <= 1 ? $year - 1 : $year, $month <= 1 ? 12 : $month - 1);
+        $date_periods = $helper->dateRangeHandler((int) $year <= 1 ? $year - 1 : $year, (int) $month <= 1 ? 12 : $month - 1);
 
         $ob = OBApplications::where('EmpID', '=', $employee_id)
             ->whereBetween('DepDate', [$date_periods->start_period, $date_periods->end_period])
-            ->whereYear('dArvDate', '>', 2000)
+            ->whereYear('ArvDate', '>', 2000)
             ->whereYear('ArvDateEdit', '>', 2000)
             ->where(function ($query) {
                 $query->where('FinalStatus', '=', 2)
@@ -186,7 +188,7 @@ class DataFetchCtrl extends Controller
     {
         $helper = new HelpersCtrl();
 
-        $date_periods = $helper->dateRangeHandler($year <= 1 ? $year - 1 : $year, $month <= 1 ? 12 : $month - 1);
+        $date_periods = $helper->dateRangeHandler((int) $year <= 1 ? $year - 1 : $year, (int) $month <= 1 ? 12 : $month - 1);
 
         $ob = ApprovedOB::where('EmpID', '=', $employee_id)
             ->whereBetween('dFrom', [$date_periods->start_period, $date_periods->end_period])
@@ -206,7 +208,7 @@ class DataFetchCtrl extends Controller
 
     // fetching of other details
     public function getSchedule(int $timeid, string $tr_date)
-    {
+    {   
 
         if ($tr_date == null || empty($tr_date)) {
             return 'Current Date not initialized';
@@ -263,7 +265,7 @@ class DataFetchCtrl extends Controller
         return false;
     }
 
-    public function getHoliday(string $tr_date, string $division)
+    public function getHoliday(string $tr_date, $division)
     {
         $is_holiday = false;
         $holiday_date = new DateTime($tr_date);
@@ -282,7 +284,7 @@ class DataFetchCtrl extends Controller
         return (array) ['details' => $holiday, 'is_holiday' => $is_holiday];
     }
 
-    public function getOvertime(string $tr_date, string $employee_id, int $is_next_day_log_out)
+    public function getOvertime(string $tr_date, string $employee_id,  $is_next_day_log_out)
     {
         $date = new DateTime($tr_date);
         $next_day = $date->modify('+1 day');
@@ -330,7 +332,7 @@ class DataFetchCtrl extends Controller
         $date = new DateTime($tr_date);
 
         $WFH = ApprovedWFH::select('tWFH.*')
-            ->innerJoin('tLBT_WfhHist', 'tWFH.Projcode', '=', 'tLBT_WfhHist.Projcode')
+            ->join('tLBT_WfhHist', 'tWFH.Projcode', '=', 'tLBT_WfhHist.Projcode')
             ->whereDate('tWFH.trdate', '=', $date->format('Y-m-d'))
             ->where('tLBT_WfhHist.EmpId', '=', $employee_id)
             ->get();
@@ -391,13 +393,13 @@ class DataFetchCtrl extends Controller
             ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(' . $col . ' AS DATE)', [$date])
             ->whereYear('dArvDate', '>', 2000)
             ->whereYear('ArvDateEdit', '>', 2000)
-            ->get();
+            ->first();
 
-        if (count($ob) > 0) {
+        if (!empty($ob)) {
             return $ob;
         }
 
-        return [];
+        return false;
     }
 
     public function approvedTimeAdjustment(string $employee_id, string $tr_date)
@@ -490,11 +492,11 @@ class DataFetchCtrl extends Controller
         $requiredLogs['LOG4'] = (is_null($schedule->out2) || empty($schedule->out2)) ? null : new DateTime($schedule->out2);
 
         foreach ($requiredLogs as $key => $value) {
-            if (!is_null($value[$key])) {
-                $value[$key]->setDate($date->format('Y'), $date->format('m'), $date->format('d'));
+            if (!is_null($value)) {
+                $value->setDate($date->format('Y'), $date->format('m'), $date->format('d'));
             }
 
-            $no_of_logs += (is_null($value[$key])) ? 0 : 1;
+            $no_of_logs += (is_null($value)) ? 0 : 1;
         }
 
         // IF EARLY DISMISSAL FOUND, REPLACE LOG2, OR LOG4
@@ -535,6 +537,70 @@ class DataFetchCtrl extends Controller
         $min_and_max_logs = $this->getMinAndMaxLogs($logs);
 
         return (array) ['is_required' => true, 'min_and_max_logs' => $min_and_max_logs, 'no_of_logs' => $no_of_logs, 'requiredLogs' => $requiredLogs, 'schedule' => $schedule];
+    }
+
+    public function getRenderedLogs(string $tr_date, string $employee_id, string $timeid)
+    {   
+        $date = new DateTime($tr_date);
+
+        $renderedLogs = (array) [
+            'LOG1' => null,
+            'LOG2' => null,
+            'LOG3' => null,
+            'LOG4' => null,
+        ];
+
+        $no_of_logs = 0;
+
+        $raw_logs = TDTRBranch::select('in1','out1','in2','out2','trdate','timeid')
+        ->where('empid', '=', $employee_id)
+        ->whereDate('trdate','=',$date->format('Y-m-d'))
+        ->orderBy('trdate')
+        ->first();
+
+        if(empty($raw_logs)){
+            TDTRBranch::where('empid', '=', $employee_id)
+            ->whereDate('trdate','=',$date->format('Y-m-d'))
+            ->delete();
+
+            $data = (array) [
+                'empid' => $employee_id,
+                'trdate' => $date->format('Y-m-d'),
+                'timeid' => $timeid
+            ];
+
+            TDTRBranch::create($data);
+        }
+
+        $logs = TDTRBranch::select('in1','out1','in2','out2','trdate','timeid')
+        ->where('empid', '=', $employee_id)
+        ->whereDate('trdate','=',$date->format('Y-m-d'))
+        ->orderBy('trdate')
+        ->first();
+
+        $renderedLogs['LOG1'] = (is_null($logs->in1) || empty($logs->in1)) ? null : new DateTime($logs->in1);
+        $renderedLogs['LOG2'] = (is_null($logs->out1) || empty($logs->out1)) ? null : new DateTime($logs->out1);
+        $renderedLogs['LOG3'] = (is_null($logs->in2) || empty($logs->in2)) ? null : new DateTime($logs->in2);
+        $renderedLogs['LOG4'] = (is_null($logs->out2) || empty($logs->out2)) ? null : new DateTime($logs->out2);
+
+        foreach ($renderedLogs as $value) {
+            if (!is_null($value)) {
+                $value->setDate($date->format('Y'), $date->format('m'), $date->format('d'));
+            }
+
+            $no_of_logs += (is_null($value)) ? 0 : 1;
+        }
+
+        $logs = (array) [
+            $renderedLogs['LOG1'],
+            $renderedLogs['LOG2'],
+            $renderedLogs['LOG3'],
+            $renderedLogs['LOG4']
+        ];
+
+        $min_and_max_logs = $this->getMinAndMaxLogs($logs);
+        
+        return (array) [ 'min_and_max_logs' => $min_and_max_logs, 'no_of_logs' => $no_of_logs, 'renderedLogs' => $renderedLogs];
     }
 
     public static function getMinAndMaxLogs(array $logs)
@@ -623,9 +689,55 @@ class DataFetchCtrl extends Controller
     }
     
  
-    
+    public function computeOTLates($minutes)
+    {
+        $lates = 0;
+        switch ($minutes) {
+            case $minutes >= 1 && $minutes <= 15:
+                $lates = 15;
+                break;
+            case $minutes >= 16 && $minutes <= 30:
+                $lates = 30;
+                break;
+            case $minutes >= 31 && $minutes <= 45:
+                $lates = 45;
+                break;
+            case $minutes >= 46 && $minutes <= 60:
+                $lates = 60;
+                break;
+            default:
+                $lates = 0;
+                break;
+        }
+        return $lates;
+    }
+    public function computeOTUndertime($minutes)
+    {
+        $ut = 0;
+        switch ($minutes) {
+            case $minutes >= 1 && $minutes <= 14:
+                $ut = 0;
+                break;
+            case $minutes >= 15 && $minutes <= 29:
+                $ut = 15;
+                break;
+            case $minutes >= 30 && $minutes <= 44:
+                $ut = 30;
+                break;
+            case $minutes >= 45 && $minutes <= 59:
+                $ut = 45;
+                break;
+            case $minutes >= 60:
+                $ut = 60;
+                // no break
+            default:
+                $ut = 0;
+                break;
+        }
+        return $ut;
+    }
 
-    public static function getTimeSchedColumns(string $tr_date)
+    public function getTimeSchedColumns(string $tr_date)
     {
 
         $columns = "";
