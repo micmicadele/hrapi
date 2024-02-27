@@ -47,7 +47,7 @@ class UtilityCtrl extends Controller
             'division' => trim($division),
             'total_ee' => count($final_array),
         ];
-   
+
         $pdf = Pdf::loadView('TimeKeeper.print_attendance', ['head' => $head, 'data' => $final_array])->setPaper('legal', 'landscape');
         return $pdf->stream('Summary_Of_Attendance_.' . $pay_freq . '_for_' . $division . ".pdf");
     }
@@ -75,5 +75,45 @@ class UtilityCtrl extends Controller
 
         $pdf = Pdf::loadView('TimeKeeper.print_tk', ['head' => $head, 'body' => $dtr])->setPaper('a4', 'landscape');
         return $pdf->stream('daily_time_record_.' . $employee_id . '_for_' . $date_periods->start_period . ' - ' . $date_periods->end_period . ".pdf"); // ->download
+    }
+
+    public function printFinalReport(string $employee_id, string $start_period, string $end_period)
+    {
+        $ee = new DataFetchCtrl();
+
+        $head = $ee->getEmployeeInformation($employee_id);
+        $head->start_period = $start_period;
+        $head->end_period = $end_period;
+
+        $body = [
+            'date' => [
+                'days' => '01/01 - Fri',
+                'in_1' => '07:11 AM',
+                'out_1' => '12:01 PM',
+                'in_2' => '12:27 PM',
+                'out_2' => '05:11 PM',
+                'lt' => '1',
+                'ut' => '1',
+                'ot' => '1',
+                'otc' => '1',
+                'nd' => '1',
+                'ob' => '1',
+                'ab' => '1',
+                'sus' => '1',
+                'sl' => '1',
+                'vl' => '1',
+                'bl' => '1',
+                'pml' => '1',
+                'wfh' => '1',
+                'tid' => '1',
+                'rd' => 'true',
+                'hol' => 'true',
+            ]
+        ];
+
+        // return $body;
+
+        $pdf = Pdf::loadView('TimeKeeper.print_final_report', ['head' => $head, 'data' => $body])->setPaper('a4', 'landscape');
+        return $pdf->stream('finalized_data-.' . $employee_id . '_for_' . $head->start_period . ' - ' . $head->end_period . ".pdf"); // ->download
     }
 }
