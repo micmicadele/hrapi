@@ -349,7 +349,7 @@ class DataFetchCtrl extends Controller
         $date = new DateTime($start_date);
         $year = date('Y', strtotime($start_date));
 
-        $leave = ApprovedLeave::select(DB::raw("SUM(NumDays) as total_el"))
+        $leave = ApprovedLeave::select(DB::raw("COUNT(NumDays) as total_el"))
             ->where('EmpID', '=', $employee_id)
             ->where('LvType', 'LIKE', '%EMERGENCY%')
             ->whereDate('dFrom', '<', $date->format('Y-m-d'))
@@ -539,9 +539,10 @@ class DataFetchCtrl extends Controller
         return (array) ['is_required' => true, 'min_and_max_logs' => $min_and_max_logs, 'no_of_logs' => $no_of_logs, 'requiredLogs' => $requiredLogs, 'schedule' => $schedule];
     }
 
-    public function getRenderedLogs(string $tr_date, string $employee_id, string $timeid)
+    public function getRenderedLogs(string $tr_date, string $employee_id)
     {
         $date = new DateTime($tr_date);
+        $timeid = $this->getEmployeeInformation($employee_id);
 
         $renderedLogs = (array) [
             'LOG1' => null,
@@ -566,7 +567,7 @@ class DataFetchCtrl extends Controller
             $data = (array) [
                 'empid' => $employee_id,
                 'trdate' => $date->format('Y-m-d'),
-                'timeid' => $timeid
+                'timeid' => $timeid->getData()->LevelID,
             ];
 
             TDTRBranch::create($data);

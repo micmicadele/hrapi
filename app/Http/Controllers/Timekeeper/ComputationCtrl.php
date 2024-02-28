@@ -43,7 +43,7 @@ class ComputationCtrl extends Controller
 
         $final_array = array();
 
-        $employee_details = $data_fetch->getEmployeeInformation($employee_id)['data'];
+        $employee_details = $data_fetch->getEmployeeInformation($employee_id)->getData();
 
         //get total credits remaining
         $total_emergency_leave = (float) $data_fetch->getTotalEL($employee_id, $start_period->format('Y-m-d'));
@@ -57,18 +57,33 @@ class ComputationCtrl extends Controller
 
         foreach ($days as $key => $value) {
             $tr_date = $value->format('Y-m-d');
+            $dtr_details = $data_fetch->getRenderedLogs($tr_date, $employee_id);
 
             $year = $helper->getInfoBetweenDate($date_hired,$tr_date);
 
             $with_paid_leave = true;
             
-            if($year->y <= 0) {
+            if($year->y <= 0 ) {
                 $with_paid_leave = false;
             }
             
             $late = $this->computeLates($tr_date, $employee_id);
             $undertime = $this->computeUnderTime($tr_date, $employee_id);
-            
+            $overtime = $data_fetch->computeOverTime($tr_date, $employee_id);
+            $early_dismissal = $data_fetch->getDismissal($tr_date,$employee_details->Division);
+            $holiday = $data_fetch->getHoliday($tr_date, $employee_details->Division);
+            $obt = $data_fetch->getBusinessTrip($employee_id,$tr_date,$employee_details->LevelID);
+            $sick_leave = $data_fetch->getLeave($employee_id, $tr_date, 'SICK');
+            $vacation_leave = $data_fetch->getLeave($employee_id, $tr_date, 'VACATION');
+            $emergency_leave = $data_fetch->getLeave($employee_id, $tr_date, 'EMERGENCY');
+            $pm_ternity_leave = $data_fetch->getLeave($employee_id, $tr_date, 'ATERNITY');
+            //
+
+
+
+            //checking
+
+
             $data = (array) [];
 
             array_push($final_array, $tr_date);
