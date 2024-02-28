@@ -9,6 +9,7 @@ use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\OTDetails;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
+use Illuminate\Support\Facades\DB;
 
 class UtilityCtrl extends Controller
 {
@@ -68,10 +69,19 @@ class UtilityCtrl extends Controller
 
         $date_periods = $helper->dateRangeHandler($year, $month);
 
-        $head = $ee->getEmployeeInformation($employee_id);
+        $time_id = DTRFinal::select('DtrFinal.timeid', 'lbTimeSched.descript')
+        ->leftJoin('lbTimeSched', 'lbTimeSched.timeid', '=', 'DtrFinal.timeid')
+        ->where('empid', '=', $employee_id)
+        ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+        ->distinct('DtrFinal.timeid')
+        ->orderBy('DtrFinal.timeid', 'asc')
+        ->get();
 
-        $head['data']->month = $month_name;
-        $head['data']->period = $date_periods->start_period . ' - ' . $date_periods->end_period;
+        $head = $ee->getEmployeeInformation($employee_id);
+        
+        $head->getData()->month = $month_name;
+        $head->getData()->period = $date_periods->start_period . ' - ' . $date_periods->end_period;
+        $head->getData()->time_schedules = $time_id;
 
         $dtr = DTRFinal::where('EmpID', '=', $employee_id)
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
@@ -86,40 +96,29 @@ class UtilityCtrl extends Controller
     {
         set_time_limit(0);
         $ee = new DataFetchCtrl();
+        $start_date = new DateTime($start_period);
+        $end_date = new DateTime($end_period);
 
         $head = $ee->getEmployeeInformation($employee_id);
-        $head['data']->start_period = $start_period;
-        $head['data']->end_period = $end_period;
 
-        $body = [
-            'date' => [
-                'days' => '01/01 - Fri',
-                'in_1' => '07:11 AM',
-                'out_1' => '12:01 PM',
-                'in_2' => '12:27 PM',
-                'out_2' => '05:11 PM',
-                'lt' => '1',
-                'ut' => '1',
-                'ot' => '1',
-                'otc' => '1',
-                'nd' => '1',
-                'ob' => '1',
-                'ab' => '1',
-                'sus' => '1',
-                'sl' => '1',
-                'vl' => '1',
-                'bl' => '1',
-                'pml' => '1',
-                'wfh' => '1',
-                'tid' => '1',
-                'rd' => 'true',
-                'hol' => 'true',
-            ]
-        ];
+        $time_id = DTRFinal::select('DtrFinal.timeid', 'lbTimeSched.descript')
+        ->leftJoin('lbTimeSched', 'lbTimeSched.timeid', '=', 'DtrFinal.timeid')
+        ->where('empid', '=', $employee_id)
+        ->whereBetween('trdate', [$start_date->format('Y-m-d'),$end_date->format('Y-m-d')])
+        ->distinct('DtrFinal.timeid')
+        ->orderBy('DtrFinal.timeid', 'asc')
+        ->get();
 
-        // return $body;
+        $head->getData()->period = $start_period . ' - ' . $end_period;
+
+        $body = DTRFinal:: where('empid', '=', $employee_id)
+        ->whereBetween('trdate', [$start_date->format('Y-m-d'),$end_date->format('Y-m-d')])
+        ->orderBy('trdate', 'asc')
+        ->get();
+
+        $body['time_schedules'] = $time_id;
 
         $pdf = Pdf::loadView('TimeKeeper.print_final_report', ['head' => $head, 'data' => $body])->setPaper('a4', 'landscape');
-        return $pdf->stream('finalized_data-.' . $employee_id . '_for_' . $head['data']->start_period . ' - ' . $head['data']->end_period . ".pdf"); // ->download
+        return $pdf->stream('finalized_data-.' . $employee_id . '_for_' . $head->getData()->period . ".pdf"); // ->download
     }
 }
