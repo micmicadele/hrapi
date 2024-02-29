@@ -160,14 +160,15 @@ class DataFetchCtrl extends Controller
         }
 
         return response()->json([]);
-    }
+    } 
 
     public function getPendingOB(string $employee_id, string $month, string $year)
     {
         $helper = new HelpersCtrl();
         $date_periods = $helper->dateRangeHandler($year, $month);
 
-        $ob = OBApplications::where('EmpID', '=', $employee_id)
+        $ob = OBApplications::select('DepDate as Departure_Time', 'EstNoDays as Estimated_Days', 'Purpose')
+        ->where('EmpID', '=', $employee_id)
             ->whereBetween('DepDate', [$date_periods->start_period, $date_periods->end_period])
             ->whereYear('ArvDate', '>', 2000)
             ->whereYear('ArvDateEdit', '>', 2000)
@@ -190,7 +191,8 @@ class DataFetchCtrl extends Controller
 
         $date_periods = $helper->dateRangeHandler($year, $month);
 
-        $ob = ApprovedOB::where('EmpID', '=', $employee_id)
+        $ob = ApprovedOB::select('bDepTime as Departure_Time', 'EstNumDays as Estimated_Days', 'Description as Purpose')
+            ->where('EmpID', '=', $employee_id)
             ->whereBetween('dFrom', [$date_periods->start_period, $date_periods->end_period])
             ->where(function ($query) {
                 $query->whereYear('ArvDateEdit', '<', 2000)
