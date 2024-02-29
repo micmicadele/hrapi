@@ -144,7 +144,7 @@ class DataFetchCtrl extends Controller
     {
         $helper = new HelpersCtrl();
 
-        $date_periods = $helper->dateRangeHandler((int) $year <= 1 ? $year - 1 : $year, (int) $month <= 1 ? 12 : $month - 1);
+        $date_periods = $helper->dateRangeHandler($year, $month);
 
         $leave = LeaveApplications::where('EmpID', '=', $employee_id)
             ->whereBetween('StartDate', [$date_periods->start_period, $date_periods->end_period])
@@ -165,7 +165,7 @@ class DataFetchCtrl extends Controller
     public function getPendingOB(string $employee_id, string $month, string $year)
     {
         $helper = new HelpersCtrl();
-        $date_periods = $helper->dateRangeHandler((int) $year <= 1 ? $year - 1 : $year, (int) $month <= 1 ? 12 : $month - 1);
+        $date_periods = $helper->dateRangeHandler($year, $month);
 
         $ob = OBApplications::where('EmpID', '=', $employee_id)
             ->whereBetween('DepDate', [$date_periods->start_period, $date_periods->end_period])
@@ -188,7 +188,7 @@ class DataFetchCtrl extends Controller
     {
         $helper = new HelpersCtrl();
 
-        $date_periods = $helper->dateRangeHandler((int) $year <= 1 ? $year - 1 : $year, (int) $month <= 1 ? 12 : $month - 1);
+        $date_periods = $helper->dateRangeHandler($year, $month);
 
         $ob = ApprovedOB::where('EmpID', '=', $employee_id)
             ->whereBetween('dFrom', [$date_periods->start_period, $date_periods->end_period])
