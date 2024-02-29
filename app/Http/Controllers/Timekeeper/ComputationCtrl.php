@@ -59,20 +59,20 @@ class ComputationCtrl extends Controller
             $tr_date = $value->format('Y-m-d');
             $dtr_details = $data_fetch->getRenderedLogs($tr_date, $employee_id);
 
-            $year = $helper->getInfoBetweenDate($date_hired,$tr_date);
+            $year = $helper->getInfoBetweenDate($date_hired, $tr_date);
 
             $with_paid_leave = true;
-            
-            if($year->y <= 0 ) {
+
+            if ($year->y <= 0) {
                 $with_paid_leave = false;
             }
-            
+
             $late = $this->computeLates($tr_date, $employee_id);
             $undertime = $this->computeUnderTime($tr_date, $employee_id);
             $overtime = $data_fetch->computeOverTime($tr_date, $employee_id);
-            $early_dismissal = $data_fetch->getDismissal($tr_date,$employee_details->Division);
+            $early_dismissal = $data_fetch->getDismissal($tr_date, $employee_details->Division);
             $holiday = $data_fetch->getHoliday($tr_date, $employee_details->Division);
-            $obt = $data_fetch->getBusinessTrip($employee_id,$tr_date,$employee_details->LevelID);
+            $obt = $data_fetch->getBusinessTrip($employee_id, $tr_date, $employee_details->LevelID);
             $sick_leave = $data_fetch->getLeave($employee_id, $tr_date, 'SICK');
             $vacation_leave = $data_fetch->getLeave($employee_id, $tr_date, 'VACATION');
             $emergency_leave = $data_fetch->getLeave($employee_id, $tr_date, 'EMERGENCY');
@@ -89,7 +89,7 @@ class ComputationCtrl extends Controller
             array_push($final_array, $tr_date);
         }
 
-        return ($final_array);
+        return($final_array);
     }
 
     public function getFinalizedDTR(string $employee_id, object $date_periods)
@@ -108,7 +108,7 @@ class ComputationCtrl extends Controller
                 $has_rem = false;
 
                 $has_remarks = TKRemarks::where('empid', '=', $employee_id)
-                    ->whereDate('dateModified', '=',  date('Y-m-d', strtotime($value['trdate'])))
+                    ->whereDate('dateModified', '=', date('Y-m-d', strtotime($value['trdate'])))
                     ->first();
 
                 if (!empty($has_remarks)) {
@@ -124,12 +124,538 @@ class ComputationCtrl extends Controller
         }
     }
 
-    public function computeFlexiTime()
+    public function computeFlexiTime(string $tr_date, string $employee_id)
     {
+
+        $data_fetch = new DataFetchCtrl();
+        $ee_info = $data_fetch->getEmployeeInformation($employee_id);
+
+        $time_id_details = $data_fetch->getRequiredLogs($tr_date, $employee_id);
+        $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id);
+        $overtime = $data_fetch->getOvertime($tr_date, $employee_id, $time_id_details['schedule']->NextDayLogOut);
+
+        $ob = $data_fetch->getBusinessTrip($employee_id, $tr_date, $ee_info['data']->LevelID);
+        $isFlexi = $data_fetch->isFlexi($ee_info['data']->TimeID);
+
+        $isRestDay = $time_id_details['no_of_logs'] == 0;
+        $isAbsent = $rendered_logs['no_of_logs'] == 0;
+        $isNoLogOut = '';
+
+        $minRenderedLogs = $rendered_logs['min_and_max_logs']['min'];
+        $maxRenderedLogs = $rendered_logs['min_and_max_logs']['max'];
+
+        if (!$isAbsent) {
+            $isNoLogOut = $minRenderedLogs->format('H:mm-d-y') == $maxRenderedLogs->format('H:m m-d-y');
+        }
+        if ($isRestDay) {
+            return (object) ['isFlexi' => 0, 'requiredMins' => 0, 'renderedMins' => 0, 'isAbsent' => 0];
+        }
+
+        if ($isFlexi && !$isAbsent && !$isNoLogOut) {
+            $requiredMinLog = '';
+            $requiredMaxLog = '';
+            $minRendered = $rendered_logs['min_and_max_logs']['min'];
+            $maxRendered = $rendered_logs['min_and_max_logs']['max'];
+            $renderMinsInterval = '';
+
+            if ($time_id_details['no_of_logs'] == 4) {
+                $requiredMinLog = $time_id_details['requiredLogs']['LOG1'];
+                $requiredMaxLog = $time_id_details['requierdLogs']['LOG4'];
+            }
+            if ($time_id_details['no_of_logs'] == 2) {
+                $requiredMinLog = $time_id_details['requiredLogs']['LOG1'];
+                $requiredMaxLog = $time_id_details['requiredLogs']['LOG2'];
+            }
+
+            if (!$isRestDay && empty($ob)) {
+                $renderMinsInterval = $minRendered->diff($maxRendered);
+
+                $requiredMins = $this->computeFullOT($requiredMinLog, $requiredMaxLog, null, $tr_date, $employee_id);
+            }
+
+            if (!empty($ob)) {
+                $renderMinsInterval = $minRendered->diff($maxRendered);
+
+                $estNumDays = $ob[0]->EstNumDays;
+                if ($estNumDays >= 1) {
+                    return (object) ['isFlexi' => 0, 'requiredMins' => 0, 'renderedMins' => 0, 'isAbsent' => 0];
+                } elseif ($estNumDays < 1) {
+                    $requiredMins = $this->computeFullOT($requiredMinLog, $requiredMaxLog, null, $tr_date, $employee_id) / 2;
+                }
+            }
+
+            $renderedMins = $renderMinsInterval->format('%h') * 60 + $renderMinsInterval->format('%i');
+            $flexiTimeObject = (object) [
+                'isFlexi' => $isFlexi,
+                'requiredMins' => $requiredMins,
+                'renderedMins' => $renderedMins,
+                'isAbsent' => 0
+            ];
+            return $flexiTimeObject;
+        }
+
+        if ($isFlexi && $isAbsent && !$isRestDay) {
+
+            if (empty($ob)) {
+                $flexiTimeObject = (object) [
+                    'isFlexi' => 1,
+                    'requiredMins' => 0,
+                    'renderedMins' => 0,
+                    'isAbsent' => 1
+                ];
+                return $flexiTimeObject;
+            }
+        }
+
+        if ($isNoLogOut) {
+            if (!empty($ob)) {
+                $estNumDays = $ob[0]->EstNumDays;
+                if ($estNumDays >= 1) {
+                    return (object) ['isFlexi' => 0, 'requiredMins' => 0, 'renderedMins' => 0, 'isAbsent' => 0];
+                }
+            }
+
+            $flexiTimeObject = (object) [
+                'isFlexi' => 1,
+                'requiredMins' => 400,
+                'renderedMins' => 0,
+                'isAbsent' => 0
+            ];
+            return $flexiTimeObject;
+        }
+        return (object) ['isFlexi' => 0, 'requiredMins' => 0, 'renderedMins' => 0, 'isAbsent' => 0];
     }
 
-    public function computeNightDiff()
+    public function computeNightDiff(string $tr_date, string $employee_id)
     {
+        $total = 0;
+        $date1 = null;
+        $date2 = null;
+        $data_fetch = new DataFetchCtrl();
+
+        $startND = new DateTime($tr_date);
+        $startND->setTime(22, 00);
+        $isNextDay_and_same_date = 0;
+        $timeIn_lessthan_timeout = 0;
+        $is_next_day_log_out = 0;
+
+
+        $time_id_details = $data_fetch->getRequiredLogs($tr_date, $employee_id);
+        $nextDay = $time_id_details['schedule']->NextDayLogOut;
+        $ee_info = $data_fetch->getEmployeeInformation($employee_id);
+        $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id);
+
+        $ob = $data_fetch->getBusinessTrip($employee_id, $tr_date, $ee_info['data']->TimeID);
+        $overtime = $data_fetch->getOvertime($tr_date, $employee_id, $time_id_details['schedule']->NextDayLogOut);
+        $isRestDay = $time_id_details['no_of_logs'] == 0;
+        $isAbsent = $rendered_logs['no_of_logs'] == 0;
+        $isHoliday = $data_fetch->getHoliday($tr_date, $ee_info['data']->division);
+        $isEarlyOT = false;
+        $isNoLogOut = '';
+
+        if (!$isAbsent) {
+            $isNoLogOut = $rendered_logs['min_and_max_logs']['min']->format('H:m m-d-y') == $rendered_logs['min_and_max_logs']['max']->format('H:m m-d-y');
+        }
+
+        //check what is the last log depends on the time id
+        $requiredMinLog = '';
+        $requiredMaxLog = '';
+
+        if ($time_id_details['no_of_logs'] == 4) {
+            $requiredMinLog = $time_id_details['requiredLogs']['LOG1'];
+            $requiredMaxLog = $time_id_details['requierdLogs']['LOG4'];
+        }
+        if ($time_id_details['no_of_logs'] == 2) {
+            $requiredMinLog = $time_id_details['requiredLogs']['LOG1'];
+            $requiredMaxLog = $time_id_details['requiredLogs']['LOG2'];
+        }
+
+        //check if has OT
+        if (!is_null($overtime) && !empty($overtime) && !$isRestDay) {
+            if ($overtime[0]->tTo >= $requiredMinLog) {
+                $isEarlyOT = true;
+            }
+        }
+
+        if (!$isAbsent && !empty($overtime) && !$nextDay && empty($ob)) {
+
+            if (!$isNoLogOut) {
+                $current_date = new DateTime($tr_date);
+                $ot_date1 = new DateTime($overtime[0]->tFrom);
+                $ot_date2 = new DateTime($overtime[0]->tTo);
+                $renderedMaxLog = $rendered_logs['min_and_max_logs']['max']->format('H:m m-d-y');
+
+                if ($renderedMaxLog >= $ot_date2) {
+                    $date1 = $startND;
+                    $date2 = $ot_date2;
+                    if ($date2->format('H') > 22) {
+                        $total += $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
+                        if ($total >= 480) {
+                            $total = 480;
+                        }
+                        return $total;
+                    }
+                }
+
+                if ($ot_date2->format('m-d-y') > $current_date->format('m-d-y') && $ot_date2 >= $renderedMaxLog) {
+                    $date1 = $startND;
+                    $date2 = $renderedMaxLog;
+
+                    $total += $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
+
+                    if ($total >= 480) {
+                        $total = 480;
+                    }
+                    return $total;
+                }
+
+                if ($ot_date2->format('m-d-y') > $current_date->format('m-d-y')) {
+
+                    $date1 = $startND;
+                    $date2 = $ot_date2;
+
+                    $total += $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
+
+                    if ($total >= 480) {
+                        $total = 480;
+                    }
+                    return $total;
+                }
+            }
+        }
+
+        if (!$isRestDay && !$isAbsent && (is_null($overtime[0]->tTo) || $isEarlyOT)) {
+
+            if ($requiredMaxLog->format('H') > 22) {
+                $date1 = $startND;
+                $date2 = $rendered_logs['min_and_max_logs']['max']->format('H:m m-d-y');
+
+                if ($requiredMaxLog < $date2) {
+                    $date2 = $requiredMaxLog;
+                }
+                $total += $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
+                if ($total >= 480) {
+                    $total = 480;
+                }
+                return $total;
+            }
+        }
+
+        if (!$isRestDay && !$isAbsent && !empty($ob) && !empty($overtime)) {
+
+            $earlyNd = 0;
+            $lateNd = 0;
+
+            $ob_time1 = new DateTime($ob[0]->dDepTime);
+            $ob_time2 = new DateTime($ob[0]->dArvTime);
+            $current_date = new DateTime($tr_date);
+            if (
+                $current_date->format('m-d-y') <= $ob_time2->format('m-d-y') &&
+                $current_date->format('m-d-y') > $ob_time1->format('m-d-y')
+            ) {
+                $ot_date1 = new DateTime($overtime[0]->tFrom);
+                $ot_date2 = new DateTime($overtime[0]->tTo);
+                if ($ot_date1 >= $ob_time1 && $ot_date2 <= $ob_time2) {
+                    $date1 = $startND;
+                    $endND = new DateTime($ot_date2->format('Y-m-d H:i'));
+                    $date2 = $endND;
+                    $total += $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
+
+                    if ($total >= 480) {
+                        $total = 480;
+                    }
+                    return $total;
+                }
+            }
+        }
+
+        if (!$isRestDay && $ob && $overtime && !$isAbsent) {
+
+            $earlyNd = 0;
+            $lateNd = 0;
+            $ob_time1 = new DateTime($ob[0]->dDepTime);
+            $ob_time2 = new DateTime($ob[0]->dArvTime);
+            $ob_date1 = new DateTime($overtime[0]->tFrom);
+            $ot_date2 = new DateTime($overtime[0]->tTo);
+
+            $current_date = (new DateTime($tr_date))->format('m-d-y');
+            $otStartDate = $ot_date1->format('m-d-y');
+            $otEndDate = $ot_date2->format('m-d-y');
+            $endND = new DateTime($startND->format('Y-m-d H:i'));
+
+            $endND->setTime(06, 00);
+
+            if ($current_date === $otStartDate && $current_date < $otEndDate) {
+                $endND->modify('+1 day');
+
+                $date1 = $startND;
+
+                if ($endND >= $ot_date2) {
+                    $date2 = $ot_date2;
+                } else {
+                    $date2 = $endND;
+                }
+
+                $total += $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
+
+                if ($total >= 480) {
+                    $total = 480;
+                }
+                return $total;
+            }
+        }
+
+        if ($isHoliday && !$isAbsent && !empty($overtime)) {
+
+            $ot_date1 = new DateTime($overtime[0]->tFrom);
+            $ot_date2 = new DateTime($overtime[0]->tTo);
+
+            $renderedMaxLog = $rendered_logs['min_and_max_logs']['max']->format('H:m m-d-y');
+
+            if ($renderedMaxLog->format('H') > 22) {
+                $date1 = $startND;
+                $date2 = $renderedMaxLog;
+
+                if ($renderedMaxLog >= $ot_date2) {
+                    $date2 = $ot_date2;
+                }
+
+                $total += $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
+                if ($total >= 480) {
+                    $total = 480;
+                }
+                return $total;
+            }
+        }
+
+        if (($isAbsent || $isNoLogOut) && $ob && $overtime) {
+
+            $earlyNd = 0;
+            $lateNd = 0;
+            $ob_time1 = new DateTime($ob[0]->dDepTime);
+            $ob_time2 = new DateTime($ob[0]->dArvTime);
+
+            $ob_date1 = new DateTime($overtime[0]->tFrom);
+            $ob_date2 = new DateTime($overtime[0]->tTo);
+            $current_date = (new DateTime($tr_date))->format('m-d-y');
+            $otStartDate = $ot_date1->format('m-d-y');
+            $otEndDate = $ot_date2->format('m-d-y');
+            $endND = new DateTime($startND->format('Y-m-d H:i'));
+
+            $endND->setTime(06, 00);
+
+            if ($ob_time2->format('H') > 22) {
+                $date1 = $startND;
+                $date2 = $ob_time2;
+
+                $total += $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
+                if ($total >= 480) {
+                    $total = 480;
+                }
+                return $total;
+            }
+
+            if ($current_date === $otStartDate && $current_date < $otEndDate) {
+                $endND->modify('+1 day');
+
+                $date1 = $startND;
+
+                if ($endND >= $ot_date2) {
+                    $date2 = $ot_date2;
+                } else {
+                    $date2 = $endND;
+                }
+
+                $total += $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
+                if ($total >= 480) {
+                    $total = 480;
+                }
+                return $total;
+            }
+        }
+
+        if (!$isRestDay && $ob && $isAbsent) {
+            $earlyNd = 0;
+            $lateNd = 0;
+            $ob_time1 = new DateTime($ob[0]->dDepTime);
+            $ob_time2 = new DateTime($ob[0]->dArvTime);
+
+            $endND = $nextDay ? new DateTime($requiredMaxLog->format('Y-m-d H:i')) : new DateTime($startND->format('Y-m-d H:i'));
+            $endND->setTime(06, 00);
+
+            $current_date = (new DateTime($tr_date))->format('m-d-y');
+
+            $obStartDate = $ob_time1->format('m-d-y');
+            $obEndDate = $ob_time1->format('m-d-y');
+
+            if ($current_date === $obStartDate) {
+                if ($ob_time1 < $requiredMinLog) {
+                    $date1 = $ob_time1;
+                    $date2 = $endND;
+                    $earlyNd = $this->computeFullOT($date1, $ob_date2, null, $tr_date, $employee_id);
+                }
+
+                if ($ob_time2 > $requiredMaxLog) {
+                    if ($ob_time2->format('H') >= 22) {
+                        $date1 = $startND;
+                        $date2 = $ob_time2;
+                        $lateNd = $this->computeFullOT($date1, $ob_date2, null, $tr_date, $employee_id);
+                    }
+                }
+            } elseif ($current_date > $obStartDate && $current_date < $obEndDate) {
+            } elseif ($current_date === $obEndDate) {
+            }
+            return $earlyNd + $lateNd;
+        }
+
+        if (!$isAbsent && !empty($overtime) && $ob) {
+
+            if ($requiredMinLog >= $overtime[0]->tFrom) {
+                $endND = $nextDay ? new DateTime($requiredMaxLog->format('Y-m-d H:i')) : new DateTime($startND->format('Y-m-d H:i'));
+                $endND->setTime(06, 00);
+                if ($overtime[0]->tFrom <= $endND) {
+                    $date1 = new DateTime($overtime[0]->tFrom);
+                    $date2 = $endND;
+                    $newND = $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
+
+                    if ($newND >= 480) {
+                        $newND = 480;
+                    }
+                }
+                return $newND;
+            }
+        }
+
+        if (!$nextDay && is_null($overtime[0]->tTo)) {
+            return 0;
+        }
+        if (!$nextDay && !$this->isBetweenNightDiff($overtime[0]->tFrom) && !$this->isBetweenNightDiff($overtime[0]->tTo)) {
+            return 0;
+        }
+
+        if ($time_id_details['no_of_logs'] || $rendered_logs['no_of_logs']) {
+
+            $isFlexi = $data_fetch->isFlexi($ee_info['data']->TimeID);
+
+            if ($isFlexi !== false) {
+                $isFlexi = true;
+            } else {
+                $isFlexi = false;
+            }
+
+            if ($time_id_details['min_and_max_logs']['max']) {
+
+                $endND = $nextDay ? new DateTime($time_id_details['min_and_max_logs']['max']->format('Y-m-d H:i')) : new DateTime($startND->format('Y-m-d H:i'));
+                $endND->setTime(06, 00);
+
+                if ($startND->format("y-m-d") == $endND->format('Y-m-d')) {
+                    $endND->modify('+1 day');
+                }
+
+            } else {
+                if (!$time_id_details['no_of_logs']) {
+                    $endND = new DateTime($current_date->format('Y-m-d'));
+                    $endND->modify('+1 day');
+                    $endND->setTime(06, 00);
+                }
+            }
+        }
+
+        if (!$rendered_logs['min_and_max_logs']['min']) {
+            return 0;
+        }
+
+        $maxRendered = $rendered_logs['min_and_max_logs']['max'];
+        $minRendered = $rendered_logs['min_and_max_logs']['min'];
+
+        if (($minRendered->format('Y-m-d H:i') < $startND->format('Y-m-d H:i') || ($minRendered->format('Y-m-d H') == $startND->format('Y-m-d H'))) && $maxRendered->format('Y-m-d H:i') > $startND->format('Y-m-d H:i')) {
+            $date1 = $startND;
+
+            $lateInFirstLog = $data_fetch->computeOTLates($minRendered->format('i'));
+
+            if ($lateInFirstLog > 0 && $startND->format('H') == $minRendered->format('H')) {
+                $date1->setTime(22, 60 - $lateInFirstLog);
+            }
+
+            if ($maxRendered > $endND && $endND->format('H') < 6) {
+                $date2 = $maxRendered;
+            } else {
+                $date2 = $endND;
+
+                if ($maxRendered <= $endND) {
+                    $date2 = $maxRendered;
+                }
+                if ($isHoliday) {
+                    $pref_date = $maxRendered >= $overtime[0]->tTo ? $overtime[0]->tTo : $maxRendered;
+                    $date2 = $pref_date;
+                }
+            }
+
+            if ($overtime[0]->tTo) {
+
+                if ($overtime[0]->tTo->format('Y-m-d') == $date2->format('Y-m-d')) {
+                    if ($overtime[0]->tTo < $date2 && $startND < $overtime[0]->tTo) {
+
+                        $date2 = $overtime[0]->tTo;
+                        $date2 = ($nextDay) ? $maxRendered : $date2;
+                    }
+                }
+
+                if ($overtime[0]->tTo <= $maxRendered) {
+                    $date2 = $maxRendered;
+                }
+            }
+            if (empty($date1) || empty($date2)) {
+                return 0;
+            }
+            $total += $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
+        } else {
+
+            ///Compute Early Night Diff
+            $tmpEndND = $endND;
+
+            $tmpEndND->modify('-1 day');
+
+            if ($minRendered < $tmpEndND) {
+
+                if ($overtime[0]->tFrom) {
+                    if ($minRendered < $overtime[0]->tFrom) {
+                        $date1 = $overtime[0]->tFrom;
+                    } else {
+                        $date1 = $minRendered;
+                    }
+                } else {
+                    if ($time_id_details['min_and_max_logs']['min'] < $tmpEndND || $isNextDay_and_same_date) {
+                        if ($time_id_details['min_and_max_logs']['min']) {
+                            $date1 = $time_id_details['min_and_max_logs']['min'];
+                        } else {
+                            $date1 = $minRendered;
+                        }
+                    }
+                }
+
+                if ($maxRendered > $tmpEndND) {
+                    $date2 = $tmpEndND;
+                } else {
+                    $date2 = $maxRendered;
+                }
+
+                if (empty($date1) || empty($date2)) {
+                    return 0;
+                }
+
+                if ($date1 < $date2) {
+                    $total += $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
+                }
+            }
+        }
+
+        if ($total > 480) {
+            $total = 480;
+        }
+
+        return $total;
+
     }
 
     public function computeOverTime(string $tr_date, string $employee_id)
@@ -140,7 +666,7 @@ class ComputationCtrl extends Controller
 
         $time_id_details = $data_fetch->getRequiredLogs($tr_date, $employee_id);
         $ee_info = $data_fetch->getEmployeeInformation($employee_id);
-        $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id, $ee_info['data']->TimeID);
+        $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id);
         $ob = $data_fetch->getBusinessTrip($employee_id, $tr_date, $ee_info['data']->LevelID);
         $isHoliday = $data_fetch->getHoliday($tr_date, $ee_info['data']->division);
 
@@ -193,7 +719,7 @@ class ComputationCtrl extends Controller
             $ob_date1 = new DateTime($ob->dDepDate);
             $ob_date2 = new DateTime($ob->dArvDate);
 
-            $ob_time1 =  new DateTime($ob->dDepTime);
+            $ob_time1 = new DateTime($ob->dDepTime);
             $ob_time2 = new DateTime($ob->dArvTime);
 
             $ot_date1 = new DateTime($overtime[0]->tFrom);
@@ -206,10 +732,10 @@ class ComputationCtrl extends Controller
                     $ot2 = $ob_time2;
 
                     if (!$isAbsent) {
-                        if ($rendered_logs['min_and_max_logs']['min'] <= $ob_time1 &&  $rendered_logs['min_and_max_logs']['min'] <= $ot_date1) {
+                        if ($rendered_logs['min_and_max_logs']['min'] <= $ob_time1 && $rendered_logs['min_and_max_logs']['min'] <= $ot_date1) {
                             $ot1 = $ot_date1;
                         } else {
-                            $ot1 =  $rendered_logs['min_and_max_logs']['min'];
+                            $ot1 = $rendered_logs['min_and_max_logs']['min'];
                         }
 
                         if ($rendered_logs['min_and_max_logs']['max'] >= $ot_date2 && $rendered_logs['min_and_max_logs']['max'] >= $ob_time2) {
@@ -217,7 +743,7 @@ class ComputationCtrl extends Controller
                         }
                     }
 
-                    $totalOt +=  $this->computeFullOT($ot1, $ot2, null, $tr_date, $employee_id);
+                    $totalOt += $this->computeFullOT($ot1, $ot2, null, $tr_date, $employee_id);
                     return $totalOt;
                 }
             }
@@ -231,17 +757,17 @@ class ComputationCtrl extends Controller
                     if ($current_date >= $ob_date1 && $current_date <= $ob_date2 && $rendered_logs['min_and_max_logs']['max'] <= $ot_date2 && $rendered_logs['min_and_max_logs']['min'] >= $ot_date1) {
 
                         if (!$isNoLogOut) {
-                            $totalOt +=  $this->computeFullOT($rendered_logs['min_and_max_logs']['min'], $rendered_logs['min_and_max_logs']['max'], null, $tr_date, $employee_id);
+                            $totalOt += $this->computeFullOT($rendered_logs['min_and_max_logs']['min'], $rendered_logs['min_and_max_logs']['max'], null, $tr_date, $employee_id);
                         } else {
                             if ($ob_date2 >= $ot_date2) {
-                                $totalOt +=  $this->computeFullOT($rendered_logs['min_and_max_logs']['min'], $ot_date2, null, $tr_date, $employee_id);
+                                $totalOt += $this->computeFullOT($rendered_logs['min_and_max_logs']['min'], $ot_date2, null, $tr_date, $employee_id);
                             }
                         }
                         return $totalOt;
                     }
                 }
                 if ($current_date >= $ob_date1 && $current_date <= $ob_date2) {
-                    $totalOt +=  $this->computeFullOT($ot_date1, $ot_date2, null, $tr_date, $employee_id);
+                    $totalOt += $this->computeFullOT($ot_date1, $ot_date2, null, $tr_date, $employee_id);
                     return $totalOt;
                 }
             }
@@ -255,7 +781,7 @@ class ComputationCtrl extends Controller
             $ob_date1 = new DateTime($ob->dDepDate);
             $ob_date2 = new DateTime($ob->dArvDate);
 
-            $ob_time1 =  new DateTime($ob->dDepTime);
+            $ob_time1 = new DateTime($ob->dDepTime);
             $ob_time2 = new DateTime($ob->dArvTime);
 
 
@@ -270,48 +796,48 @@ class ComputationCtrl extends Controller
                 if ($requiredMinLog >= $ot_date1) {
                     $date1 = $ot_date1;
                     $date2 = $requiredMinLog;
-                    $earlyOt =  $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
+                    $earlyOt = $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
                 }
 
                 // If required maximum log is less than ob end = LATE OT
                 if ($requiredMaxLog <= $ot_date2) {
                     $date1 = $requiredMaxLog;
                     $date2 = $ot_date2;
-                    $lateOt =  $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
+                    $lateOt = $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
                 }
                 return $earlyOt + $lateOt;
             }
 
             if ($current_date > $ob_date1 && $current_date == $ob_date2) {
-                return  $this->computeFullOT($ot_date1, $ot_date2, null, $tr_date, $employee_id);
+                return $this->computeFullOT($ot_date1, $ot_date2, null, $tr_date, $employee_id);
             }
 
             // If required mininum log is greater than ob time = EARLY OT
             if ($requiredMinLog >= $ob_time1) {
                 $date1 = $ob_time1;
                 $date2 = $requiredMinLog;
-                $earlyOt =  $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
+                $earlyOt = $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
             }
 
             // If required mininum log is greater than ob time = EARLY OT
             if ($requiredMinLog >= $ot_date1) {
                 $date1 = $ot_date1;
                 $date2 = $requiredMinLog;
-                $earlyOt =  $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
+                $earlyOt = $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
             }
 
             // If required maximum log is less than ob end = LATE OT
             if ($requiredMaxLog <= $ob_time2) {
                 $date1 = $requiredMaxLog;
                 $date2 = $ob_time2;
-                $lateOt =  $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
+                $lateOt = $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
             }
 
             // If required maximum log is less than ob end = LATE OT
             if ($requiredMaxLog <= $ot_date2) {
                 $date1 = $requiredMaxLog;
                 $date2 = $ot_date2;
-                $lateOt =  $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
+                $lateOt = $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
             }
 
             return $earlyOt + $lateOt;
@@ -323,7 +849,7 @@ class ComputationCtrl extends Controller
 
             $renderedMinLog = $rendered_logs['min_and_max_logs']['min'];
 
-            $ob_time1 =  new DateTime($ob->dDepTime);
+            $ob_time1 = new DateTime($ob->dDepTime);
             $ob_time2 = new DateTime($ob->dArvTime);
 
             $ot_date1 = new DateTime($overtime[0]->tFrom);
@@ -374,7 +900,7 @@ class ComputationCtrl extends Controller
             // But, what if WFH?
 
             $userIn = ($isWFH) ? $from : $rendered_logs['min_and_max_logs']['min'];
-            $userOut =  ($isWFH) ? $to : $rendered_logs['min_and_max_logs']['max'];
+            $userOut = ($isWFH) ? $to : $rendered_logs['min_and_max_logs']['max'];
 
             // Check if restday or not
             if (!$time_id_details['no_of_logs'] || $isHoliday) {
@@ -396,7 +922,7 @@ class ComputationCtrl extends Controller
 
                 // Compute ot using $date1 and $date2
 
-                $totalOt +=  $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
+                $totalOt += $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
             } else {
                 // Regularday OT
                 $requiredIn = $time_id_details['min_and_max_logs']['min'];
@@ -451,12 +977,12 @@ class ComputationCtrl extends Controller
                     }
 
 
-                    $totalOt +=  $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
+                    $totalOt += $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
 
 
                     //exit;
                     // FIX BUG ON FULL FILED OT e.g: 5am - 12am (next day)
-                    if ($userOut > $requiredOut &&  $OT_FROM->format('A') == "PM"  && !$tempFixed) {
+                    if ($userOut > $requiredOut && $OT_FROM->format('A') == "PM" && !$tempFixed) {
                         // set date1
                         $date1 = $requiredOut;
                         // set date2
@@ -551,7 +1077,7 @@ class ComputationCtrl extends Controller
         $data_fetch = new DataFetchCtrl();
 
         $ee_info = $data_fetch->getEmployeeInformation($employee_id);
-        $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id, $ee_info['data']->TimeID);
+        $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id);
 
         $isExecutive = $ee_info['data']->LeveID <= 2;
 
@@ -576,7 +1102,7 @@ class ComputationCtrl extends Controller
                     return 1;
                 }
 
-                if ($d2 > $d1 && $interval->format('%h') <= 5 &&  $interval->format('%d') <= 1) {
+                if ($d2 > $d1 && $interval->format('%h') <= 5 && $interval->format('%d') <= 1) {
                     return 0.5;
                 }
 
@@ -604,7 +1130,7 @@ class ComputationCtrl extends Controller
 
         $time_id_details = $data_fetch->getRequiredLogs($tr_date, $employee_id);
         $ee_info = $data_fetch->getEmployeeInformation($employee_id);
-        $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id, $ee_info['data']->TimeID);
+        $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id);
 
         $isAbsent = $rendered_logs['no_of_logs'] == 0;
         $isNoLogOut = '';
@@ -636,7 +1162,7 @@ class ComputationCtrl extends Controller
         }
 
         if ($rendered_logs['no_of_logs'] > 1) {
-            if ($renderedHours <= (int)  $this->getTotalHours($time_id_details['min_and_max_logs'] - 3)) {
+            if ($renderedHours <= (int) $this->getTotalHours($time_id_details['min_and_max_logs'] - 3)) {
                 if ($renderedHours >= 1 && $renderedHours < 3) {
                     $absent = 1;
                 } else {
@@ -658,7 +1184,7 @@ class ComputationCtrl extends Controller
         $time_id_details = $data_fetch->getRequiredLogs($tr_date, $employee_id);
         $ee_info = $data_fetch->getEmployeeInformation($employee_id);
         $holiday = $data_fetch->getHoliday($tr_date, $ee_info['data']->division);
-        $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id, $ee_info['data']->TimeID);
+        $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id);
 
         $isAbsent = $rendered_logs['no_of_logs'] == 0;
         $isNoLogOut = '';
@@ -727,7 +1253,7 @@ class ComputationCtrl extends Controller
         $time_id_details = $data_fetch->getRequiredLogs($tr_date, $employee_id);
         $ee_info = $data_fetch->getEmployeeInformation($employee_id);
         $holiday = $data_fetch->getHoliday($tr_date, $ee_info['data']->division);
-        $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id, $ee_info['data']->TimeID);
+        $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id);
 
         $totalLates = 0;
 
@@ -736,7 +1262,7 @@ class ComputationCtrl extends Controller
             return 0;
         }
 
-        if ($time_id_details['no_of_logs']  == 4) {
+        if ($time_id_details['no_of_logs'] == 4) {
             if ($ee_info['data']->LevelID < 4) {
                 if ($rendered_logs['min_and_max_logs']['min']->format('A') == "AM") {
                     $totalLates += $this->computeMinutes($time_id_details['min_and_max_logs']['min'], $rendered_logs['min_and_max_logs']['min']);
@@ -762,7 +1288,7 @@ class ComputationCtrl extends Controller
             if ($rendered_logs['min_and_max_logs']['min']->format('A') == "AM") {
                 $totalLates += $this->computeMinutes($time_id_details['min_and_max_logs']['min'], $rendered_logs['min_and_max_logs']['min']);
             } else {
-                $totalLates += $this->computeMinutes($rendered_logs['no_of_logs'] == 2 ? $time_id_details['requiredLogs']['LOG1'] :  $time_id_details['requiredLogs']['LOG3'], $rendered_logs['min_and_max_logs']['min']);
+                $totalLates += $this->computeMinutes($rendered_logs['no_of_logs'] == 2 ? $time_id_details['requiredLogs']['LOG1'] : $time_id_details['requiredLogs']['LOG3'], $rendered_logs['min_and_max_logs']['min']);
             }
         }
 
