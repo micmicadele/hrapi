@@ -375,7 +375,7 @@ class ComputationCtrl extends Controller
         $overtime = $data_fetch->getOvertime($tr_date, $employee_id, $time_id_details['schedule']->NextDayLogOut);
         $isRestDay = $time_id_details['no_of_logs'] == 0;
         $isAbsent = $rendered_logs['no_of_logs'] == 0;
-        $isHoliday = $data_fetch->getHoliday($tr_date, $ee_info->division);
+        $isHoliday = $data_fetch->getHoliday($tr_date, $ee_info->Division);
         $isEarlyOT = false;
         $isNoLogOut = '';
 
@@ -798,11 +798,11 @@ class ComputationCtrl extends Controller
         $ee_info = $data_fetch->getEmployeeInformation($employee_id)->getData();
         $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id, $ee_info->TimeID);
         $ob = $data_fetch->getBusinessTrip($employee_id, $tr_date, $ee_info->LevelID);
-        $isHoliday = $data_fetch->getHoliday($tr_date, $ee_info->division);
+        $isHoliday = $data_fetch->getHoliday($tr_date, $ee_info->Division);
 
         $overtime = $data_fetch->getOvertime($tr_date, $employee_id, $time_id_details['schedule']->NextDayLogOut);
         $isWFH = $data_fetch->getWFH($employee_id, $tr_date);
-
+   
         $isRestDay = $time_id_details['no_of_logs'] == 0;
         $isAbsent = $rendered_logs['no_of_logs'] == 0;
         $isNoLogOut = '';
@@ -1164,7 +1164,7 @@ class ComputationCtrl extends Controller
 
         $time_id_details = $data_fetch->getRequiredLogs($tr_date, $employee_id);
         $ee_info = $data_fetch->getEmployeeInformation($employee_id)->getData();
-        $holiday = $data_fetch->getHoliday($tr_date, $ee_info->division);
+        $holiday = $data_fetch->getHoliday($tr_date, $ee_info->Division);
 
         $ot = 0;
 
@@ -1313,7 +1313,7 @@ class ComputationCtrl extends Controller
 
         $time_id_details = $data_fetch->getRequiredLogs($tr_date, $employee_id);
         $ee_info = $data_fetch->getEmployeeInformation($employee_id)->getData();
-        $holiday = $data_fetch->getHoliday($tr_date, $ee_info->division);
+        $holiday = $data_fetch->getHoliday($tr_date, $ee_info->Division);
         $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id);
 
         $isAbsent = $rendered_logs['no_of_logs'] == 0;
@@ -1382,7 +1382,7 @@ class ComputationCtrl extends Controller
 
         $time_id_details = $data_fetch->getRequiredLogs($tr_date, $employee_id);
         $ee_info = $data_fetch->getEmployeeInformation($employee_id)->getData();
-        $holiday = $data_fetch->getHoliday($tr_date, $ee_info->division);
+        $holiday = $data_fetch->getHoliday($tr_date, $ee_info->Division);
         $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id);
 
         $totalLates = 0;

@@ -289,12 +289,12 @@ class DataFetchCtrl extends Controller
     public function getOvertime(string $tr_date, string $employee_id,  $is_next_day_log_out)
     {
         $date = new DateTime($tr_date);
-        $next_day = $date->modify('+1 day');
-
+        $next_day = $date;
+ 
         if ($is_next_day_log_out == 1) {
             $overtime = ApprovedOvertime::select('tFrom', 'tTo')
                 ->where('EmpID', '=', $employee_id)
-                ->whereBetween('trdate', [$date->format('Y-m-d'), $next_day->format('Y-m-d')])
+                ->whereBetween('trdate', [$date->format('Y-m-d'), $next_day->modify('+1 day')->format('Y-m-d')])
                 ->orderBy('tFrom', 'DESC')
                 ->get();
         } else {
@@ -484,9 +484,9 @@ class DataFetchCtrl extends Controller
             'LOG4' => null,
         ];
 
-        $ee_data = $this->getEmployeeInformation($employee_id);
+        $ee_data = $this->getEmployeeInformation($employee_id)->getData();
 
-        $schedule = $this->getSchedule($ee_data['data']->TimeID, $date->format('Y-m-d'));
+        $schedule = $this->getSchedule($ee_data->TimeID, $date->format('Y-m-d'));
 
         $requiredLogs['LOG1'] = (is_null($schedule->in1) || empty($schedule->in1)) ? null : new DateTime($schedule->in1);
         $requiredLogs['LOG2'] = (is_null($schedule->out1) || empty($schedule->out1)) ? null : new DateTime($schedule->out1);
@@ -502,7 +502,7 @@ class DataFetchCtrl extends Controller
         }
 
         // IF EARLY DISMISSAL FOUND, REPLACE LOG2, OR LOG4
-        $isDismissed = $this->getDismissal($date->format('Y-m-d'), $ee_data['data']->Division);
+        $isDismissed = $this->getDismissal($date->format('Y-m-d'), $ee_data->Division);
 
         if ($isDismissed) {
 
