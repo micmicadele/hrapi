@@ -364,7 +364,6 @@ class ComputationCtrl extends Controller
         $startND->setTime(22, 00);
         $isNextDay_and_same_date = 0;
         $timeIn_lessthan_timeout = 0;
-        $is_next_day_log_out = 0;
 
 
         $time_id_details = $data_fetch->getRequiredLogs($tr_date, $employee_id);
@@ -379,6 +378,14 @@ class ComputationCtrl extends Controller
         $isHoliday = $data_fetch->getHoliday($tr_date, $ee_info['data']->division);
         $isEarlyOT = false;
         $isNoLogOut = '';
+
+
+        $maxRequiredLogs = $time_id_details['min_and_max_logs']['max'];
+        $minRequiredLogs = $time_id_details['min_and_max_logs']['min'];
+        $minRenderedLogs = $rendered_logs['min_and_max_logs']['min'];
+        $maxRenderedLogs = $rendered_logs['min_and_max_logs']['max'];
+        $requiredLogs = $time_id_details['no_of_logs'];
+        $renderedLogs = $rendered_logs['no_of_logs'];
 
         if (!$isAbsent) {
             $isNoLogOut = $rendered_logs['min_and_max_logs']['min']->format('H:m m-d-y') == $rendered_logs['min_and_max_logs']['max']->format('H:m m-d-y');
@@ -502,7 +509,7 @@ class ComputationCtrl extends Controller
             $lateNd = 0;
             $ob_time1 = new DateTime($ob[0]->dDepTime);
             $ob_time2 = new DateTime($ob[0]->dArvTime);
-            $ob_date1 = new DateTime($overtime[0]->tFrom);
+            $ot_date1 = new DateTime($overtime[0]->tFrom);
             $ot_date2 = new DateTime($overtime[0]->tTo);
 
             $current_date = (new DateTime($tr_date))->format('m-d-y');
@@ -562,8 +569,8 @@ class ComputationCtrl extends Controller
             $ob_time1 = new DateTime($ob[0]->dDepTime);
             $ob_time2 = new DateTime($ob[0]->dArvTime);
 
-            $ob_date1 = new DateTime($overtime[0]->tFrom);
-            $ob_date2 = new DateTime($overtime[0]->tTo);
+            $ot_date1 = new DateTime($overtime[0]->tFrom);
+            $ot_date2 = new DateTime($overtime[0]->tTo);
             $current_date = (new DateTime($tr_date))->format('m-d-y');
             $otStartDate = $ot_date1->format('m-d-y');
             $otEndDate = $ot_date2->format('m-d-y');
@@ -619,14 +626,14 @@ class ComputationCtrl extends Controller
                 if ($ob_time1 < $requiredMinLog) {
                     $date1 = $ob_time1;
                     $date2 = $endND;
-                    $earlyNd = $this->computeFullOT($date1, $ob_date2, null, $tr_date, $employee_id);
+                    $earlyNd = $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
                 }
 
                 if ($ob_time2 > $requiredMaxLog) {
                     if ($ob_time2->format('H') >= 22) {
                         $date1 = $startND;
                         $date2 = $ob_time2;
-                        $lateNd = $this->computeFullOT($date1, $ob_date2, null, $tr_date, $employee_id);
+                        $lateNd = $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
                     }
                 }
             } elseif ($current_date > $obStartDate && $current_date < $obEndDate) {
@@ -638,7 +645,7 @@ class ComputationCtrl extends Controller
         if (!$isAbsent && !empty($overtime) && $ob) {
 
             if ($requiredMinLog >= $overtime[0]->tFrom) {
-                $endND = $nextDay ? new DateTime($requiredMaxLog->format('Y-m-d H:i')) : new DateTime($startND->format('Y-m-d H:i'));
+                $endND = $nextDay ? new DateTime($maxRequiredLogs->format('Y-m-d H:i')) : new DateTime($startND->format('Y-m-d H:i'));
                 $endND->setTime(06, 00);
                 if ($overtime[0]->tFrom <= $endND) {
                     $date1 = new DateTime($overtime[0]->tFrom);
@@ -660,7 +667,7 @@ class ComputationCtrl extends Controller
             return 0;
         }
 
-        if ($time_id_details['no_of_logs'] || $rendered_logs['no_of_logs']) {
+        if ($requiredLogs || $renderedLogs) {
 
             $isFlexi = $data_fetch->isFlexi($ee_info['data']->TimeID);
 
@@ -670,16 +677,16 @@ class ComputationCtrl extends Controller
                 $isFlexi = false;
             }
 
-            if ($time_id_details['min_and_max_logs']['max']) {
+            if ($maxRequiredLogs) {
 
-                $endND = $nextDay ? new DateTime($time_id_details['min_and_max_logs']['max']->format('Y-m-d H:i')) : new DateTime($startND->format('Y-m-d H:i'));
+                $endND = $nextDay ? new DateTime($maxRequiredLogs->format('Y-m-d H:i')) : new DateTime($startND->format('Y-m-d H:i'));
                 $endND->setTime(06, 00);
 
-                if ($startND->format("y-m-d") == $endND->format('Y-m-d')) {
+                if ($startND->format("Y-m-d") == $endND->format('Y-m-d')) {
                     $endND->modify('+1 day');
                 }
             } else {
-                if (!$time_id_details['no_of_logs']) {
+                if (!$requiredLogs) {
                     $endND = new DateTime($current_date->format('Y-m-d'));
                     $endND->modify('+1 day');
                     $endND->setTime(06, 00);
@@ -687,32 +694,30 @@ class ComputationCtrl extends Controller
             }
         }
 
-        if (!$rendered_logs['min_and_max_logs']['min']) {
+        if (!$minRenderedLogs) {
             return 0;
         }
 
-        $maxRendered = $rendered_logs['min_and_max_logs']['max'];
-        $minRendered = $rendered_logs['min_and_max_logs']['min'];
 
-        if (($minRendered->format('Y-m-d H:i') < $startND->format('Y-m-d H:i') || ($minRendered->format('Y-m-d H') == $startND->format('Y-m-d H'))) && $maxRendered->format('Y-m-d H:i') > $startND->format('Y-m-d H:i')) {
+        if (($minRequiredLogs->format('Y-m-d H:i') < $startND->format('Y-m-d H:i') || ($minRequiredLogs->format('Y-m-d H') == $startND->format('Y-m-d H'))) && $maxRenderedLogs->format('Y-m-d H:i') > $startND->format('Y-m-d H:i')) {
             $date1 = $startND;
 
-            $lateInFirstLog = $data_fetch->computeOTLates($minRendered->format('i'));
+            $lateInFirstLog = $data_fetch->computeOTLates($minRequiredLogs->format('i'));
 
-            if ($lateInFirstLog > 0 && $startND->format('H') == $minRendered->format('H')) {
+            if ($lateInFirstLog > 0 && $startND->format('H') == $minRequiredLogs->format('H')) {
                 $date1->setTime(22, 60 - $lateInFirstLog);
             }
 
-            if ($maxRendered > $endND && $endND->format('H') < 6) {
-                $date2 = $maxRendered;
+            if ($maxRenderedLogs > $endND && $endND->format('H') < 6) {
+                $date2 = $maxRenderedLogs;
             } else {
                 $date2 = $endND;
 
-                if ($maxRendered <= $endND) {
-                    $date2 = $maxRendered;
+                if ($maxRenderedLogs <= $endND) {
+                    $date2 = $maxRenderedLogs;
                 }
                 if ($isHoliday) {
-                    $pref_date = $maxRendered >= $overtime[0]->tTo ? $overtime[0]->tTo : $maxRendered;
+                    $pref_date = $maxRenderedLogs >= $overtime[0]->tTo ? $overtime[0]->tTo : $maxRenderedLogs;
                     $date2 = $pref_date;
                 }
             }
@@ -723,12 +728,12 @@ class ComputationCtrl extends Controller
                     if ($overtime[0]->tTo < $date2 && $startND < $overtime[0]->tTo) {
 
                         $date2 = $overtime[0]->tTo;
-                        $date2 = ($nextDay) ? $maxRendered : $date2;
+                        $date2 = ($nextDay) ? $maxRenderedLogs : $date2;
                     }
                 }
 
-                if ($overtime[0]->tTo <= $maxRendered) {
-                    $date2 = $maxRendered;
+                if ($overtime[0]->tTo <= $maxRenderedLogs) {
+                    $date2 = $maxRenderedLogs;
                 }
             }
             if (empty($date1) || empty($date2)) {
@@ -742,28 +747,28 @@ class ComputationCtrl extends Controller
 
             $tmpEndND->modify('-1 day');
 
-            if ($minRendered < $tmpEndND) {
+            if ($minRenderedLogs < $tmpEndND) {
 
                 if ($overtime[0]->tFrom) {
-                    if ($minRendered < $overtime[0]->tFrom) {
+                    if ($minRenderedLogs < $overtime[0]->tFrom) {
                         $date1 = $overtime[0]->tFrom;
                     } else {
-                        $date1 = $minRendered;
+                        $date1 = $minRenderedLogs;
                     }
                 } else {
-                    if ($time_id_details['min_and_max_logs']['min'] < $tmpEndND || $isNextDay_and_same_date) {
-                        if ($time_id_details['min_and_max_logs']['min']) {
-                            $date1 = $time_id_details['min_and_max_logs']['min'];
+                    if ($minRequiredLogs < $tmpEndND || $isNextDay_and_same_date) {
+                        if ($minRequiredLogs) {
+                            $date1 = $minRequiredLogs;
                         } else {
-                            $date1 = $minRendered;
+                            $date1 = $minRenderedLogs;
                         }
                     }
                 }
 
-                if ($maxRendered > $tmpEndND) {
+                if ($maxRenderedLogs > $tmpEndND) {
                     $date2 = $tmpEndND;
                 } else {
-                    $date2 = $maxRendered;
+                    $date2 = $maxRenderedLogs;
                 }
 
                 if (empty($date1) || empty($date2)) {
