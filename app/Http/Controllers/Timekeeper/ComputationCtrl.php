@@ -1185,11 +1185,11 @@ class ComputationCtrl extends Controller
         } elseif ($from->format('i') < $to->format('i')) {
             $ot += $interval->format('%h') * 60;
             $base = $to->format('i') - $from->format('i');
-            $ot += $this->computeOTUndertime($base);
+            $ot += $data_fetch->computeOTUndertime($base);
         } else {
             $ot += $interval->format('%h') * 60;
-            $ot += (60 - $this->computeOTLates($from->format('i')));
-            $ot += $this->computeOTUndertime($to->format('i'));
+            $ot += (60 - $data_fetch->computeOTLates($from->format('i')));
+            $ot += $data_fetch->computeOTUndertime($to->format('i'));
         }
 
         if (!$time_id_details['no_of_logs'] || $holiday && is_null($type)) {

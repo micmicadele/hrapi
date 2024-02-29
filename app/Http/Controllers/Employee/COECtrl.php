@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
 use App\Models\Employee\CertificateOfEmployment;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
 use App\Models\PayrollExtraction\tEmployee;
@@ -189,35 +190,42 @@ class COECtrl extends Controller
 
     public function printCoe($id)
     {
-        // $coe = CertificateOfEmployment::find($id);
+        $coe = CertificateOfEmployment::find($id);
 
-        // if (!empty($coe)) {
-        //     $employee = tEmployee::select(DB::raw('tEmployee.sex,tEmployee.separatedate,tEmployee.positn,tEmployee.fname,tEmployee.lname,tEmployee.mname,tEmployee.suffix,tEmployee.dhired,tEmployee.payFreq,tEmployee.CStatus,lbbranch.brloc as busname'))->join('lbbranch', 'tEmployee.division', '=', 'lbbranch.brloc')->where('tEmployee.EmpID', $coe->empId)->first();
+        if (!empty($coe)) {
+            $employee = tEmployee::select(DB::raw('tEmployee.sex,tEmployee.separatedate,tEmployee.positn,tEmployee.fname,tEmployee.lname,tEmployee.mname,tEmployee.suffix,tEmployee.dhired,tEmployee.payFreq,tEmployee.CStatus,lbbranch.brloc as busname'))->join('lbbranch', 'tEmployee.division', '=', 'lbbranch.brloc')->where('tEmployee.EmpID', $coe->empId)->first();
 
-        //     $salary = DB::table('zxBsAmt')->where('EmpID', $coe->empId)->first();
+            $salary = DB::table('zxBsAmt')->where('EmpID', $coe->empId)->first();
 
-        //     $prefixName = '';
+            $prefixName = '';
 
-        //     if (trim($employee->CStatus) === 'Married' && trim($employee->sex) === 'Female') {
-        //         $prefixName = 'Mrs.';
-        //     } elseif (trim($employee->sex) === 'Male') {
-        //         $prefixName = 'Mr.';
-        //     } else {
-        //         $prefixName = 'Ms.';
-        //     }
-
-        //     $employee->salary = $salary->BSAmt;
-        //     $employee->prefixName = $prefixName;
-
-        //     $response =  [
-        //         'coe' => $coe,
-        //         'employee' => $employee
-        //     ];
+            if (trim($employee->CStatus) === 'Married' && trim($employee->sex) === 'Female') {
+                $prefixName = 'Mrs.';
+            } elseif (trim($employee->sex) === 'Male') {
+                $prefixName = 'Mr.';
+            } else {
+                $prefixName = 'Ms.';
+            }
 
 
-        $pdf = Pdf::loadView('COE.print_coe', [])->setPaper('Legal', 'landscape');
+            $hrmd = EmployeeInformation::select(DB::raw("RTRIM(Wname) as hrmd"), "Positn")
+                ->where('EmpID', '=', 350)
+                ->first();
 
-        return $pdf->stream("COE_EMPLOYEE_ID_" . $id . ".pdf");
-        //}
+            $employee->salary = $salary->BSAmt;
+            $employee->prefixName = $prefixName;
+
+            $employee->hrmd_pos = $hrmd->Positn;
+            $employee->hrmd = $hrmd->hrmd;
+
+            $response =  [
+                'coe' => $coe,
+                'employee' => $employee
+            ];
+
+
+
+            return response()->json($response, 200);
+        }
     }
 }

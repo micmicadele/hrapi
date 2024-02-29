@@ -714,6 +714,7 @@ class DataFetchCtrl extends Controller
         }
         return $lates;
     }
+    
     public function computeOTUndertime($minutes)
     {
         $ut = 0;
