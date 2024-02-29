@@ -35,10 +35,10 @@ class DataFetchCtrl extends Controller
             ->orderBy('Wname', 'asc')
             ->get();
 
-            if (count($employee_details) > 0) {
-                return response()->json($employee_details);
-            }
-            return response()->json([]);
+        if (count($employee_details) > 0) {
+            return response()->json($employee_details);
+        }
+        return response()->json([]);
     }
 
     public function getEmployeesByBranch(string $division, string $pay_freq, string $status = 'Active')
@@ -99,7 +99,7 @@ class DataFetchCtrl extends Controller
         // Compute years in service
         $dateHired = new DateTime($employee_details->dHired);
         $currentDate = new DateTime();
-        
+
         if (!empty($employee_details->separateDate)) {
             $currentDate = new DateTime($employee_details->separateDate);
         }
@@ -128,15 +128,15 @@ class DataFetchCtrl extends Controller
 
 
         //set leave to proper
-        $employee_details->VL = ($yearDiff <= 0) ? 0 : round($employee_details->VL,2);
-        $employee_details->VL = ($employee_details->VL <= 0) ? 0 : round($employee_details->VL,2);
+        $employee_details->VL = ($yearDiff <= 0) ? 0 : round($employee_details->VL, 2);
+        $employee_details->VL = ($employee_details->VL <= 0) ? 0 : round($employee_details->VL, 2);
 
-        $employee_details->SL = ($yearDiff <= 0) ? 0 : round($employee_details->SL,2);
-        $employee_details->SL = ($employee_details->SL <= 0) ? 0 : round($employee_details->SL,2);
+        $employee_details->SL = ($yearDiff <= 0) ? 0 : round($employee_details->SL, 2);
+        $employee_details->SL = ($employee_details->SL <= 0) ? 0 : round($employee_details->SL, 2);
 
         $employee_details->ImageSource = $helper->getImageSource($employee_details->EmpID);
 
-         return response()->json($employee_details);
+        return response()->json($employee_details);
     }
 
     //fetch pending
@@ -177,11 +177,11 @@ class DataFetchCtrl extends Controller
             })
             ->get();
 
-            if (count($ob) > 0) {
-                return response()->json($ob);
-            }
-    
-            return response()->json([]);
+        if (count($ob) > 0) {
+            return response()->json($ob);
+        }
+
+        return response()->json([]);
     }
 
     public function getUneditedOB(string $employee_id, string $month, int $year)
@@ -198,17 +198,17 @@ class DataFetchCtrl extends Controller
             })
             ->get();
 
-       
-            if (count($ob) > 0) {
-                return response()->json($ob);
-            }
-    
-            return response()->json([]);
+
+        if (count($ob) > 0) {
+            return response()->json($ob);
+        }
+
+        return response()->json([]);
     }
 
     // fetching of other details
     public function getSchedule(int $timeid, string $tr_date)
-    {   
+    {
 
         if ($tr_date == null || empty($tr_date)) {
             return 'Current Date not initialized';
@@ -349,7 +349,7 @@ class DataFetchCtrl extends Controller
         $date = new DateTime($start_date);
         $year = date('Y', strtotime($start_date));
 
-        $leave = ApprovedLeave::select(DB::raw("SUM(NumDays) as total_el"))
+        $leave = ApprovedLeave::select(DB::raw("COUNT(NumDays) as total_el"))
             ->where('EmpID', '=', $employee_id)
             ->where('LvType', 'LIKE', '%EMERGENCY%')
             ->whereDate('dFrom', '<', $date->format('Y-m-d'))
@@ -539,9 +539,10 @@ class DataFetchCtrl extends Controller
         return (array) ['is_required' => true, 'min_and_max_logs' => $min_and_max_logs, 'no_of_logs' => $no_of_logs, 'requiredLogs' => $requiredLogs, 'schedule' => $schedule];
     }
 
-    public function getRenderedLogs(string $tr_date, string $employee_id, string $timeid)
-    {   
+    public function getRenderedLogs(string $tr_date, string $employee_id)
+    {
         $date = new DateTime($tr_date);
+        $timeid = $this->getEmployeeInformation($employee_id);
 
         $renderedLogs = (array) [
             'LOG1' => null,
@@ -552,31 +553,31 @@ class DataFetchCtrl extends Controller
 
         $no_of_logs = 0;
 
-        $raw_logs = TDTRBranch::select('in1','out1','in2','out2','trdate','timeid')
-        ->where('empid', '=', $employee_id)
-        ->whereDate('trdate','=',$date->format('Y-m-d'))
-        ->orderBy('trdate')
-        ->first();
+        $raw_logs = TDTRBranch::select('in1', 'out1', 'in2', 'out2', 'trdate', 'timeid')
+            ->where('empid', '=', $employee_id)
+            ->whereDate('trdate', '=', $date->format('Y-m-d'))
+            ->orderBy('trdate')
+            ->first();
 
-        if(empty($raw_logs)){
+        if (empty($raw_logs)) {
             TDTRBranch::where('empid', '=', $employee_id)
-            ->whereDate('trdate','=',$date->format('Y-m-d'))
-            ->delete();
+                ->whereDate('trdate', '=', $date->format('Y-m-d'))
+                ->delete();
 
             $data = (array) [
                 'empid' => $employee_id,
                 'trdate' => $date->format('Y-m-d'),
-                'timeid' => $timeid
+                'timeid' => $timeid->getData()->LevelID,
             ];
 
             TDTRBranch::create($data);
         }
 
-        $logs = TDTRBranch::select('in1','out1','in2','out2','trdate','timeid')
-        ->where('empid', '=', $employee_id)
-        ->whereDate('trdate','=',$date->format('Y-m-d'))
-        ->orderBy('trdate')
-        ->first();
+        $logs = TDTRBranch::select('in1', 'out1', 'in2', 'out2', 'trdate', 'timeid')
+            ->where('empid', '=', $employee_id)
+            ->whereDate('trdate', '=', $date->format('Y-m-d'))
+            ->orderBy('trdate')
+            ->first();
 
         $renderedLogs['LOG1'] = (is_null($logs->in1) || empty($logs->in1)) ? null : new DateTime($logs->in1);
         $renderedLogs['LOG2'] = (is_null($logs->out1) || empty($logs->out1)) ? null : new DateTime($logs->out1);
@@ -599,8 +600,8 @@ class DataFetchCtrl extends Controller
         ];
 
         $min_and_max_logs = $this->getMinAndMaxLogs($logs);
-        
-        return (array) [ 'min_and_max_logs' => $min_and_max_logs, 'no_of_logs' => $no_of_logs, 'renderedLogs' => $renderedLogs];
+
+        return (array) ['min_and_max_logs' => $min_and_max_logs, 'no_of_logs' => $no_of_logs, 'renderedLogs' => $renderedLogs];
     }
 
     public static function getMinAndMaxLogs(array $logs)
@@ -676,19 +677,19 @@ class DataFetchCtrl extends Controller
     {
         $drivePath = 'http://172.28.1.2/Photo/';
         $imgExtensions = ['.png', '.jpg', '.jpeg'];
-    
+
         foreach ($imgExtensions as $extension) {
             $imgsrc = $drivePath . $EmpID . $extension;
- 
+
             if (file_exists($imgsrc)) {
                 return $imgsrc;
             }
         }
-    
+
         return null; // No image found
     }
-    
- 
+
+
     public function computeOTLates($minutes)
     {
         $lates = 0;

@@ -175,76 +175,78 @@
                 @php
                     $total_rows = 1;
                 @endphp
-                @foreach ($data as $row)
-                    <tr style="border:1px solid #A7A7A7">
-                        <td width="20mm" align="left" style="font-size:8px;">
-                            {{ $row['days'] }}
-                        </td>
-                        <td width="20mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ $row['in_1'] }}
-                        </td>
-                        <td width="20mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ $row['out_1'] }}
-                        </td>
-                        <td width="20mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ $row['in_2'] }}
-                        </td>
-                        <td width="20mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ $row['out_2'] }}
-                        </td>
-                        <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ $row['lt'] }}
-                        </td>
-                        <td width="11mm" align="left" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ $row['ut'] }}
-                        </td>
-                        <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ $row['ot'] }}
-                        </td>
-                        <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ $row['otc'] }}
-                        </td>
-                        <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ $row['nd'] }}
-                        </td>
-                        <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ $row['ob'] }}
-                        </td>
-                        <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ $row['ab'] }}
-                        </td>
-                        <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ $row['sus'] }}
-                        </td>
-                        <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ $row['sl'] }}
-                        </td>
-                        <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ $row['vl'] }}
-                        </td>
-                        <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ $row['bl'] }}
-                        </td>
-                        <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ $row['pml'] }}
-                        </td>
-                        <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ $row['wfh'] }}
-                        </td>
-                        <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ $row['tid'] }}
-                        </td>
-                        <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            @if ($row['rd'] != '')
-                                <img width="15px" height="15px" src="check_icon.png" alt="check_icon">
-                            @endif
-                        </td>
-                        <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            @if ($row['rd'] != '')
-                                <img width="15px" height="15px" src="check_icon.png" alt="check_icon">
-                            @endif
-                        </td>
-                    </tr>
+                @foreach ($body as $key => $value)
+                    @if (is_numeric($key))
+                        <tr style="border:1px solid #A7A7A7">
+                            <td width="20mm" align="left" style="font-size:8px;">
+                                {{ $value['trdate'] != null ? date('m/d - D', strtotime($value['trdate'])) : '' }}
+                            </td>
+                            <td width="20mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ $value['in_1'] ?? '--:--' }}
+                            </td>
+                            <td width="20mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ $value['out_1'] ?? '--:--' }}
+                            </td>
+                            <td width="20mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ $value['in_2'] ?? '--:--' }}
+                            </td>
+                            <td width="20mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ $value['out_2'] ?? '--:--' }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['late'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="left" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['ut'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['ot'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['otcode'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['nd'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['ob'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['absent'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['sus'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['sl'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['vl'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['bl'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['pl'], 0) ?? (0 + number_format($value['ml'], 0) ?? 0) }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['wfh'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['timeid'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{-- @if ($value['rd'] != 0)
+                                    <img width="12px" height="12px" src="check_icon.png" alt="check_icon">
+                                @endif --}}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                @if ($value['hol'] != 0)
+                                    <img width="12px" height="12px" src="check_icon.png" alt="check_icon">
+                                @endif
+                            </td>
+                        </tr>
+                    @endif
                     @if ($total_rows > 40)
                         @php
                             $total_rows = 1;
@@ -433,7 +435,7 @@
                     <td width="5%" style='text-align: center; font-size:9px;'>
                         ID
                     </td>
-                    <td width="25%" style='text-align: left; font-size:9px;'>
+                    <td width="30%" style='text-align: left; font-size:9px;'>
                         Description
                     </td>
                 </tr>
@@ -442,40 +444,38 @@
                         Mins / Days
                     </td>
                     <td style='text-align: center; font-size:9px;'>
-                        {{ $head->awop ?? 0 }}
+                        {{ $freq_awop ?? 0 }}
                     </td>
                     <td style='text-align: center; font-size:9px;'>
-                        {{ $head->lt ?? 0 }}
+                        {{ $freq_lt ?? 0 }}
                     </td>
                     <td style='text-align: center; font-size:9px;'>
-                        {{ $head->ut ?? 0 }}
+                        {{ $freq_ut ?? 0 }}
                     </td>
                     <td style='text-align: center; font-size:9px;'>
-                        {{ $head->vl ?? 0 }}
+                        {{ $freq_vl ?? 0 }}
                     </td>
                     <td style='text-align: center; font-size:9px;'>
-                        {{ $head->sl ?? 0 }}
+                        {{ $freq_sl ?? 0 }}
                     </td>
                     <td style='text-align: center; font-size:9px;'>
-                        {{ $head->ob ?? 0 }}
+                        {{ $freq_ob ?? 0 }}
                     </td>
                     <td style='text-align: center; font-size:9px;'>
-                        {{ $head->ot ?? 0 }}
+                        {{ $freq_ot ?? 0 }}
                     </td>
                     <td style='text-align: center; font-size:9px;'>
-                        {{ $head->rot ?? 0 }}
+                        {{ $freq_rot ?? 0 }}
                     </td>
                     <td style='text-align: center; font-size:9px;'>
-                        {{ $head->hol ?? 0 }}
+                        {{ $freq_hol ?? 0 }}
                     </td>
                     {{-- SCHEDULE HERE --}}
                     <td style='text-align: center; font-size:9px;'>
-                        {{ $head->id ?? '1' }}
+                        {{ $body['time_schedules'][0]['timeid'] }}
                     </td>
                     <td style='text-align: left; font-size:9px;'>
-                        @if ($head->description == '')
-                            {!! '8AM-6pm mon-thu, 8-5pm fri, (compressed work week)' !!}
-                        @endif
+                        {{ $body['time_schedules'][0]['descript'] ?? '' }}
                     </td>
                 </tr>
                 <tr style="border:1px solid #A7A7A7">
@@ -483,38 +483,36 @@
                         Freq
                     </td>
                     <td style='text-align: center; font-size:9px;'>
-                        {{ $head->awop ?? 0 }}
+                        {{ $total_awop ?? 0 }}
                     </td>
                     <td style='text-align: center; font-size:9px;'>
-                        {{ $head->lt ?? 0 }}
+                        {{ $total_lt ?? 0 }}
                     </td>
                     <td style='text-align: center; font-size:9px;'>
-                        {{ $head->ut ?? 0 }}
+                        {{ $total_ut ?? 0 }}
                     </td>
                     <td style='text-align: center; font-size:9px;'>
-                        {{ $head->vl ?? 0 }}
+                        {{ $total_vl ?? 0 }}
                     </td>
                     <td style='text-align: center; font-size:9px;'>
-                        {{ $head->sl ?? 0 }}
+                        {{ $total_sl ?? 0 }}
                     </td>
                     <td style='text-align: center; font-size:9px;'>
-                        {{ $head->ob ?? 0 }}
+                        {{ $total_ob ?? 0 }}
                     </td>
                     <td style='text-align: center; font-size:9px;'>
-                        {{ $head->ot ?? 0 }}
+                        {{ $total_ot ?? 0 }}
                     </td>
                     <td style='text-align: center; font-size:9px;'>
-                        {{ $head->rot ?? 0 }}
+                        {{ $total_rot ?? 0 }}
                     </td>
                     <td style='text-align: center; font-size:9px;'>
-                        {{ $head->hol ?? 0 }}
+                        {{ $total_hol ?? 0 }}
                     </td>
                     {{-- SCHEDULE HERE --}}
                     <td style='text-align: center; font-size:9px;'>
-                        {{ $head->id ?? '' }}
                     </td>
                     <td style='text-align: left; font-size:9px;'>
-                        {{ $head->description ?? '' }}
                     </td>
                 </tr>
             </table>
