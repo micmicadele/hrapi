@@ -37,7 +37,7 @@ Route::group(
             ['prefix' => '/dtr-extraction'],
             function () {
                 Route::get('/calculate/{employee_id}/{month}/{year}', [ComputationCtrl::class, 'processDTR']);
-                Route::get('/test/{trdate}/{employee_id}', [ComputationCtrl::class, 'computeOverTime']);
+                Route::get('/test/{trdate}/{employee_id}', [ComputationCtrl::class, 'computeNightDiff']);
             }
         );
    

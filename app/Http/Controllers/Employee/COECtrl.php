@@ -207,7 +207,6 @@ class COECtrl extends Controller
                 $prefixName = 'Ms.';
             }
 
-
             $hrmd = EmployeeInformation::select(DB::raw("RTRIM(Wname) as hrmd"), "Positn")
                 ->where('EmpID', '=', 350)
                 ->first();
@@ -222,8 +221,6 @@ class COECtrl extends Controller
                 'coe' => $coe,
                 'employee' => $employee
             ];
-
-
 
             return response()->json($response, 200);
         }
