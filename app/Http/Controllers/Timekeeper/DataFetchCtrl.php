@@ -26,6 +26,19 @@ use Illuminate\Support\Facades\DB;
 
 class DataFetchCtrl extends Controller
 {
+    //get time id
+
+    public function getAllTimeID()
+    {
+        $time_id = TimeSchedLibrary::orderBy('timeid', 'asc')
+            ->get();
+
+        if (count($time_id) > 0) {
+            return response()->json($time_id);
+        }
+        return response()->json([]);
+    }
+
     //fetch Employee Information
     public function getAllEmployees(string $status = 'Active')
     {
@@ -140,7 +153,7 @@ class DataFetchCtrl extends Controller
     }
 
     //fetch pending
-    public function getPendingLeave(string $employee_id,  string $month, int $year, $type)
+    public function getPendingLeave(string $employee_id, string $month, int $year, $type)
     {
         $helper = new HelpersCtrl();
 
@@ -160,7 +173,7 @@ class DataFetchCtrl extends Controller
         }
 
         return response()->json([]);
-    } 
+    }
 
     public function getPendingOB(string $employee_id, string $month, string $year)
     {
@@ -286,11 +299,11 @@ class DataFetchCtrl extends Controller
         return (array) ['details' => $holiday, 'is_holiday' => $is_holiday];
     }
 
-    public function getOvertime(string $tr_date, string $employee_id,  $is_next_day_log_out)
+    public function getOvertime(string $tr_date, string $employee_id, $is_next_day_log_out)
     {
         $date = new DateTime($tr_date);
         $next_day = $date;
- 
+
         if ($is_next_day_log_out == 1) {
             $overtime = ApprovedOvertime::select('tFrom', 'tTo')
                 ->where('EmpID', '=', $employee_id)
@@ -714,7 +727,7 @@ class DataFetchCtrl extends Controller
         }
         return $lates;
     }
-    
+
     public function computeOTUndertime($minutes)
     {
         $ut = 0;
