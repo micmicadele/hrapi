@@ -1315,17 +1315,17 @@ class ComputationCtrl extends Controller
         $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id);
 
         $isAbsent = $rendered_logs['no_of_logs'] == 0;
-        $isNoLogOut = '';
+        $isNoLogOut = false;
 
         if (!$isAbsent) {
             $isNoLogOut = $rendered_logs['min_and_max_logs']['min']->format('H:m m-d-y') == $rendered_logs['min_and_max_logs']['max']->format('H:m m-d-y');
         }
 
-        if ($isNoLogOut && $data_fetch->approvedTimeAdjustment($employee_id, $tr_date)->status == 3) {
+        if ($isNoLogOut && $data_fetch->approvedTimeAdjustment($employee_id, $tr_date)?->status == 3) {
             return 120;
         }
 
-        if ($data_fetch->getWFH($employee_id, $tr_date)) {
+        if (count($data_fetch->getWFH($employee_id, $tr_date)) > 0) {
             return 0;
         }
 

@@ -27,11 +27,11 @@ use Illuminate\Support\Facades\DB;
 class DataFetchCtrl extends Controller
 {
     //get time id
-
     public function getAllTimeID()
     {
-        $time_id = TimeSchedLibrary::orderBy('timeid', 'asc')
-            ->get();
+        $time_id = TimeSchedLibrary::select('timeid', DB::raw('RTRIM(descript) as description'))
+        ->orderBy('timeid', 'asc')
+        ->get();
 
         if (count($time_id) > 0) {
             return response()->json($time_id);

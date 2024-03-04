@@ -13,8 +13,6 @@ Route::group(
             ['prefix' => '/libraries'],
             function () {
                 Route::get('/time-schedules', [DataFetchCtrl::class, 'getAllTimeID']);
-
-
             }
         );
 
@@ -25,7 +23,6 @@ Route::group(
                 Route::get('/get-all-employees/{status}', [DataFetchCtrl::class, 'getAllEmployees']);
                 Route::get('/get-employee-information/{employee_id}', [DataFetchCtrl::class, 'getEmployeeInformation']);
                 Route::get('/get-branch-employees/{division}/{pay_freq}/{status}', [DataFetchCtrl::class, 'getEmployeesByBranch']);
-
             }
         );
 
@@ -48,6 +45,5 @@ Route::group(
                 Route::get('/test/{trdate}/{employee_id}', [ComputationCtrl::class, 'computeNightDiff']);
             }
         );
-
     }
 );
