@@ -95,7 +95,7 @@ class ComputationCtrl extends Controller
             $flexi_time = $this->computeFlexiTime($tr_date, $employee_id);
             $overtime = $this->computeOverTime($tr_date, $employee_id);
             $overtime_code = $data_fetch->getOTCodes((object) ['division' => $employee_details->Division,'employee_id'=> $employee_id,'tr_date' => $tr_date]);
-            $night_differential = $this->computeNightDiff($tr_date, $employee_id);
+            $night_differential = 0;
 
             $total_hours_rendered = $this->getTotalHours($dtr_details['min_and_max_logs']);
 
@@ -246,23 +246,23 @@ class ComputationCtrl extends Controller
                 "in2" =>  $dtr_details['renderedLogs']['LOG3'],
                 "out2" =>  $dtr_details['renderedLogs']['LOG4'],
                 "trdate" => $tr_date,
-                "late" => $late,
-                "ut" => $undertime,
-                "otcode" => $overtime_code,
-                "ot" => $overtime,
-                "nd" => $night_differential,
-                "absent" => $absent,
-                "sl" => $sick_leave,
-                "el" => $emergency_leave,
-                "vl" => $vacation_leave,
-                "bl" => $bereavement_leave,
-                "pl" => $pm_ternity_leave,
-                "ml" => $pm_ternity_leave,
-                "sus" => $suspension,
-                "ob" => $obt,
-                "wfh" => $work_from_home,
+                "late" =>(float) $late,
+                "ut" => (float) $undertime,
+                "otcode" => $overtime > 0 ? $overtime_code : 0,
+                "ot" => (float) $overtime,
+                "nd" => (float) $night_differential,
+                "absent" => (float) $absent,
+                "sl" =>(float) $sick_leave,
+                "el" =>(float) $emergency_leave,
+                "vl" =>(float)  $vacation_leave,
+                "bl" => (float) $bereavement_leave,
+                "pl" => (float) $pm_ternity_leave,
+                "ml" => (float) $pm_ternity_leave,
+                "sus" => (float) $suspension,
+                "ob" => (float) $obt,
+                "wfh" => (float) $work_from_home,
                 "timeid" => $existing_info?->timeid,
-                "hol" => $holiday,
+                "hol" => (float) $holiday['is_holiday'] == true ? 1 : 0,
                 "pmonth" => $value->format('F'),
                 "pyear" => $value->format('Y'),
                 "Remarks" => $existing_info?->Remarks,

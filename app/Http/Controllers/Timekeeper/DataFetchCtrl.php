@@ -778,14 +778,14 @@ class DataFetchCtrl extends Controller
             return 0;
         }
 
-        $ob = $ob[0];
+        $ob_details = $ob;
 
-        if ($ob->EstNumDays == 0.5) {
+        if ($ob_details?->EstNumDays == 0.5) {
             return 0.5;
         }
 
-        $d1 = new \DateTimeImmutable($ob->dDepTime);
-        $d2 = ($level_id <= 2) ? new \DateTimeImmutable($ob->ExecArvDate) : new \DateTimeImmutable($ob->dArvTime);
+        $d1 = new \DateTimeImmutable($ob_details?->dDepTime);
+        $d2 = ($level_id <= 2) ? new \DateTimeImmutable($ob_details?->ExecArvDate) : new \DateTimeImmutable($ob_details?->dArvTime);
 
         if ($d2 > $d1) {
             if ($d2->format('m-d-y') != $d1->format('m-d-y')) {
@@ -798,7 +798,7 @@ class DataFetchCtrl extends Controller
             }
         }
 
-        if (strpos($ob->EstNumDays, '.5') !== false) {
+        if (strpos($ob_details?->EstNumDays, '.5') !== false) {
             if ($dtr_details['no_of_logs'] > 0 && $computation->getTotalHours($dtr_details['min_and_max_logs']) <= 5) {
                 return 0.5;
             }
