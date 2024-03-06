@@ -54,6 +54,8 @@ Route::group(
             function () {
                 Route::get('/calculate/{employee_id}/{month}/{year}', [ComputationCtrl::class, 'processDTR']);
                 Route::get('/getTotalEL/{employee_id}/{start_date}', [DataFetchCtrl::class, 'getTotalEL']);
+                // kerbs
+                Route::get('/nightDiff/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeNightDiff']);
             }
         );
     }

@@ -79,7 +79,7 @@ class ComputationCtrl extends Controller
             if ($year->y <= 0) {
                 $total_vacation_leave = 0;
                 $total_sick_leave = 0;
-            } elseif($year->y >=1) {
+            } elseif ($year->y >= 1) {
                 $total_vacation_leave = $placeholder_for_total_VL;
                 $total_sick_leave = $placeholder_for_total_SL;
             }
@@ -422,7 +422,6 @@ class ComputationCtrl extends Controller
         $isEarlyOT = false;
         $isNoLogOut = '';
 
-
         $maxRequiredLogs = $time_id_details['min_and_max_logs']['max'];
         $minRequiredLogs = $time_id_details['min_and_max_logs']['min'];
         $minRenderedLogs = $rendered_logs['min_and_max_logs']['min'];
@@ -742,13 +741,18 @@ class ComputationCtrl extends Controller
             return 0;
         }
 
-
-        if (($minRequiredLogs->format('Y-m-d H:i') < $startND->format('Y-m-d H:i') || ($minRequiredLogs->format('Y-m-d H') == $startND->format('Y-m-d H'))) && $maxRenderedLogs->format('Y-m-d H:i') > $startND->format('Y-m-d H:i')) {
+        // typo??? minRequiredLogs??? change it to minRenderedLogs bcuz minRequiredLogs is int. - kerbs
+        if (($minRenderedLogs->format('Y-m-d H:i') < $startND->format('Y-m-d H:i') ||
+                ($minRenderedLogs->format('Y-m-d H') == $startND->format('Y-m-d H'))) &&
+            $maxRenderedLogs->format('Y-m-d H:i') > $startND->format('Y-m-d H:i')
+        ) {
             $date1 = $startND;
 
-            $lateInFirstLog = $data_fetch->computeOTLates($minRequiredLogs->format('i'));
+            // typo??? minRequiredLogs??? change it to minRenderedLogs bcuz minRequiredLogs is int. - kerbs
+            $lateInFirstLog = $data_fetch->computeOTLates($minRenderedLogs->format('i'));
 
-            if ($lateInFirstLog > 0 && $startND->format('H') == $minRequiredLogs->format('H')) {
+            // typo??? minRequiredLogs??? change it to minRenderedLogs bcuz minRequiredLogs is int. - kerbs
+            if ($lateInFirstLog > 0 && $startND->format('H') == $minRenderedLogs->format('H')) {
                 $date1->setTime(22, 60 - $lateInFirstLog);
             }
 
@@ -767,8 +771,8 @@ class ComputationCtrl extends Controller
             }
 
             if ($overtime[0]->tTo) {
-
-                if ($overtime[0]->tTo->format('Y-m-d') == $date2->format('Y-m-d')) {
+                // change this into date('Y-m-d', ... ) becaues format is not working... - kerbs
+                if (date('Y-m-d', strtotime($overtime[0]->tTo)) == date('Y-m-d', strtotime($date2))) {
                     if ($overtime[0]->tTo < $date2 && $startND < $overtime[0]->tTo) {
 
                         $date2 = $overtime[0]->tTo;
