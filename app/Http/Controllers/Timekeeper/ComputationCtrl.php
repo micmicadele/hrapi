@@ -73,8 +73,8 @@ class ComputationCtrl extends Controller
             $tr_date = $value->format('Y-m-d');
 
             $existing_info = TDTRBranch::whereDate('trdate', '=', $tr_date)
-            ->where('empid', '=', $employee_id)
-            ->first();
+                ->where('empid', '=', $employee_id)
+                ->first();
 
             $dtr_details = $data_fetch->getRenderedLogs($tr_date, $employee_id);
             $early_dismissal = $data_fetch->getDismissal($tr_date, $employee_details->Division);
@@ -94,7 +94,7 @@ class ComputationCtrl extends Controller
             $undertime = $this->computeUnderTime($tr_date, $employee_id);
             $flexi_time = $this->computeFlexiTime($tr_date, $employee_id);
             $overtime = $this->computeOverTime($tr_date, $employee_id);
-            $overtime_code = $data_fetch->getOTCodes((object) ['division' => $employee_details->Division,'employee_id'=> $employee_id,'tr_date' => $tr_date]);
+            $overtime_code = $data_fetch->getOTCodes((object) ['division' => $employee_details->Division, 'employee_id' => $employee_id, 'tr_date' => $tr_date]);
             $night_differential = 0;
 
             $total_hours_rendered = $this->getTotalHours($dtr_details['min_and_max_logs']);
@@ -246,15 +246,15 @@ class ComputationCtrl extends Controller
                 "in2" =>  $dtr_details['renderedLogs']['LOG3'],
                 "out2" =>  $dtr_details['renderedLogs']['LOG4'],
                 "trdate" => $tr_date,
-                "late" =>(float) $late,
+                "late" => (float) $late,
                 "ut" => (float) $undertime,
                 "otcode" => $overtime > 0 ? $overtime_code : 0,
                 "ot" => (float) $overtime,
                 "nd" => (float) $night_differential,
                 "absent" => (float) $absent,
-                "sl" =>(float) $sick_leave,
-                "el" =>(float) $emergency_leave,
-                "vl" =>(float)  $vacation_leave,
+                "sl" => (float) $sick_leave,
+                "el" => (float) $emergency_leave,
+                "vl" => (float)  $vacation_leave,
                 "bl" => (float) $bereavement_leave,
                 "pl" => (float) $pm_ternity_leave,
                 "ml" => (float) $pm_ternity_leave,
