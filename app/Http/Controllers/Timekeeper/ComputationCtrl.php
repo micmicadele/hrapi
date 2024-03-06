@@ -72,40 +72,60 @@ class ComputationCtrl extends Controller
         foreach ($days as $key => $value) {
             $tr_date = $value->format('Y-m-d');
 
+            $existing_info = TDTRBranch::whereDate('trdate', '=', $tr_date)
+            ->where('empid', '=', $employee_id)
+            ->first();
+
             $dtr_details = $data_fetch->getRenderedLogs($tr_date, $employee_id);
+            $early_dismissal = $data_fetch->getDismissal($tr_date, $employee_details->Division);
+            $holiday = $data_fetch->getHoliday($tr_date, $employee_details->Division);
 
             $year = $helper->getInfoBetweenDate($date_hired, $tr_date);
 
             if ($year->y <= 0) {
                 $total_vacation_leave = 0;
                 $total_sick_leave = 0;
-            } elseif($year->y >=1) {
+            } elseif ($year->y >= 1) {
                 $total_vacation_leave = $placeholder_for_total_VL;
                 $total_sick_leave = $placeholder_for_total_SL;
             }
 
             $late = $this->computeLates($tr_date, $employee_id);
             $undertime = $this->computeUnderTime($tr_date, $employee_id);
-            $total_hours_rendered = $this->getTotalHours($dtr_details['min_and_max_logs']);
-            $overtime = $this->computeOverTime($tr_date, $employee_id);
-            $early_dismissal = $data_fetch->getDismissal($tr_date, $employee_details->Division);
-            $early_dismissal = $data_fetch->getDismissal($tr_date, $employee_details->Division);
-            $holiday = $data_fetch->getHoliday($tr_date, $employee_details->Division);
-            $obt = $data_fetch->getBusinessTrip($employee_id, $tr_date, $employee_details->LevelID);
-            $sick_leave = $data_fetch->getLeave($employee_id, $tr_date, 'SICK');
-            $vacation_leave = $data_fetch->getLeave($employee_id, $tr_date, 'VACATION');
-            $emergency_leave = $data_fetch->getLeave($employee_id, $tr_date, 'EMERGENCY');
-            $pm_ternity_leave = $data_fetch->getLeave($employee_id, $tr_date, 'ATERNITY');
-            $bereavement_leave = $data_fetch->getLeave($employee_id, $tr_date, 'BEREAVEMENT');
-            $business_lunch = $data_fetch->getBusinessLunch($tr_date, $employee_id);
-            $suspension = $data_fetch->getSuspension($employee_id, $tr_date);
-            $work_from_home = $data_fetch->getWFH($employee_id, $tr_date);
             $flexi_time = $this->computeFlexiTime($tr_date, $employee_id);
+            $overtime = $this->computeOverTime($tr_date, $employee_id);
+            $overtime_code = $data_fetch->getOTCodes((object) ['division' => $employee_details->Division,'employee_id'=> $employee_id,'tr_date' => $tr_date]);
+            $night_differential = $this->computeNightDiff($tr_date, $employee_id);
+
+            $total_hours_rendered = $this->getTotalHours($dtr_details['min_and_max_logs']);
+
+            //OBT SL VL EL
+            $obt = $data_fetch->computeBusinessTrip($employee_id, $tr_date, $employee_details->LevelID);
+            $sick_leave = $data_fetch->computeLeave($employee_id, $tr_date, 'SICK', $total_sick_leave);
+            $vacation_leave = $data_fetch->computeLeave($employee_id, $tr_date, 'VACATION', $total_vacation_leave);
+            $emergency_leave = $data_fetch->computeLeave($employee_id, $tr_date, 'EMERGENCY', $total_vacation_leave);
+            //PML and BL
+            $pm_ternity_leave = count($data_fetch->getLeave($employee_id, $tr_date, 'ATERNITY')) > 0 ? 1 : 0;
+            $bereavement_leave = count($data_fetch->getLeave($employee_id, $tr_date, 'BEREAVEMENT')) > 0 ? 1 : 0;
+            //BL and SUS
+            $business_lunch =  count($data_fetch->getBusinessLunch($tr_date, $employee_id)) > 0 ? 1 : 0;
+            $suspension =  count($data_fetch->getSuspension($employee_id, $tr_date)) > 0 ? 1 : 0;
+            //get wfh
+            $work_from_home = $data_fetch->computeWFH($employee_id, $tr_date);
+
             $absent = $this->computeAbsent($tr_date, $employee_id);
 
             //policy (if total number of filing or days whichever comes first is > or = to 5 tag as AWOP)
             if ($total_emergency_leave >= 5) {
                 $emergency_leave = 0;
+            }
+
+            if ($used_bereavement_leave > 3) {
+                $bereavement_leave = 0;
+            }
+
+            if ($bereavement_leave >= 0.5) {
+                $used_bereavement_leave += 1;
             }
 
             //checking
@@ -228,9 +248,9 @@ class ComputationCtrl extends Controller
                 "trdate" => $tr_date,
                 "late" => $late,
                 "ut" => $undertime,
-                "otcode" => '',
+                "otcode" => $overtime_code,
                 "ot" => $overtime,
-                "nd" => '',
+                "nd" => $night_differential,
                 "absent" => $absent,
                 "sl" => $sick_leave,
                 "el" => $emergency_leave,
@@ -241,11 +261,11 @@ class ComputationCtrl extends Controller
                 "sus" => $suspension,
                 "ob" => $obt,
                 "wfh" => $work_from_home,
-                "timeid" => '',
+                "timeid" => $existing_info?->timeid,
                 "hol" => $holiday,
-                "pmonth" => '',
-                "pyear" => '',
-                "Remarks" => '',
+                "pmonth" => $value->format('F'),
+                "pyear" => $value->format('Y'),
+                "Remarks" => $existing_info?->Remarks,
             ];
 
             // TDTRBranch::updateOrCreate(

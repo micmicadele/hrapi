@@ -41,8 +41,8 @@ class DataFetchCtrl extends Controller
     public function getAllTimeID()
     {
         $time_id = TimeSchedLibrary::select('timeid', DB::raw('RTRIM(descript) as description'))
-        ->orderBy('timeid', 'asc')
-        ->get();
+            ->orderBy('timeid', 'asc')
+            ->get();
 
         if (count($time_id) > 0) {
             return response()->json($time_id);
@@ -187,7 +187,7 @@ class DataFetchCtrl extends Controller
         $date_periods = $helper->dateRangeHandler($year, $month);
 
         $ob = OBApplications::select('DepDate as Departure_Time', 'EstNoDays as Estimated_Days', 'Purpose')
-        ->where('EmpID', '=', $employee_id)
+            ->where('EmpID', '=', $employee_id)
             ->whereBetween('DepDate', [$date_periods->start_period, $date_periods->end_period])
             ->whereYear('ArvDate', '>', 2000)
             ->whereYear('ArvDateEdit', '>', 2000)
@@ -380,7 +380,7 @@ class DataFetchCtrl extends Controller
 
         if (count($leave) > 0) {
 
-            foreach($leave as $lv) {
+            foreach ($leave as $lv) {
                 $start_period = new DateTime($lv['dFrom']);
                 $end_period = new DateTime($lv['dTo']);
 
@@ -395,16 +395,14 @@ class DataFetchCtrl extends Controller
                 foreach ($days as $key => $value) {
                     $tr_date = $value->format('Y-m-d');
 
-                    if($tr_date < $date->format('Y-m-d')) {
+                    if ($tr_date < $date->format('Y-m-d')) {
 
                         $total_emergency_leave += 1;
                     }
                 }
-
             }
 
             return $total_emergency_leave;
-
         }
 
         return 0;
@@ -716,6 +714,108 @@ class DataFetchCtrl extends Controller
                     }
                 }
             }
+        }
+    }
+
+    public function computeWFH(string $employee_id, string $tr_date)
+    {
+        $result = $this->getWFH($employee_id, $tr_date);
+        $time_id_details = $this->getRequiredLogs($tr_date, $employee_id);
+
+        $isRestDay = $time_id_details['no_of_logs'] == 0;
+
+        if (count($result) == 0 || !$isRestDay) {
+            return 0;
+        }
+
+        foreach ($result as $key => $value) {
+            if ((int) explode('_', $value->Projcode)[0] == $employee_id) {
+                return number_format($value->noofday, 1);
+            } else {
+                return 0;
+            }
+        }
+    }
+
+    public function computeLeave(string $employee_id, string $tr_date, string $type, string $credit)
+    {
+        $computation = new ComputationCtrl();
+        $data = $this->getLeave($employee_id, $tr_date, $type);
+        $time_id_details = $this->getRequiredLogs($tr_date, $employee_id);
+        $dtr_details = $this->getRenderedLogs($tr_date, $employee_id);
+
+        $isRestDay = $time_id_details['no_of_logs'] == 0;
+
+        if (count($data) == 0 || $isRestDay) {
+            return 0;
+        }
+
+        $leave = $data[0];
+        // Check if leave credits is now only 0.5
+        if ($credit == 0.5) {
+            return 0.5;
+        }
+
+        // Check if Leave has halfday
+        if (strpos($leave->NumDays, '0.5') !== false) {
+            if ($computation->getTotalHours($dtr_details['min_and_max_logs']) <= 6) {
+                return 0.5;
+            } else {
+                return 1;
+            }
+        } else {
+            return 1;
+        }
+    }
+
+    public function computeBusinessTrip(string $employee_id, string $tr_date, int $level_id)
+    {
+        $computation = new ComputationCtrl();
+        $ob = $this->getBusinessTrip($employee_id, $tr_date, $level_id);
+        $dtr_details = $this->getRenderedLogs($tr_date, $employee_id);
+
+        if (!$ob) {
+            return 0;
+        }
+
+        $ob = $ob[0];
+
+        if ($ob->EstNumDays == 0.5) {
+            return 0.5;
+        }
+
+        $d1 = new \DateTimeImmutable($ob->dDepTime);
+        $d2 = ($level_id <= 2) ? new \DateTimeImmutable($ob->ExecArvDate) : new \DateTimeImmutable($ob->dArvTime);
+
+        if ($d2 > $d1) {
+            if ($d2->format('m-d-y') != $d1->format('m-d-y')) {
+                return 1;
+            }
+
+            $interval = $d1->diff($d2);
+            if ($interval->h <= 5 && $interval->d <= 1) {
+                return 0.5;
+            }
+        }
+
+        if (strpos($ob->EstNumDays, '.5') !== false) {
+            if ($dtr_details['no_of_logs'] > 0 && $computation->getTotalHours($dtr_details['min_and_max_logs']) <= 5) {
+                return 0.5;
+            }
+        }
+
+        return 1;
+    }
+
+
+    public function computeSuspension(string $employee_id, string $tr_date)
+    {
+        $result = $this->getSuspension($employee_id, $tr_date);
+
+        if (count($result) > 0) {
+            return 1;
+        } else {
+            return 0;
         }
     }
 
