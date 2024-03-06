@@ -2,9 +2,9 @@
 
 use App\Http\Controllers\Timekeeper\ComputationCtrl;
 use App\Http\Controllers\Timekeeper\DataFetchCtrl;
+use App\Http\Controllers\Timekeeper\UtilityCtrl;
 use Illuminate\Support\Facades\Route;
 
-//COE
 Route::group(
     ['prefix' => 'utility'],
     function () {
@@ -13,6 +13,8 @@ Route::group(
             ['prefix' => '/libraries'],
             function () {
                 Route::get('/time-schedules', [DataFetchCtrl::class, 'getAllTimeID']);
+                Route::post('/update-time-id', [UtilityCtrl::class, 'setTimeIDforDateRange']);
+                Route::post('/update-remarks', [UtilityCtrl::class, 'updateRemarks']);
             }
         );
 
@@ -36,13 +38,22 @@ Route::group(
             }
         );
 
+        //filed applications
+        Route::group(
+            ['prefix' => '/approved-applications'],
+            function () {
+                Route::get('/get-approved-wfh/{employee_id}/{tr_date}', [UtilityCtrl::class, 'fetchWFHForDate']);
+                Route::get('/get-approved-ob/{employee_id}/{tr_date}', [UtilityCtrl::class, 'fetchOBForDate']);
+                Route::get('/get-approved-leave/{employee_id}/{tr_date}/{type}', [UtilityCtrl::class, 'fetchLeaveForDate']);
+            }
+        );
 
         //extract dtr
         Route::group(
             ['prefix' => '/dtr-extraction'],
             function () {
                 Route::get('/calculate/{employee_id}/{month}/{year}', [ComputationCtrl::class, 'processDTR']);
-                Route::get('/test/{trdate}/{employee_id}', [ComputationCtrl::class, 'computeNightDiff']);
+                Route::get('/getTotalEL/{employee_id}/{start_date}', [DataFetchCtrl::class, 'getTotalEL']);
             }
         );
     }

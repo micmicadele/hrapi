@@ -21,11 +21,22 @@ use App\Models\Libraries\OBApplications;
 use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Libraries\WorkSuspension;
 use App\Models\PayrollExtraction\TDTRBranch;
+use DateInterval;
+use DatePeriod;
 use DateTime;
 use Illuminate\Support\Facades\DB;
 
 class DataFetchCtrl extends Controller
 {
+    public function roundLeave($leave, $yearDiff)
+    {
+        if ($yearDiff <= 0 || $leave <= 0) {
+            return 0;
+        } else {
+            return round($leave, 2);
+        }
+    }
+
     //get time id
     public function getAllTimeID()
     {
@@ -141,13 +152,8 @@ class DataFetchCtrl extends Controller
 
 
         //set leave to proper
-        $employee_details->VL = ($yearDiff <= 0) ? 0 : round($employee_details->VL, 2);
-        $employee_details->VL = ($employee_details->VL <= 0) ? 0 : round($employee_details->VL, 2);
-
-        $employee_details->SL = ($yearDiff <= 0) ? 0 : round($employee_details->SL, 2);
-        $employee_details->SL = ($employee_details->SL <= 0) ? 0 : round($employee_details->SL, 2);
-
-        $employee_details->ImageSource = $helper->getImageSource($employee_details->EmpID);
+        $employee_details->VL = $this->roundLeave($employee_details->VL, $yearDiff);
+        $employee_details->SL = $this->roundLeave($employee_details->SL, $yearDiff);
 
         return response()->json($employee_details);
     }
@@ -331,7 +337,7 @@ class DataFetchCtrl extends Controller
 
         $leave = ApprovedLeave::select('dFrom', 'dTo', 'NumDays')
             ->where('EmpID', '=', $employee_id)
-            ->whereRaw('? between CAST(dFrom AS DATE)  AND CAST(dTo AS DATE)', [$date])
+            ->whereRaw('? between CAST(dFrom AS DATE)  AND CAST(dTo AS DATE)', [$date->format('Y-m-d')])
             ->where('LvType', 'LIKE', '%' . $type . '%')
             ->get();
 
@@ -362,17 +368,43 @@ class DataFetchCtrl extends Controller
     public function getTotalEL(string $employee_id, string $start_date)
     {
         $date = new DateTime($start_date);
-        $year = date('Y', strtotime($start_date));
+        $year = $date->format('Y');
+        $total_emergency_leave = 0;
 
-        $leave = ApprovedLeave::select(DB::raw("COUNT(NumDays) as total_el"))
+        $leave = ApprovedLeave::select('dFrom', 'dTo', 'NumDays')
             ->where('EmpID', '=', $employee_id)
             ->where('LvType', 'LIKE', '%EMERGENCY%')
             ->whereDate('dFrom', '<', $date->format('Y-m-d'))
             ->whereYear('dTo', '=', $year)
-            ->first();
+            ->get();
 
-        if (!empty($leave)) {
-            return (float) $leave->total_el;
+        if (count($leave) > 0) {
+
+            foreach($leave as $lv) {
+                $start_period = new DateTime($lv['dFrom']);
+                $end_period = new DateTime($lv['dTo']);
+
+                //loopable date range
+                $days = new DatePeriod(
+                    $start_period,
+                    new DateInterval('P1D'),
+                    $end_period,
+                    DatePeriod::INCLUDE_END_DATE
+                );
+
+                foreach ($days as $key => $value) {
+                    $tr_date = $value->format('Y-m-d');
+
+                    if($tr_date < $date->format('Y-m-d')) {
+
+                        $total_emergency_leave += 1;
+                    }
+                }
+
+            }
+
+            return $total_emergency_leave;
+
         }
 
         return 0;
@@ -385,7 +417,7 @@ class DataFetchCtrl extends Controller
         $this->updateSuspensions($employee_id);
 
         $suspension = EmployeeSuspensions::where('empid', '=', $employee_id)
-            ->whereRaw('? between CAST(dFrom AS DATE)  AND CAST(dTo AS DATE)', [$date])
+            ->whereRaw('? between CAST(dFrom AS DATE)  AND CAST(dTo AS DATE)', [$date->format('Y-m-d')])
             ->get();
 
         if (count($suspension) > 0) {
@@ -405,7 +437,7 @@ class DataFetchCtrl extends Controller
 
         $ob = ApprovedOB::select('EstNumDays', 'dDepDate', 'dDepTime', 'dArvDate', 'dArvTime', 'Description')
             ->where('EmpID', '=', $employee_id)
-            ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(' . $col . ' AS DATE)', [$date])
+            ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(' . $col . ' AS DATE)', [$date->format('Y-m-d')])
             ->whereYear('dArvDate', '>', 2000)
             ->whereYear('ArvDateEdit', '>', 2000)
             ->first();
@@ -477,7 +509,7 @@ class DataFetchCtrl extends Controller
             ->where('timeid', '=', $timeid)
             ->first();
 
-        if (!empty($dismissal)) {
+        if (!empty($time_id)) {
             return $time_id->isFlexi == 1 ? true : false;
         }
 
@@ -632,12 +664,10 @@ class DataFetchCtrl extends Controller
 
     public function updateExecArvDate(string $employee_id)
     {
-        $param = null;
-
         $ob = ApprovedOB::where('empid', '=', $employee_id)
-            ->where(function ($query) use ($param) {
+            ->where(function ($query) {
                 $query->where('dArvDate', '!=', '')
-                    ->orWhere('dArvDate', '!=', $param);
+                    ->orWhere('dArvDate', '!=', null);
             })
             ->first();
 
@@ -688,22 +718,6 @@ class DataFetchCtrl extends Controller
             }
         }
     }
-    public function getImageURL($EmpID)
-    {
-        $drivePath = 'http://172.28.1.2/Photo/';
-        $imgExtensions = ['.png', '.jpg', '.jpeg'];
-
-        foreach ($imgExtensions as $extension) {
-            $imgsrc = $drivePath . $EmpID . $extension;
-
-            if (file_exists($imgsrc)) {
-                return $imgsrc;
-            }
-        }
-
-        return null; // No image found
-    }
-
 
     public function computeOTLates($minutes)
     {
