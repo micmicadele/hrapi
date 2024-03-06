@@ -61,6 +61,9 @@ class ComputationCtrl extends Controller
         $total_vacation_leave = (float) $employee_details->VL;
         $total_sick_leave = (float) $employee_details->SL;
 
+        $placeholder_for_total_VL = $total_vacation_leave;
+        $placeholder_for_total_SL = $total_sick_leave;
+
         //to monitor max BL
         $used_bereavement_leave = 0;
 
@@ -76,6 +79,9 @@ class ComputationCtrl extends Controller
             if ($year->y <= 0) {
                 $total_vacation_leave = 0;
                 $total_sick_leave = 0;
+            } elseif($year->y >=1) {
+                $total_vacation_leave = $placeholder_for_total_VL;
+                $total_sick_leave = $placeholder_for_total_SL;
             }
 
             $late = $this->computeLates($tr_date, $employee_id);
