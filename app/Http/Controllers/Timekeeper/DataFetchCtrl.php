@@ -680,7 +680,7 @@ class DataFetchCtrl extends Controller
             ->where('empid', '=', $employee_id)
             ->first();
 
-        if (count($violation) > 0) {
+        if (!empty($violation)) {
 
             foreach ($violation as $val) {
 

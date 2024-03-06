@@ -108,7 +108,7 @@ class ComputationCtrl extends Controller
             $pm_ternity_leave = count($data_fetch->getLeave($employee_id, $tr_date, 'ATERNITY')) > 0 ? 1 : 0;
             $bereavement_leave = count($data_fetch->getLeave($employee_id, $tr_date, 'BEREAVEMENT')) > 0 ? 1 : 0;
             //BL and SUS
-            $business_lunch =  count($data_fetch->getBusinessLunch($tr_date, $employee_id)) > 0 ? 1 : 0;
+            $business_lunch =  ($data_fetch->getBusinessLunch($tr_date, $employee_id)) !== false ? 1 : 0;
             $suspension =  count($data_fetch->getSuspension($employee_id, $tr_date)) > 0 ? 1 : 0;
             //get wfh
             $work_from_home = $data_fetch->computeWFH($employee_id, $tr_date);
@@ -166,8 +166,8 @@ class ComputationCtrl extends Controller
             }
 
             // Adjust absent value for early dismissal
-            if ($early_dismissal->isDismissed) {
-                if ($early_dismissal->renderedLogs === 0 && (!$vacation_leave || $sick_leave)) {
+            if (!$early_dismissal) {
+                if ($dtr_details['no_of_logs'] === 0 && !($vacation_leave || $sick_leave)) {
                     $absent = 0.5;
                 } elseif ($total_vacation_leave || $total_sick_leave) {
                     if ($vacation_leave === 0.5 && $absent === 0.5) {
@@ -680,7 +680,9 @@ class ComputationCtrl extends Controller
             $endND = $nextDay ? new DateTime($requiredMaxLog->format('Y-m-d H:i')) : new DateTime($startND->format('Y-m-d H:i'));
             $endND->setTime(06, 00);
 
-            $current_date = (new DateTime($tr_date))->format('m-d-y');
+            $tr_date_placeholder = new DateTime($tr_date);
+
+            $current_date = $tr_date_placeholder->format('m-d-y');
 
             $obStartDate = $ob_time1->format('m-d-y');
             $obEndDate = $ob_time1->format('m-d-y');
@@ -699,9 +701,8 @@ class ComputationCtrl extends Controller
                         $lateNd = $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
                     }
                 }
-            } elseif ($current_date > $obStartDate && $current_date < $obEndDate) {
-            } elseif ($current_date === $obEndDate) {
             }
+
             return $earlyNd + $lateNd;
         }
 
