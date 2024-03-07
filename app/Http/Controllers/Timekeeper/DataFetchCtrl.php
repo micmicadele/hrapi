@@ -707,7 +707,7 @@ class DataFetchCtrl extends Controller
         }
 
         // Check if Leave has halfday
-        if (strpos($leave->NumDays, '0.5') !== false) {
+        if (strpos($leave[0]->NumDays, '0.5') !== false) {
             if ($computation->getTotalHours($dtr_details['min_and_max_logs']) <= 6) {
                 return 0.5;
             } else {
