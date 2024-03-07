@@ -241,11 +241,8 @@ class DataFetchCtrl extends Controller
             ->where('timeid', '=', $timeid)
             ->first();
 
-        if (!empty($time_id)) {
-            return $time_id;
-        }
+        return $time_id;
 
-        return false;
     }
 
     public function getBusinessLunch(string $tr_date, string $employee_id)
@@ -259,11 +256,7 @@ class DataFetchCtrl extends Controller
             ->where('FinalStatus', '=', 1)
             ->first();
 
-        if (!empty($ob_lunch)) {
-            return $ob_lunch;
-        }
-
-        return false;
+        return $ob_lunch;
     }
 
     public function getChangeRestDay(string $tr_date, string $employee_id)
@@ -277,11 +270,9 @@ class DataFetchCtrl extends Controller
             ->where('FinalStatus', '=', 1)
             ->first();
 
-        if (!empty($crd)) {
-            return $crd;
-        }
 
-        return false;
+        return $crd;
+
     }
 
     public function getHoliday(string $tr_date, $division)
@@ -322,11 +313,8 @@ class DataFetchCtrl extends Controller
                 ->get();
         }
 
-        if (count($overtime) > 0) {
-            return $overtime;
-        }
+        return $overtime;
 
-        return [];
     }
 
     public function getLeave(string $employee_id, string $tr_date, string $type)
@@ -339,11 +327,8 @@ class DataFetchCtrl extends Controller
             ->where('LvType', 'LIKE', '%' . $type . '%')
             ->get();
 
-        if (count($leave) > 0) {
-            return $leave;
-        }
+        return $leave;
 
-        return [];
     }
 
     public function getWFH(string $employee_id, string $tr_date)
@@ -356,11 +341,8 @@ class DataFetchCtrl extends Controller
             ->where('tLBT_WfhHist.EmpId', '=', $employee_id)
             ->get();
 
-        if (count($WFH) > 0) {
-            return $WFH;
-        }
+        return $WFH;
 
-        return [];
     }
 
     public function getTotalEL(string $employee_id, string $start_date)
@@ -416,11 +398,8 @@ class DataFetchCtrl extends Controller
             ->whereRaw('? between CAST(dFrom AS DATE)  AND CAST(dTo AS DATE)', [$date->format('Y-m-d')])
             ->get();
 
-        if (count($suspension) > 0) {
-            return $suspension;
-        }
+        return $suspension;
 
-        return [];
     }
 
     public function getBusinessTrip(string $employee_id, string $tr_date, int $level_id)
@@ -438,11 +417,8 @@ class DataFetchCtrl extends Controller
             ->whereYear('ArvDateEdit', '>', 2000)
             ->first();
 
-        if (!empty($ob)) {
-            return $ob;
-        }
+        return $ob;
 
-        return false;
     }
 
     public function approvedTimeAdjustment(string $employee_id, string $tr_date)
@@ -454,11 +430,7 @@ class DataFetchCtrl extends Controller
             ->whereDate('trdate', '=', $date->format('Y-m-d'))
             ->first();
 
-        if (!empty($time_adjustment)) {
-            return $time_adjustment;
-        }
-////changed false to null
-        return null;
+        return $time_adjustment;
     }
 
     public function getWorkSuspension(string $tr_date, string $division)
@@ -473,11 +445,7 @@ class DataFetchCtrl extends Controller
             })
             ->first();
 
-        if (!empty($work_sus)) {
-            return $work_sus;
-        }
-
-        return false;
+        return $work_sus;
     }
 
     public function getDismissal(string $tr_date, string $division)
@@ -492,11 +460,7 @@ class DataFetchCtrl extends Controller
             })
             ->first();
 
-        if (!empty($dismissal)) {
-            return $dismissal;
-        }
-
-        return false;
+        return $dismissal;
     }
 
     public function isFlexi(int $timeid)
@@ -505,14 +469,11 @@ class DataFetchCtrl extends Controller
             ->where('timeid', '=', $timeid)
             ->first();
 
-        if (!empty($time_id)) {
-            return $time_id->isFlexi == 1 ? true : false;
-        }
+        return $time_id?->isFlexi == 1 ? true : false;
 
-        return false;
     }
 
-    public function getRequiredLogs(string $tr_date, string $employee_id)
+    public function getRequiredLogs(string $tr_date, object $ee_info)
     {
         $date = new DateTime($tr_date);
 
@@ -525,9 +486,8 @@ class DataFetchCtrl extends Controller
             'LOG4' => null,
         ];
 
-        $ee_data = $this->getEmployeeInformation($employee_id)->getData();
 
-        $schedule = $this->getSchedule($ee_data->TimeID, $date->format('Y-m-d'));
+        $schedule = $this->getSchedule($ee_info->TimeID, $date->format('Y-m-d'));
 
         $requiredLogs['LOG1'] = (is_null($schedule->in1) || empty($schedule->in1)) ? null : new DateTime($schedule->in1);
         $requiredLogs['LOG2'] = (is_null($schedule->out1) || empty($schedule->out1)) ? null : new DateTime($schedule->out1);
@@ -543,7 +503,7 @@ class DataFetchCtrl extends Controller
         }
 
         // IF EARLY DISMISSAL FOUND, REPLACE LOG2, OR LOG4
-        $isDismissed = $this->getDismissal($date->format('Y-m-d'), $ee_data->Division);
+        $isDismissed = $this->getDismissal($date->format('Y-m-d'), $ee_info->Division);
 
         if ($isDismissed) {
 
@@ -581,10 +541,9 @@ class DataFetchCtrl extends Controller
         return (array) ['is_required' => true, 'min_and_max_logs' => $min_and_max_logs, 'no_of_logs' => $no_of_logs, 'requiredLogs' => $requiredLogs, 'schedule' => $schedule];
     }
 
-    public function getRenderedLogs(string $tr_date, string $employee_id)
+    public function getRenderedLogs(string $tr_date, object $employee_info)
     {
         $date = new DateTime($tr_date);
-        $timeid = $this->getEmployeeInformation($employee_id);
 
         $renderedLogs = (array) [
             'LOG1' => null,
@@ -596,27 +555,27 @@ class DataFetchCtrl extends Controller
         $no_of_logs = 0;
 
         $raw_logs = TDTRBranch::select('in1', 'out1', 'in2', 'out2', 'trdate', 'timeid')
-            ->where('empid', '=', $employee_id)
+            ->where('empid', '=', $employee_info->EmpID)
             ->whereDate('trdate', '=', $date->format('Y-m-d'))
             ->orderBy('trdate')
             ->first();
 
         if (empty($raw_logs)) {
-            TDTRBranch::where('empid', '=', $employee_id)
+            TDTRBranch::where('empid', '=', $employee_info->EmpID)
                 ->whereDate('trdate', '=', $date->format('Y-m-d'))
                 ->delete();
 
             $data = (array) [
-                'empid' => $employee_id,
+                'empid' => $employee_info->EmpID,
                 'trdate' => $date->format('Y-m-d'),
-                'timeid' => $timeid->getData()->LevelID,
+                'timeid' => $employee_info->LevelID,
             ];
 
             TDTRBranch::create($data);
         }
 
         $logs = TDTRBranch::select('in1', 'out1', 'in2', 'out2', 'trdate', 'timeid')
-            ->where('empid', '=', $employee_id)
+            ->where('empid', '=', $employee_info->EmpID)
             ->whereDate('trdate', '=', $date->format('Y-m-d'))
             ->orderBy('trdate')
             ->first();
@@ -643,7 +602,7 @@ class DataFetchCtrl extends Controller
 
         $min_and_max_logs = $this->getMinAndMaxLogs($logs);
 
-        return (array) ['min_and_max_logs' => $min_and_max_logs, 'no_of_logs' => $no_of_logs, 'renderedLogs' => $renderedLogs];
+        return (array) ['min_and_max_logs' => $min_and_max_logs, 'no_of_logs' => $no_of_logs, 'renderedLogs' => $renderedLogs, 'dtr_info' => $logs];
     }
 
     public static function getMinAndMaxLogs(array $logs)
@@ -714,10 +673,8 @@ class DataFetchCtrl extends Controller
         }
     }
 
-    public function computeWFH(string $employee_id, string $tr_date)
+    public function computeWFH($result, $time_id_details, object $ee_info)
     {
-        $result = $this->getWFH($employee_id, $tr_date);
-        $time_id_details = $this->getRequiredLogs($tr_date, $employee_id);
 
         $isRestDay = $time_id_details['no_of_logs'] == 0;
 
@@ -726,7 +683,7 @@ class DataFetchCtrl extends Controller
         }
 
         foreach ($result as $key => $value) {
-            if ((int) explode('_', $value->Projcode)[0] == $employee_id) {
+            if ((int) explode('_', $value->Projcode)[0] == $ee_info->EmpID) {
                 return number_format($value->noofday, 1);
             } else {
                 return 0;
@@ -734,20 +691,16 @@ class DataFetchCtrl extends Controller
         }
     }
 
-    public function computeLeave(string $employee_id, string $tr_date, string $type, string $credit)
+    public function computeLeave($time_id_details, $dtr_details, $leave, string $credit)
     {
         $computation = new ComputationCtrl();
-        $data = $this->getLeave($employee_id, $tr_date, $type);
-        $time_id_details = $this->getRequiredLogs($tr_date, $employee_id);
-        $dtr_details = $this->getRenderedLogs($tr_date, $employee_id);
 
         $isRestDay = $time_id_details['no_of_logs'] == 0;
 
-        if (count($data) == 0 || $isRestDay) {
+        if (count($leave) == 0 || $isRestDay) {
             return 0;
         }
 
-        $leave = $data[0];
         // Check if leave credits is now only 0.5
         if ($credit == 0.5) {
             return 0.5;
@@ -765,11 +718,9 @@ class DataFetchCtrl extends Controller
         }
     }
 
-    public function computeBusinessTrip(string $employee_id, string $tr_date, int $level_id)
+    public function computeBusinessTrip(object $ee_info, $ob, $dtr_details)
     {
         $computation = new ComputationCtrl();
-        $ob = $this->getBusinessTrip($employee_id, $tr_date, $level_id);
-        $dtr_details = $this->getRenderedLogs($tr_date, $employee_id);
 
         if (!$ob) {
             return 0;
@@ -782,7 +733,7 @@ class DataFetchCtrl extends Controller
         }
 
         $d1 = new \DateTimeImmutable($ob_details?->dDepTime);
-        $d2 = ($level_id <= 2) ? new \DateTimeImmutable($ob_details?->ExecArvDate) : new \DateTimeImmutable($ob_details?->dArvTime);
+        $d2 = ($ee_info->LevelID <= 2) ? new \DateTimeImmutable($ob_details?->ExecArvDate) : new \DateTimeImmutable($ob_details?->dArvTime);
 
         if ($d2 > $d1) {
             if ($d2->format('m-d-y') != $d1->format('m-d-y')) {
@@ -804,11 +755,9 @@ class DataFetchCtrl extends Controller
         return 1;
     }
 
-    public function computeSuspension(string $employee_id, string $tr_date)
+    public function computeSuspension($suspension)
     {
-        $result = $this->getSuspension($employee_id, $tr_date);
-
-        if (count($result) > 0) {
+        if (!empty($suspension)) {
             return 1;
         } else {
             return 0;
@@ -856,7 +805,7 @@ class DataFetchCtrl extends Controller
                 break;
             case $minutes >= 60:
                 $ut = 60;
-            // no break
+                // no break
             default:
                 $ut = 0;
                 break;
@@ -901,7 +850,7 @@ class DataFetchCtrl extends Controller
         return $columns;
     }
 
-    public function getOTCodes(object $details)
+    public function getOTCodes($requiredLogs, $holiday)
     {
         /**
          *  OT Code Table
@@ -921,9 +870,6 @@ class DataFetchCtrl extends Controller
          **/
         $sum = 0;
         $code = 0;
-
-        $requiredLogs = $this->getRequiredLogs($details->tr_date, $details->employee_id);
-        $holiday = $this->getHoliday($details->tr_date, $details->division);
 
         if ($holiday['is_holiday']) {
             $sum += ($requiredLogs['is_required']) ? 0 : 2;
