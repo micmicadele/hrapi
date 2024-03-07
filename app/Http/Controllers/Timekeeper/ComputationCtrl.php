@@ -763,6 +763,8 @@ class ComputationCtrl extends Controller
             return 0;
         }
 
+        // $minRenderedLogs this is 17:00 pm
+        // $startND is 10:00
         if (($minRequiredLogs->format('Y-m-d H:i') < $startND->format('Y-m-d H:i') ||
                 ($minRequiredLogs->format('Y-m-d H') == $startND->format('Y-m-d H'))) &&
             $maxRenderedLogs->format('Y-m-d H:i') > $startND->format('Y-m-d H:i')
@@ -813,11 +815,14 @@ class ComputationCtrl extends Controller
             $tmpEndND = $endND;
 
             $tmpEndND->modify('-1 day');
-
+            // $minRenderedLogs this is 00:01 am
+            // $tmpEndND this is 6:00 am
             if ($minRenderedLogs < $tmpEndND) {
 
                 if ($overtime[0]->tFrom) {
-                    if ($minRenderedLogs < $overtime[0]->tFrom) {
+                    // $overtime[0]->tFrom; 17:00 (10-20
+                    // $minRenderedLogs 00:01 (10-20) parin??
+                    if ($minRenderedLogs <  new DateTime($overtime[0]->tFrom)) {
                         $date1 = $overtime[0]->tFrom;
                     } else {
                         $date1 = $minRenderedLogs;
@@ -831,9 +836,8 @@ class ComputationCtrl extends Controller
                         }
                     }
                 }
-
                 if ($maxRenderedLogs > $tmpEndND) {
-                    $date2 = $tmpEndND;
+                    $date2 = $tmpEndND; // this 06:00:00
                 } else {
                     $date2 = $maxRenderedLogs;
                 }

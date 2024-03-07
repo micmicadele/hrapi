@@ -56,6 +56,7 @@ Route::group(
                 Route::get('/getTotalEL/{employee_id}/{start_date}', [DataFetchCtrl::class, 'getTotalEL']);
                 // kerbs
                 Route::get('/nightDiff/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeNightDiff']);
+                Route::get('/getRenderedLogs/{tr_date}/{employee_id}', [DataFetchCtrl::class, 'getRenderedLogs']);
             }
         );
     }
