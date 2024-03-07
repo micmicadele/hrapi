@@ -574,16 +574,16 @@ class DataFetchCtrl extends Controller
             TDTRBranch::create($data);
         }
 
-        $logs = TDTRBranch::select('in1', 'out1', 'in2', 'out2', 'trdate', 'timeid')
+        $raw_logs = TDTRBranch::select('in1', 'out1', 'in2', 'out2', 'trdate', 'timeid')
             ->where('empid', '=', $employee_info->EmpID)
             ->whereDate('trdate', '=', $date->format('Y-m-d'))
             ->orderBy('trdate')
             ->first();
 
-        $renderedLogs['LOG1'] = (is_null($logs->in1) || empty($logs->in1)) ? null : new DateTime($logs->in1);
-        $renderedLogs['LOG2'] = (is_null($logs->out1) || empty($logs->out1)) ? null : new DateTime($logs->out1);
-        $renderedLogs['LOG3'] = (is_null($logs->in2) || empty($logs->in2)) ? null : new DateTime($logs->in2);
-        $renderedLogs['LOG4'] = (is_null($logs->out2) || empty($logs->out2)) ? null : new DateTime($logs->out2);
+        $renderedLogs['LOG1'] = (is_null($raw_logs->in1) || empty($raw_logs->in1)) ? null : new DateTime($raw_logs->in1);
+        $renderedLogs['LOG2'] = (is_null($raw_logs->out1) || empty($raw_logs->out1)) ? null : new DateTime($raw_logs->out1);
+        $renderedLogs['LOG3'] = (is_null($raw_logs->in2) || empty($raw_logs->in2)) ? null : new DateTime($raw_logs->in2);
+        $renderedLogs['LOG4'] = (is_null($raw_logs->out2) || empty($raw_logs->out2)) ? null : new DateTime($raw_logs->out2);
 
         foreach ($renderedLogs as $value) {
             if (!is_null($value)) {
@@ -602,7 +602,7 @@ class DataFetchCtrl extends Controller
 
         $min_and_max_logs = $this->getMinAndMaxLogs($logs);
 
-        return (array) ['min_and_max_logs' => $min_and_max_logs, 'no_of_logs' => $no_of_logs, 'renderedLogs' => $renderedLogs, 'dtr_info' => $logs];
+        return (array) ['min_and_max_logs' => $min_and_max_logs, 'no_of_logs' => $no_of_logs, 'renderedLogs' => $renderedLogs, 'dtr_info' => $raw_logs];
     }
 
     public static function getMinAndMaxLogs(array $logs)
