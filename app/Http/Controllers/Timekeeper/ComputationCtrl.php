@@ -108,8 +108,8 @@ class ComputationCtrl extends Controller
             $pm_ternity_leave = count($data_fetch->getLeave($employee_id, $tr_date, 'ATERNITY')) > 0 ? 1 : 0;
             $bereavement_leave = count($data_fetch->getLeave($employee_id, $tr_date, 'BEREAVEMENT')) > 0 ? 1 : 0;
             //BL and SUS
-            $business_lunch =  ($data_fetch->getBusinessLunch($tr_date, $employee_id)) !== false ? 1 : 0;
-            $suspension =  count($data_fetch->getSuspension($employee_id, $tr_date)) > 0 ? 1 : 0;
+            $business_lunch = ($data_fetch->getBusinessLunch($tr_date, $employee_id)) !== false ? 1 : 0;
+            $suspension = count($data_fetch->getSuspension($employee_id, $tr_date)) > 0 ? 1 : 0;
             //get wfh
             $work_from_home = $data_fetch->computeWFH($employee_id, $tr_date);
 
@@ -242,9 +242,9 @@ class ComputationCtrl extends Controller
             $data = (array) [
                 "empid" => $employee_id,
                 "in1" => $dtr_details['renderedLogs']['LOG1'],
-                "out1" =>  $dtr_details['renderedLogs']['LOG2'],
-                "in2" =>  $dtr_details['renderedLogs']['LOG3'],
-                "out2" =>  $dtr_details['renderedLogs']['LOG4'],
+                "out1" => $dtr_details['renderedLogs']['LOG2'],
+                "in2" => $dtr_details['renderedLogs']['LOG3'],
+                "out2" => $dtr_details['renderedLogs']['LOG4'],
                 "trdate" => $tr_date,
                 "late" => (float) $late,
                 "ut" => (float) $undertime,
@@ -254,7 +254,7 @@ class ComputationCtrl extends Controller
                 "absent" => (float) $absent,
                 "sl" => (float) $sick_leave,
                 "el" => (float) $emergency_leave,
-                "vl" => (float)  $vacation_leave,
+                "vl" => (float) $vacation_leave,
                 "bl" => (float) $bereavement_leave,
                 "pl" => (float) $pm_ternity_leave,
                 "ml" => (float) $pm_ternity_leave,
@@ -279,7 +279,7 @@ class ComputationCtrl extends Controller
             array_push($final_array, $data);
         }
 
-        return ($final_array);
+        return($final_array);
     }
 
     public function getFinalizedDTR(string $employee_id, object $date_periods)
@@ -426,11 +426,10 @@ class ComputationCtrl extends Controller
         $startND = new DateTime($tr_date);
         $startND->setTime(22, 00);
         $isNextDay_and_same_date = 0;
-        $timeIn_lessthan_timeout = 0;
 
 
         $time_id_details = $data_fetch->getRequiredLogs($tr_date, $employee_id);
-        $nextDay = $time_id_details['schedule']->NextDayLogOut == 1 ? true : false;
+        $nextDay = $time_id_details['schedule']->NextDayLogOut;
         $ee_info = $data_fetch->getEmployeeInformation($employee_id)->getData();
         $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_id);
 
@@ -468,8 +467,8 @@ class ComputationCtrl extends Controller
         }
 
         //check if has OT
-        if (count($overtime) > 0 && !$isRestDay) {
-            if ($overtime[0]->tTo >= $requiredMinLog) {
+        if (!is_null($overtime) && !empty($overtime) && !$isRestDay) {
+            if ($overtime[0]->tTo >= $requiredMinLog->format('Y-m-d H:i:s')) {
                 $isEarlyOT = true;
             }
         }
@@ -487,6 +486,7 @@ class ComputationCtrl extends Controller
                     $date2 = $ot_date2;
                     if ($date2->format('H') > 22) {
                         $total += $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
+                        return $total;
                         if ($total >= 480) {
                             $total = 480;
                         }
@@ -494,7 +494,7 @@ class ComputationCtrl extends Controller
                     }
                 }
 
-                if ($ot_date2->format('m-d-y') > $current_date->format('m-d-y') && $ot_date2 >= $renderedMaxLog) {
+                if ($ot_date2->format('m-d-y') > $current_date->format('m-d-y') && $ot_date2->format('H:i m-d-y') >= $renderedMaxLog) {
                     $date1 = $startND;
                     $date2 = $renderedMaxLog;
 
@@ -505,7 +505,6 @@ class ComputationCtrl extends Controller
                     }
                     return $total;
                 }
-
                 if ($ot_date2->format('m-d-y') > $current_date->format('m-d-y')) {
 
                     $date1 = $startND;
@@ -521,9 +520,10 @@ class ComputationCtrl extends Controller
             }
         }
 
-        if (!$isRestDay && !$isAbsent && ((count($overtime) > 0) || $isEarlyOT)) {
 
+        if (!$isRestDay && !$isAbsent && (is_null($overtime[0]->tTo) || $isEarlyOT)) {
             if ($requiredMaxLog->format('H') > 22) {
+
                 $date1 = $startND;
                 $date2 = $rendered_logs['min_and_max_logs']['max']->format('H:m m-d-y');
 
@@ -543,8 +543,8 @@ class ComputationCtrl extends Controller
             $earlyNd = 0;
             $lateNd = 0;
 
-            $ob_time1 = new DateTime($ob[0]->dDepTime);
-            $ob_time2 = new DateTime($ob[0]->dArvTime);
+            $ob_time1 = new DateTime($ob->dDepTime);
+            $ob_time2 = new DateTime($ob->dArvTime);
             $current_date = new DateTime($tr_date);
             if (
                 $current_date->format('m-d-y') <= $ob_time2->format('m-d-y') &&
@@ -570,10 +570,10 @@ class ComputationCtrl extends Controller
 
             $earlyNd = 0;
             $lateNd = 0;
-            $ob_time1 = new DateTime($ob[0]->dDepTime);
-            $ob_time2 = new DateTime($ob[0]->dArvTime);
-            $ot_date1 = new DateTime($overtime[0]->tFrom);
-            $ot_date2 = new DateTime($overtime[0]->tTo);
+            $ob_time1 = new DateTime($ob->dDepTime);
+            $ob_time2 = new DateTime($ob->dArvTime);
+            $ot_date1 = new DateTime($overtime->tFrom);
+            $ot_date2 = new DateTime($overtime->tTo);
 
             $current_date = (new DateTime($tr_date))->format('m-d-y');
             $otStartDate = $ot_date1->format('m-d-y');
@@ -764,12 +764,12 @@ class ComputationCtrl extends Controller
         }
 
 
-        if (($minRequiredLogs->format('Y-m-d H:i') < $startND->format('Y-m-d H:i') || ($minRequiredLogs->format('Y-m-d H') == $startND->format('Y-m-d H'))) && $maxRenderedLogs->format('Y-m-d H:i') > $startND->format('Y-m-d H:i')) {
+        if (($minRenderedLogs->format('Y-m-d H:i') < $startND->format('Y-m-d H:i') || ($minRenderedLogs->format('Y-m-d H') == $startND->format('Y-m-d H'))) && $maxRenderedLogs->format('Y-m-d H:i') > $startND->format('Y-m-d H:i')) {
             $date1 = $startND;
 
-            $lateInFirstLog = $data_fetch->computeOTLates($minRequiredLogs->format('i'));
+            $lateInFirstLog = $data_fetch->computeOTLates($minRenderedLogs->format('i'));
 
-            if ($lateInFirstLog > 0 && $startND->format('H') == $minRequiredLogs->format('H')) {
+            if ($lateInFirstLog > 0 && $startND->format('H') == $minRenderedLogs->format('H')) {
                 $date1->setTime(22, 60 - $lateInFirstLog);
             }
 
@@ -786,10 +786,8 @@ class ComputationCtrl extends Controller
                     $date2 = $pref_date;
                 }
             }
-
             if ($overtime[0]->tTo) {
-
-                if ($overtime[0]->tTo->format('Y-m-d') == $date2->format('Y-m-d')) {
+                if ($overtime[0]->tTo == $date2) {
                     if ($overtime[0]->tTo < $date2 && $startND < $overtime[0]->tTo) {
 
                         $date2 = $overtime[0]->tTo;

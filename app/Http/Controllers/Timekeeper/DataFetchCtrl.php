@@ -554,7 +554,7 @@ class DataFetchCtrl extends Controller
             }
 
             if ($no_of_logs == 4) {
-                $requiredLogs['LOG4'] =  new DateTime($isDismissed->dateDismiss);
+                $requiredLogs['LOG4'] = new DateTime($isDismissed->dateDismiss);
             }
         }
 
@@ -581,7 +581,7 @@ class DataFetchCtrl extends Controller
 
         $min_and_max_logs = $this->getMinAndMaxLogs($logs);
 
-        return (array) ['is_required' => true, 'min_and_max_logs' => $min_and_max_logs, 'no_of_logs' => $no_of_logs, 'requiredLogs' => $requiredLogs, 'schedule' => $schedule];
+        return (array) ['is_required' => true, 'min_and_max_logs' => $min_and_max_logs, 'no_of_logs' => $no_of_logs, 'requiredLogs' => $requiredLogs, 'schedule' => $schedule,];
     }
 
     public function getRenderedLogs(string $tr_date, string $employee_id)
@@ -860,7 +860,7 @@ class DataFetchCtrl extends Controller
                 break;
             case $minutes >= 60:
                 $ut = 60;
-                // no break
+            // no break
             default:
                 $ut = 0;
                 break;
@@ -870,39 +870,38 @@ class DataFetchCtrl extends Controller
 
     public function getTimeSchedColumns(string $tr_date)
     {
-
-        $columns = "";
+        $columns = [];
 
         $date = new DateTime($tr_date);
-
         $dayName = $date->format('D');
 
         switch ($dayName) {
             case 'Mon':
-                $columns = "timein1 as in1, timeout1 as out1, timein2 as in2,timeout2 as out2";
+                $columns = ['timein1 as in1', 'timeout1 as out1', 'timein2 as in2', 'timeout2 as out2', 'ndl_out as NextDayLogOut'];
                 break;
             case 'Tue':
-                $columns = "timeintue1 as in1, timeouttue1 as out1, timeintue2 as in2, timeouttue2 as out2";
+                $columns = ['timeintue1 as in1', 'timeouttue1 as out1', 'timeintue2 as in2', 'timeouttue2 as out2', 'ndl_out as NextDayLogOut'];
                 break;
             case 'Wed':
-                $columns = "timeinwed1 as in1, timeoutwed1 as out1, timeinwed2 as in2, timeoutwed2 as out2";
+                $columns = ['timeinwed1 as in1', 'timeoutwed1 as out1', 'timeinwed2 as in2', 'timeoutwed2 as out2', 'ndl_out as NextDayLogOut'];
                 break;
             case 'Thu':
-                $columns = "timeinthu1 as in1, timeoutthu1 as out1, timeinthu2 as in2, timeoutthu2 as out2";
+                $columns = ['timeinthu1 as in1', 'timeoutthu1 as out1', 'timeinthu2 as in2', 'timeoutthu2 as out2', 'ndl_out as NextDayLogOut'];
                 break;
             case 'Fri':
-                $columns = "timeinfri1 as in1, timeoutfri1 as out1, timeinfri2 as in2, timeoutfri2 as out2";
+                $columns = ['timeinfri1 as in1', 'timeoutfri1 as out1', 'timeinfri2 as in2', 'timeoutfri2 as out2', 'ndl_out as NextDayLogOut'];
                 break;
             case 'Sat':
-                $columns = "timeinsat1 as in1, timeoutsat1 as out1, timeinsat2 as in2, timeoutsat2 as out2";
+                $columns = ['timeinsat1 as in1', 'timeoutsat1 as out1', 'timeinsat2 as in2', 'timeoutsat2 as out2', 'ndl_out as NextDayLogOut'];
                 break;
             case 'Sun':
-                $columns = "timeinsun1 as in1, timeoutsun1 as out1, timeinsun2 as in2, timeoutsun2 as out2";
+                $columns = ['timeinsun1 as in1', 'timeoutsun1 as out1', 'timeinsun2 as in2', 'timeoutsun2 as out2', 'ndl_out as NextDayLogOut'];
                 break;
         }
 
         return $columns;
     }
+
 
     public function getOTCodes(object $details)
     {
