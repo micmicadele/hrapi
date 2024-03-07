@@ -311,7 +311,6 @@ class AttendanceSummaryCtrl extends Controller
                     $total_rest_days++;
                 }
 
-
                 //HOLIDAY WORK
                 //if inside holiday, deduct ob,wfh,rd count
                 if ($is_holiday >= 1) {
@@ -371,10 +370,9 @@ class AttendanceSummaryCtrl extends Controller
 
         $less_8_discreps = 0;
 
-        //remove issue:
-        // if (trim($employee_details->pay_freq) == 'Semi-Monthly') {
-        //     $less_8_discreps = $ot_rendered['rd_less_8_ot'] + $ot_rendered['legal_less_8_ot']  + $ot_rendered['special_less_8_ot'];
-        // }
+        if (trim($employee_details->pay_freq) == 'Semi-Monthly') {
+            $less_8_discreps = $ot_rendered['rd_less_8_ot'] + $ot_rendered['legal_less_8_ot']  + $ot_rendered['special_less_8_ot'];
+        }
 
         $discreps = $sum_val->sum_absent +  $total_ob +  $sum_val->sum_sus +  $total_rest_days
             +  $sum_val->sum_vl +  $sum_val->sum_sl  +  $sum_val->sum_bl +  $total_wfh + $sum_val->sum_ml +
