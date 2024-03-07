@@ -21,11 +21,35 @@ use App\Models\Libraries\OBApplications;
 use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Libraries\WorkSuspension;
 use App\Models\PayrollExtraction\TDTRBranch;
+use DateInterval;
+use DatePeriod;
 use DateTime;
 use Illuminate\Support\Facades\DB;
 
 class DataFetchCtrl extends Controller
 {
+    public function roundLeave($leave, $yearDiff)
+    {
+        if ($yearDiff <= 0 || $leave <= 0) {
+            return 0;
+        } else {
+            return round($leave, 2);
+        }
+    }
+
+    //get time id
+    public function getAllTimeID()
+    {
+        $time_id = TimeSchedLibrary::select('timeid', DB::raw('RTRIM(descript) as description'))
+            ->orderBy('timeid', 'asc')
+            ->get();
+
+        if (count($time_id) > 0) {
+            return response()->json($time_id);
+        }
+        return response()->json([]);
+    }
+
     //fetch Employee Information
     public function getAllEmployees(string $status = 'Active')
     {
@@ -128,19 +152,14 @@ class DataFetchCtrl extends Controller
 
 
         //set leave to proper
-        $employee_details->VL = ($yearDiff <= 0) ? 0 : round($employee_details->VL, 2);
-        $employee_details->VL = ($employee_details->VL <= 0) ? 0 : round($employee_details->VL, 2);
-
-        $employee_details->SL = ($yearDiff <= 0) ? 0 : round($employee_details->SL, 2);
-        $employee_details->SL = ($employee_details->SL <= 0) ? 0 : round($employee_details->SL, 2);
-
-        $employee_details->ImageSource = $helper->getImageSource($employee_details->EmpID);
+        $employee_details->VL = $this->roundLeave($employee_details->VL, $yearDiff);
+        $employee_details->SL = $this->roundLeave($employee_details->SL, $yearDiff);
 
         return response()->json($employee_details);
     }
 
     //fetch pending
-    public function getPendingLeave(string $employee_id,  string $month, int $year, $type)
+    public function getPendingLeave(string $employee_id, string $month, int $year, $type)
     {
         $helper = new HelpersCtrl();
 
@@ -167,7 +186,8 @@ class DataFetchCtrl extends Controller
         $helper = new HelpersCtrl();
         $date_periods = $helper->dateRangeHandler($year, $month);
 
-        $ob = OBApplications::where('EmpID', '=', $employee_id)
+        $ob = OBApplications::select('DepDate as Departure_Time', 'EstNoDays as Estimated_Days', 'Purpose')
+            ->where('EmpID', '=', $employee_id)
             ->whereBetween('DepDate', [$date_periods->start_period, $date_periods->end_period])
             ->whereYear('ArvDate', '>', 2000)
             ->whereYear('ArvDateEdit', '>', 2000)
@@ -190,7 +210,8 @@ class DataFetchCtrl extends Controller
 
         $date_periods = $helper->dateRangeHandler($year, $month);
 
-        $ob = ApprovedOB::where('EmpID', '=', $employee_id)
+        $ob = ApprovedOB::select('bDepTime as Departure_Time', 'EstNumDays as Estimated_Days', 'Description as Purpose')
+            ->where('EmpID', '=', $employee_id)
             ->whereBetween('dFrom', [$date_periods->start_period, $date_periods->end_period])
             ->where(function ($query) {
                 $query->whereYear('ArvDateEdit', '<', 2000)
@@ -284,15 +305,15 @@ class DataFetchCtrl extends Controller
         return (array) ['details' => $holiday, 'is_holiday' => $is_holiday];
     }
 
-    public function getOvertime(string $tr_date, string $employee_id,  $is_next_day_log_out)
+    public function getOvertime(string $tr_date, string $employee_id, $is_next_day_log_out)
     {
         $date = new DateTime($tr_date);
-        $next_day = $date->modify('+1 day');
+        $next_day = $date;
 
         if ($is_next_day_log_out == 1) {
             $overtime = ApprovedOvertime::select('tFrom', 'tTo')
                 ->where('EmpID', '=', $employee_id)
-                ->whereBetween('trdate', [$date->format('Y-m-d'), $next_day->format('Y-m-d')])
+                ->whereBetween('trdate', [$date->format('Y-m-d'), $next_day->modify('+1 day')->format('Y-m-d')])
                 ->orderBy('tFrom', 'DESC')
                 ->get();
         } else {
@@ -316,7 +337,7 @@ class DataFetchCtrl extends Controller
 
         $leave = ApprovedLeave::select('dFrom', 'dTo', 'NumDays')
             ->where('EmpID', '=', $employee_id)
-            ->whereRaw('? between CAST(dFrom AS DATE)  AND CAST(dTo AS DATE)', [$date])
+            ->whereRaw('? between CAST(dFrom AS DATE)  AND CAST(dTo AS DATE)', [$date->format('Y-m-d')])
             ->where('LvType', 'LIKE', '%' . $type . '%')
             ->get();
 
@@ -347,17 +368,41 @@ class DataFetchCtrl extends Controller
     public function getTotalEL(string $employee_id, string $start_date)
     {
         $date = new DateTime($start_date);
-        $year = date('Y', strtotime($start_date));
+        $year = $date->format('Y');
+        $total_emergency_leave = 0;
 
-        $leave = ApprovedLeave::select(DB::raw("COUNT(NumDays) as total_el"))
+        $leave = ApprovedLeave::select('dFrom', 'dTo', 'NumDays')
             ->where('EmpID', '=', $employee_id)
             ->where('LvType', 'LIKE', '%EMERGENCY%')
             ->whereDate('dFrom', '<', $date->format('Y-m-d'))
             ->whereYear('dTo', '=', $year)
-            ->first();
+            ->get();
 
-        if (!empty($leave)) {
-            return (float) $leave->total_el;
+        if (count($leave) > 0) {
+
+            foreach ($leave as $lv) {
+                $start_period = new DateTime($lv['dFrom']);
+                $end_period = new DateTime($lv['dTo']);
+
+                //loopable date range
+                $days = new DatePeriod(
+                    $start_period,
+                    new DateInterval('P1D'),
+                    $end_period,
+                    DatePeriod::INCLUDE_END_DATE
+                );
+
+                foreach ($days as $key => $value) {
+                    $tr_date = $value->format('Y-m-d');
+
+                    if ($tr_date < $date->format('Y-m-d')) {
+
+                        $total_emergency_leave += 1;
+                    }
+                }
+            }
+
+            return $total_emergency_leave;
         }
 
         return 0;
@@ -370,7 +415,7 @@ class DataFetchCtrl extends Controller
         $this->updateSuspensions($employee_id);
 
         $suspension = EmployeeSuspensions::where('empid', '=', $employee_id)
-            ->whereRaw('? between CAST(dFrom AS DATE)  AND CAST(dTo AS DATE)', [$date])
+            ->whereRaw('? between CAST(dFrom AS DATE)  AND CAST(dTo AS DATE)', [$date->format('Y-m-d')])
             ->get();
 
         if (count($suspension) > 0) {
@@ -390,7 +435,7 @@ class DataFetchCtrl extends Controller
 
         $ob = ApprovedOB::select('EstNumDays', 'dDepDate', 'dDepTime', 'dArvDate', 'dArvTime', 'Description')
             ->where('EmpID', '=', $employee_id)
-            ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(' . $col . ' AS DATE)', [$date])
+            ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(' . $col . ' AS DATE)', [$date->format('Y-m-d')])
             ->whereYear('dArvDate', '>', 2000)
             ->whereYear('ArvDateEdit', '>', 2000)
             ->first();
@@ -462,7 +507,7 @@ class DataFetchCtrl extends Controller
             ->where('timeid', '=', $timeid)
             ->first();
 
-        if (!empty($dismissal)) {
+        if (!empty($time_id)) {
             return $time_id->isFlexi == 1 ? true : false;
         }
 
@@ -482,9 +527,9 @@ class DataFetchCtrl extends Controller
             'LOG4' => null,
         ];
 
-        $ee_data = $this->getEmployeeInformation($employee_id);
+        $ee_data = $this->getEmployeeInformation($employee_id)->getData();
 
-        $schedule = $this->getSchedule($ee_data['data']->TimeID, $date->format('Y-m-d'));
+        $schedule = $this->getSchedule($ee_data->TimeID, $date->format('Y-m-d'));
 
         $requiredLogs['LOG1'] = (is_null($schedule->in1) || empty($schedule->in1)) ? null : new DateTime($schedule->in1);
         $requiredLogs['LOG2'] = (is_null($schedule->out1) || empty($schedule->out1)) ? null : new DateTime($schedule->out1);
@@ -500,7 +545,7 @@ class DataFetchCtrl extends Controller
         }
 
         // IF EARLY DISMISSAL FOUND, REPLACE LOG2, OR LOG4
-        $isDismissed = $this->getDismissal($date->format('Y-m-d'), $ee_data['data']->Division);
+        $isDismissed = $this->getDismissal($date->format('Y-m-d'), $ee_data->Division);
 
         if ($isDismissed) {
 
@@ -617,12 +662,10 @@ class DataFetchCtrl extends Controller
 
     public function updateExecArvDate(string $employee_id)
     {
-        $param = null;
-
         $ob = ApprovedOB::where('empid', '=', $employee_id)
-            ->where(function ($query) use ($param) {
+            ->where(function ($query) {
                 $query->where('dArvDate', '!=', '')
-                    ->orWhere('dArvDate', '!=', $param);
+                    ->orWhere('dArvDate', '!=', null);
             })
             ->first();
 
@@ -637,7 +680,7 @@ class DataFetchCtrl extends Controller
             ->where('empid', '=', $employee_id)
             ->first();
 
-        if (count($violation) > 0) {
+        if (!empty($violation)) {
 
             foreach ($violation as $val) {
 
@@ -673,22 +716,108 @@ class DataFetchCtrl extends Controller
             }
         }
     }
-    public function getImageURL($EmpID)
+
+    public function computeWFH(string $employee_id, string $tr_date)
     {
-        $drivePath = 'http://172.28.1.2/Photo/';
-        $imgExtensions = ['.png', '.jpg', '.jpeg'];
+        $result = $this->getWFH($employee_id, $tr_date);
+        $time_id_details = $this->getRequiredLogs($tr_date, $employee_id);
 
-        foreach ($imgExtensions as $extension) {
-            $imgsrc = $drivePath . $EmpID . $extension;
+        $isRestDay = $time_id_details['no_of_logs'] == 0;
 
-            if (file_exists($imgsrc)) {
-                return $imgsrc;
+        if (count($result) == 0 || !$isRestDay) {
+            return 0;
+        }
+
+        foreach ($result as $key => $value) {
+            if ((int) explode('_', $value->Projcode)[0] == $employee_id) {
+                return number_format($value->noofday, 1);
+            } else {
+                return 0;
+            }
+        }
+    }
+
+    public function computeLeave(string $employee_id, string $tr_date, string $type, string $credit)
+    {
+        $computation = new ComputationCtrl();
+        $data = $this->getLeave($employee_id, $tr_date, $type);
+        $time_id_details = $this->getRequiredLogs($tr_date, $employee_id);
+        $dtr_details = $this->getRenderedLogs($tr_date, $employee_id);
+
+        $isRestDay = $time_id_details['no_of_logs'] == 0;
+
+        if (count($data) == 0 || $isRestDay) {
+            return 0;
+        }
+
+        $leave = $data[0];
+        // Check if leave credits is now only 0.5
+        if ($credit == 0.5) {
+            return 0.5;
+        }
+
+        // Check if Leave has halfday
+        if (strpos($leave->NumDays, '0.5') !== false) {
+            if ($computation->getTotalHours($dtr_details['min_and_max_logs']) <= 6) {
+                return 0.5;
+            } else {
+                return 1;
+            }
+        } else {
+            return 1;
+        }
+    }
+
+    public function computeBusinessTrip(string $employee_id, string $tr_date, int $level_id)
+    {
+        $computation = new ComputationCtrl();
+        $ob = $this->getBusinessTrip($employee_id, $tr_date, $level_id);
+        $dtr_details = $this->getRenderedLogs($tr_date, $employee_id);
+
+        if (!$ob) {
+            return 0;
+        }
+
+        $ob_details = $ob;
+
+        if ($ob_details?->EstNumDays == 0.5) {
+            return 0.5;
+        }
+
+        $d1 = new \DateTimeImmutable($ob_details?->dDepTime);
+        $d2 = ($level_id <= 2) ? new \DateTimeImmutable($ob_details?->ExecArvDate) : new \DateTimeImmutable($ob_details?->dArvTime);
+
+        if ($d2 > $d1) {
+            if ($d2->format('m-d-y') != $d1->format('m-d-y')) {
+                return 1;
+            }
+
+            $interval = $d1->diff($d2);
+            if ($interval->h <= 5 && $interval->d <= 1) {
+                return 0.5;
             }
         }
 
-        return null; // No image found
+        if (strpos($ob_details?->EstNumDays, '.5') !== false) {
+            if ($dtr_details['no_of_logs'] > 0 && $computation->getTotalHours($dtr_details['min_and_max_logs']) <= 5) {
+                return 0.5;
+            }
+        }
+
+        return 1;
     }
 
+
+    public function computeSuspension(string $employee_id, string $tr_date)
+    {
+        $result = $this->getSuspension($employee_id, $tr_date);
+
+        if (count($result) > 0) {
+            return 1;
+        } else {
+            return 0;
+        }
+    }
 
     public function computeOTLates($minutes)
     {
@@ -712,6 +841,7 @@ class DataFetchCtrl extends Controller
         }
         return $lates;
     }
+
     public function computeOTUndertime($minutes)
     {
         $ut = 0;

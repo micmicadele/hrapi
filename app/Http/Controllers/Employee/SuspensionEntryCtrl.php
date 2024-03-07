@@ -203,7 +203,7 @@ class SuspensionEntryCtrl extends Controller
 
                 $id = $value['id'];
 
-                $cfd = SuspensionEntry::find($id);
+                $sus = SuspensionEntry::find($id);
 
                 $status = 0;
                 $approver = $value['approver'];
@@ -211,7 +211,7 @@ class SuspensionEntryCtrl extends Controller
 
                 if ($value['approver'] == 5 && $value['action'] == 'Approved') {
                     $status = 1;
-                    $ee_details = SuspensionEntry::find($cfd->empId);
+                    $ee_details = SuspensionEntry::find($sus->empId);
 
                     $ee_details->update(['BSalary' => 0]);
 
@@ -237,7 +237,7 @@ class SuspensionEntryCtrl extends Controller
                 }
 
 
-                $cfd->update(['approved' => $approver] + ['status' => $status]);
+                $sus->update(['approved' => $approver] + ['status' => $status]);
             }
 
 

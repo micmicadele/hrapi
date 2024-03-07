@@ -10,8 +10,35 @@ class TDTRBranch extends Model
     use HasFactory;
 
     protected $table = 'tDtrBranch';
-    protected $fillable = 
-    ["empid", "trdate", "timeid"];
+    protected $fillable =
+    [
+        "empid",
+        "in1",
+        "out1",
+        "in2",
+        "out2",
+        "trdate",
+        'late',
+        'ut',
+        'otcode',
+        'ot',
+        'nd',
+        'absent',
+        'sl',
+        'el',
+        'vl',
+        'bl',
+        'pl',
+        'ml',
+        'sus',
+        'ob',
+        'wfh',
+        "timeid",
+        'hol',
+        'pmonth',
+        'pyear',
+        'Remarks',
+    ];
 
     public $timestamps = false;
 }

@@ -4,15 +4,148 @@ namespace App\Http\Controllers\Timekeeper;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Libraries\ApprovedLeave;
+use App\Models\Libraries\ApprovedOB;
+use App\Models\Libraries\ApprovedWFH;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\OTDetails;
+use App\Models\PayrollExtraction\TDTRBranch;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class UtilityCtrl extends Controller
 {
+    protected $rules = [
+        'date_from' => ['required', 'date'],
+        'date_to' => ['required', 'date'],
+        'TimeID' => ['required'],
+    ];
+
+    protected $messages = [
+        'date_from.required' => 'Please complete date range!',
+        'date_to.required' => 'Please complete date range!',
+        'TimeID.required' => 'Please indicate Time ID!',
+    ];
+
+    public function updateRemarks(Request $request)
+    {
+        $history_data = (object) [
+            'program_name' => 'Attendance Evaluator',
+            'action_type' => 'ADD Remarks of employee # ' . $request->EmpID,
+            'UserID' => $request->UserID,
+        ];
+
+        try {
+
+            $helper = new HelpersCtrl();
+
+            $helper->saveTransactionHistory($history_data);
+
+            $req = TDTRBranch::where('empid', '=', $request->EmpID)
+                ->whereDate('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
+                ->first();
+
+            $req->update(['Remarks' => trim($request->Remarks)]);
+
+            DB::commit();
+            return response()
+                ->json(['message' => "You have successfully updated the Remarks"]);
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    public function fetchOBForDate(string $employee_id, string $tr_date)
+    {
+        $date = new DateTime($tr_date);
+
+        $ob = ApprovedOB::select('EstNumDays', 'dDepDate', 'dDepTime', 'dArvDate', 'dArvTime', 'Description')
+            ->where('EmpID', '=', $employee_id)
+            ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(dArvDate AS DATE)', [$date->format('Y-m-d')])
+            ->whereYear('dArvDate', '>', 2000)
+            ->whereYear('ArvDateEdit', '>', 2000)
+            ->first();
+
+        if (!empty($ob)) {
+            return $ob;
+        }
+    }
+
+    public function fetchWFHForDate(string $employee_id, string $tr_date)
+    {
+        $date = new DateTime($tr_date);
+
+        $WFH = ApprovedWFH::select('tWFH.*')
+            ->join('tLBT_WfhHist', 'tWFH.Projcode', '=', 'tLBT_WfhHist.Projcode')
+            ->whereDate('tWFH.trdate', '=', $date->format('Y-m-d'))
+            ->where('tLBT_WfhHist.EmpId', '=', $employee_id)
+            ->get();
+
+        if (!empty($WFH) > 0) {
+            return $WFH;
+        }
+    }
+
+    public function fetchLeaveForDate(string $employee_id, string $tr_date, string $type)
+    {
+        $date = new DateTime($tr_date);
+
+        $leave = ApprovedLeave::select('dFrom', 'dTo', 'NumDays')
+            ->where('EmpID', '=', $employee_id)
+            ->whereRaw('? between CAST(dFrom AS DATE)  AND CAST(dTo AS DATE)', [$date->format('Y-m-d')])
+            ->where('LvType', 'LIKE', '%' . $type . '%')
+            ->first();
+
+        if (!empty($leave) > 0) {
+            return $leave;
+        }
+    }
+
+    public function setTimeIDforDateRange(Request $request)
+    {
+        $history_data = (object) [
+            'program_name' => 'Attendance Evaluator',
+            'action_type' => 'UPDATING TIME ID of employee # ' . $request->EmpID . ' on ' . $request->date_from . ' - ' . $request->date_to . ' to ID ' . $request->TimeID,
+            'UserID' => $request->UserID,
+        ];
+
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        try {
+            $helper = new HelpersCtrl();
+
+            $helper->saveTransactionHistory($history_data);
+
+            TDTRBranch::where('empid', '=', $request->EmpID)
+                ->whereBetween('trdate', [$request->date_from, $request->date_to])
+                ->update(['timeid' => $request->TimeID]);
+
+            DB::commit();
+            return response()
+                ->json(['message' => "You have successfully updated the Time ID!"]);
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+            ]);
+        }
+    }
 
     public function printFinalizedDTROfEmployee()
     {
