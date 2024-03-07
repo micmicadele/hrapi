@@ -493,10 +493,10 @@ class ComputationCtrl extends Controller
 
                 if ($ot_date2->format('m-d-y') > $current_date->format('m-d-y') && $ot_date2 >= $renderedMaxLog) {
                     $date1 = $startND;
-                    $date2 = $renderedMaxLog;
 
+                    // renderedMaxLog is string that is needed to be converted to DateTime. - kerbs (ok)
+                    $date2 = DateTime::createFromFormat('H:i m-d-y', $renderedMaxLog);
                     $total += $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
-
                     if ($total >= 480) {
                         $total = 480;
                     }
@@ -606,7 +606,8 @@ class ComputationCtrl extends Controller
 
             $renderedMaxLog = $rendered_logs['min_and_max_logs']['max']->format('H:m m-d-y');
 
-            if ($renderedMaxLog->format('H') > 22) {
+            // get first two number of renderedMaxLog which is 'H' (01 or 12) in the format of 'H:m m-d-y' - kerbs (ok)
+            if ((int) substr($renderedMaxLog, 0, 2) > 22) {
                 $date1 = $startND;
                 $date2 = $renderedMaxLog;
 
@@ -760,7 +761,9 @@ class ComputationCtrl extends Controller
             return 0;
         }
 
+
         if (($minRequiredLogs->format('Y-m-d H:i') < $startND->format('Y-m-d H:i') || ($minRequiredLogs->format('Y-m-d H') == $startND->format('Y-m-d H'))) && $maxRenderedLogs->format('Y-m-d H:i') > $startND->format('Y-m-d H:i')) {
+
             $date1 = $startND;
 
             $lateInFirstLog = $data_fetch->computeOTLates($minRequiredLogs->format('i'));
@@ -784,8 +787,8 @@ class ComputationCtrl extends Controller
             }
 
             if ($overtime[0]->tTo) {
-
-                if ($overtime[0]->tTo->format('Y-m-d') == $date2->format('Y-m-d')) {
+                // change this into date('Y-m-d', ... ) becaues format is not working... - kerbs
+                if (DateTime::createFromFormat('Y-m-d', $overtime[0]->tTo) == DateTime::createFromFormat('Y-m-d', $date2)) {
                     if ($overtime[0]->tTo < $date2 && $startND < $overtime[0]->tTo) {
 
                         $date2 = $overtime[0]->tTo;
@@ -807,11 +810,14 @@ class ComputationCtrl extends Controller
             $tmpEndND = $endND;
 
             $tmpEndND->modify('-1 day');
-
+            // $minRenderedLogs this is 00:01 am
+            // $tmpEndND this is 6:00 am
             if ($minRenderedLogs < $tmpEndND) {
 
                 if ($overtime[0]->tFrom) {
-                    if ($minRenderedLogs < $overtime[0]->tFrom) {
+                    // $overtime[0]->tFrom; 17:00 (10-20
+                    // $minRenderedLogs 00:01 (10-20) parin??
+                    if ($minRenderedLogs <  new DateTime($overtime[0]->tFrom)) {
                         $date1 = $overtime[0]->tFrom;
                     } else {
                         $date1 = $minRenderedLogs;
@@ -825,9 +831,8 @@ class ComputationCtrl extends Controller
                         }
                     }
                 }
-
                 if ($maxRenderedLogs > $tmpEndND) {
-                    $date2 = $tmpEndND;
+                    $date2 = $tmpEndND; // this 06:00:00
                 } else {
                     $date2 = $maxRenderedLogs;
                 }
