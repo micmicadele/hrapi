@@ -85,7 +85,6 @@ class DataFetchCtrl extends Controller
     {
         $helper = new HelpersCtrl();
 
-
         $employee_details = EmployeeInformation::select(
             'tEmployee.EmpID',
             'tEmployee.Fname',
@@ -149,7 +148,6 @@ class DataFetchCtrl extends Controller
         }
 
         $employee_details->YearsInService = $service;
-
 
         //set leave to proper
         $employee_details->VL = $this->roundLeave($employee_details->VL, $yearDiff);
@@ -218,7 +216,6 @@ class DataFetchCtrl extends Controller
                     ->orWhere('ArvDateEdit', '=', null);
             })
             ->get();
-
 
         if (count($ob) > 0) {
             return response()->json($ob);
@@ -390,7 +387,7 @@ class DataFetchCtrl extends Controller
                     $start_period,
                     new DateInterval('P1D'),
                     $end_period,
-                    DatePeriod::INCLUDE_END_DATE
+                    // DatePeriod::INCLUDE_END_DATE
                 );
 
                 foreach ($days as $key => $value) {
@@ -460,8 +457,8 @@ class DataFetchCtrl extends Controller
         if (!empty($time_adjustment)) {
             return $time_adjustment;
         }
-
-        return false;
+////changed false to null
+        return null;
     }
 
     public function getWorkSuspension(string $tr_date, string $division)
@@ -555,10 +552,9 @@ class DataFetchCtrl extends Controller
             }
 
             if ($no_of_logs == 4) {
-                $requiredLogs['LOG4'] =  new DateTime($isDismissed->dateDismiss);
+                $requiredLogs['LOG4'] = new DateTime($isDismissed->dateDismiss);
             }
         }
-
 
         // Modify the out if Next day logout
         if ($schedule->NextDayLogOut) {
@@ -577,7 +573,7 @@ class DataFetchCtrl extends Controller
             $requiredLogs['LOG1'],
             $requiredLogs['LOG2'],
             $requiredLogs['LOG3'],
-            $requiredLogs['LOG4']
+            $requiredLogs['LOG4'],
         ];
 
         $min_and_max_logs = $this->getMinAndMaxLogs($logs);
@@ -642,7 +638,7 @@ class DataFetchCtrl extends Controller
             $renderedLogs['LOG1'],
             $renderedLogs['LOG2'],
             $renderedLogs['LOG3'],
-            $renderedLogs['LOG4']
+            $renderedLogs['LOG4'],
         ];
 
         $min_and_max_logs = $this->getMinAndMaxLogs($logs);
@@ -808,7 +804,6 @@ class DataFetchCtrl extends Controller
         return 1;
     }
 
-
     public function computeSuspension(string $employee_id, string $tr_date)
     {
         $result = $this->getSuspension($employee_id, $tr_date);
@@ -861,7 +856,7 @@ class DataFetchCtrl extends Controller
                 break;
             case $minutes >= 60:
                 $ut = 60;
-                // no break
+            // no break
             default:
                 $ut = 0;
                 break;
@@ -912,16 +907,16 @@ class DataFetchCtrl extends Controller
          *  OT Code Table
          *
         Type                      Code       Sum
-     -----------------------------------------------
-     | Regular                     1        1      |
-     | Restday                     2        2      |
-     | Legal                       3        3      |
-     | Special                     6        6      |
-     | Restday + Special           5        8      |
-     | Restday + Legal             4        5      |
-     | Legal + Special             7        9      |
-     | Restday + Legal + Special   8        11     |
-     -----------------------------------------------
+        -----------------------------------------------
+        | Regular                     1        1      |
+        | Restday                     2        2      |
+        | Legal                       3        3      |
+        | Special                     6        6      |
+        | Restday + Special           5        8      |
+        | Restday + Legal             4        5      |
+        | Legal + Special             7        9      |
+        | Restday + Legal + Special   8        11     |
+        -----------------------------------------------
 
          **/
         $sum = 0;
