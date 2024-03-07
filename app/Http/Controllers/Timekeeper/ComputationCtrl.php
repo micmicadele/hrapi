@@ -495,10 +495,10 @@ class ComputationCtrl extends Controller
 
                 if ($ot_date2->format('m-d-y') > $current_date->format('m-d-y') && $ot_date2 >= $renderedMaxLog) {
                     $date1 = $startND;
-                    $date2 = $renderedMaxLog;
 
+                    // renderedMaxLog is string that is needed to be converted to DateTime. - kerbs (ok)
+                    $date2 = DateTime::createFromFormat('H:i m-d-y', $renderedMaxLog);
                     $total += $this->computeFullOT($date1, $date2, null, $tr_date, $employee_id);
-
                     if ($total >= 480) {
                         $total = 480;
                     }
@@ -608,7 +608,8 @@ class ComputationCtrl extends Controller
 
             $renderedMaxLog = $rendered_logs['min_and_max_logs']['max']->format('H:m m-d-y');
 
-            if ($renderedMaxLog->format('H') > 22) {
+            // get first two number of renderedMaxLog which is 'H' (01 or 12) in the format of 'H:m m-d-y' - kerbs (ok)
+            if ((int) substr($renderedMaxLog, 0, 2) > 22) {
                 $date1 = $startND;
                 $date2 = $renderedMaxLog;
 
@@ -762,18 +763,15 @@ class ComputationCtrl extends Controller
             return 0;
         }
 
-        // typo??? minRequiredLogs??? change it to minRenderedLogs bcuz minRequiredLogs is int. - kerbs
-        if (($minRenderedLogs->format('Y-m-d H:i') < $startND->format('Y-m-d H:i') ||
-                ($minRenderedLogs->format('Y-m-d H') == $startND->format('Y-m-d H'))) &&
+        if (($minRequiredLogs->format('Y-m-d H:i') < $startND->format('Y-m-d H:i') ||
+                ($minRequiredLogs->format('Y-m-d H') == $startND->format('Y-m-d H'))) &&
             $maxRenderedLogs->format('Y-m-d H:i') > $startND->format('Y-m-d H:i')
         ) {
             $date1 = $startND;
 
-            // typo??? minRequiredLogs??? change it to minRenderedLogs bcuz minRequiredLogs is int. - kerbs
-            $lateInFirstLog = $data_fetch->computeOTLates($minRenderedLogs->format('i'));
+            $lateInFirstLog = $data_fetch->computeOTLates($minRequiredLogs->format('i'));
 
-            // typo??? minRequiredLogs??? change it to minRenderedLogs bcuz minRequiredLogs is int. - kerbs
-            if ($lateInFirstLog > 0 && $startND->format('H') == $minRenderedLogs->format('H')) {
+            if ($lateInFirstLog > 0 && $startND->format('H') == $minRequiredLogs->format('H')) {
                 $date1->setTime(22, 60 - $lateInFirstLog);
             }
 
@@ -793,7 +791,7 @@ class ComputationCtrl extends Controller
 
             if ($overtime[0]->tTo) {
                 // change this into date('Y-m-d', ... ) becaues format is not working... - kerbs
-                if (date('Y-m-d', strtotime($overtime[0]->tTo)) == date('Y-m-d', strtotime($date2))) {
+                if (DateTime::createFromFormat('Y-m-d', $overtime[0]->tTo) == DateTime::createFromFormat('Y-m-d', $date2)) {
                     if ($overtime[0]->tTo < $date2 && $startND < $overtime[0]->tTo) {
 
                         $date2 = $overtime[0]->tTo;
