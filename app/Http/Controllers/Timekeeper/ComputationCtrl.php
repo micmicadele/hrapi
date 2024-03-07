@@ -92,7 +92,7 @@ class ComputationCtrl extends Controller
             $late = $this->computeLates($employee_details, $holiday, $dtr_details, $time_id_details);
             $undertime = $this->computeUnderTime($tr_date, $employee_details, $time_id_details, $holiday, $dtr_details, $filed_wfh, $filed_time_adjustment);
             $flexi_time = $this->computeFlexiTime($tr_date, $employee_details, $time_id_details, $dtr_details, $filed_ob, $isFlexi, $holiday);
-            $overtime = $this->computeOverTime($tr_date, $time_id_details, $employee_details, $dtr_details, $filed_ob, $holiday, $filed_ot, $filed_wfh);
+            $overtime = $this->computeOverTime($tr_date, $time_id_details, $dtr_details, $filed_ob, $holiday, $filed_ot, $filed_wfh);
             $overtime_code = $overtime > 0 ? $data_fetch->getOTCodes($time_id_details, $holiday) : 0;
             $night_differential = 0;
 
