@@ -514,7 +514,8 @@ class AttendanceSummaryCtrl extends Controller
         $date_periods = $this->dateRangeHandler($pay_year, $pay_month);
 
         $start_period = $date_periods->start_period;
-        $end_period = date('Y-'.date('m', strtotime($start_period)).'-15', strtotime($date_periods->end_period));
+        $month = date('m', strtotime($start_period));
+        $end_period = date('Y-' . $month . '-15', strtotime($start_period));
 
         tEmployeeStatus::where(function ($query) use ($start_period, $end_period) {
             $query->whereBetween('tEmployee_status.include', [$start_period, $end_period])
