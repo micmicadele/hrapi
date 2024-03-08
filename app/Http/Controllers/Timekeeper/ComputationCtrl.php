@@ -221,7 +221,7 @@ class ComputationCtrl extends Controller
                 }
 
                 // Reset values for WFH
-                if ($work_from_home > 0) {
+                if ($work_from_home >= 0.5) {
                     $lates = 0;
                     $undertime = 0;
                     $absent = 0;
@@ -236,7 +236,7 @@ class ComputationCtrl extends Controller
                 }
 
                 // Reset leave values if no required logs
-                if ($dtr_details['no_of_logs'] == 0) {
+                if ($time_id_details['no_of_logs'] == 0) {
                     $sick_leave = 0;
                     $vacation_leave = 0;
                     $emergency_leave = 0;
