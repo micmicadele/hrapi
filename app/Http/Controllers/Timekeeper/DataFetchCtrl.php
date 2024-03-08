@@ -538,7 +538,7 @@ class DataFetchCtrl extends Controller
 
         $min_and_max_logs = $this->getMinAndMaxLogs($logs);
 
-        return (array) ['is_required' => true, 'min_and_max_logs' => $min_and_max_logs, 'no_of_logs' => $no_of_logs, 'requiredLogs' => $requiredLogs, 'schedule' => $schedule];
+        return (array) ['is_required' => true, 'min_and_max_logs' => $min_and_max_logs, 'no_of_logs' => $no_of_logs, 'requiredLogs' => $requiredLogs, 'schedule' => $schedule,];
     }
 
     public function getRenderedLogs(string $tr_date, object $employee_info)
@@ -805,7 +805,7 @@ class DataFetchCtrl extends Controller
                 break;
             case $minutes >= 60:
                 $ut = 60;
-                // no break
+            // no break
             default:
                 $ut = 0;
                 break;
@@ -824,8 +824,7 @@ class DataFetchCtrl extends Controller
 
         switch ($dayName) {
             case 'Mon':
-                // spaces
-                $columns = "timein1 as in1, timeout1 as out1, timein2 as in2, timeout2 as out2";
+                $columns = "timein1 as in1, timeout1 as out1, timein2 as in2,timeout2 as out2";
                 break;
             case 'Tue':
                 $columns = "timeintue1 as in1, timeouttue1 as out1, timeintue2 as in2, timeouttue2 as out2";
@@ -849,6 +848,7 @@ class DataFetchCtrl extends Controller
 
         return $columns;
     }
+
 
     public function getOTCodes($requiredLogs, $holiday)
     {
