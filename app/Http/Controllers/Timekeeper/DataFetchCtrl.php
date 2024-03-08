@@ -305,15 +305,17 @@ class DataFetchCtrl extends Controller
                 ->whereBetween('trdate', [$date->format('Y-m-d'), $next_day->modify('+1 day')->format('Y-m-d')])
                 ->orderBy('tFrom', 'DESC')
                 ->get();
+
+            return $overtime;
         } else {
             $overtime = ApprovedOvertime::select('tFrom', 'tTo')
                 ->where('EmpID', '=', $employee_id)
                 ->whereDate('trdate', '=', $date->format('Y-m-d'))
                 ->orderBy('tFrom', 'DESC')
                 ->get();
-        }
 
-        return $overtime;
+            return $overtime;
+        }
 
     }
 
@@ -678,13 +680,14 @@ class DataFetchCtrl extends Controller
 
         $isRestDay = $time_id_details['no_of_logs'] == 0;
 
-        if (count($result) == 0 || !$isRestDay) {
+        if (count($result) == 0 || $isRestDay) {
             return 0;
         }
 
         foreach ($result as $key => $value) {
-            if ((int) explode('_', $value->Projcode)[0] == $ee_info->EmpID) {
-                return number_format($value->noofday, 1);
+
+            if (((int) explode('_', $value->Projcode)[0]) == $ee_info->EmpID) {
+                return number_format((float) $value->noofday, 1);
             } else {
                 return 0;
             }
@@ -805,7 +808,7 @@ class DataFetchCtrl extends Controller
                 break;
             case $minutes >= 60:
                 $ut = 60;
-            // no break
+                // no break
             default:
                 $ut = 0;
                 break;
