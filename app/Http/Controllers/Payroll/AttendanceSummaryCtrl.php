@@ -60,7 +60,6 @@ class AttendanceSummaryCtrl extends Controller
         $emp_included = DTRFinal::select('DtrFinal.empid', 'tEmployee.wname', 'tEmployee.PayFreq')
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'DtrFinal.empid')
             ->where('tEmployee.eRem', 'Active')
-            ->where('tEmployee.payrollinclusion', 1)
             ->where('tEmployee.division', '=', trim($request->division))
             ->whereBetween('DtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
             ->distinct('DtrFinal.empid')
@@ -514,8 +513,7 @@ class AttendanceSummaryCtrl extends Controller
         $date_periods = $this->dateRangeHandler($pay_year, $pay_month);
 
         $start_period = $date_periods->start_period;
-        $month = date('m', strtotime($start_period));
-        $end_period = date('Y-' . $month . '-15', strtotime($start_period));
+        $end_period = $date_periods->end_period;
 
         tEmployeeStatus::where(function ($query) use ($start_period, $end_period) {
             $query->whereBetween('tEmployee_status.include', [$start_period, $end_period])
