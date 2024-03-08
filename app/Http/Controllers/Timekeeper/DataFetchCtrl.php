@@ -815,9 +815,11 @@ class DataFetchCtrl extends Controller
 
     public function getTimeSchedColumns(string $tr_date)
     {
-        $columns = [];
+
+        $columns = "";
 
         $date = new DateTime($tr_date);
+
         $dayName = $date->format('D');
 
         switch ($dayName) {
@@ -825,22 +827,22 @@ class DataFetchCtrl extends Controller
                 $columns = "timein1 as in1, timeout1 as out1, timein2 as in2,timeout2 as out2";
                 break;
             case 'Tue':
-                $columns = ['timeintue1 as in1', 'timeouttue1 as out1', 'timeintue2 as in2', 'timeouttue2 as out2', 'ndl_out as NextDayLogOut'];
+                $columns = "timeintue1 as in1, timeouttue1 as out1, timeintue2 as in2, timeouttue2 as out2";
                 break;
             case 'Wed':
-                $columns = ['timeinwed1 as in1', 'timeoutwed1 as out1', 'timeinwed2 as in2', 'timeoutwed2 as out2', 'ndl_out as NextDayLogOut'];
+                $columns = "timeinwed1 as in1, timeoutwed1 as out1, timeinwed2 as in2, timeoutwed2 as out2";
                 break;
             case 'Thu':
-                $columns = ['timeinthu1 as in1', 'timeoutthu1 as out1', 'timeinthu2 as in2', 'timeoutthu2 as out2', 'ndl_out as NextDayLogOut'];
+                $columns = "timeinthu1 as in1, timeoutthu1 as out1, timeinthu2 as in2, timeoutthu2 as out2";
                 break;
             case 'Fri':
-                $columns = ['timeinfri1 as in1', 'timeoutfri1 as out1', 'timeinfri2 as in2', 'timeoutfri2 as out2', 'ndl_out as NextDayLogOut'];
+                $columns = "timeinfri1 as in1, timeoutfri1 as out1, timeinfri2 as in2, timeoutfri2 as out2";
                 break;
             case 'Sat':
-                $columns = ['timeinsat1 as in1', 'timeoutsat1 as out1', 'timeinsat2 as in2', 'timeoutsat2 as out2', 'ndl_out as NextDayLogOut'];
+                $columns = "timeinsat1 as in1, timeoutsat1 as out1, timeinsat2 as in2, timeoutsat2 as out2";
                 break;
             case 'Sun':
-                $columns = ['timeinsun1 as in1', 'timeoutsun1 as out1', 'timeinsun2 as in2', 'timeoutsun2 as out2', 'ndl_out as NextDayLogOut'];
+                $columns = "timeinsun1 as in1, timeoutsun1 as out1, timeinsun2 as in2, timeoutsun2 as out2";
                 break;
         }
 
