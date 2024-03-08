@@ -81,6 +81,7 @@ class ComputationCtrl extends Controller
                 //filings, holidays, dismissals, adjustments etc
                 $early_dismissal = $data_fetch->getDismissal($tr_date, $employee_details->Division);
                 $holiday = $data_fetch->getHoliday($tr_date, $employee_details->Division);
+                $work_suspension = $data_fetch->getWorkSuspension($tr_date, $employee_details->Division);
 
                 $filed_time_adjustment = $data_fetch->approvedTimeAdjustment($employee_details->EmpID, $tr_date);
                 $filed_ot = $data_fetch->getOvertime($tr_date, $employee_details->EmpID, $isNextDayLogOut);
@@ -280,10 +281,9 @@ class ComputationCtrl extends Controller
                     "pmonth" => $value->format('F'),
                     "pyear" => $value->format('Y'),
                     "Remarks" => $dtr_details['dtr_info']?->Remarks,
-                    'is_rest_day' => false,
-                    'is_holiday' => $holiday['is_holiday'],
-                    'is_work_sus' => false,
-                    'is_business_lunch' => $business_lunch == 1 ? true : false,
+                    'is_rest_day' => $time_id_details['no_of_logs'] === 0 ? 1 : 0,
+                    'is_work_sus' => is_null($work_suspension) ? 0 : 1,
+                    'is_business_lunch' => $business_lunch,
                 ];
 
                 // TDTRBranch::updateOrCreate(
@@ -294,7 +294,6 @@ class ComputationCtrl extends Controller
                 //     $data
                 // );
                 //
-
 
                 array_push($final_array, $data);
             }
@@ -427,8 +426,10 @@ class ComputationCtrl extends Controller
                 'renderedMins' => 0,
                 'isAbsent' => 0,
             ];
+
             return $flexiTimeObject;
         }
+
         return (object) ['isFlexi' => 0, 'requiredMins' => 0, 'renderedMins' => 0, 'isAbsent' => 0];
     }
 
