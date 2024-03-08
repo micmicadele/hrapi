@@ -81,6 +81,7 @@ class ComputationCtrl extends Controller
                 //filings, holidays, dismissals, adjustments etc
                 $early_dismissal = $data_fetch->getDismissal($tr_date, $employee_details->Division);
                 $holiday = $data_fetch->getHoliday($tr_date, $employee_details->Division);
+                $work_suspension = $data_fetch->getWorkSuspension($tr_date, $employee_details->Division);
 
                 $filed_time_adjustment = $data_fetch->approvedTimeAdjustment($employee_details->EmpID, $tr_date);
                 $filed_ot = $data_fetch->getOvertime($tr_date, $employee_details->EmpID, $isNextDayLogOut);
@@ -129,9 +130,26 @@ class ComputationCtrl extends Controller
                 //absent
                 $absent = $this->computeAbsent($tr_date, $employee_details, $time_id_details, $dtr_details, $filed_time_adjustment, $rendered_suspension, $isFlexi);
 
+                // reset sl and vl if less than .5 (not usable)
+                if($total_sick_leave < 0.5) {
+                    $total_sick_leave = 0;
+                }
+
+                if($total_vacation_leave < 0.5) {
+                    $total_vacation_leave = 0;
+                }
+
                 //policy (if total number of filing or days whichever comes first is > or = to 5 tag as AWOP)
                 if ($total_emergency_leave >= 5) {
                     $emergency_leave = 0;
+                }
+
+                if($emergency_leave >= 0.5) {
+                    $total_emergency_leave += 1;
+                }
+
+                if ($total_emergency_leave >= 6 && $emergency_leave >= 0.5) {
+                    $absent = $emergency_leave;
                 }
 
                 if ($used_bereavement_leave > 3) {
@@ -142,11 +160,129 @@ class ComputationCtrl extends Controller
                     $used_bereavement_leave += 1;
                 }
 
-                //checking
-                // EL, SL, VL reset
-                $this->resetValue($emergency_leave, $absent >= 0.5);
-                $this->resetValue($sick_leave, $absent >= 0.5);
-                $this->resetValue($vacation_leave, $absent >= 0.5);
+                //if not holiday then deduct total sl and vl
+                if(!$holiday['is_holiday']) {
+                    $total_sick_leave -= $sick_leave;
+                    $total_vacation_leave -= $vacation_leave + $emergency_leave;
+                }
+
+                //check if with overtime
+                if($overtime > 120 && $absent >= 0.5) {
+                    $absent = 0;
+                }
+
+                if ($late > 120 && $undertime > 120) {
+                    $absent = 1;
+                    $lates = 0;
+                    $undertime = 0;
+
+                } else {
+                    if ($late > 120 && $absent < 1) {
+                        $absent += 0.5;
+                        $lates = 0;
+                    }
+
+                    if ($undertime > 120 && $absent < 1) {
+                        $absent += 0.5;
+
+                        $undertime = 0;
+                    }
+
+                    if ($undertime == 120 && $absent == 0.5 && $total_hours_rendered >= 6) {
+                        $absent = 0;
+                    }
+
+                    $missedHours = $lates + $undertime;
+                    if ($absent == 0.5 && $missedHours >= 120) {
+                        $absent = 0;
+                    }
+
+                    if ($absent >= 1 && $total_hours_rendered >= 3) {
+                        $absent = 0.5;
+                    }
+                }
+
+                if (!is_null($work_suspension) || $holiday['is_holiday']) {
+                    $hired = new DateTime($date_hired);
+                    if ($hired->format('Y-m-d') > $tr_date) {
+                        $absent = 1;
+                    } else {
+                        $absent = 0;
+                    }
+
+                    $vacation_leave = 0;
+                    $sick_leave = 0;
+                    $emergency_leave = 0;
+                    $pm_ternity_leave = 0;
+                    $bereavement_leave = 0;
+                }
+
+                if ($obt > 0) {
+                    $lates = 0;
+                    $undertime = 0;
+                    if ($absent >= 0.5 && $obt >= 0.5) {
+                        $absent = 0;
+                    }
+
+                    if ($obt >= 1 && ($sick_leave >= 1 || $vacation_leave >= 1 || $emergency_leave >= 1)) {
+                        $obt = 0;
+                    } elseif (($obt >= 0.5 && ($sick_leave == 0.5 || $vacation_leave == 0.5 || $emergency_leave == 0.5))) {
+                        $obt -= 0.5;
+                    }
+                }
+
+                if ($absent > 0) {
+                    // Reset variables if absent equals 1
+                    if ($absent == 1 && $undertime == 120) {
+                        $undertime = 120;
+                        $lates = 0;
+                        $absent = 0;
+                    } elseif ($absent == 1) {
+                        $undertime = 0;
+                        $lates = 0;
+                    }
+
+                    // Handle different types of leave
+                    $leave_types = [
+                        'pm_ternity_leave' => $pm_ternity_leave,
+                        'bereavement_leave' => $bereavement_leave,
+                        'sick_leave' => $sick_leave,
+                        'vacation_leave' => $vacation_leave,
+                        'emergency_leave' => $emergency_leave
+                    ];
+
+                    foreach ($leave_types as $leave_type => $leave) {
+                        if ($$leave_type == $absent) {
+                            $absent = 0;
+                        } elseif ($$leave_type > 0) {
+                            if ($$leave_type > $absent) {
+                                $$leave_type = $absent;
+                                $absent = 0;
+                            } else {
+                                $absent = $$leave_type;
+                            }
+                        }
+                    }
+
+                    // Handle WFH
+                    if ($work_from_home > 0) {
+                        $lates = 0;
+                        $undertime = 0;
+                        $absent = 0;
+                    }
+                }
+
+                if ($early_dismissal?->isDismissed) {
+                    if ($dtr_details['no_of_logs'] === 0 && (!$vacation_leave || !$sick_leave)) {
+                        $absent = 0.5;
+                    } elseif ($total_vacation_leave || $total_sick_leave) {
+                        if ($vacation_leave === 0.5 && $absent === 0.5) {
+                            $absent = 0;
+                        } elseif ($sick_leave === 0.5 && $absent === 0.5) {
+                            $absent = 0;
+                        }
+                    };
+                }
 
                 // Update absent based on flexiTime
                 if ($flexi_time->isFlexi) {
@@ -179,16 +315,22 @@ class ComputationCtrl extends Controller
                     }
                 }
 
-                // Adjust absent value for early dismissal
-                if (!$early_dismissal) {
-                    if ($dtr_details['no_of_logs'] === 0 && !($vacation_leave || $sick_leave)) {
-                        $absent = 0.5;
-                    } elseif ($total_vacation_leave || $total_sick_leave) {
-                        if ($vacation_leave === 0.5 && $absent === 0.5) {
-                            $absent = 0;
-                        } elseif ($sick_leave === 0.5 && $absent === 0.5) {
-                            $absent = 0;
-                        }
+
+                // Handle full day leaves
+                $full_day_leaves = ['vacation_leave', 'emergency_leave', 'sick_leave'];
+                foreach ($full_day_leaves as $leave) {
+                    if ($$leave === 1) {
+                        $absent = 0;
+                        $undertime = 0;
+                        $lates = 0;
+                    }
+                }
+
+                // Handle half day leaves
+                $half_day_leaves = ['vacation_leave', 'emergency_leave', 'sick_leave'];
+                foreach ($half_day_leaves as $leave) {
+                    if ($$leave == 0.5 && $absent >= 0.5) {
+                        $absent -= 0.5;
                     }
                 }
 
@@ -220,7 +362,7 @@ class ComputationCtrl extends Controller
                 }
 
                 // Reset values for WFH
-                if ($work_from_home > 0) {
+                if ($work_from_home >= 0.5) {
                     $lates = 0;
                     $undertime = 0;
                     $absent = 0;
@@ -228,18 +370,19 @@ class ComputationCtrl extends Controller
 
                 // Adjust absent based on suspension
                 if ($suspension) {
-                    $absent = 0;
-                    $sick_leave = 0;
-                    $vacation_leave = 0;
-                    $emergency_leave = 0;
+                    $reset_values = ['absent', 'vacation_leave', 'emergency_leave', 'sick_leave'];
+                    foreach ($reset_values as $values) {
+                        $$values = 0;
+                    }
+
                 }
 
                 // Reset leave values if no required logs
-                if ($dtr_details['no_of_logs'] == 0) {
-                    $sick_leave = 0;
-                    $vacation_leave = 0;
-                    $emergency_leave = 0;
-                    $pm_ternity_leave = 0;
+                if ($time_id_details['no_of_logs'] == 0) {
+                    $leave_reset_values = ['sick_leave', 'vacation_leave', 'emergency_leave', 'pm_ternity_leave'];
+                    foreach ($leave_reset_values as $leave) {
+                        $$leave = 0;
+                    }
                 }
 
                 // Adjust absent value for filed OB lunch without logs for out
@@ -249,9 +392,10 @@ class ComputationCtrl extends Controller
                     }
                 }
 
-                // Update values for BL, PML
-                $this->resetValue($bereavement_leave, $absent >= 0.5);
-                $this->resetValue($pm_ternity_leave, $absent >= 0.5);
+                //boss ramos bawal awop
+                if ($employee_details->EmpID === '59') {
+                    $absent = 0;
+                }
 
                 $data = (array) [
                     "empid" => $employee_id,
@@ -280,10 +424,9 @@ class ComputationCtrl extends Controller
                     "pmonth" => $value->format('F'),
                     "pyear" => $value->format('Y'),
                     "Remarks" => $dtr_details['dtr_info']?->Remarks,
-                    'is_rest_day' => false,
-                    'is_holiday' => $holiday['is_holiday'],
-                    'is_work_sus' => false,
-                    'is_business_lunch' => $business_lunch == 1 ? true : false,
+                    'is_rest_day' => $time_id_details['no_of_logs'] === 0 ? 1 : 0,
+                    'is_work_sus' => is_null($work_suspension) ? 0 : 1,
+                    'is_business_lunch' => $business_lunch,
                 ];
 
                 // TDTRBranch::updateOrCreate(
@@ -294,7 +437,6 @@ class ComputationCtrl extends Controller
                 //     $data
                 // );
                 //
-
 
                 array_push($final_array, $data);
             }
@@ -424,8 +566,10 @@ class ComputationCtrl extends Controller
                 'renderedMins' => 0,
                 'isAbsent' => 0,
             ];
+
             return $flexiTimeObject;
         }
+
         return (object) ['isFlexi' => 0, 'requiredMins' => 0, 'renderedMins' => 0, 'isAbsent' => 0];
     }
 
