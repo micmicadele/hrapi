@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Timekeeper;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\PayrollExtraction\DTRFinal;
-use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\TKRemarks;
 use Carbon\Carbon;
 use DateInterval;
@@ -114,7 +113,6 @@ class ComputationCtrl extends Controller
                     $total_sick_leave = $placeholder_for_total_SL;
                 }
 
-
                 //OBT SL VL EL
                 $obt = $data_fetch->computeBusinessTrip($employee_details, $filed_ob, $dtr_details);
                 $sick_leave = $data_fetch->computeLeave($time_id_details, $dtr_details, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'SICK'), $total_sick_leave);
@@ -177,13 +175,13 @@ class ComputationCtrl extends Controller
 
                 if ($late > 120 && $undertime > 120) {
                     $absent = 1;
-                    $lates = 0;
+                    $late = 0;
                     $undertime = 0;
 
                 } else {
                     if ($late > 120 && $absent < 1) {
                         $absent += 0.5;
-                        $lates = 0;
+                        $late = 0;
                     }
 
                     if ($undertime > 120 && $absent < 1) {
@@ -196,7 +194,7 @@ class ComputationCtrl extends Controller
                         $absent = 0;
                     }
 
-                    $missedHours = $lates + $undertime;
+                    $missedHours = $late + $undertime;
                     if ($absent == 0.5 && $missedHours >= 120) {
                         $absent = 0;
                     }
@@ -222,7 +220,7 @@ class ComputationCtrl extends Controller
                 }
 
                 if ($obt > 0) {
-                    $lates = 0;
+                    $late = 0;
                     $undertime = 0;
                     if ($absent >= 0.5 && $obt >= 0.5) {
                         $absent = 0;
@@ -239,11 +237,11 @@ class ComputationCtrl extends Controller
                     // Reset variables if absent equals 1
                     if ($absent == 1 && $undertime == 120) {
                         $undertime = 120;
-                        $lates = 0;
+                        $late = 0;
                         $absent = 0;
                     } elseif ($absent == 1) {
                         $undertime = 0;
-                        $lates = 0;
+                        $late = 0;
                     }
 
                     // Handle different types of leave
@@ -252,7 +250,7 @@ class ComputationCtrl extends Controller
                         'bereavement_leave' => $bereavement_leave,
                         'sick_leave' => $sick_leave,
                         'vacation_leave' => $vacation_leave,
-                        'emergency_leave' => $emergency_leave
+                        'emergency_leave' => $emergency_leave,
                     ];
 
                     foreach ($leave_types as $leave_type => $leave) {
@@ -270,7 +268,7 @@ class ComputationCtrl extends Controller
 
                     // Handle WFH
                     if ($work_from_home > 0) {
-                        $lates = 0;
+                        $late = 0;
                         $undertime = 0;
                         $absent = 0;
                     }
@@ -296,7 +294,7 @@ class ComputationCtrl extends Controller
                     } elseif ($flexi_time->requiredMins <= $flexi_time->renderedMins) {
                         $undertime = 0;
                         $absent = 0;
-                        $lates = 0;
+                        $late = 0;
                     } elseif ($flexi_time->requiredMins > $flexi_time->renderedMins) {
                         $requiredMins = $flexi_time->requiredMins;
                         $halfRequiredMins = $requiredMins - 120;
@@ -316,10 +314,9 @@ class ComputationCtrl extends Controller
                         if ($flexi_time->late >= 120) {
                             $absent = 0.5;
                         }
-                        $lates = 0;
+                        $late = 0;
                     }
                 }
-
 
                 // Handle full day leaves
                 $full_day_leaves = ['vacation_leave', 'emergency_leave', 'sick_leave'];
@@ -327,7 +324,7 @@ class ComputationCtrl extends Controller
                     if ($$leave === 1) {
                         $absent = 0;
                         $undertime = 0;
-                        $lates = 0;
+                        $late = 0;
                     }
                 }
 
@@ -342,22 +339,22 @@ class ComputationCtrl extends Controller
                 // Adjust absent value based on total logs
                 if ($total_hours_rendered < 8 && $total_hours_rendered >= 5) {
                     if ($vacation_leave || $emergency_leave || $sick_leave) {
-                        if ($undertime || $lates) {
+                        if ($undertime || $late) {
                             $sick_leave = $sick_leave;
                             $vacation_leave = $vacation_leave;
                             $emergency_leave = $emergency_leave;
                             $undertime = 0;
-                            $lates = 0;
+                            $late = 0;
                         }
                     }
                 } elseif ($total_hours_rendered >= 8) {
                     if ($vacation_leave || $emergency_leave || $sick_leave) {
-                        if ($undertime || $lates) {
+                        if ($undertime || $late) {
                             $sick_leave = $sick_leave;
                             $vacation_leave = $vacation_leave;
                             $emergency_leave = $emergency_leave;
                             $undertime = 0;
-                            $lates = 0;
+                            $late = 0;
                         } else {
                             $sick_leave = 0;
                             $vacation_leave = 0;
@@ -368,7 +365,7 @@ class ComputationCtrl extends Controller
 
                 // Reset values for WFH
                 if ($work_from_home >= 0.5) {
-                    $lates = 0;
+                    $late = 0;
                     $undertime = 0;
                     $absent = 0;
                 }
@@ -923,8 +920,9 @@ class ComputationCtrl extends Controller
             return 0;
         }
 
+        if (($minRequiredLogs->format('Y-m-d H:i') < $startND->format('Y-m-d H:i') || ($minRequiredLogs->format('Y-m-d H') == $startND->format('Y-m-d H'))) && $maxRenderedLogs->format('Y-m-d H:i') > $startND->format('Y-m-d H:i')) {
 
-        if (($minRenderedLogs->format('Y-m-d H:i') < $startND->format('Y-m-d H:i') || ($minRenderedLogs->format('Y-m-d H') == $startND->format('Y-m-d H'))) && $maxRenderedLogs->format('Y-m-d H:i') > $startND->format('Y-m-d H:i')) {
+
             $date1 = $startND;
 
             $lateInFirstLog = $data_fetch->computeOTLates($minRenderedLogs->format('i'));
