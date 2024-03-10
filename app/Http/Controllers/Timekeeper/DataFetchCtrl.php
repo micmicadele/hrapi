@@ -303,15 +303,17 @@ class DataFetchCtrl extends Controller
                 ->whereBetween('trdate', [$date->format('Y-m-d'), $next_day->modify('+1 day')->format('Y-m-d')])
                 ->orderBy('tFrom', 'DESC')
                 ->get();
+
+            return $overtime;
         } else {
             $overtime = ApprovedOvertime::select('tFrom', 'tTo')
                 ->where('EmpID', '=', $employee_id)
                 ->whereDate('trdate', '=', $date->format('Y-m-d'))
                 ->orderBy('tFrom', 'DESC')
                 ->get();
-        }
 
-        return $overtime;
+            return $overtime;
+        }
     }
 
     public function getLeave(string $employee_id, string $tr_date, string $type)
@@ -530,7 +532,7 @@ class DataFetchCtrl extends Controller
 
         $min_and_max_logs = $this->getMinAndMaxLogs($logs);
 
-        return (array) ['is_required' => true, 'min_and_max_logs' => $min_and_max_logs, 'no_of_logs' => $no_of_logs, 'requiredLogs' => $requiredLogs, 'schedule' => $schedule];
+        return (array) ['is_required' => true, 'min_and_max_logs' => $min_and_max_logs, 'no_of_logs' => $no_of_logs, 'requiredLogs' => $requiredLogs, 'schedule' => $schedule,];
     }
 
     public function getRenderedLogs(string $tr_date, object $employee_info)
@@ -679,13 +681,14 @@ class DataFetchCtrl extends Controller
 
         $isRestDay = $time_id_details['no_of_logs'] == 0;
 
-        if (count($result) == 0 || !$isRestDay) {
+        if (count($result) == 0 || $isRestDay) {
             return 0;
         }
 
         foreach ($result as $key => $value) {
-            if ((int) explode('_', $value->Projcode)[0] == $ee_info->EmpID) {
-                return number_format($value->noofday, 1);
+
+            if (((int) explode('_', $value->Projcode)[0]) == $ee_info->EmpID) {
+                return number_format((float) $value->noofday, 1);
             } else {
                 return 0;
             }
@@ -825,8 +828,7 @@ class DataFetchCtrl extends Controller
 
         switch ($dayName) {
             case 'Mon':
-                // spaces
-                $columns = "timein1 as in1, timeout1 as out1, timein2 as in2, timeout2 as out2";
+                $columns = "timein1 as in1, timeout1 as out1, timein2 as in2,timeout2 as out2";
                 break;
             case 'Tue':
                 $columns = "timeintue1 as in1, timeouttue1 as out1, timeintue2 as in2, timeouttue2 as out2";
@@ -850,6 +852,7 @@ class DataFetchCtrl extends Controller
 
         return $columns;
     }
+
 
     public function getOTCodes($requiredLogs, $holiday)
     {
