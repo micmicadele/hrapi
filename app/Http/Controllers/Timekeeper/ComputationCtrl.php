@@ -70,6 +70,9 @@ class ComputationCtrl extends Controller
             $date_hired = $employee_details->dHired;
 
             foreach ($days as $key => $value) {
+                // undefined variable $lates - kerbs
+                $lates = 0;
+
                 $tr_date = $value->format('Y-m-d');
 
                 //dtr info
@@ -96,7 +99,10 @@ class ComputationCtrl extends Controller
                 $flexi_time = $this->computeFlexiTime($tr_date, $employee_details, $time_id_details, $dtr_details, $filed_ob, $isFlexi, $holiday);
                 $overtime = $this->computeOverTime($tr_date, $time_id_details, $dtr_details, $filed_ob, $holiday, $filed_ot, $filed_wfh);
                 $overtime_code = $overtime > 0 ? $data_fetch->getOTCodes($time_id_details, $holiday) : 0;
-                $night_differential = 0;
+
+                // try night diff
+                // $night_differential = 0;
+                $night_differential = $this->computeNightDiff($tr_date, $employee_details, $time_id_details, $dtr_details, $filed_ob, $filed_ot);
 
                 $total_hours_rendered = $this->getTotalHours($dtr_details['min_and_max_logs']);
 
@@ -131,11 +137,11 @@ class ComputationCtrl extends Controller
                 $absent = $this->computeAbsent($tr_date, $employee_details, $time_id_details, $dtr_details, $filed_time_adjustment, $rendered_suspension, $isFlexi);
 
                 // reset sl and vl if less than .5 (not usable)
-                if($total_sick_leave < 0.5) {
+                if ($total_sick_leave < 0.5) {
                     $total_sick_leave = 0;
                 }
 
-                if($total_vacation_leave < 0.5) {
+                if ($total_vacation_leave < 0.5) {
                     $total_vacation_leave = 0;
                 }
 
@@ -144,7 +150,7 @@ class ComputationCtrl extends Controller
                     $emergency_leave = 0;
                 }
 
-                if($emergency_leave >= 0.5) {
+                if ($emergency_leave >= 0.5) {
                     $total_emergency_leave += 1;
                 }
 
@@ -161,13 +167,13 @@ class ComputationCtrl extends Controller
                 }
 
                 //if not holiday then deduct total sl and vl
-                if(!$holiday['is_holiday']) {
+                if (!$holiday['is_holiday']) {
                     $total_sick_leave -= $sick_leave;
                     $total_vacation_leave -= $vacation_leave + $emergency_leave;
                 }
 
                 //check if with overtime
-                if($overtime > 120 && $absent >= 0.5) {
+                if ($overtime > 120 && $absent >= 0.5) {
                     $absent = 0;
                 }
 
@@ -175,7 +181,6 @@ class ComputationCtrl extends Controller
                     $absent = 1;
                     $lates = 0;
                     $undertime = 0;
-
                 } else {
                     if ($late > 120 && $absent < 1) {
                         $absent += 0.5;
@@ -374,7 +379,6 @@ class ComputationCtrl extends Controller
                     foreach ($reset_values as $values) {
                         $$values = 0;
                     }
-
                 }
 
                 // Reset leave values if no required logs
@@ -1371,7 +1375,6 @@ class ComputationCtrl extends Controller
 
         $to = new DateTime($to->format('Y-m-d H:i'));
         $interval = $from->diff($to);
-        $interval = $from->diff($to);
 
         if ($from > $to) {
             return 0;
@@ -1547,7 +1550,7 @@ class ComputationCtrl extends Controller
                         $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['min_and_max_logs']['max']);
                     }
                 } else {
-                    $totalUnderTime += $this->computeMinutes($$time_id_details['requiredLogs']['LOG2'], $rendered_logs['renderedLogs']['LOG2']);
+                    $totalUnderTime += $this->computeMinutes($time_id_details['requiredLogs']['LOG2'], $rendered_logs['renderedLogs']['LOG2']);
                     $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['min_and_max_logs']['max']);
                 }
             }
