@@ -242,7 +242,6 @@ class DataFetchCtrl extends Controller
             ->first();
 
         return $time_id;
-
     }
 
     public function getBusinessLunch(string $tr_date, string $employee_id)
@@ -272,7 +271,6 @@ class DataFetchCtrl extends Controller
 
 
         return $crd;
-
     }
 
     public function getHoliday(string $tr_date, $division)
@@ -316,7 +314,6 @@ class DataFetchCtrl extends Controller
 
             return $overtime;
         }
-
     }
 
     public function getLeave(string $employee_id, string $tr_date, string $type)
@@ -330,7 +327,6 @@ class DataFetchCtrl extends Controller
             ->get();
 
         return $leave;
-
     }
 
     public function getWFH(string $employee_id, string $tr_date)
@@ -344,7 +340,6 @@ class DataFetchCtrl extends Controller
             ->get();
 
         return $WFH;
-
     }
 
     public function getTotalEL(string $employee_id, string $start_date)
@@ -401,7 +396,6 @@ class DataFetchCtrl extends Controller
             ->get();
 
         return $suspension;
-
     }
 
     public function getBusinessTrip(string $employee_id, string $tr_date, int $level_id)
@@ -420,7 +414,6 @@ class DataFetchCtrl extends Controller
             ->first();
 
         return $ob;
-
     }
 
     public function approvedTimeAdjustment(string $employee_id, string $tr_date)
@@ -472,7 +465,6 @@ class DataFetchCtrl extends Controller
             ->first();
 
         return $time_id?->isFlexi == 1 ? true : false;
-
     }
 
     public function getRequiredLogs(string $tr_date, object $ee_info)
@@ -585,7 +577,16 @@ class DataFetchCtrl extends Controller
         $renderedLogs['LOG1'] = (is_null($raw_logs->in1) || empty($raw_logs->in1)) ? null : new DateTime($raw_logs->in1);
         $renderedLogs['LOG2'] = (is_null($raw_logs->out1) || empty($raw_logs->out1)) ? null : new DateTime($raw_logs->out1);
         $renderedLogs['LOG3'] = (is_null($raw_logs->in2) || empty($raw_logs->in2)) ? null : new DateTime($raw_logs->in2);
-        $renderedLogs['LOG4'] = (is_null($raw_logs->out2) || empty($raw_logs->out2)) ? null : new DateTime($raw_logs->out2);
+
+        // Check if out2_date crosses midnight
+        if (!is_null($raw_logs->out2) && !empty($raw_logs->out2)) {
+            $out2_date = new DateTime($raw_logs->out2, new \DateTimeZone("UTC"));
+            if ($out2_date < $date) {
+                $out2_date->add(new DateInterval('P1D')); // Add 1 day
+            }
+        } else {
+            $out2_date = null;
+        }
 
         foreach ($renderedLogs as $value) {
             if (!is_null($value)) {
@@ -599,7 +600,7 @@ class DataFetchCtrl extends Controller
             $renderedLogs['LOG1'],
             $renderedLogs['LOG2'],
             $renderedLogs['LOG3'],
-            $renderedLogs['LOG4'],
+            $renderedLogs['LOG4'] = $out2_date, // DON'T CHANGE THIS. IDK WHY BUT IT WORKS HERE LOL - kerbs
         ];
 
         $min_and_max_logs = $this->getMinAndMaxLogs($logs);

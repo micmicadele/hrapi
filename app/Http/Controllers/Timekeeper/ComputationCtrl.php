@@ -70,6 +70,9 @@ class ComputationCtrl extends Controller
             $date_hired = $employee_details->dHired;
 
             foreach ($days as $key => $value) {
+                // undefined variable $lates - kerbs
+                $lates = 0;
+
                 $tr_date = $value->format('Y-m-d');
 
                 //dtr info
@@ -176,7 +179,6 @@ class ComputationCtrl extends Controller
                     $absent = 1;
                     $late = 0;
                     $undertime = 0;
-
                 } else {
                     if ($late > 120 && $absent < 1) {
                         $absent += 0.5;
@@ -282,8 +284,7 @@ class ComputationCtrl extends Controller
                         } elseif ($sick_leave === 0.5 && $absent === 0.5) {
                             $absent = 0;
                         }
-                    }
-                    ;
+                    };
                 }
 
                 // Update absent based on flexiTime
@@ -375,7 +376,6 @@ class ComputationCtrl extends Controller
                     foreach ($reset_values as $values) {
                         $$values = 0;
                     }
-
                 }
 
                 // Reset leave values if no required logs
@@ -766,7 +766,7 @@ class ComputationCtrl extends Controller
             // get first two number of renderedMaxLog which is 'H' (01 or 12) in the format of 'H:m m-d-y' - kerbs (ok)
             if ((int) substr($renderedMaxLog, 0, 2) > 22) {
                 $date1 = $startND;
-                $date2 = $renderedMaxLog;
+                $date2 = new DateTime($renderedMaxLog); // error: Argument #2 ($to) must be of type DateTime, string given. Solution: made it DateTime- kerbs
 
                 if ($renderedMaxLog >= $ot_date2) {
                     $date2 = $ot_date2;
@@ -1371,7 +1371,6 @@ class ComputationCtrl extends Controller
 
         $to = new DateTime($to->format('Y-m-d H:i'));
         $interval = $from->diff($to);
-        $interval = $from->diff($to);
 
         if ($from > $to) {
             return 0;
@@ -1624,9 +1623,9 @@ class ComputationCtrl extends Controller
         $minutes += $interval->format('%h') * 60;
 
         if ($date1->format('Y-m-d H:i') > $date2->format('Y-m-d H:i')) {
-            if($type == 1) {
+            if ($type == 1) {
                 return 0;
-            } elseif($type == 2) {
+            } elseif ($type == 2) {
                 return $minutes;
             }
         }
