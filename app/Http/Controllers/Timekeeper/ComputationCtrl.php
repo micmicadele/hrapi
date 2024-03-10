@@ -766,7 +766,7 @@ class ComputationCtrl extends Controller
             // get first two number of renderedMaxLog which is 'H' (01 or 12) in the format of 'H:m m-d-y' - kerbs (ok)
             if ((int) substr($renderedMaxLog, 0, 2) > 22) {
                 $date1 = $startND;
-                $date2 = $renderedMaxLog;
+                $date2 = new DateTime($renderedMaxLog); // error: Argument #2 ($to) must be of type DateTime, string given. Solution: made it DateTime- kerbs
 
                 if ($renderedMaxLog >= $ot_date2) {
                     $date2 = $ot_date2;
