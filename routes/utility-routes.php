@@ -47,6 +47,10 @@ Route::group(
                 Route::get('/get-approved-overtime/{employee_id}/{tr_date}', [UtilityCtrl::class, 'fetchOvertimeForDate']);
                 Route::get('/get-approved-leave/{employee_id}/{tr_date}/{type}', [UtilityCtrl::class, 'fetchLeaveForDate']);
             }
+                Route::get('/get-approved-wfh/{employee_id}/{tr_date}', [UtilityCtrl::class, 'fetchWFHForDate']);
+                Route::get('/get-approved-ob/{employee_id}/{tr_date}', [UtilityCtrl::class, 'fetchOBForDate']);
+                Route::get('/get-approved-leave/{employee_id}/{tr_date}/{type}', [UtilityCtrl::class, 'fetchLeaveForDate']);
+            }
         );
 
         //extract dtr
@@ -55,9 +59,6 @@ Route::group(
             function () {
                 Route::get('/calculate/{employee_id}/{month}/{year}', [ComputationCtrl::class, 'processDTR']);
                 Route::get('/getTotalEL/{employee_id}/{start_date}', [DataFetchCtrl::class, 'getTotalEL']);
-                // kerbs
-                Route::get('/nightDiff/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeNightDiff']);
-                Route::get('/getRenderedLogs/{tr_date}/{employee_id}', [DataFetchCtrl::class, 'getRenderedLogs']);
             }
         );
 
