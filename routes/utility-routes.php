@@ -12,62 +12,63 @@ Route::group(
         Route::group(
             ['prefix' => '/libraries'],
             function () {
-            Route::get('/time-schedules', [DataFetchCtrl::class, 'getAllTimeID']);
-            Route::post('/update-time-id', [UtilityCtrl::class, 'setTimeIDforDateRange']);
-            Route::post('/update-remarks', [UtilityCtrl::class, 'updateRemarks']);
-        }
+                Route::get('/time-schedules', [DataFetchCtrl::class, 'getAllTimeID']);
+                Route::post('/update-time-id', [UtilityCtrl::class, 'setTimeIDforDateRange']);
+                Route::post('/update-remarks', [UtilityCtrl::class, 'updateRemarks']);
+            }
         );
 
         //employee
         Route::group(
             ['prefix' => '/employee-information'],
             function () {
-            Route::get('/get-all-employees/{status}', [DataFetchCtrl::class, 'getAllEmployees']);
-            Route::get('/get-employee-information/{employee_id}', [DataFetchCtrl::class, 'getEmployeeInformation']);
-            Route::get('/get-branch-employees/{division}/{pay_freq}/{status}', [DataFetchCtrl::class, 'getEmployeesByBranch']);
-        }
+                Route::get('/get-all-employees/{status}', [DataFetchCtrl::class, 'getAllEmployees']);
+                Route::get('/get-employee-information/{employee_id}', [DataFetchCtrl::class, 'getEmployeeInformation']);
+                Route::get('/get-branch-employees/{division}/{pay_freq}/{status}', [DataFetchCtrl::class, 'getEmployeesByBranch']);
+            }
         );
 
         //pending applications
         Route::group(
             ['prefix' => '/pending-applications'],
             function () {
-            Route::get('/get-pending-ob/{employee_id}/{month}/{year}', [DataFetchCtrl::class, 'getPendingOB']);
-            Route::get('/get-unedited-ob/{employee_id}/{month}/{year}', [DataFetchCtrl::class, 'getUneditedOB']);
-            Route::get('/get-pending-leave/{employee_id}/{month}/{year}/{type}', [DataFetchCtrl::class, 'getPendingLeave']);
-        }
+                Route::get('/get-pending-ob/{employee_id}/{month}/{year}', [DataFetchCtrl::class, 'getPendingOB']);
+                Route::get('/get-unedited-ob/{employee_id}/{month}/{year}', [DataFetchCtrl::class, 'getUneditedOB']);
+                Route::get('/get-pending-leave/{employee_id}/{month}/{year}/{type}', [DataFetchCtrl::class, 'getPendingLeave']);
+            }
         );
 
         //filed applications
         Route::group(
             ['prefix' => '/approved-applications'],
             function () {
-            Route::get('/get-approved-wfh/{employee_id}/{tr_date}', [UtilityCtrl::class, 'fetchWFHForDate']);
-            Route::get('/get-approved-ob/{employee_id}/{tr_date}', [UtilityCtrl::class, 'fetchOBForDate']);
-            Route::get('/get-approved-leave/{employee_id}/{tr_date}/{type}', [UtilityCtrl::class, 'fetchLeaveForDate']);
-        }
+                Route::get('/get-approved-wfh/{employee_id}/{tr_date}', [UtilityCtrl::class, 'fetchWFHForDate']);
+                Route::get('/get-approved-ob/{employee_id}/{tr_date}', [UtilityCtrl::class, 'fetchOBForDate']);
+                Route::get('/get-approved-overtime/{employee_id}/{tr_date}', [UtilityCtrl::class, 'fetchOvertimeForDate']);
+                Route::get('/get-approved-leave/{employee_id}/{tr_date}/{type}', [UtilityCtrl::class, 'fetchLeaveForDate']);
+            }
         );
 
         //extract dtr
         Route::group(
             ['prefix' => '/dtr-extraction'],
             function () {
-            Route::get('/calculate/{employee_id}/{month}/{year}', [ComputationCtrl::class, 'processDTR']);
-            Route::get('/getTotalEL/{employee_id}/{start_date}', [DataFetchCtrl::class, 'getTotalEL']);
-            // kerbs
-            Route::get('/nightDiff/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeNightDiff']);
-            Route::get('/getRenderedLogs/{tr_date}/{employee_id}', [DataFetchCtrl::class, 'getRenderedLogs']);
-        }
+                Route::get('/calculate/{employee_id}/{month}/{year}', [ComputationCtrl::class, 'processDTR']);
+                Route::get('/getTotalEL/{employee_id}/{start_date}', [DataFetchCtrl::class, 'getTotalEL']);
+                // kerbs
+                Route::get('/nightDiff/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeNightDiff']);
+                Route::get('/getRenderedLogs/{tr_date}/{employee_id}', [DataFetchCtrl::class, 'getRenderedLogs']);
+            }
         );
 
         //night diff
         Route::group(
             ['prefix' => '/compute-night-diff'],
             function () {
-            Route::get('/calculate/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeNightDiff']);
-            Route::get('/calculate/{employee_id}/{month}/{year}', [ComputationCtrl::class, 'processDTR']);
-            Route::get('/{timeid}/{tr_date}', [DataFetchCtrl::class, 'getSchedule']);
-        }
+                Route::get('/calculate/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeNightDiff']);
+                Route::get('/calculate/{employee_id}/{month}/{year}', [ComputationCtrl::class, 'processDTR']);
+                Route::get('/{timeid}/{tr_date}', [DataFetchCtrl::class, 'getSchedule']);
+            }
         );
     }
 );
