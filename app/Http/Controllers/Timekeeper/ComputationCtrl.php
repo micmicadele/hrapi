@@ -50,6 +50,7 @@ class ComputationCtrl extends Controller
             $end_period,
             //  DatePeriod::INCLUDE_END_DATE
         );
+
         ////commented momentarily the date period because it does not work for me
         $final_array = array();
 
@@ -88,6 +89,7 @@ class ComputationCtrl extends Controller
 
                 $filed_time_adjustment = $data_fetch->approvedTimeAdjustment($employee_details->EmpID, $tr_date);
                 $filed_ot = $data_fetch->getOvertime($tr_date, $employee_details->EmpID, $isNextDayLogOut);
+
                 $filed_wfh = $data_fetch->getWFH($employee_details->EmpID, $tr_date);
                 $filed_ob = $data_fetch->getBusinessTrip($employee_details->EmpID, $tr_date, $employee_details->LevelID);
                 $filed_business_lunch = $data_fetch->getBusinessLunch($tr_date, $employee_details->EmpID);
@@ -101,7 +103,6 @@ class ComputationCtrl extends Controller
                 $overtime_code = $overtime > 0 ? $data_fetch->getOTCodes($required_logs, $holiday) : 0;
 
                 $night_differential = $this->computeNightDiff($tr_date, $employee_details, $rendered_logs, $required_logs, $filed_ob, $filed_ot);
-
 
                 $total_hours_rendered = $this->getTotalHours($rendered_logs['min_and_max_logs']);
 
@@ -118,6 +119,7 @@ class ComputationCtrl extends Controller
                 //OBT SL VL EL
                 $obt = $data_fetch->computeBusinessTrip($employee_details, $filed_ob, $rendered_logs);
                 $sick_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'SICK'), $total_sick_leave);
+
                 $vacation_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'VACATION'), $total_vacation_leave);
                 $emergency_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'EMERGENCY'), $total_vacation_leave);
 
@@ -397,7 +399,7 @@ class ComputationCtrl extends Controller
                 if ($employee_details->EmpID === '59') {
                     $absent = 0;
                 }
-
+///added some data to throw to ui
                 $data = (array) [
                     "empid" => $employee_id,
                     "in1" => $rendered_logs['renderedLogs']['LOG1']?->format('H:i A'),
@@ -409,17 +411,24 @@ class ComputationCtrl extends Controller
                     "ut" => (float) $undertime,
                     "otcode" => $overtime > 0 ? $overtime_code : 0,
                     "ot" => (float) $overtime,
+                    "otInfo" => $filed_ot, // Newly Added Jp
                     "nd" => (float) $night_differential,
                     "absent" => (float) $absent,
                     "sl" => (float) $sick_leave,
+                    "slInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'SICK'), // Newly Added Jp
                     "el" => (float) $emergency_leave,
+                    "elInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'EMERGENCY'), // Newly Added Jp
                     "vl" => (float) $vacation_leave,
+                    "vlInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'VACATION'), // Newly Added Jp
                     "bl" => (float) $bereavement_leave,
+                    "blInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'BEREAVEMENT'), // Newly Added Jp
                     "pl" => (float) $pm_ternity_leave,
                     "ml" => (float) $pm_ternity_leave,
                     "sus" => (float) $suspension,
                     "ob" => (float) $obt,
+                    "obInfo" => [$filed_ob], // Newly Added Jp
                     "wfh" => (float) $work_from_home,
+                    "wfhInfo" => $filed_wfh, // Newly Added Jp
                     "timeid" => $rendered_logs['dtr_info']?->timeid,
                     "hol" => (float) $holiday['is_holiday'] == true ? 1 : 0,
                     "pmonth" => $value->format('F'),
@@ -675,7 +684,6 @@ class ComputationCtrl extends Controller
             }
         }
 
-
         if (!$isRestDay && !$isAbsent && count($overtime) > 0 || $isEarlyOT) {
             if ($requiredMaxLog->format('H') > 22) {
 
@@ -919,7 +927,6 @@ class ComputationCtrl extends Controller
         }
 
         if (($minRequiredLogs->format('Y-m-d H:i') < $startND->format('Y-m-d H:i') || ($minRequiredLogs->format('Y-m-d H') == $startND->format('Y-m-d H'))) && $maxRenderedLogs->format('Y-m-d H:i') > $startND->format('Y-m-d H:i')) {
-
 
             $date1 = $startND;
 

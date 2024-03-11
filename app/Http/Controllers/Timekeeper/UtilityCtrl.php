@@ -61,7 +61,7 @@ class UtilityCtrl extends Controller
             DB::rollback();
             return response()->json([
                 'success' => false,
-                'message' => 'Error: ' . $e->getMessage()
+                'message' => 'Error: ' . $e->getMessage(),
             ]);
         }
     }
@@ -77,7 +77,6 @@ class UtilityCtrl extends Controller
             ->whereYear('ArvDateEdit', '>', 2000)
             ->first();
 
-
         return $ob;
 
     }
@@ -92,7 +91,6 @@ class UtilityCtrl extends Controller
             ->where('tLBT_WfhHist.EmpId', '=', $employee_id)
             ->get();
 
-
         return $WFH;
 
     }
@@ -102,12 +100,12 @@ class UtilityCtrl extends Controller
         $date = new DateTime($tr_date);
 
         $overtime = ApprovedOvertime::select('tFrom', 'tTo')
-                ->where('EmpID', '=', $employee_id)
-                ->whereDate('trdate', '=', $date->format('Y-m-d'))
-                ->orderBy('tFrom', 'DESC')
-                ->get();
+            ->where('EmpID', '=', $employee_id)
+            ->whereDate('trdate', '=', $date->format('Y-m-d'))
+            ->orderBy('tFrom', 'DESC')
+            ->get();
 
-        return $overtime;
+        return '$overtime';
 
     }
 
@@ -120,7 +118,6 @@ class UtilityCtrl extends Controller
             ->whereRaw('? between CAST(dFrom AS DATE)  AND CAST(dTo AS DATE)', [$date->format('Y-m-d')])
             ->where('LvType', 'LIKE', '%' . $type . '%')
             ->first();
-
 
         return $leave;
 
@@ -157,7 +154,7 @@ class UtilityCtrl extends Controller
             DB::rollback();
             return response()->json([
                 'success' => false,
-                'message' => 'Error: ' . $e->getMessage()
+                'message' => 'Error: ' . $e->getMessage(),
             ]);
         }
     }
@@ -192,7 +189,7 @@ class UtilityCtrl extends Controller
                 ->where('empid', '=', $employee_id)
                 ->get();
 
-            $merged = (array) ['attendance' => $value, 'ot' =>  $ot];
+            $merged = (array) ['attendance' => $value, 'ot' => $ot];
 
             array_push($final_array, $merged);
         }
@@ -257,7 +254,7 @@ class UtilityCtrl extends Controller
             ->orderBy('DtrFinal.timeid', 'asc')
             ->get();
 
-        $head = is_object($head) ? (array)$head : [];
+        $head = is_object($head) ? (array) $head : [];
         $head['start_period'] = $start_period;
         $head['end_period'] = $end_period;
 
