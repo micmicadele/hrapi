@@ -70,8 +70,8 @@ class ComputationCtrl extends Controller
             $date_hired = $employee_details->dHired;
 
             foreach ($days as $key => $value) {
-                // undefined variable $lates - kerbs
-                $lates = 0;
+                // undefined variable $late - kerbs
+                $late = 0;
 
                 $tr_date = $value->format('Y-m-d');
 
@@ -101,7 +101,6 @@ class ComputationCtrl extends Controller
                 $overtime_code = $overtime > 0 ? $data_fetch->getOTCodes($required_logs, $holiday) : 0;
 
                 $night_differential = $this->computeNightDiff($tr_date, $employee_details, $rendered_logs, $required_logs, $filed_ob, $filed_ot);
-
 
                 $total_hours_rendered = $this->getTotalHours($rendered_logs['min_and_max_logs']);
 
@@ -1545,7 +1544,8 @@ class ComputationCtrl extends Controller
                         $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['min_and_max_logs']['max'], 2);
                     }
                 } else {
-                    $totalUnderTime += $this->computeMinutes($$time_id_details['requiredLogs']['LOG2'], $rendered_logs['renderedLogs']['LOG2'], 2);
+                    // $$time_id_details changed to $time_id_details
+                    $totalUnderTime += $this->computeMinutes($time_id_details['requiredLogs']['LOG2'], $rendered_logs['renderedLogs']['LOG2'], 2);
                     $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['min_and_max_logs']['max'], 2);
                 }
             }
