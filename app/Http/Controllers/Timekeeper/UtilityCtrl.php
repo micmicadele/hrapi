@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Libraries\ApprovedLeave;
 use App\Models\Libraries\ApprovedOB;
+use App\Models\Libraries\ApprovedOvertime;
 use App\Models\Libraries\ApprovedWFH;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
@@ -76,9 +77,9 @@ class UtilityCtrl extends Controller
             ->whereYear('ArvDateEdit', '>', 2000)
             ->first();
 
-        if (!empty($ob)) {
-            return $ob;
-        }
+
+        return $ob;
+
     }
 
     public function fetchWFHForDate(string $employee_id, string $tr_date)
@@ -91,9 +92,23 @@ class UtilityCtrl extends Controller
             ->where('tLBT_WfhHist.EmpId', '=', $employee_id)
             ->get();
 
-        if (!empty($WFH) > 0) {
-            return $WFH;
-        }
+
+        return $WFH;
+
+    }
+
+    public function fetchOvertimeForDate(string $employee_id, string $tr_date)
+    {
+        $date = new DateTime($tr_date);
+
+        $overtime = ApprovedOvertime::select('tFrom', 'tTo')
+                ->where('EmpID', '=', $employee_id)
+                ->whereDate('trdate', '=', $date->format('Y-m-d'))
+                ->orderBy('tFrom', 'DESC')
+                ->get();
+
+        return $overtime;
+
     }
 
     public function fetchLeaveForDate(string $employee_id, string $tr_date, string $type)
@@ -106,9 +121,9 @@ class UtilityCtrl extends Controller
             ->where('LvType', 'LIKE', '%' . $type . '%')
             ->first();
 
-        if (!empty($leave) > 0) {
-            return $leave;
-        }
+
+        return $leave;
+
     }
 
     public function setTimeIDforDateRange(Request $request)
