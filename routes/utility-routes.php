@@ -47,10 +47,6 @@ Route::group(
                 Route::get('/get-approved-overtime/{employee_id}/{tr_date}', [UtilityCtrl::class, 'fetchOvertimeForDate']);
                 Route::get('/get-approved-leave/{employee_id}/{tr_date}/{type}', [UtilityCtrl::class, 'fetchLeaveForDate']);
             }
-                Route::get('/get-approved-wfh/{employee_id}/{tr_date}', [UtilityCtrl::class, 'fetchWFHForDate']);
-                Route::get('/get-approved-ob/{employee_id}/{tr_date}', [UtilityCtrl::class, 'fetchOBForDate']);
-                Route::get('/get-approved-leave/{employee_id}/{tr_date}/{type}', [UtilityCtrl::class, 'fetchLeaveForDate']);
-            }
         );
 
         //extract dtr
