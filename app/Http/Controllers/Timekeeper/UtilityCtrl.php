@@ -12,6 +12,7 @@ use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\OTDetails;
 use App\Models\PayrollExtraction\TDTRBranch;
+use App\Models\PayrollExtraction\TKRemarks;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
 use Illuminate\Database\QueryException;
@@ -47,12 +48,20 @@ class UtilityCtrl extends Controller
 
             $helper->saveTransactionHistory($history_data);
 
+            TKRemarks::updateOrCreate(
+                [
+                    'empid' => $request->EmpID,
+                    'trdate' => date('Y-m-d', strtotime($request->trdate)),
+                ],
+                [
+                    'remarks' => trim($request->Remarks),
+                    'dateModified' => date('Y-m-d')
+                ]);
+               
             $req = TDTRBranch::where('empid', '=', $request->EmpID)
                 ->whereDate('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
-                ->first();
-
-            $req->update(['Remarks' => trim($request->Remarks)]);
-
+                ->update(['Remarks' => trim($request->Remarks)]);
+       
             DB::commit();
             return response()
                 ->json(['message' => "You have successfully updated the Remarks"]);

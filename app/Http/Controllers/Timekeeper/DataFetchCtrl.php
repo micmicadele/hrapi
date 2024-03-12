@@ -10,6 +10,7 @@ use App\Models\Employee\EmployeeViolations;
 use App\Models\Libraries\ApprovedCRD;
 use App\Models\Libraries\ApprovedLeave;
 use App\Models\Libraries\ApprovedOB;
+use App\Models\PayrollExtraction\TKRemarks;
 use App\Models\Libraries\ApprovedOBL;
 use App\Models\Libraries\ApprovedOvertime;
 use App\Models\Libraries\ApprovedTimeAdjustment;
@@ -413,6 +414,15 @@ class DataFetchCtrl extends Controller
             ->first();
 
         return $ob;
+    }
+
+    public function getTKRemarks(string $employee_id, string $tr_date)
+    {
+        $remarks = TKRemarks::where('empid', '=', $employee_id)
+        ->whereDate('trdate', '=', date('Y-m-d', strtotime($tr_date)))
+        ->first();
+
+        return $remarks;
     }
 
     public function approvedTimeAdjustment(string $employee_id, string $tr_date)
