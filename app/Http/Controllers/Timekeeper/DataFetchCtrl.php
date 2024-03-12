@@ -269,7 +269,6 @@ class DataFetchCtrl extends Controller
             ->where('FinalStatus', '=', 1)
             ->first();
 
-
         return $crd;
     }
 
@@ -296,9 +295,9 @@ class DataFetchCtrl extends Controller
     {
         $date = new DateTime($tr_date);
         $next_day = $date;
-
+////added selecting OvPurpose to retrieve and show it in ui
         if ($is_next_day_log_out == 1) {
-            $overtime = ApprovedOvertime::select('tFrom', 'tTo')
+            $overtime = ApprovedOvertime::select('tFrom', 'tTo', DB::raw('OvPurpose'))
                 ->where('EmpID', '=', $employee_id)
                 ->whereBetween('trdate', [$date->format('Y-m-d'), $next_day->modify('+1 day')->format('Y-m-d')])
                 ->orderBy('tFrom', 'DESC')
@@ -306,7 +305,7 @@ class DataFetchCtrl extends Controller
 
             return $overtime;
         } else {
-            $overtime = ApprovedOvertime::select('tFrom', 'tTo')
+            $overtime = ApprovedOvertime::select('tFrom', 'tTo', DB::raw('OvPurpose'))
                 ->where('EmpID', '=', $employee_id)
                 ->whereDate('trdate', '=', $date->format('Y-m-d'))
                 ->orderBy('tFrom', 'DESC')
@@ -319,8 +318,8 @@ class DataFetchCtrl extends Controller
     public function getLeave(string $employee_id, string $tr_date, string $type)
     {
         $date = new DateTime($tr_date);
-
-        $leave = ApprovedLeave::select('dFrom', 'dTo', 'NumDays')
+//////Added selecting description to retreive description and show it in ui
+        $leave = ApprovedLeave::select('dFrom', 'dTo', 'NumDays', 'Description')
             ->where('EmpID', '=', $employee_id)
             ->whereRaw('? between CAST(dFrom AS DATE)  AND CAST(dTo AS DATE)', [$date->format('Y-m-d')])
             ->where('LvType', 'LIKE', '%' . $type . '%')
@@ -333,7 +332,7 @@ class DataFetchCtrl extends Controller
     {
         $date = new DateTime($tr_date);
 
-        $WFH = ApprovedWFH::select('tWFH.*')
+        $WFH = ApprovedWFH::select('tWFH.*', 'tLBT_WfhHist.Reason as Description', 'tLBT_WfhHist.StartTime as dFrom', 'tLBT_WfhHist.EndTime as dTo')
             ->join('tLBT_WfhHist', 'tWFH.Projcode', '=', 'tLBT_WfhHist.Projcode')
             ->whereDate('tWFH.trdate', '=', $date->format('Y-m-d'))
             ->where('tLBT_WfhHist.EmpId', '=', $employee_id)
@@ -480,7 +479,6 @@ class DataFetchCtrl extends Controller
             'LOG4' => null,
         ];
 
-
         $schedule = $this->getSchedule($ee_info->TimeID, $date->format('Y-m-d'));
 
         $requiredLogs['LOG1'] = (is_null($schedule->in1) || empty($schedule->in1)) ? null : new DateTime($schedule->in1);
@@ -532,7 +530,7 @@ class DataFetchCtrl extends Controller
 
         $min_and_max_logs = $this->getMinAndMaxLogs($logs);
 
-        return (array) ['is_required' => true, 'min_and_max_logs' => $min_and_max_logs, 'no_of_logs' => $no_of_logs, 'requiredLogs' => $requiredLogs, 'schedule' => $schedule,];
+        return (array) ['is_required' => true, 'min_and_max_logs' => $min_and_max_logs, 'no_of_logs' => $no_of_logs, 'requiredLogs' => $requiredLogs, 'schedule' => $schedule];
     }
 
     public function getRenderedLogs(string $tr_date, object $employee_info)
@@ -567,8 +565,8 @@ class DataFetchCtrl extends Controller
 
             TDTRBranch::create($data);
         }
-
-        $raw_logs = TDTRBranch::select('in1', 'out1', 'in2', 'out2', 'trdate', 'timeid')
+////added remarks to the selection to retrieve it
+        $raw_logs = TDTRBranch::select('in1', 'out1', 'in2', 'out2', 'trdate', 'timeid', DB::raw('RTRIM(Remarks) as Remarks'))
             ->where('empid', '=', $employee_info->EmpID)
             ->whereDate('trdate', '=', $date->format('Y-m-d'))
             ->orderBy('trdate')
@@ -800,7 +798,7 @@ class DataFetchCtrl extends Controller
                 break;
             case $minutes >= 60:
                 $ut = 60;
-                // no break
+            // no break
             default:
                 $ut = 0;
                 break;
@@ -843,7 +841,6 @@ class DataFetchCtrl extends Controller
 
         return $columns;
     }
-
 
     public function getOTCodes($requiredLogs, $holiday)
     {
