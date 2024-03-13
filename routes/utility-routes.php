@@ -67,5 +67,13 @@ Route::group(
                 Route::get('/{timeid}/{tr_date}', [DataFetchCtrl::class, 'getSchedule']);
             }
         );
+
+        //compute ot
+        Route::group(
+            ['prefix' => '/compute-ot'],
+            function () {
+                Route::get('/computeOverTime/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeOverTime']);
+            }
+        );
     }
 );
