@@ -13,7 +13,8 @@ Route::group(
             ['prefix' => '/libraries'],
             function () {
                 Route::get('/time-schedules', [DataFetchCtrl::class, 'getAllTimeID']);
-                Route::post('/update-time-id', [UtilityCtrl::class, 'setTimeIDforDateRange']);
+                Route::post('/update-single-time-id', [UtilityCtrl::class, 'setTimeIDforDate']);
+                Route::post('/update-range-time-id', [UtilityCtrl::class, 'setTimeIDforDateRange']);
                 Route::post('/update-remarks', [UtilityCtrl::class, 'updateRemarks']);
             }
         );

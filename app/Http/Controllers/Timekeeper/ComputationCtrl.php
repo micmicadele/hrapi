@@ -48,7 +48,7 @@ class ComputationCtrl extends Controller
             $start_period,
             new DateInterval('P1D'),
             $end_period,
-            //  DatePeriod::INCLUDE_END_DATE
+            DatePeriod::INCLUDE_END_DATE
         );
 
         ////commented momentarily the date period because it does not work for me
@@ -71,8 +71,6 @@ class ComputationCtrl extends Controller
             $date_hired = $employee_details->dHired;
 
             foreach ($days as $key => $value) {
-                // undefined variable $late - kerbs
-                $late = 0;
 
                 $tr_date = $value->format('Y-m-d');
 
@@ -98,7 +96,7 @@ class ComputationCtrl extends Controller
                 //computations
                 $late = $this->computeLates($employee_details, $holiday, $rendered_logs, $required_logs);
                 $undertime = $this->computeUnderTime($employee_details, $required_logs, $holiday, $rendered_logs, $filed_wfh, $filed_time_adjustment);
-                $flexi_time = $this->computeFlexiTime($tr_date, $employee_details, $required_logs, $rendered_logs, $filed_ob, $isFlexi, $holiday);
+                $flexi_time = $this->computeFlexiTime($required_logs, $rendered_logs, $filed_ob, $isFlexi, $holiday);
                 $overtime = $this->computeOverTime($tr_date, $required_logs, $rendered_logs, $filed_ob, $holiday, $filed_ot, $filed_wfh);
                 $overtime_code = $overtime > 0 ? $data_fetch->getOTCodes($required_logs, $holiday) : 0;
 
@@ -158,12 +156,32 @@ class ComputationCtrl extends Controller
                     $absent = $emergency_leave;
                 }
 
+                if ($bereavement_leave >= 0.5) {
+                    $used_bereavement_leave += 1;
+                }
+
                 if ($used_bereavement_leave > 3) {
                     $bereavement_leave = 0;
                 }
 
-                if ($bereavement_leave >= 0.5) {
-                    $used_bereavement_leave += 1;
+                // SL
+                if ($total_sick_leave <= 0) {
+                    if ($obt > 0 && $sick_leave > 0) {
+                        $absent = $sick_leave;
+                        $obt -= $sick_leave;
+                        $sick_leave = 0;
+                    } else {
+                        $sick_leave = 0;
+                    }
+                } elseif ($total_sick_leave == 0.5 && $sick_leave > 0) {
+                    $sick_leave = 0.5;
+                }
+
+                // VL
+                if ($total_vacation_leave <= 0 || $emergency_leave > 0) {
+                    $vacation_leave = 0;
+                } elseif ($total_vacation_leave == 0.5 && $vacation_leave > 0) {
+                    $vacation_leave = 0.5;
                 }
 
                 //if not holiday then deduct total sl and vl
@@ -182,12 +200,12 @@ class ComputationCtrl extends Controller
                     $late = 0;
                     $undertime = 0;
                 } else {
-                    if ($late > 120 && $absent < 1) {
+                    if ($late > 120 && $absent <= 0.5) {
                         $absent += 0.5;
                         $late = 0;
                     }
 
-                    if ($undertime > 120 && $absent < 1) {
+                    if ($undertime > 120 && $absent <= 0.5) {
                         $absent += 0.5;
 
                         $undertime = 0;
@@ -290,8 +308,8 @@ class ComputationCtrl extends Controller
                 }
 
                 // Update absent based on flexiTime
-                if ($flexi_time->isFlexi) {
-                    if ($flexi_time->isAbsent) {
+                if ($flexi_time->isFlexi == 1) {
+                    if ($flexi_time->isAbsent == 1) {
                         $absent = 1;
                     } elseif ($flexi_time->requiredMins <= $flexi_time->renderedMins) {
                         $undertime = 0;
@@ -316,23 +334,20 @@ class ComputationCtrl extends Controller
                         if ($flexi_time->late >= 120) {
                             $absent = 0.5;
                         }
+
                         $late = 0;
                     }
                 }
 
-                // Handle full day leaves
-                $full_day_leaves = ['vacation_leave', 'emergency_leave', 'sick_leave'];
-                foreach ($full_day_leaves as $leave) {
+                // Handle leaves
+                $leave_types = ['vacation_leave', 'emergency_leave', 'sick_leave'];
+                foreach ($leave_types as $leave) {
                     if ($$leave === 1) {
                         $absent = 0;
                         $undertime = 0;
                         $late = 0;
                     }
-                }
 
-                // Handle half day leaves
-                $half_day_leaves = ['vacation_leave', 'emergency_leave', 'sick_leave'];
-                foreach ($half_day_leaves as $leave) {
                     if ($$leave == 0.5 && $absent >= 0.5) {
                         $absent -= 0.5;
                     }
@@ -363,6 +378,15 @@ class ComputationCtrl extends Controller
                             $emergency_leave = 0;
                         }
                     }
+                }
+
+                //if there is leave and wfh or ob
+                if (($vacation_leave || $emergency_leave || $sick_leave) && ($obt || $work_from_home)) {
+                    $total_leave = $vacation_leave + $emergency_leave + $sick_leave;
+
+                    // Subtract the total leave
+                    $work_from_home -= $total_leave;
+                    $obt -= $total_leave;
                 }
 
                 // Reset values for WFH
@@ -399,7 +423,8 @@ class ComputationCtrl extends Controller
                 if ($employee_details->EmpID === '59') {
                     $absent = 0;
                 }
-///added some data to throw to ui
+
+                //added some data to throw to ui
                 $data = (array) [
                     "empid" => $employee_id,
                     "in1" => $rendered_logs['renderedLogs']['LOG1']?->format('H:i A'),
@@ -407,33 +432,33 @@ class ComputationCtrl extends Controller
                     "in2" => $rendered_logs['renderedLogs']['LOG3']?->format('H:i A'),
                     "out2" => $rendered_logs['renderedLogs']['LOG4']?->format('H:i A'),
                     "trdate" => $tr_date,
-                    "late" => (float) $late,
-                    "ut" => (float) $undertime,
-                    "otcode" => $overtime > 0 ? $overtime_code : 0,
-                    "ot" => (float) $overtime,
+                    "late" => $this->formatNumbers($late),
+                    "ut" =>  $this->formatNumbers($undertime),
+                    "otcode" => ($overtime > 0) ? $overtime_code : 0,
+                    "ot" =>  $this->formatNumbers($overtime),
                     "otInfo" => $filed_ot, // Newly Added Jp
-                    "nd" => (float) $night_differential,
-                    "absent" => (float) $absent,
-                    "sl" => (float) $sick_leave,
+                    "nd" =>  $this->formatNumbers($night_differential),
+                    "absent" =>  $this->formatNumbers($absent),
+                    "sl" =>  $this->formatNumbers($sick_leave),
                     "slInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'SICK'), // Newly Added Jp
-                    "el" => (float) $emergency_leave,
+                    "el" =>  $this->formatNumbers($emergency_leave),
                     "elInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'EMERGENCY'), // Newly Added Jp
-                    "vl" => (float) $vacation_leave,
+                    "vl" =>  $this->formatNumbers($vacation_leave),
                     "vlInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'VACATION'), // Newly Added Jp
-                    "bl" => (float) $bereavement_leave,
+                    "bl" =>  $this->formatNumbers($bereavement_leave),
                     "blInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'BEREAVEMENT'), // Newly Added Jp
-                    "pl" => (float) $pm_ternity_leave,
-                    "ml" => (float) $pm_ternity_leave,
-                    "sus" => (float) $suspension,
-                    "ob" => (float) $obt,
+                    "pl" =>  $this->formatNumbers($pm_ternity_leave),
+                    "ml" =>  $this->formatNumbers($pm_ternity_leave),
+                    "sus" =>  $this->formatNumbers($suspension),
+                    "ob" =>  $this->formatNumbers($obt),
                     "obInfo" => [$filed_ob], // Newly Added Jp
-                    "wfh" => (float) $work_from_home,
+                    "wfh" =>  $this->formatNumbers($work_from_home),
                     "wfhInfo" => $filed_wfh, // Newly Added Jp
                     "timeid" => $rendered_logs['dtr_info']?->timeid,
                     "hol" => (float) $holiday['is_holiday'] == true ? 1 : 0,
                     "pmonth" => $value->format('F'),
                     "pyear" => $value->format('Y'),
-                    "Remarks" => $rendered_logs['dtr_info']?->Remarks,
+                    "Remarks" => $data_fetch->getTKRemarks($employee_details->EmpID, $tr_date)?->remarks,
                     'is_rest_day' => $required_logs['no_of_logs'] === 0 ? 1 : 0,
                     'is_work_sus' => is_null($work_suspension) ? 0 : 1,
                     'is_business_lunch' => $business_lunch,
@@ -457,6 +482,13 @@ class ComputationCtrl extends Controller
         }
     }
 
+    public function formatNumbers($val)
+    {
+        $value = (float) $val;
+
+        return $value > 0 ? number_format($value, 1) : 0;
+    }
+
     public function getFinalizedDTR(string $employee_id, object $date_periods)
     {
         $final_array = array();
@@ -473,11 +505,12 @@ class ComputationCtrl extends Controller
                 $has_rem = false;
 
                 $has_remarks = TKRemarks::where('empid', '=', $employee_id)
-                    ->whereDate('dateModified', '=', date('Y-m-d', strtotime($value['trdate'])))
+                    ->whereDate('trdate', '=', date('Y-m-d', strtotime($value['trdate'])))
                     ->first();
 
                 if (!empty($has_remarks)) {
                     $has_rem = true;
+                    $value['Remarks'] = $has_remarks->remarks;
                 }
 
                 $value['has_remarks'] = $has_rem;
@@ -489,10 +522,8 @@ class ComputationCtrl extends Controller
         }
     }
 
-    public function computeFlexiTime(string $tr_date, object $ee_info, $time_id_details, $rendered_logs, $ob, $isFlexi, $isHoliday)
+    public function computeFlexiTime($time_id_details, $rendered_logs, $ob, $isFlexi, $isHoliday)
     {
-
-        $data_fetch = new DataFetchCtrl();
 
         $isRestDay = $time_id_details['no_of_logs'] == 0;
         $isAbsent = $rendered_logs['no_of_logs'] == 0;
@@ -1506,12 +1537,20 @@ class ComputationCtrl extends Controller
         $isAbsent = $rendered_logs['no_of_logs'] == 0;
         $isNoLogOut = false;
 
+        //if not absent check if there is logout
         if (!$isAbsent) {
             $isNoLogOut = $rendered_logs['min_and_max_logs']['min']->format('H:m m-d-y') == $rendered_logs['min_and_max_logs']['max']->format('H:m m-d-y');
         }
+
         /////change the return of timeadjustment to null , because even if it returned false it will count as not null and will look for status object
         if ($isNoLogOut && $time_adjustment?->status == 3) {
             return 120;
+        }
+
+        if ($time_id_details['no_of_logs'] === 4 && $rendered_logs['no_of_logs'] === 3 && !empty($time_adjustment)) {
+            if ($time_adjustment?->status == 3) {
+                return 120;
+            }
         }
 
         if (count($WFH) > 0) {
@@ -1529,12 +1568,14 @@ class ComputationCtrl extends Controller
         }
 
         if ($time_id_details['no_of_logs'] == 4) {
+            //initial check for time id logs
             if ($ee_info->LevelID < 4) {
+                //check if supervisory
                 if ($time_id_details['no_of_logs'] == 4) {
                     if ($rendered_logs['no_of_logs'] < 4) {
                         if ($rendered_logs['min_and_max_logs']['min']->format('A') == "AM") {
                             $base = $rendered_logs['min_and_max_logs']['max'] <= $time_id_details['requiredLogs']['LOG2'] ? $time_id_details['requiredLogs']['LOG2'] : $time_id_details['min_and_max_logs']['max'];
-                            $totalUnderTime += $this->computeMinutes($base, $rendered_logs['min_and_max_logs']['max'], 1);
+                            $totalUnderTime += $this->computeMinutes($base, $rendered_logs['min_and_max_logs']['max'], 2);
                         } else {
                             $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['min_and_max_logs']['max'], 2);
                         }

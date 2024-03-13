@@ -10,10 +10,14 @@ class TKRemarks extends Model
     use HasFactory;
 
     protected $table = 'lbdateAdj';
-
+    protected $primaryKey = 'empid';
+    
     protected $fillable =
     [
         'dateModified',
+        'empid',
+        'remarks',
+        'trdate',
     ];
 
     public $timestamps = false;

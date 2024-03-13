@@ -12,6 +12,7 @@ use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\OTDetails;
 use App\Models\PayrollExtraction\TDTRBranch;
+use App\Models\PayrollExtraction\TKRemarks;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
 use Illuminate\Database\QueryException;
@@ -21,7 +22,12 @@ use Illuminate\Support\Facades\Validator;
 
 class UtilityCtrl extends Controller
 {
-    protected $rules = [
+    protected $single_rules = [
+        'trdate' => ['required', 'date'],
+        'TimeID' => ['required'],
+    ];
+
+    protected $range_rules = [
         'date_from' => ['required', 'date'],
         'date_to' => ['required', 'date'],
         'TimeID' => ['required'],
@@ -29,6 +35,7 @@ class UtilityCtrl extends Controller
 
     protected $messages = [
         'date_from.required' => 'Please complete date range!',
+        'trdate.required' => 'Please indicate date',
         'date_to.required' => 'Please complete date range!',
         'TimeID.required' => 'Please indicate Time ID!',
     ];
@@ -42,16 +49,33 @@ class UtilityCtrl extends Controller
         ];
 
         try {
-
+            $data_fetch = new DataFetchCtrl();
             $helper = new HelpersCtrl();
 
             $helper->saveTransactionHistory($history_data);
 
-            $req = TDTRBranch::where('empid', '=', $request->EmpID)
-                ->whereDate('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
-                ->first();
+            $is_existing = $data_fetch->getTKRemarks($request->EmpID, $request->trdate);
 
-            $req->update(['Remarks' => trim($request->Remarks)]);
+            if (!empty($is_existing)) {
+                TKRemarks::where('empid', '=', $request->EmpID)
+                    ->where('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
+                    ->update([
+                        'remarks' => trim($request->Remarks),
+                        'dateModified' => date('Y-m-d H:i:s')
+                    ]);
+            } else {
+                TKRemarks::create([
+                    'empid' => $request->EmpID,
+                    'trdate' => date('Y-m-d', strtotime($request->trdate)),
+                    'remarks' => trim($request->Remarks),
+                    'dateModified' => date('Y-m-d H:i:s')
+                ]);
+            }
+
+
+            TDTRBranch::where('empid', '=', $request->EmpID)
+                ->whereDate('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
+                ->update(['Remarks' => trim($request->Remarks)]);
 
             DB::commit();
             return response()
@@ -78,7 +102,6 @@ class UtilityCtrl extends Controller
             ->first();
 
         return $ob;
-
     }
 
     public function fetchWFHForDate(string $employee_id, string $tr_date)
@@ -92,7 +115,6 @@ class UtilityCtrl extends Controller
             ->get();
 
         return $WFH;
-
     }
 
     public function fetchOvertimeForDate(string $employee_id, string $tr_date)
@@ -106,7 +128,6 @@ class UtilityCtrl extends Controller
             ->get();
 
         return '$overtime';
-
     }
 
     public function fetchLeaveForDate(string $employee_id, string $tr_date, string $type)
@@ -120,7 +141,42 @@ class UtilityCtrl extends Controller
             ->first();
 
         return $leave;
+    }
 
+    public function setTimeIDforDate(Request $request)
+    {
+        $history_data = (object) [
+            'program_name' => 'Attendance Evaluator',
+            'action_type' => 'UPDATING TIME ID of employee # ' . $request->EmpID . ' on ' . $request->trdate . ' to ID ' . $request->TimeID,
+            'UserID' => $request->UserID,
+        ];
+
+        $validator = Validator::make($request->all(), $this->single_rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        try {
+            $helper = new HelpersCtrl();
+
+            $helper->saveTransactionHistory($history_data);
+
+            TDTRBranch::where('empid', '=', $request->EmpID)
+                ->whereDate('trdate', '=', $request->trdate)
+                ->update(['timeid' => $request->TimeID]);
+
+            DB::commit();
+            return response()
+                ->json(['message' => "You have successfully updated the Time ID!"]);
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage(),
+            ]);
+        }
     }
 
     public function setTimeIDforDateRange(Request $request)
@@ -131,7 +187,7 @@ class UtilityCtrl extends Controller
             'UserID' => $request->UserID,
         ];
 
-        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+        $validator = Validator::make($request->all(), $this->range_rules, $this->messages);
 
         if ($validator->fails()) {
             return response()->json(['message' => $validator->errors()->first()], 400);
