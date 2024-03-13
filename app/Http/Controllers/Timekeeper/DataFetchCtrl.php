@@ -296,12 +296,12 @@ class DataFetchCtrl extends Controller
     {
         $date = new DateTime($tr_date);
         $next_day = $date;
-////added selecting OvPurpose to retrieve and show it in ui
+        ////added selecting OvPurpose to retrieve and show it in ui
         if ($is_next_day_log_out == 1) {
             $overtime = ApprovedOvertime::select('tFrom', 'tTo', DB::raw('OvPurpose'))
                 ->where('EmpID', '=', $employee_id)
                 ->whereBetween('trdate', [$date->format('Y-m-d'), $next_day->modify('+1 day')->format('Y-m-d')])
-                ->orderBy('tFrom', 'DESC')
+                ->orderBy('tFrom', 'asc')
                 ->get();
 
             return $overtime;
@@ -309,7 +309,7 @@ class DataFetchCtrl extends Controller
             $overtime = ApprovedOvertime::select('tFrom', 'tTo', DB::raw('OvPurpose'))
                 ->where('EmpID', '=', $employee_id)
                 ->whereDate('trdate', '=', $date->format('Y-m-d'))
-                ->orderBy('tFrom', 'DESC')
+                ->orderBy('tFrom', 'asc')
                 ->get();
 
             return $overtime;
@@ -319,7 +319,7 @@ class DataFetchCtrl extends Controller
     public function getLeave(string $employee_id, string $tr_date, string $type)
     {
         $date = new DateTime($tr_date);
-//////Added selecting description to retreive description and show it in ui
+        //////Added selecting description to retreive description and show it in ui
         $leave = ApprovedLeave::select('dFrom', 'dTo', 'NumDays', 'Description')
             ->where('EmpID', '=', $employee_id)
             ->whereRaw('? between CAST(dFrom AS DATE)  AND CAST(dTo AS DATE)', [$date->format('Y-m-d')])
@@ -365,8 +365,7 @@ class DataFetchCtrl extends Controller
                 $days = new DatePeriod(
                     $start_period,
                     new DateInterval('P1D'),
-                    $end_period,
-                    // DatePeriod::INCLUDE_END_DATE
+                    $end_period->modify('+1 day'),
                 );
 
                 foreach ($days as $key => $value) {
@@ -419,8 +418,8 @@ class DataFetchCtrl extends Controller
     public function getTKRemarks(string $employee_id, string $tr_date)
     {
         $remarks = TKRemarks::where('empid', '=', $employee_id)
-        ->whereDate('trdate', '=', date('Y-m-d', strtotime($tr_date)))
-        ->first();
+            ->whereDate('trdate', '=', date('Y-m-d', strtotime($tr_date)))
+            ->first();
 
         return $remarks;
     }
@@ -556,13 +555,13 @@ class DataFetchCtrl extends Controller
 
         $no_of_logs = 0;
 
-        $raw_logs = TDTRBranch::select('in1', 'out1', 'in2', 'out2', 'trdate', 'timeid')
+        $check_log = TDTRBranch::select('empid')
             ->where('empid', '=', $employee_info->EmpID)
             ->whereDate('trdate', '=', $date->format('Y-m-d'))
             ->orderBy('trdate')
             ->first();
 
-        if (empty($raw_logs)) {
+        if (empty($check_log)) {
             TDTRBranch::where('empid', '=', $employee_info->EmpID)
                 ->whereDate('trdate', '=', $date->format('Y-m-d'))
                 ->delete();
@@ -575,8 +574,8 @@ class DataFetchCtrl extends Controller
 
             TDTRBranch::create($data);
         }
-////added remarks to the selection to retrieve it
-        $raw_logs = TDTRBranch::select('in1', 'out1', 'in2', 'out2', 'trdate', 'timeid', DB::raw('RTRIM(Remarks) as Remarks'))
+        ////added remarks to the selection to retrieve it
+        $raw_logs = TDTRBranch::select('in1', 'out1', 'in2', 'out2', 'trdate', 'timeid', DB::raw('RTRIM(Remarks) as Remarks'), 'uniqueid')
             ->where('empid', '=', $employee_info->EmpID)
             ->whereDate('trdate', '=', $date->format('Y-m-d'))
             ->orderBy('trdate')
@@ -618,13 +617,16 @@ class DataFetchCtrl extends Controller
 
     public static function getMinAndMaxLogs(array $logs)
     {
-        $all_logs = array_filter($logs);
+        // Remove null values from $logs
+        $valid_logs = array_filter($logs, function ($log) {
+            return $log !== null;
+        });
 
-        if (empty($all_logs)) {
+        if (empty($valid_logs)) {
             return (array) ['max' => 0, 'min' => 0];
         }
 
-        return (array) ['max' => max($all_logs), 'min' => min($all_logs)];
+        return (array) ['max' => max($valid_logs), 'min' => min($valid_logs)];
     }
 
     public function updateExecArvDate(string $employee_id)
@@ -817,7 +819,7 @@ class DataFetchCtrl extends Controller
                 break;
             case $minutes >= 60:
                 $ut = 60;
-            // no break
+                // no break
             default:
                 $ut = 0;
                 break;
@@ -887,7 +889,7 @@ class DataFetchCtrl extends Controller
             $sum += ($holiday['details']->HolType == 'Legal') ? 3 : 0;
             $sum += ($holiday['details']->HolType == 'Special') ? 6 : 0;
         } else {
-            $sum += ($requiredLogs['is_required']) ? 1 : 2;
+            $sum += ($requiredLogs['no_of_logs'] > 0) ? 1 : 2;
         }
 
         switch ($sum) {
