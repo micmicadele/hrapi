@@ -586,16 +586,7 @@ class DataFetchCtrl extends Controller
         $renderedLogs['LOG1'] = (is_null($raw_logs->in1) || empty($raw_logs->in1)) ? null : new DateTime($raw_logs->in1);
         $renderedLogs['LOG2'] = (is_null($raw_logs->out1) || empty($raw_logs->out1)) ? null : new DateTime($raw_logs->out1);
         $renderedLogs['LOG3'] = (is_null($raw_logs->in2) || empty($raw_logs->in2)) ? null : new DateTime($raw_logs->in2);
-
-        // Check if out2_date crosses midnight
-        if (!is_null($raw_logs->out2) && !empty($raw_logs->out2)) {
-            $out2_date = new DateTime($raw_logs->out2, new \DateTimeZone("UTC"));
-            if ($out2_date < $date) {
-                $out2_date->add(new DateInterval('P1D')); // Add 1 day
-            }
-        } else {
-            $out2_date = null;
-        }
+        $renderedLogs['LOG4'] = (is_null($raw_logs->out2) || empty($raw_logs->out2)) ? null : new DateTime($raw_logs->out2);
 
         foreach ($renderedLogs as $value) {
             if (!is_null($value)) {
@@ -609,7 +600,7 @@ class DataFetchCtrl extends Controller
             $renderedLogs['LOG1'],
             $renderedLogs['LOG2'],
             $renderedLogs['LOG3'],
-            $renderedLogs['LOG4'] = $out2_date, // DON'T CHANGE THIS. IDK WHY BUT IT WORKS HERE LOL - kerbs
+            $renderedLogs['LOG4'],
         ];
 
         $min_and_max_logs = $this->getMinAndMaxLogs($logs);
