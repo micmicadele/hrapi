@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Timekeeper;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\PayrollExtraction\DTRFinal;
+use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\TKRemarks;
 use Carbon\Carbon;
 use DateInterval;
@@ -32,12 +33,12 @@ class ComputationCtrl extends Controller
         $data_fetch = new DataFetchCtrl();
         $date_periods = $helper->dateRangeHandler((int) $year, (int) $month);
 
-        // //check if there is finalized data
-        // $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
+        //check if there is finalized data
+        $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
 
-        // if (!empty($is_finalized)) {
-        //     return $is_finalized;
-        // }
+        if (!empty($is_finalized)) {
+            return $is_finalized;
+        }
 
         //continue
         $start_period = new DateTime($date_periods->start_period);
@@ -426,10 +427,10 @@ class ComputationCtrl extends Controller
                 //added some data to throw to ui
                 $data = (array) [
                     "empid" => $employee_id,
-                    "in1" => $rendered_logs['renderedLogs']['LOG1']?->format('H:i A'),
-                    "out1" => $rendered_logs['renderedLogs']['LOG2']?->format('H:i A'),
-                    "in2" => $rendered_logs['renderedLogs']['LOG3']?->format('H:i A'),
-                    "out2" => $rendered_logs['renderedLogs']['LOG4']?->format('H:i A'),
+                    "in1" => $rendered_logs['renderedLogs']['LOG1']?->format('Y-m-d H:i'),
+                    "out1" => $rendered_logs['renderedLogs']['LOG2']?->format('Y-m-d H:i'),
+                    "in2" => $rendered_logs['renderedLogs']['LOG3']?->format('Y-m-d H:i'),
+                    "out2" => $rendered_logs['renderedLogs']['LOG4']?->format('Y-m-d H:i'),
                     "trdate" => $tr_date,
                     "late" => $this->formatNumbers($late),
                     "ut" =>  $this->formatNumbers($undertime),
@@ -463,14 +464,13 @@ class ComputationCtrl extends Controller
                     'is_business_lunch' => $business_lunch,
                 ];
 
-                // TDTRBranch::updateOrCreate(
-                //     [
-                //         'empid' => $employee_id,
-                //         'tr_date' => $tr_date,
-                //     ],
-                //     $data
-                // );
-                //
+                TDTRBranch::updateOrCreate(
+                    [
+                        'uniqueid' => $rendered_logs['dtr_info']->uniqueid,
+                    ],
+                    $data,
+                );
+
 
                 array_push($final_array, $data);
             }
@@ -485,12 +485,13 @@ class ComputationCtrl extends Controller
     {
         $value = (float) $val;
 
-        return $value > 0 ? number_format($value, 1) : 0;
+        return $value >= 0.5 ? number_format($value, 1) : 0;
     }
 
     public function getFinalizedDTR(string $employee_id, object $date_periods)
     {
         $final_array = array();
+        $data_fetch = new DataFetchCtrl();
 
         $data = DTRFinal::where('empid', '=', $employee_id)
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
@@ -500,21 +501,57 @@ class ComputationCtrl extends Controller
         if (count($data) > 0) {
 
             foreach ($data as $value) {
+                $employee_details = $data_fetch->getEmployeeInformation($employee_id)->getData();
+                $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details);
+                $filed_business_lunch = $data_fetch->getBusinessLunch($value['trdate'], $employee_details->EmpID);
+                $isNextDayLogOut = $required_logs['schedule']->NextDayLogOut;
+                $filed_ot = $data_fetch->getOvertime($value['trdate'], $employee_details->EmpID, $isNextDayLogOut);
+                $work_suspension = $data_fetch->getWorkSuspension($value['trdate'], $employee_details->Division);
+                $filed_wfh = $data_fetch->getWFH($employee_details->EmpID, $value['trdate']);
+                $filed_ob = $data_fetch->getBusinessTrip($employee_details->EmpID,  $value['trdate'], $employee_details->LevelID);
 
-                $has_rem = false;
+                $data = (array) [
+                    "empid" => $value['empid'],
+                    "in1" => $value['in1'],
+                    "out1" => $value['out1'],
+                    "in2" => $value['in2'],
+                    "out2" => $value['out2'],
+                    "trdate" => $value['trdate'],
+                    "late" => $this->formatNumbers($value['late']),
+                    "ut" =>  $this->formatNumbers($value['ut']),
+                    "otcode" =>  $value['ot'] > 0 ? $value['otcode'] : 0,
+                    "ot" =>  $this->formatNumbers($value['ot']),
+                    "otInfo" => $filed_ot, // Newly Added Jp
+                    "nd" =>  $this->formatNumbers($value['nd']),
+                    "absent" =>  $this->formatNumbers($value['absent']),
+                    "sl" =>  $this->formatNumbers($value['sl']),
+                    "slInfo" => $data_fetch->getLeave($value['empid'], $value['trdate'], 'SICK'), // Newly Added Jp
+                    "el" =>  $this->formatNumbers($value['el']),
+                    "elInfo" => $data_fetch->getLeave($value['empid'], $value['trdate'], 'EMERGENCY'), // Newly Added Jp
+                    "vl" =>  $this->formatNumbers($value['vl']),
+                    "vlInfo" => $data_fetch->getLeave($value['empid'], $value['trdate'], 'VACATION'), // Newly Added Jp
+                    "bl" =>  $this->formatNumbers($value['bl']),
+                    "blInfo" => $data_fetch->getLeave($value['empid'], $value['trdate'], 'BEREAVEMENT'), // Newly Added Jp
+                    "pl" =>  $this->formatNumbers($value['pl']),
+                    "ml" =>  $this->formatNumbers($value['ml']),
+                    "sus" =>  $this->formatNumbers($value['ob']),
+                    "ob" =>  $this->formatNumbers($value['ob']),
+                    "obInfo" => [$filed_ob],
+                    "wfh" =>  $this->formatNumbers($value['wfh']),
+                    "wfhInfo" => $filed_wfh,
+                    "timeid" => $value['timeid'],
+                    "hol" => (float) $value['hol'],
+                    "pmonth" => $value['pmonth'],
+                    "pyear" => $value['pyear'],
+                    "Remarks" => trim($data_fetch->getTKRemarks($value['empid'], $value['trdate'])?->remarks),
+                    'is_rest_day' => $required_logs['no_of_logs'] === 0 ? 1 : 0,
+                    'is_work_sus' => is_null($work_suspension) ? 0 : 1,
+                    'is_business_lunch' => is_null($filed_business_lunch) ? 0 : 1,
+                ];
 
-                $has_remarks = TKRemarks::where('empid', '=', $employee_id)
-                    ->whereDate('trdate', '=', date('Y-m-d', strtotime($value['trdate'])))
-                    ->first();
 
-                if (!empty($has_remarks)) {
-                    $has_rem = true;
-                    $value['Remarks'] = $has_remarks->remarks;
-                }
 
-                $value['has_remarks'] = $has_rem;
-
-                array_push($final_array, $value);
+                array_push($final_array, $data);
             }
 
             return response()->json($final_array);
@@ -955,7 +992,7 @@ class ComputationCtrl extends Controller
         if (!$minRenderedLogs) {
             return 0;
         }
-        
+
         //check if datetime before proceeding
         if (
             $minRequiredLogs instanceof DateTime &&

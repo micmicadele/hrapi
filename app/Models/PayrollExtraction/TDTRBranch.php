@@ -10,6 +10,8 @@ class TDTRBranch extends Model
     use HasFactory;
 
     protected $table = 'tDtrBranch';
+    protected $primaryKey = 'uniqueid';
+    
     protected $fillable =
     [
         "empid",

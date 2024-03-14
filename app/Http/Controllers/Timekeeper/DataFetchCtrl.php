@@ -15,6 +15,7 @@ use App\Models\Libraries\ApprovedOBL;
 use App\Models\Libraries\ApprovedOvertime;
 use App\Models\Libraries\ApprovedTimeAdjustment;
 use App\Models\Libraries\ApprovedWFH;
+use App\Models\Libraries\BranchLibrary;
 use App\Models\Libraries\EarlyDismissal;
 use App\Models\Libraries\Holiday;
 use App\Models\Libraries\LeaveApplications;
@@ -66,12 +67,13 @@ class DataFetchCtrl extends Controller
         return response()->json([]);
     }
 
-    public function getEmployeesByBranch(string $division, string $pay_freq, string $status = 'Active')
+    public function getEmployeesByBranch(string $division, string $pay_freq, string $status = 'Active', string $employee_id)
     {
         $employee_details = EmployeeInformation::select('EmpID', DB::raw('RTRIM(Wname) as Wname'))
             ->where('Division', '=', $division)
             ->where('PayFreq', '=', $pay_freq)
             ->where('eRem', '=', $status)
+            ->where('EmpID', '!=',  $employee_id)
             ->where('EmpID', '<', 4000)
             ->orderBy('Wname', 'asc')
             ->get();
