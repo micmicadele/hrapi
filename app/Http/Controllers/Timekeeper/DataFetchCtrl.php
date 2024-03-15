@@ -318,6 +318,31 @@ class DataFetchCtrl extends Controller
         }
     }
 
+    public function getOvertimeForNightDiff(string $tr_date, string $employee_id, $is_next_day_log_out)
+    {
+        $date = new DateTime($tr_date);
+        $next_day = $date;
+        ////added selecting OvPurpose to retrieve and show it in ui
+        if ($is_next_day_log_out == 1) {
+            $overtime = ApprovedOvertime::select('tFrom', 'tTo', DB::raw('OvPurpose'))
+                ->where('EmpID', '=', $employee_id)
+                ->whereBetween('trdate', [$date->format('Y-m-d'), $next_day->modify('+1 day')->format('Y-m-d')])
+                ->orderBy('tTo', 'desc')
+                ->get();
+
+            return $overtime;
+        } else {
+            $overtime = ApprovedOvertime::select('tFrom', 'tTo', DB::raw('OvPurpose'))
+                ->where('EmpID', '=', $employee_id)
+                ->whereDate('trdate', '=', $date->format('Y-m-d'))
+                ->orderBy('tTo', 'desc')
+                ->get();
+
+            return $overtime;
+        }
+    }
+
+
     public function getLeave(string $employee_id, string $tr_date, string $type)
     {
         $date = new DateTime($tr_date);
