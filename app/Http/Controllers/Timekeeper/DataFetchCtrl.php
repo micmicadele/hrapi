@@ -589,9 +589,6 @@ class DataFetchCtrl extends Controller
         $renderedLogs['LOG4'] = (is_null($raw_logs->out2) || empty($raw_logs->out2)) ? null : new DateTime($raw_logs->out2);
 
         foreach ($renderedLogs as $value) {
-            if (!is_null($value)) {
-                $value->setDate($date->format('Y'), $date->format('m'), $date->format('d'));
-            }
 
             $no_of_logs += (is_null($value)) ? 0 : 1;
         }

@@ -33,12 +33,12 @@ class ComputationCtrl extends Controller
         $data_fetch = new DataFetchCtrl();
         $date_periods = $helper->dateRangeHandler((int) $year, (int) $month);
 
-        //check if there is finalized data
-        $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
+        // //check if there is finalized data
+        // $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
 
-        if (!empty($is_finalized)) {
-            return $is_finalized;
-        }
+        // if (!empty($is_finalized)) {
+        //     return $is_finalized;
+        // }
 
         //continue
         $start_period = new DateTime($date_periods->start_period);
@@ -1403,21 +1403,24 @@ class ComputationCtrl extends Controller
 
                     //exit;
                     // FIX BUG ON FULL FILED OT e.g: 5am - 12am (next day)
-                    if ($userOut > $requiredOut && $OT_FROM->format('A') == "PM" && !$tempFixed) {
-                        // set date1
-                        $date1 = $requiredOut;
-                        // set date2
-                        if ($to > $userOut) {
-                            $date2 = $userOut;
-                        } else {
-                            $date2 = $to;
+                    if(!is_null($OT_FROM)) {
+                        if ($userOut > $requiredOut && $OT_FROM->format('A') == "PM" && !$tempFixed) {
+                            // set date1
+                            $date1 = $requiredOut;
+                            // set date2
+                            if ($to > $userOut) {
+                                $date2 = $userOut;
+                            } else {
+                                $date2 = $to;
+                            }
+    
+                            $OT_FROM = $date1;
+                            $OT_TO = $date2;
+    
+                            $totalOt += $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
                         }
-
-                        $OT_FROM = $date1;
-                        $OT_TO = $date2;
-
-                        $totalOt += $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
                     }
+                 
                 } else {
                     // This code is for Late OT
                     if ($userOut > $requiredOut) {
