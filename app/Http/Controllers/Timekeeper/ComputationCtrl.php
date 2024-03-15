@@ -33,12 +33,12 @@ class ComputationCtrl extends Controller
         $data_fetch = new DataFetchCtrl();
         $date_periods = $helper->dateRangeHandler((int) $year, (int) $month);
 
-        // //check if there is finalized data
-        // $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
+        //check if there is finalized data
+        $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
 
-        // if (!empty($is_finalized)) {
-        //     return $is_finalized;
-        // }
+        if (!empty($is_finalized)) {
+            return $is_finalized;
+        }
 
         //continue
         $start_period = new DateTime($date_periods->start_period);
@@ -503,7 +503,8 @@ class ComputationCtrl extends Controller
 
             foreach ($data as $value) {
                 $employee_details = $data_fetch->getEmployeeInformation($employee_id)->getData();
-                $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details);
+                $rendered_logs = $data_fetch->getRenderedLogs($value['trdate'], $employee_details);
+                $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, $rendered_logs['dtr_info']);
                 $filed_business_lunch = $data_fetch->getBusinessLunch($value['trdate'], $employee_details->EmpID);
                 $isNextDayLogOut = $required_logs['schedule']->NextDayLogOut;
                 $filed_ot = $data_fetch->getOvertime($value['trdate'], $employee_details->EmpID, $isNextDayLogOut);
