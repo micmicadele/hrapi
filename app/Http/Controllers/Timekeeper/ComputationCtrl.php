@@ -33,12 +33,12 @@ class ComputationCtrl extends Controller
         $data_fetch = new DataFetchCtrl();
         $date_periods = $helper->dateRangeHandler((int) $year, (int) $month);
 
-        //check if there is finalized data
-        $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
+        // //check if there is finalized data
+        // $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
 
-        if (!empty($is_finalized)) {
-            return $is_finalized;
-        }
+        // if (!empty($is_finalized)) {
+        //     return $is_finalized;
+        // }
 
         //continue
         $start_period = new DateTime($date_periods->start_period);
@@ -76,7 +76,7 @@ class ComputationCtrl extends Controller
 
                 //dtr info
                 $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_details);
-                $required_logs = $data_fetch->getRequiredLogs($tr_date, $employee_details);
+                $required_logs = $data_fetch->getRequiredLogs($tr_date, $employee_details, $rendered_logs['dtr_info']);
                 $isFlexi = $required_logs['schedule']->isFlexi;
                 $isNextDayLogOut = $required_logs['schedule']->NextDayLogOut;
 
@@ -95,10 +95,10 @@ class ComputationCtrl extends Controller
 
                 //computations
                 $late = $this->computeLates($employee_details, $holiday, $rendered_logs, $required_logs);
-                $undertime = $this->computeUnderTime($employee_details, $required_logs, $holiday, $rendered_logs, $filed_wfh, $filed_time_adjustment);
-                $flexi_time = $this->computeFlexiTime($required_logs, $rendered_logs, $filed_ob, $isFlexi, $holiday);
-                $overtime = $this->computeOverTime($tr_date, $required_logs, $rendered_logs, $filed_ob, $holiday, $filed_ot, $filed_wfh);
-                $overtime_code = $overtime > 0 ? $data_fetch->getOTCodes($required_logs, $holiday) : 0;
+                $undertime = $this->computeUnderTime($employee_details, $required_logs, $holiday, $rendered_logs, $filed_wfh, $filed_time_adjustment, $filed_business_lunch, $filed_ot);
+                $flexi_time = $this->computeFlexiTime($required_logs, $rendered_logs, $filed_ob, $isFlexi, $holiday['is_holiday']);
+                $overtime = $this->computeOverTime($tr_date, $required_logs, $rendered_logs, $filed_ob, $holiday['is_holiday'], $filed_ot, $filed_wfh);
+                $overtime_code = ($overtime > 0) ? $data_fetch->getOTCodes($required_logs, $holiday) : 0;
 
                 $night_differential = $this->computeNightDiff($tr_date, $employee_details, $rendered_logs, $required_logs, $filed_ob, $filed_ot, $holiday['is_holiday']);
 
@@ -128,6 +128,7 @@ class ComputationCtrl extends Controller
                 //BL and SUS
                 $business_lunch = is_null($filed_business_lunch) ? 0 : 1;
                 $suspension = count($rendered_suspension) > 0 ? 1 : 0;
+
                 //get wfh
                 $work_from_home = $data_fetch->computeWFH($filed_wfh, $required_logs, $employee_details);
 
@@ -485,7 +486,7 @@ class ComputationCtrl extends Controller
     {
         $value = (float) $val;
 
-        return $value >= 0.5 ? number_format($value, 1) : 0;
+        return $value >= 0.5 ? round($value, 1) : 0;
     }
 
     public function getFinalizedDTR(string $employee_id, object $date_periods)
@@ -539,7 +540,7 @@ class ComputationCtrl extends Controller
                     "obInfo" => [$filed_ob],
                     "wfh" =>  $this->formatNumbers($value['wfh']),
                     "wfhInfo" => $filed_wfh,
-                    "timeid" => $value['timeid'],
+                    "timeid" => (float) $value['timeid'],
                     "hol" => (float) $value['hol'],
                     "pmonth" => $value['pmonth'],
                     "pyear" => $value['pyear'],
@@ -717,7 +718,7 @@ class ComputationCtrl extends Controller
                     $date1 = $startND;
                     $date2 = $ot_date2;
                     if ($date2->format('H') > 22) {
-                        $total += $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
+                        $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
                         if ($total >= 480) {
                             $total = 480;
                         }
@@ -741,7 +742,7 @@ class ComputationCtrl extends Controller
                     $date1 = $startND;
                     $date2 = $ot_date2;
 
-                    $total += $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
+                    $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
 
                     if ($total >= 480) {
                         $total = 480;
@@ -760,7 +761,7 @@ class ComputationCtrl extends Controller
                 if ($requiredMaxLog < $date2) {
                     $date2 = $requiredMaxLog;
                 }
-                $total += $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
+                $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
                 if ($total >= 480) {
                     $total = 480;
                 }
@@ -786,7 +787,7 @@ class ComputationCtrl extends Controller
                     $date1 = $startND;
                     $endND = new DateTime($ot_date2->format('Y-m-d H:i'));
                     $date2 = $endND;
-                    $total += $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
+                    $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
 
                     if ($total >= 480) {
                         $total = 480;
@@ -822,7 +823,7 @@ class ComputationCtrl extends Controller
                     $date2 = $endND;
                 }
 
-                $total += $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
+                $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
 
                 if ($total >= 480) {
                     $total = 480;
@@ -847,7 +848,7 @@ class ComputationCtrl extends Controller
                     $date2 = $ot_date2;
                 }
 
-                $total += $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
+                $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
                 if ($total >= 480) {
                     $total = 480;
                 }
@@ -875,7 +876,7 @@ class ComputationCtrl extends Controller
                 $date1 = $startND;
                 $date2 = $ob_time2;
 
-                $total += $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
+                $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
                 if ($total >= 480) {
                     $total = 480;
                 }
@@ -893,7 +894,7 @@ class ComputationCtrl extends Controller
                     $date2 = $endND;
                 }
 
-                $total += $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
+                $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
                 if ($total >= 480) {
                     $total = 480;
                 }
@@ -921,14 +922,14 @@ class ComputationCtrl extends Controller
                 if ($ob_time1 < $requiredMinLog) {
                     $date1 = $ob_time1;
                     $date2 = $endND;
-                    $earlyNd = $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
+                    $earlyNd = $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
                 }
 
                 if ($ob_time2 > $requiredMaxLog) {
                     if ($ob_time2->format('H') >= 22) {
                         $date1 = $startND;
                         $date2 = $ob_time2;
-                        $lateNd = $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
+                        $lateNd = $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
                     }
                 }
             }
@@ -944,7 +945,7 @@ class ComputationCtrl extends Controller
                 if ($overtime[0]->tFrom <= $endND) {
                     $date1 = new DateTime($overtime[0]->tFrom);
                     $date2 = $endND;
-                    $newND = $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
+                    $newND = $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
 
                     if ($newND >= 480) {
                         $newND = 480;
@@ -1041,7 +1042,7 @@ class ComputationCtrl extends Controller
                 if (empty($date1) || empty($date2)) {
                     return 0;
                 }
-                $total += $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
+                $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
             } else {
 
                 ///Compute Early Night Diff
@@ -1081,7 +1082,7 @@ class ComputationCtrl extends Controller
 
                     if ($date1 < $date2) {
 
-                        $total += $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
+                        $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
                     }
                 }
             }
@@ -1458,9 +1459,8 @@ class ComputationCtrl extends Controller
         $interval = $datetime_from->diff($datetime_to);
 
         if ($datetime_from->format('Y-m-d H:i') > $datetime_to->format('Y-m-d H:i')) {
-            $ot = 0;
 
-            return $ot;
+            return 0;
         }
 
         // Check if $datetime_from and $datetime_to have the same minutes
@@ -1477,14 +1477,14 @@ class ComputationCtrl extends Controller
             $ot += $data_fetch->computeOTUndertime($datetime_to->format('i'));
         }
 
-        if (!$time_id_details['no_of_logs'] || $holiday && is_null($type)) {
+        if ($time_id_details['no_of_logs'] == 0 || $holiday && is_null($type)) {
             // Less 1 hour break if rendered hours is greater than 4
             if ($interval->format('%h') >= 5 && $type !== "ND") {
                 $ot -= 60;
             }
         }
 
-        return max($ot, 0);
+        return ($ot > 0) ? $ot : 0;
     }
 
     public function computeOBT(object $ee_info, $ob, $rendered_logs)
@@ -1580,7 +1580,7 @@ class ComputationCtrl extends Controller
         return $absent;
     }
 
-    public function computeUnderTime(object $ee_info, $time_id_details, $holiday, $rendered_logs, $WFH, $time_adjustment)
+    public function computeUnderTime(object $ee_info, $time_id_details, $holiday, $rendered_logs, $WFH, $time_adjustment, $ob_lunch, $overtime)
     {
 
         $isAbsent = $rendered_logs['no_of_logs'] == 0;
@@ -1630,6 +1630,7 @@ class ComputationCtrl extends Controller
                         }
                     }
                 } else {
+                    //this means half day
                     if ($rendered_logs['min_and_max_logs']['min']->format('A') == "AM") {
                         $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['min_and_max_logs']['max'], 2);
                     }
@@ -1642,12 +1643,28 @@ class ComputationCtrl extends Controller
                         $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['min_and_max_logs']['max'], 2);
                     }
                 } else {
-                    $totalUnderTime += $this->computeMinutes($time_id_details['requiredLogs']['LOG2'], $rendered_logs['renderedLogs']['LOG2'], 2);
-                    $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['min_and_max_logs']['max'], 2);
+                    if (count($overtime) > 0) {
+                        if ($overtime[0]->tTo <= $time_id_details['requiredLogs']['LOG1']) {
+                            //do nothing
+                        } else {
+                            $totalUnderTime += $this->computeMinutes($time_id_details['requiredLogs']['LOG2'], $rendered_logs['renderedLogs']['LOG2'], 2);
+                            $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['min_and_max_logs']['max'], 2);
+                        }
+                    } else {
+                        $totalUnderTime += $this->computeMinutes($time_id_details['requiredLogs']['LOG2'], $rendered_logs['renderedLogs']['LOG2'], 2);
+                        $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['min_and_max_logs']['max'], 2);
+                    }
                 }
             }
         } else {
             $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['min_and_max_logs']['max'], 2);
+        }
+
+        //if employee has ob lunch and required logs has 4 and has also rendered atleast 1 log
+        if (!empty($ob_lunch)) {
+            if ($time_id_details['no_of_logs'] === 4 && $rendered_logs['no_of_logs'] > 0) {
+                return 0;
+            }
         }
 
         return $totalUnderTime;
@@ -1683,7 +1700,7 @@ class ComputationCtrl extends Controller
                 }
             }
         } else {
-            if (!$time_id_details['min_and_max_logs']['min']) {
+            if (!$rendered_logs['min_and_max_logs']['min']) {
                 return 0;
             }
             if ($rendered_logs['min_and_max_logs']['min']->format('A') == "AM") {

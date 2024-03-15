@@ -477,7 +477,7 @@ class DataFetchCtrl extends Controller
         return $time_id?->isFlexi == 1 ? true : false;
     }
 
-    public function getRequiredLogs(string $tr_date, object $ee_info)
+    public function getRequiredLogs(string $tr_date, object $ee_info, object $dtr_info)
     {
         $date = new DateTime($tr_date);
 
@@ -490,7 +490,7 @@ class DataFetchCtrl extends Controller
             'LOG4' => null,
         ];
 
-        $schedule = $this->getSchedule($ee_info->TimeID, $date->format('Y-m-d'));
+        $schedule = $this->getSchedule($dtr_info->timeid, $date->format('Y-m-d'));
 
         $requiredLogs['LOG1'] = (is_null($schedule->in1) || empty($schedule->in1)) ? null : new DateTime($schedule->in1);
         $requiredLogs['LOG2'] = (is_null($schedule->out1) || empty($schedule->out1)) ? null : new DateTime($schedule->out1);
