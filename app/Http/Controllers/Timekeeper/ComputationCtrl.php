@@ -879,7 +879,7 @@ class ComputationCtrl extends Controller
                 $ot_date2 = new DateTime($overtime[0]->tTo);
                 if ($ot_date1 >= $ob_time1 && $ot_date2 <= $ob_time2) {
                     $date1 = $startND;
-                    $endND = new DateTime($ot_date2->format('Y-m-d H:i'));
+                    $endND = $ot_date2;
                     $date2 = $endND;
                     $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
 
@@ -943,11 +943,11 @@ class ComputationCtrl extends Controller
             $ot_date1 = new DateTime($overtime[0]->tFrom);
             $ot_date2 = new DateTime($overtime[0]->tTo);
 
-            $renderedMaxLog = $rendered_logs['min_and_max_logs']['max']->format('H:i m-d-y');
+            $renderedMaxLog = $rendered_logs['min_and_max_logs']['max'];
 
             if ((int) $rendered_logs['min_and_max_logs']['max']->format('H') > 22) {
                 $date1 = $startND;
-                $date2 = new DateTime($renderedMaxLog);
+                $date2 = $renderedMaxLog;
 
                 if ($renderedMaxLog >= $ot_date2) {
                     $date2 = $ot_date2;
@@ -1155,7 +1155,7 @@ class ComputationCtrl extends Controller
                         $date2 = $maxRenderedLogs;
                     }
                     if ($isHoliday && count($overtime) > 0) {
-                        $pref_date = $maxRenderedLogs >= $overtime[0]->tTo ? new DateTime($overtime[0]->tTo) : $maxRenderedLogs;
+                        $pref_date = $maxRenderedLogs >= new DateTime($overtime[0]->tTo) ? new DateTime($overtime[0]->tTo) : $maxRenderedLogs;
                         $date2 = $pref_date;
                     }
                 }
@@ -1455,7 +1455,7 @@ class ComputationCtrl extends Controller
 
                 $lateOt = $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
             }
-
+            
             return $earlyOt + $lateOt;
         } elseif (count($overtime) == 0 || !$rendered_logs['min_and_max_logs']['min'] && count($isWFH) == 0) {
             return 0;
