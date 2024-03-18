@@ -97,7 +97,8 @@ class EmployeeInformation extends Model
         "pprovince",
         "pcity",
         "pbrgy",
-        'ktf_investment'
+        'ktf_investment',
+        'atmgroup',
     ];
     public $timestamps = false;
 }

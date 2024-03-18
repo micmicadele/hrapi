@@ -109,7 +109,7 @@ class AttendanceSummaryCtrl extends Controller
                 ->first();
 
             //cut off and employee details
-            $employee_details = (object) ['empid' => $employee_id, 'wname' => $employee_name, 'pay_freq' => trim($employee_payfreq), 'pyear' => trim($request->pay_year), 'pmonth' => trim($pay_month_name), 'total_days' => $total_days_of_month, 'division' => trim($request->division), 'month_number' => $request->pay_month];
+            $employee_details = (object) ['empid' => $employee_id, 'wname' => $employee_name, 'pay_freq' => trim($employee_payfreq), 'pyear' => trim($request->pay_year), 'pmonth' => trim($pay_month_name), 'total_days' => $total_days_of_month, 'division' => trim($request->division), 'month_number' => $request->pay_month, 'date_periods' => $date_periods];
 
             //Review all sum val and adjust according to rd/hol/ob/wfh/abs/sus
             $this->getOvertimeDetails($employee_id, $date_periods, $request->pay_year, $pay_month_name, $request->division);
@@ -426,7 +426,7 @@ class AttendanceSummaryCtrl extends Controller
 
     public function isNewlyHired(object $employee_details, $total_rest_days)
     {
-        $start_period = date('Y-m-d', strtotime($employee_details->pyear . '-' . $employee_details->month_number . '-16'));
+        $start_period = date('Y-m-16', strtotime($employee_details->date_periods->start_period));
         $end_period = date('Y-m-t', strtotime($start_period));
 
         $check_if_new_hire = tEmployee::whereBetween('dHired', [$start_period, $end_period])

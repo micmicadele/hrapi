@@ -34,7 +34,7 @@ class EmployeeSalaryEntryCtrl extends Controller
         'AllowT',
         'ECOLA',
         'BSAmt',
-        'UserID'
+        'UserID',
     ];
 
     protected $ktf = [

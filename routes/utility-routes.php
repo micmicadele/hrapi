@@ -25,7 +25,7 @@ Route::group(
             function () {
                 Route::get('/get-all-employees/{status}', [DataFetchCtrl::class, 'getAllEmployees']);
                 Route::get('/get-employee-information/{employee_id}', [DataFetchCtrl::class, 'getEmployeeInformation']);
-                Route::get('/get-branch-employees/{division}/{pay_freq}/{status}', [DataFetchCtrl::class, 'getEmployeesByBranch']);
+                Route::get('/get-branch-employees/{division}/{pay_freq}/{status}/{employee_id}', [DataFetchCtrl::class, 'getEmployeesByBranch']);
             }
         );
 

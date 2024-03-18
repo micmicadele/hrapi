@@ -20,7 +20,6 @@ class LibraryCtrl extends Controller
     {
         $branches = BranchLibrary::select('brloc', 'brcode')
             ->whereIn('Company', ['EGMPC', 'CREMATORY', 'MORTUARY', 'VENTURES', 'KIA'])
-            //->whereNotIn('brcode', ['000', '006', '901', '007', '906', '903', '904', '008', '012', '905', '902', '907', '705'])
             ->orderBy('brloc', 'asc')
             ->get();
 
