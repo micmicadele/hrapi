@@ -65,7 +65,7 @@ Route::group(
             function () {
                 Route::get('/calculate/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeNightDiff']);
                 Route::get('/calculate/{employee_id}/{month}/{year}', [ComputationCtrl::class, 'processDTR']);
-                Route::get('/{timeid}/{tr_date}', [DataFetchCtrl::class, 'getSchedule']);
+                Route::get('/{tr_date}/{employee_id}/{is_next_day_log_out}', [DataFetchCtrl::class, 'getOvertimeForNightDiff']);
             }
         );
 

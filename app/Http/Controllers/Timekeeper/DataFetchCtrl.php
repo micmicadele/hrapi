@@ -321,7 +321,8 @@ class DataFetchCtrl extends Controller
     public function getOvertimeForNightDiff(string $tr_date, string $employee_id, $is_next_day_log_out)
     {
         $date = new DateTime($tr_date);
-        $next_day = $date;
+        $next_day = new DateTime($tr_date);
+
         ////added selecting OvPurpose to retrieve and show it in ui
         if ($is_next_day_log_out == 1) {
             $overtime = ApprovedOvertime::select('tFrom', 'tTo', DB::raw('OvPurpose'))
@@ -430,7 +431,7 @@ class DataFetchCtrl extends Controller
 
         $level_id <= 2 ?? $this->updateExecArvDate($employee_id);
 
-        $col = $level_id <= 2 ? 'ExecArvDate' : 'dArvDate';
+        $col = ($level_id <= 2) ? 'ExecArvDate' : 'dArvDate';
 
         $ob = ApprovedOB::select('EstNumDays', 'dDepDate', 'dDepTime', 'dArvDate', 'dArvTime', 'Description')
             ->where('EmpID', '=', $employee_id)
@@ -517,6 +518,10 @@ class DataFetchCtrl extends Controller
 
         $schedule = $this->getSchedule($dtr_info->timeid, $date->format('Y-m-d'));
 
+        if(empty($schedule)) {
+            $schedule = $this->getSchedule($ee_info->TimeID, $date->format('Y-m-d'));
+        }
+
         $requiredLogs['LOG1'] = (is_null($schedule->in1) || empty($schedule->in1)) ? null : new DateTime($schedule->in1);
         $requiredLogs['LOG2'] = (is_null($schedule->out1) || empty($schedule->out1)) ? null : new DateTime($schedule->out1);
         $requiredLogs['LOG3'] = (is_null($schedule->in2) || empty($schedule->in2)) ? null : new DateTime($schedule->in2);
@@ -545,7 +550,7 @@ class DataFetchCtrl extends Controller
         }
 
         // Modify the out if Next day logout
-        if ($schedule->NextDayLogOut) {
+        if ($schedule->NextDayLogOut == 1) {
             if ($no_of_logs > 2) {
                 if (!is_null($requiredLogs['LOG4'])) {
                     $requiredLogs['LOG4'] = $requiredLogs['LOG4']->modify('+1 day');
