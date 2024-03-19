@@ -195,6 +195,7 @@ class ExitInterviewCtrl extends Controller
 
     public function print(string $headid, string $empid)
     {
+        set_time_limit(0);
         date_default_timezone_set("Asia/Hong_Kong");
 
         $dateToday = Carbon::now();
@@ -215,12 +216,17 @@ class ExitInterviewCtrl extends Controller
         $head->entry_salary = $entry_data->Salary;
         $head->entry_position = $entry_data->Positn;
 
+        $data = (object) [
+            'meetingid' => '723 118 8784', // zoom meeting id
+            'passcode' => 'ERzYW1', // zoom meeting passcode
+        ];
+
         $head->lengthofservice = $this->getLengthOfService($head->dHired, $head->separation);
 
         if (!empty($head)) {
-            // return ['data' => $head];
+            // return ['head' => $head, 'data' => $data];
 
-            $pdf = Pdf::loadView('ExitInterview.print_ei_english', ['data' => $head])->setPaper('legal', 'portrait');
+            $pdf = Pdf::loadView('ExitInterview.print_ei_english', ['head' => $head, 'data' => $data])->setPaper('legal', 'portrait');
             return $pdf->stream('Exit_Interview_of_' . $head->Fname . '-' . $dateToday . ".pdf");
         }
 

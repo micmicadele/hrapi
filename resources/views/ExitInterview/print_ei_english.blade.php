@@ -41,48 +41,54 @@
         @php
             // initialize
             date_default_timezone_set('Asia/Hong_Kong');
+            $now = new DateTime();
+            $hired_date = new DateTime($head->dHired);
+            $interval = $now->diff($hired_date);
+
+            // Calculate the total number of months
+            $total_months = $interval->y * 12 + $interval->m;
         @endphp
         <!-- Define header and footer blocks before your content -->
         <header>
             <div style='position:relative; width:100%; height:14px; left:2mm; top:0mm;'>
-                <center><img src="hr-header.png" width=300 height=125 /></center>
+                <center><img src="hr-header.png" width=300 height=100 /></center>
             </div>
         </header>
 
-        <div id="table-container" style="position: relative; top:23mm; bottom:0mm; width:190mm; font-size:12px; ">
-            <table width="100%" style='font-size:15px; position:relative; margin-left: 24px;'>
+        <div id="table-container" style="position: relative; top:15mm; bottom:0mm; width:190mm; font-size:10px; ">
+            <table width="100%" style='font-size:10px; position:relative; margin-left: 24px;'>
                 <tr>
-                    <td>
-                        {{ $data->Sex == 'Male' ? 'MR.' : 'MS.' }}
-                        {{ $data->Fname . ' ' . $data->Mname . ' ' . $data->Lname }}
-
+                    <td style="font-weight:bold;">
+                        {{ $head->Sex == 'Male' ? 'MR.' : 'MS.' }}
+                        {{ $head->Fname . ' ' . $head->Mname . ' ' . $head->Lname }}
                     </td>
-                    <td style="padding-top: 0; text-align:right; ">
-                        {{ date('F j, Y', strtotime($data->postdate)) }}
+                    <td style="padding-top: 0; text-align:right; font-weight:bold; ">
+                        {{ date('F d, Y', strtotime($head->postdate)) }}
                     </td>
                 </tr>
                 <tr>
                     <td>
-                        {{ $data->Positn }} <br />
-                        {{ $data->Division }}
+                        {{ $head->Positn }} <br />
+                        {{ $head->Division }}
                     </td>
                 </tr>
             </table>
 
             <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
-                Acceptance of your resignation as <b>{{ $data->Positn }}</b> assigned in {{ $data->Division }}, with
-                last day effective {{ date('F j, Y', strtotime($data->separatedate)) }} shall be subject to your
+                Acceptance of your resignation as <b>{{ $head->Positn }}</b> assigned in {{ $head->Division }}, with
+                last day effective <b>{{ date('F d, Y', strtotime($head->separatedate)) }}</b> shall be subject to your
                 clearance from accountabilities with the company.
             </p>
 
             <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
                 In this regard, please surrender on your last day, the following items to HR Department:
             </p>
-            <ul>
+            {{-- di ko alam kung kung static din ito --}}
+            <ol type="1" style="text-align: justify; margin-left: 28px; width:182mm;">
                 <li>Company I.D.</li>
                 <li>HMO I.D.</li>
                 <li>Company Uniform (if any)</li>
-            </ul>
+            </ol>
             <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
                 Please be reminded that you should be physically present for the last <b>30 days prior</b> to your last
                 day and any request for terminal leave shall not be allowed unless consented by the management. Failure
@@ -111,10 +117,51 @@
                 payroll. We will also delete your payroll account 30 days after the release of your final pay; thus, you
                 shall empty your payroll account immediately.
             </p>
+
+            {{-- check if prob or regular --}}
+            @if ($total_months >= 6)
+                <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+                    Furthermore, upon your separation from the company, you shall have the privilege of converting your
+                    group life insurance into an individual permanent policy under the following conditions;
+                </p>
+                <ol type="a" style="text-align: justify; margin-left: 28px; width:182mm;">
+                    <li>
+                        Written applications for the policy and payment of the first premium thereon, must be made
+                        within thirty-one (31) days from the date of your separation from Fortune Life.
+                    </li>
+                    <li>
+                        The individual policy shall be in any of the policy plans then customarily issued by the Company
+                        except term preferred risk plans and without supplementary benefits.
+                    </li>
+                    <li>
+                        The individual policy shall be effective at the end of the thirty-one (31) days period after
+                        your separation.
+                    </li>
+                    <li>
+                        The amount of insurance shall be equal to or less than the amount of your insurance under the
+                        group plan, and
+                    </li>
+                    <li>
+                        The premium rate shall be based upon the Company’s rate applicable to both the class of risk to
+                        which you belong and your attained age.
+                    </li>
+                </ol>
+            @endif
+
+            @php
+                $meeting_date = date('F d, Y', strtotime($head->interviewdate));
+                $meeting_time = date('h:i a', strtotime($head->interviewdate));
+            @endphp
             <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
                 Lastly, you are invited for a
-                <b>face-to-face exit interview</b> with Ms. Evan Rojales- Mojica- HRMD Manager, on
-                <b>{{ date('F j, Y h:m A', strtotime($data->interviewdate)) }} </b>. Please fill out the
+                <b>
+                    {{ empty($head->interview_status)
+                        ? 'face-to-dace exit interview'
+                        : 'online exit interview via zoom, Meeting ID: ' . $data->meetingid . ', Passcode: ' . $data->passcode }}
+                </b>
+                with Ms. Evan Rojales- Mojica- HRMD Manager, on
+                <b>{{ $meeting_date . ' at ' . $meeting_time }}.</b>
+                Please fill out the
                 <b>exit interview form</b> that you may find in your e-portal notification. Please fill out the
                 <b>exit interview form</b> that you may find in your e-portal notification. You may also sign the
                 <b>inter-office clearance form</b> on or before the day of the interview. Please be reminded to
@@ -136,8 +183,8 @@
                 nonpayment of SSS or Pag-IBIG loans or the implementation of the preference of deductions.
             </p>
             <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
-                Upon claiming of your final pay, it is a strict requirement to bring your SSS ID, TIN ID or any valid
-                ID. In case you cannot personally claim your final pay a
+                Upon claiming of your final pay, it is a strict requirement to bring your
+                <b>SSS ID, TIN ID</b> or any valid ID. In case you cannot personally claim your final pay a
                 <b>
                     Special Power of Attorney, copy of your valid ID and valid ID of authorized person to claim on your
                     behalf will be required.
@@ -158,6 +205,27 @@
             </p>
 
             {{-- signatory --}}
+
+            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+                <b>EVAN ROJALES - MOJICA</b>
+                <br />
+                HRMD Manager
+            </p>
+            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+                <b>NUMERIANO B. RODRIN</b>
+                <br />
+                President & COO
+            </p>
+            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+                <b>Conforme:</b> <br />
+                <span>
+                    ____________________________________<br />
+                    <b>{{ $head->Fname . ' ' . $head->Mname . ' ' . $head->Lname }}</b><br />
+                    Signature over Printed Name<br />
+                    cc: Personnel Dept<br />
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Dept. Head
+                </span>
+            </p>
         </div>
 
     </page>
