@@ -60,14 +60,5 @@ Route::group(
             }
         );
 
-
-           //print dtr
-           Route::group(
-            ['prefix' => '/printing'],
-            function () {
-                Route::get('/dtr/{employee_id}/{month}/{year}', [UtilityCtrl::class, 'printTimekeeper']);
-            }
-        );
-
     }
 );
