@@ -155,7 +155,7 @@ class DataFetchCtrl extends Controller
         //set leave to proper
         $employee_details->VL = $this->roundLeave($employee_details->VL, $yearDiff);
         $employee_details->SL = $this->roundLeave($employee_details->SL, $yearDiff);
-
+        
         return response()->json($employee_details);
     }
 

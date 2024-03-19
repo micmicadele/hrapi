@@ -33,12 +33,47 @@ class UtilityCtrl extends Controller
         'TimeID' => ['required'],
     ];
 
+    protected $timeLog_rules = [
+        'trdate' => ['required', 'date'],
+        'time' => ['required', 'datetime'],
+    ];
+
     protected $messages = [
         'date_from.required' => 'Please complete date range!',
         'trdate.required' => 'Please indicate date',
         'date_to.required' => 'Please complete date range!',
         'TimeID.required' => 'Please indicate Time ID!',
     ];
+
+    public function updateLogs(Request $request)
+    {
+        $history_data = (object) [
+            'program_name' => 'Attendance Evaluator',
+            'action_type' => 'Edit Time Logs of employee # ' . $request->EmpID . ' from ' . $request->old_log . ' to ' . $request->new_log,
+            'UserID' => $request->UserID,
+        ];
+
+        try {
+            $helper = new HelpersCtrl();
+
+            $helper->saveTransactionHistory($history_data);
+
+            TDTRBranch::where('empid', '=', $request->EmpID)
+                ->whereDate('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
+                ->update([$request->column => date('Y-m-d H:i', strtotime($request->new_log))]);
+
+            DB::commit();
+            return response()
+                ->json(['message' => "You have successfully updated the logs"]);
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage(),
+            ]);
+        }
+    }
 
     public function updateRemarks(Request $request)
     {
@@ -215,10 +250,6 @@ class UtilityCtrl extends Controller
         }
     }
 
-    public function printFinalizedDTROfEmployee()
-    {
-        set_time_limit(0);
-    }
     public function printSummaryOfAttendance(string $month, string $year, string $division, string $pay_freq)
     {
         set_time_limit(0);
@@ -260,7 +291,7 @@ class UtilityCtrl extends Controller
         return $pdf->stream('Summary_Of_Attendance_.' . $pay_freq . '_for_' . $division . ".pdf");
     }
 
-    public function printTimekeeper(string $month, string $year, string $employee_id)
+    public function printTimekeeper(string $employee_id, string $month, string $year)
     {
         set_time_limit(0);
         $helper = new HelpersCtrl();
