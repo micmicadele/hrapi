@@ -314,7 +314,7 @@ class UtilityCtrl extends Controller
         $head->month = $month_name;
         $head->period = $date_periods->start_period . ' - ' . $date_periods->end_period;
         $head->time_schedules = $time_id;
-     
+
         $dtr = DTRFinal::where('EmpID', '=', $employee_id)
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->orderBy('trdate', 'asc')
