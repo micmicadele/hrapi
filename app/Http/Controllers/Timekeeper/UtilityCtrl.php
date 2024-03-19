@@ -309,12 +309,12 @@ class UtilityCtrl extends Controller
             ->orderBy('DtrFinal.timeid', 'asc')
             ->get();
 
-        $head = $ee->getEmployeeInformation($employee_id);
+        $head = $ee->getEmployeeInformation($employee_id)->getData();
 
-        $head->getData()->month = $month_name;
-        $head->getData()->period = $date_periods->start_period . ' - ' . $date_periods->end_period;
-        $head->getData()->time_schedules = $time_id;
-
+        $head->month = $month_name;
+        $head->period = $date_periods->start_period . ' - ' . $date_periods->end_period;
+        $head->time_schedules = $time_id;
+     
         $dtr = DTRFinal::where('EmpID', '=', $employee_id)
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->orderBy('trdate', 'asc')
