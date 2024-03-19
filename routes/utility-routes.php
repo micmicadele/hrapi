@@ -16,6 +16,7 @@ Route::group(
                 Route::post('/update-single-time-id', [UtilityCtrl::class, 'setTimeIDforDate']);
                 Route::post('/update-range-time-id', [UtilityCtrl::class, 'setTimeIDforDateRange']);
                 Route::post('/update-remarks', [UtilityCtrl::class, 'updateRemarks']);
+                Route::post('/update-logs', [UtilityCtrl::class, 'updateLogs']);
             }
         );
 
@@ -56,24 +57,6 @@ Route::group(
             function () {
                 Route::get('/calculate/{employee_id}/{month}/{year}', [ComputationCtrl::class, 'processDTR']);
                 Route::get('/getTotalEL/{employee_id}/{start_date}', [DataFetchCtrl::class, 'getTotalEL']);
-            }
-        );
-
-        //night diff
-        Route::group(
-            ['prefix' => '/compute-night-diff'],
-            function () {
-                Route::get('/calculate/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeNightDiff']);
-                Route::get('/calculate/{employee_id}/{month}/{year}', [ComputationCtrl::class, 'processDTR']);
-                Route::get('/{tr_date}/{employee_id}/{is_next_day_log_out}', [DataFetchCtrl::class, 'getOvertimeForNightDiff']);
-            }
-        );
-
-        //compute ot
-        Route::group(
-            ['prefix' => '/compute-ot'],
-            function () {
-                Route::get('/computeOverTime/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeOverTime']);
             }
         );
     }
