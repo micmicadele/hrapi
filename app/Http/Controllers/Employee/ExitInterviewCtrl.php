@@ -227,6 +227,7 @@ class ExitInterviewCtrl extends Controller
             // return ['head' => $head, 'data' => $data];
 
             $pdf = Pdf::loadView('ExitInterview.print_ei_english', ['head' => $head, 'data' => $data])->setPaper('legal', 'portrait');
+            // $pdf = Pdf::loadView('ExitInterview.print_ei_tagalog', ['head' => $head, 'data' => $data])->setPaper('legal', 'portrait');
             return $pdf->stream('Exit_Interview_of_' . $head->Fname . '-' . $dateToday . ".pdf");
         }
 

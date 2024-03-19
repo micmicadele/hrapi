@@ -55,8 +55,8 @@
             </div>
         </header>
 
-        <div id="table-container" style="position: relative; top:15mm; bottom:0mm; width:190mm; font-size:10px; ">
-            <table width="100%" style='font-size:10px; position:relative; margin-left: 24px;'>
+        <div id="table-container" style="position: relative; top:15mm; bottom:0mm; width:190mm; font-size:9px; ">
+            <table width="100%" style='font-size:9px; position:relative; margin-left: 24px;'>
                 <tr>
                     <td style="font-weight:bold;">
                         {{ $head->Sex == 'Male' ? 'MR.' : 'MS.' }}
@@ -75,6 +75,11 @@
             </table>
 
             <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+                Dear {{ $head->Sex == 'Male' ? 'Mr.' : 'Ms.' }}
+                {{ ucfirst(strtolower($head->Lname)) . ', ' }}
+            </p>
+
+            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
                 Acceptance of your resignation as <b>{{ $head->Positn }}</b> assigned in {{ $head->Division }}, with
                 last day effective <b>{{ date('F d, Y', strtotime($head->separatedate)) }}</b> shall be subject to your
                 clearance from accountabilities with the company.
@@ -83,12 +88,11 @@
             <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
                 In this regard, please surrender on your last day, the following items to HR Department:
             </p>
-            {{-- di ko alam kung kung static din ito --}}
-            <ol type="1" style="text-align: justify; margin-left: 28px; width:182mm;">
+            <ul>
                 <li>Company I.D.</li>
                 <li>HMO I.D.</li>
                 <li>Company Uniform (if any)</li>
-            </ol>
+            </ul>
             <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
                 Please be reminded that you should be physically present for the last <b>30 days prior</b> to your last
                 day and any request for terminal leave shall not be allowed unless consented by the management. Failure
@@ -155,14 +159,13 @@
             <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
                 Lastly, you are invited for a
                 <b>
-                    {{ empty($head->interview_status)
-                        ? 'face-to-dace exit interview'
+                    {{ empty($head->interview_status) || $head->interview_status == 0
+                        ? 'face-to-face exit interview'
                         : 'online exit interview via zoom, Meeting ID: ' . $data->meetingid . ', Passcode: ' . $data->passcode }}
                 </b>
                 with Ms. Evan Rojales- Mojica- HRMD Manager, on
                 <b>{{ $meeting_date . ' at ' . $meeting_time }}.</b>
                 Please fill out the
-                <b>exit interview form</b> that you may find in your e-portal notification. Please fill out the
                 <b>exit interview form</b> that you may find in your e-portal notification. You may also sign the
                 <b>inter-office clearance form</b> on or before the day of the interview. Please be reminded to
                 <b>accomplish your transfer of accountability before your last day.</b>
@@ -184,7 +187,7 @@
             </p>
             <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
                 Upon claiming of your final pay, it is a strict requirement to bring your
-                <b>SSS ID, TIN ID</b> or any valid ID. In case you cannot personally claim your final pay a
+                <b> SSS ID, TIN ID</b> or any valid ID. In case you cannot personally claim your final pay a
                 <b>
                     Special Power of Attorney, copy of your valid ID and valid ID of authorized person to claim on your
                     behalf will be required.
