@@ -33,11 +33,6 @@ class UtilityCtrl extends Controller
         'TimeID' => ['required'],
     ];
 
-    protected $timeLog_rules = [
-        'trdate' => ['required', 'date'],
-        'time' => ['required', 'datetime'],
-    ];
-
     protected $messages = [
         'date_from.required' => 'Please complete date range!',
         'trdate.required' => 'Please indicate date',
@@ -60,7 +55,7 @@ class UtilityCtrl extends Controller
 
             TDTRBranch::where('empid', '=', $request->EmpID)
                 ->whereDate('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
-                ->update([$request->column => date('Y-m-d H:i', strtotime($request->new_log))]);
+                ->update([$request->column => is_null($request->new_log) ? null : date('Y-m-d H:i', strtotime($request->new_log))]);
 
             DB::commit();
             return response()
