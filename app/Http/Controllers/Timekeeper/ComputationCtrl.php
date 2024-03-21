@@ -33,12 +33,12 @@ class ComputationCtrl extends Controller
         $data_fetch = new DataFetchCtrl();
         $date_periods = $helper->dateRangeHandler((int) $year, (int) $month);
 
-        // //check if there is finalized data
-        // $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
+        //check if there is finalized data
+        $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
 
-        // if (!empty($is_finalized)) {
-        //     return $is_finalized;
-        // }
+        if (!empty($is_finalized)) {
+            return $is_finalized;
+        }
 
         //continue
         $start_period = new DateTime($date_periods->start_period);
@@ -79,6 +79,14 @@ class ComputationCtrl extends Controller
                 $required_logs = $data_fetch->getRequiredLogs($tr_date, $employee_details, $rendered_logs['dtr_info']);
                 $isFlexi = $required_logs['schedule']->isFlexi;
                 $isNextDayLogOut = $required_logs['schedule']->NextDayLogOut;
+
+                //change rest day update log
+                $filed_crd = $data_fetch->getChangeRestDay($tr_date, $employee_details->EmpID);
+
+                //update if approved
+                if(!empty($filed_crd)) {
+                    $data_fetch->changeTimeIDFromCRD($tr_date, $employee_id, $filed_crd);
+                }
 
                 //filings, holidays, dismissals, adjustments etc
                 $early_dismissal = $data_fetch->getDismissal($tr_date, $employee_details->Division);
@@ -155,7 +163,7 @@ class ComputationCtrl extends Controller
                     $total_emergency_leave += 1;
                 }
 
-                if ($total_emergency_leave >= 6 && $emergency_leave >= 0.5) {
+                if (($total_emergency_leave >= 6 && $emergency_leave >= 0.5) || ($year->y <= 0 && $total_vacation_leave == 0 && $total_sick_leave == 0)) {
                     $absent = $emergency_leave;
                 }
 
@@ -952,11 +960,23 @@ class ComputationCtrl extends Controller
         }
 
         if ($isHoliday && !$isAbsent && count($overtime) > 0) {
-
+            //samdogs
             $ot_date1 = new DateTime($overtime[0]->tFrom);
             $ot_date2 = new DateTime($overtime[0]->tTo);
+            $endND = new DateTime($startND->format('Y-m-d H:i'));
+
+            $endND->setTime(06, 00);
 
             $renderedMaxLog = $rendered_logs['min_and_max_logs']['max'];
+
+            //morning ot with night diff (OT on Regular Day but early in and late out) add early 
+            if ($this->isBetweenNightDiff($minRenderedLogs->format('Y-m-d H:i')) && $minRenderedLogs->format('H') < 6) {
+                if ($ot_date1 <= $minRenderedLogs) {
+                    $total += $this->computeFullOT($minRenderedLogs, $endND, "ND", $required_logs, $isHoliday);
+                } else  if ($ot_date1 >= $minRenderedLogs) {
+                    $total += $this->computeFullOT($ot_date1, $endND, "ND", $required_logs, $isHoliday);
+                }
+            }
 
             if ((int) $rendered_logs['min_and_max_logs']['max']->format('H') > 22) {
                 $date1 = $startND;
@@ -967,11 +987,15 @@ class ComputationCtrl extends Controller
                 }
 
                 $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
-                if ($total >= 480) {
-                    $total = 480;
-                }
-                return $total;
+             
             }
+
+
+            if ($total >= 480) {
+                $total = 480;
+            }
+
+            return $total;
         }
 
         if (($isAbsent || $isNoLogOut) && !empty($ob) && count($overtime) > 0) {
@@ -1628,15 +1652,15 @@ class ComputationCtrl extends Controller
         // Check if $datetime_from and $datetime_to have the same minutes
         if ((int) $datetime_from->format('i') == (int) $datetime_to->format('i')) {
             // compute ot and undertime minutes
-            $ot += $interval->format('%h') * 60;
-        } elseif ($datetime_from->format('i') < $datetime_to->format('i')) {
-            $ot += $interval->format('%h') * 60;
-            $base = $datetime_to->format('i') - $datetime_from->format('i');
-            $ot += $data_fetch->computeOTUndertime($base);
+            $ot += (int) $interval->format('%h') * 60;
+        } elseif ((int) $datetime_from->format('i') < (int) $datetime_to->format('i')) {
+            $ot += (int) $interval->format('%h') * 60;
+            $base = (int) $datetime_to->format('i') - (int) $datetime_from->format('i');
+            $ot += (int) $data_fetch->computeOTUndertime($base);
         } else {
-            $ot += $interval->format('%h') * 60;
-            $ot += (60 - $data_fetch->computeOTLates($datetime_from->format('i')));
-            $ot += $data_fetch->computeOTUndertime($datetime_to->format('i'));
+            $ot += (int) $interval->format('%h') * 60;
+            $ot += (60 - (int) $data_fetch->computeOTLates($datetime_from->format('i')));
+            $ot += (int) $data_fetch->computeOTUndertime($datetime_to->format('i'));
         }
 
         if ($time_id_details['no_of_logs'] == 0 || $holiday && is_null($type)) {

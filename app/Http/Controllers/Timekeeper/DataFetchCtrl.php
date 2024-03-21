@@ -155,7 +155,7 @@ class DataFetchCtrl extends Controller
         //set leave to proper
         $employee_details->VL = $this->roundLeave($employee_details->VL, $yearDiff);
         $employee_details->SL = $this->roundLeave($employee_details->SL, $yearDiff);
-        
+
         return response()->json($employee_details);
     }
 
@@ -273,6 +273,23 @@ class DataFetchCtrl extends Controller
             ->first();
 
         return $crd;
+    }
+
+    public function changeTimeIDFromCRD(string $tr_date, string $employee_id, object $crd_hist)
+    {
+        $date = new DateTime($tr_date);
+        $newRD = new DateTime($crd_hist->Date2);
+
+        $currentDate = $date->format('Y-m-d');
+        $newRestDay = $newRD->format('Y-m-d');
+
+        TDTRBranch::where('EmpID', '=', $employee_id)
+            ->whereDate('trdate', '=', $currentDate)
+            ->update(['timeid' => $crd_hist->TimeId1]);
+
+        TDTRBranch::where('EmpID', '=', $employee_id)
+            ->whereDate('trdate', '=', $newRestDay)
+            ->update(['timeid' => $crd_hist->TimeId2]);
     }
 
     public function getHoliday(string $tr_date, $division)
@@ -518,7 +535,7 @@ class DataFetchCtrl extends Controller
 
         $schedule = $this->getSchedule($dtr_info->timeid, $date->format('Y-m-d'));
 
-        if(empty($schedule)) {
+        if (empty($schedule)) {
             $schedule = $this->getSchedule($ee_info->TimeID, $date->format('Y-m-d'));
         }
 
@@ -653,8 +670,8 @@ class DataFetchCtrl extends Controller
     {
         $ob = ApprovedOB::where('empid', '=', $employee_id)
             ->where(function ($query) {
-                $query->where('dArvDate', '!=', '')
-                    ->orWhere('dArvDate', '!=', null);
+                $query->whereDate('dArvDate', '!=', '')
+                    ->orWhereDate('dArvDate', '!=', null);
             })
             ->first();
 
@@ -766,8 +783,8 @@ class DataFetchCtrl extends Controller
             return 0.5;
         }
 
-        $d1 = new \DateTimeImmutable($ob_details?->dDepTime);
-        $d2 = ($ee_info->LevelID <= 2) ? new \DateTimeImmutable($ob_details?->ExecArvDate) : new \DateTimeImmutable($ob_details?->dArvTime);
+        $d1 = new \DateTime($ob_details?->dDepTime);
+        $d2 = ($ee_info->LevelID <= 2) ? new DateTime($ob_details?->ExecArvDate) : new DateTime($ob_details?->dArvTime);
 
         if ($d2 > $d1) {
             if ($d2->format('m-d-y') != $d1->format('m-d-y')) {
