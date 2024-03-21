@@ -446,7 +446,9 @@ class DataFetchCtrl extends Controller
     {
         $date = new DateTime($tr_date);
 
-        $level_id <= 2 ?? $this->updateExecArvDate($employee_id);
+        if ($level_id <= 2) {
+            $this->updateExecArvDate($employee_id);
+        }
 
         $col = ($level_id <= 2) ? 'ExecArvDate' : 'dArvDate';
 
@@ -675,7 +677,13 @@ class DataFetchCtrl extends Controller
             })
             ->first();
 
-        $ob->update(['ExecArvDate' => date('Y-m-d', strtotime($ob->dArvDate))]);
+        //update
+        ApprovedOB::where('empid', '=', $employee_id)
+            ->where(function ($query) {
+                $query->whereDate('dArvDate', '!=', '')
+                    ->orWhereDate('dArvDate', '!=', null);
+            })
+            ->update(['ExecArvDate' => date('Y-m-d', strtotime($ob->dArvDate))]);
     }
 
     public function updateSuspensions(string $employee_id)
