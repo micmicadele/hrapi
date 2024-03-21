@@ -12,5 +12,19 @@ class EmploymentHistory extends Model
     protected $table = 'tEmployment';
     protected $primaryKey = "uid";
 
+    protected $fillables = [
+        'EmpId',
+        'dFrom',
+        'CoName',
+        'division',
+        'Department',
+        'Positn',
+        'Salary',
+        'Remarks',
+        'edited',
+        'lastupdated',
+        'lastupdatedon',
+    ];
+
     public $timestamps = true;
 }
