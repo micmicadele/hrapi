@@ -797,7 +797,8 @@ class DataFetchCtrl extends Controller
             }
 
             $interval = $d1->diff($d2);
-            if ($interval->h <= 5 && $interval->d <= 1) {
+
+            if ($interval->format('%h') <= 5 && $interval->format('%d') <= 1) {
                 return 0.5;
             }
         }
