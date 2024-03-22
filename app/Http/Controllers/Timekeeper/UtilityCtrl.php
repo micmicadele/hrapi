@@ -251,12 +251,13 @@ class UtilityCtrl extends Controller
         $final_array = array();
 
         $helper = new HelpersCtrl();
-        $monthNo = date('m', strtotime($month));
-        $date_periods = $helper->dateRangeHandler($year, $monthNo);
+        $monthName = date('F', strtotime($month));
+        return $monthName;
+        $date_periods = $helper->dateRangeHandler($year, $month);
         // set date period
         $period = $date_periods->start_period . ' - ' . $date_periods->end_period;
 
-        $attendance = AttendanceSummary::where('pmonth', '=', $month)
+        $attendance = AttendanceSummary::where('pmonth', '=', $monthName)
             ->where('pyear', '=', $year)
             ->where('division', '=', trim($division))
             ->where('pay_freq', '=', $pay_freq)
@@ -266,7 +267,7 @@ class UtilityCtrl extends Controller
         foreach ($attendance as $value) {
             $employee_id = $value['empid'];
 
-            $ot = OTDetails::where('pmonth', '=', $month)
+            $ot = OTDetails::where('pmonth', '=', $monthName)
                 ->where('pyear', '=', $year)
                 ->where('empid', '=', $employee_id)
                 ->get();
@@ -278,6 +279,7 @@ class UtilityCtrl extends Controller
 
         $head = [
             'period' => $period,
+            'pay_freq' => $pay_freq,
             'division' => trim($division),
             'total_ee' => count($final_array),
         ];

@@ -2,7 +2,7 @@
 
 <html lang="en">
 <meta charset="UTF-8">
-<title>SUMMARY OF MONTHLY ATTENDANCE SHEET</title>
+<title>SUMMARY OF  {{ strtoupper($head['pay_freq']) }} ATTENDANCE</title>
 
 <head>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css">
@@ -46,7 +46,7 @@
         <header>
             <div
                 style='color:#222222; text-align:center; position:absolute; width:342mm; height:10mm; left:0mm; top:0mm; border:solid 0px; background:#A7A7A7; font-size:22px;'>
-                <b>SUMMARY OF MONTHLY ATTENDANCE</b>
+                <b>SUMMARY OF {{ strtoupper($head['pay_freq'])}} ATTENDANCE</b>
             </div>
             <div style='position:absolute; width:24mm; height:10mm; left:0mm; top:0mm; background:#7e7e7e; '>
             </div>
