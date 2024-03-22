@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TDTRBranch;
-use App\Models\PayrollExtraction\TKRemarks;
+
 use Carbon\Carbon;
 use DateInterval;
 use DatePeriod;
@@ -24,6 +24,61 @@ class ComputationCtrl extends Controller
         }
     }
 
+
+    public function finalizeData(string $division, $month, $year)
+    {   
+        set_time_limit(0);
+        date_default_timezone_set("Asia/Hong_Kong");
+
+        $helper = new HelpersCtrl();
+        $data_fetch = new DataFetchCtrl();
+        $date_periods = $helper->dateRangeHandler((int) $year, (int) $month);
+
+        $data = TDTRBranch::where('division', '=', $division)
+            ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->orderBy('empid', 'asc')
+            ->orderBy('trdate', 'asc')
+            ->get();
+
+        if (count($data) > 0) {
+
+            foreach ($data as $value) {
+                $data = (array) [
+                    "empid" => $value['empid'],
+                    "in1" => $value['in1'],
+                    "out1" => $value['out1'],
+                    "in2" => $value['in2'],
+                    "out2" => $value['out2'],
+                    "trdate" => $value['trdate'],
+                    "late" => $this->formatNumbers($value['late']),
+                    "ut" =>  $this->formatNumbers($value['ut']),
+                    "otcode" =>  $value['ot'] > 0 ? $value['otcode'] : 0,
+                    "ot" =>  $this->formatNumbers($value['ot']),
+                    "nd" =>  $this->formatNumbers($value['nd']),
+                    "absent" =>  $this->formatNumbers($value['absent']),
+                    "sl" =>  $this->formatNumbers($value['sl']),
+                    "el" =>  $this->formatNumbers($value['el']),
+                    "vl" =>  $this->formatNumbers($value['vl']),
+                    "bl" =>  $this->formatNumbers($value['bl']),
+                    "pl" =>  $this->formatNumbers($value['pl']),
+                    "ml" =>  $this->formatNumbers($value['ml']),
+                    "sus" =>  $this->formatNumbers($value['ob']),
+                    "ob" =>  $this->formatNumbers($value['ob']),
+                    "wfh" =>  $this->formatNumbers($value['wfh']),
+                    "timeid" => (float) $value['timeid'],
+                    "hol" => (float) $value['hol'],
+                    "pmonth" => $value['pmonth'],
+                    "pyear" => $value['pyear'],
+                    "Remarks" => trim($data_fetch->getTKRemarks($value['empid'], $value['trdate'])?->remarks),
+                ];
+
+                array_push($final_array, $data);
+            }
+
+            return response()->json($final_array);
+        }
+    }
+
     public function processDTR(string $employee_id, $month, $year)
     {
         set_time_limit(0);
@@ -33,12 +88,12 @@ class ComputationCtrl extends Controller
         $data_fetch = new DataFetchCtrl();
         $date_periods = $helper->dateRangeHandler((int) $year, (int) $month);
 
-        // //check if there is finalized data
-        // $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
+        //check if there is finalized data
+        $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
 
-        // if (!empty($is_finalized)) {
-        //     return $is_finalized;
-        // }
+        if (!empty($is_finalized)) {
+            return $is_finalized;
+        }
 
         //continue
         $start_period = new DateTime($date_periods->start_period);
