@@ -141,7 +141,7 @@ class ComputationCtrl extends Controller
 
                 //GET WFH
                 $work_from_home = $data_fetch->computeWFH($filed_wfh, $required_logs, $employee_details);
-                
+
                 //absent
                 $absent = $this->computeAbsent($tr_date, $employee_details, $required_logs, $rendered_logs, $filed_time_adjustment, $rendered_suspension, $isFlexi, $holiday['is_holiday'], $filed_ob, $filed_ot);
 
@@ -1773,8 +1773,8 @@ class ComputationCtrl extends Controller
 
         $isTaApprove = $time_adjustment;
 
-        if ($isNoLogOut && !is_null($isTaApprove) ) {
-            if($isTaApprove?->status == 3) {
+        if ($isNoLogOut && !is_null($isTaApprove)) {
+            if ($isTaApprove?->status == 3) {
                 return 0;
             }
         }
@@ -1784,7 +1784,7 @@ class ComputationCtrl extends Controller
             return 1;
         }
 
-        if ($time_id_details['no_of_logs'] == 0 || count($suspension) > 0 ) {
+        if ($time_id_details['no_of_logs'] == 0 || count($suspension) > 0) {
             return 0;
         }
 
