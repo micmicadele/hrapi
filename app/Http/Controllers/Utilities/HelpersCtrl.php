@@ -19,7 +19,7 @@ class HelpersCtrl extends Controller
         $pay_year = (int) $pay_year;
 
         //date range (start and end) on chosen month
-        $start_period = $pay_year . '-' . $pay_month . '-' . '01';
+        $start_period = date('Y-m-01', strtotime($pay_year . '-' . $pay_month . '-' . '01'));
         $end_period =  date('Y-m-t', strtotime($start_period));
 
         //return object

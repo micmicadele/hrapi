@@ -251,8 +251,8 @@ class UtilityCtrl extends Controller
         $final_array = array();
 
         $helper = new HelpersCtrl();
-        $monthName = date('F', strtotime($month));
-        return $monthName;
+        $monthName = date('F', strtotime($year.'-'.$month.'-01'));
+
         $date_periods = $helper->dateRangeHandler($year, $month);
         // set date period
         $period = $date_periods->start_period . ' - ' . $date_periods->end_period;
