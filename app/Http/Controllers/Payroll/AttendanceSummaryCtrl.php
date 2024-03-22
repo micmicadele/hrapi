@@ -72,7 +72,6 @@ class AttendanceSummaryCtrl extends Controller
             return response()->json(['message' => 'There are no finalized time logs yet!'], 400);
         }
 
-
         $history_data = (object) [
             'program_name' => 'HRv2',
             'action_type' => 'ATTENDANCE EXTRACTION of ' . $request->division,

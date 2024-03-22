@@ -447,7 +447,7 @@ class DataFetchCtrl extends Controller
         $date = new DateTime($tr_date);
 
         if ($level_id <= 2) {
-            $this->updateExecArvDate($employee_id);
+            $this->updateExecArvDate($employee_id, $tr_date);
         }
 
         $col = ($level_id <= 2) ? 'ExecArvDate' : 'dArvDate';
@@ -668,22 +668,19 @@ class DataFetchCtrl extends Controller
         return (array) ['max' => max($valid_logs), 'min' => min($valid_logs)];
     }
 
-    public function updateExecArvDate(string $employee_id)
+    public function updateExecArvDate(string $employee_id, $tr_date)
     {
-        $ob = ApprovedOB::where('empid', '=', $employee_id)
-            ->where(function ($query) {
-                $query->whereDate('dArvDate', '!=', '')
-                    ->orWhereDate('dArvDate', '!=', null);
-            })
+        $ob = ApprovedOB::select('dArvDate')
+            ->where('empid', '=', $employee_id)
+            ->whereDate('dArvDate', '=', date('Y-m-d', strtotime($tr_date)))
             ->first();
 
         //update
-        ApprovedOB::where('empid', '=', $employee_id)
-            ->where(function ($query) {
-                $query->whereDate('dArvDate', '!=', '')
-                    ->orWhereDate('dArvDate', '!=', null);
-            })
-            ->update(['ExecArvDate' => date('Y-m-d', strtotime($ob->dArvDate))]);
+        if (!empty($ob)) {
+            ApprovedOB::where('empid', '=', $employee_id)
+                ->whereDate('dArvDate', '=', date('Y-m-d', strtotime($tr_date)))
+                ->update(['ExecArvDate' => date('Y-m-d', strtotime($ob->dArvDate))]);
+        }
     }
 
     public function updateSuspensions(string $employee_id)
@@ -750,7 +747,7 @@ class DataFetchCtrl extends Controller
         }
     }
 
-    public function computeLeave($time_id_details, $dtr_details, $leave, string $credit)
+    public function computeLeave($time_id_details, $dtr_details, $leave, $credit)
     {
         $computation = new ComputationCtrl();
 
