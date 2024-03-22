@@ -12,6 +12,7 @@ use DateInterval;
 use DatePeriod;
 use DateTime;
 use Exception;
+use Illuminate\Http\Request;
 
 class ComputationCtrl extends Controller
 {
@@ -25,57 +26,81 @@ class ComputationCtrl extends Controller
     }
 
 
-    public function finalizeData(string $division, $month, $year)
-    {   
+    public function finalizeData(Request $request)
+    {
         set_time_limit(0);
         date_default_timezone_set("Asia/Hong_Kong");
 
         $helper = new HelpersCtrl();
         $data_fetch = new DataFetchCtrl();
-        $date_periods = $helper->dateRangeHandler((int) $year, (int) $month);
+        $date_periods = $helper->dateRangeHandler((int) $request->year, (int) $request->month);
 
-        $data = TDTRBranch::where('division', '=', $division)
+        $is_finalized = DTRFinal::select('DtrFinal.empid')
+            ->leftJoin('tEmployee', 'DtrFinal.empid', '=', 'tEmployee.EmpID')
+            ->where('tEmployee.Division', '=', $request->division)
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
-            ->orderBy('empid', 'asc')
             ->orderBy('trdate', 'asc')
+            ->first();
+
+        if (!empty($is_finalized)) {
+            return response()->json(['message' => 'Division is already finalized for this pay period.']);
+        }
+
+        //if not yet finalized then continue
+        $data = TDTRBranch::select('tDtrBranch.*')
+            ->leftJoin('tEmployee', 'tDtrBranch.empid', '=', 'tEmployee.EmpID')
+            ->where('tEmployee.Division', '=', $request->division)
+            ->whereBetween('tDtrBranch.trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->orderBy('tDtrBranch.empid', 'asc')
+            ->orderBy('tDtrBranch.trdate', 'asc')
             ->get();
 
         if (count($data) > 0) {
+            try {
+                foreach ($data as $value) {
 
-            foreach ($data as $value) {
-                $data = (array) [
-                    "empid" => $value['empid'],
-                    "in1" => $value['in1'],
-                    "out1" => $value['out1'],
-                    "in2" => $value['in2'],
-                    "out2" => $value['out2'],
-                    "trdate" => $value['trdate'],
-                    "late" => $this->formatNumbers($value['late']),
-                    "ut" =>  $this->formatNumbers($value['ut']),
-                    "otcode" =>  $value['ot'] > 0 ? $value['otcode'] : 0,
-                    "ot" =>  $this->formatNumbers($value['ot']),
-                    "nd" =>  $this->formatNumbers($value['nd']),
-                    "absent" =>  $this->formatNumbers($value['absent']),
-                    "sl" =>  $this->formatNumbers($value['sl']),
-                    "el" =>  $this->formatNumbers($value['el']),
-                    "vl" =>  $this->formatNumbers($value['vl']),
-                    "bl" =>  $this->formatNumbers($value['bl']),
-                    "pl" =>  $this->formatNumbers($value['pl']),
-                    "ml" =>  $this->formatNumbers($value['ml']),
-                    "sus" =>  $this->formatNumbers($value['ob']),
-                    "ob" =>  $this->formatNumbers($value['ob']),
-                    "wfh" =>  $this->formatNumbers($value['wfh']),
-                    "timeid" => (float) $value['timeid'],
-                    "hol" => (float) $value['hol'],
-                    "pmonth" => $value['pmonth'],
-                    "pyear" => $value['pyear'],
-                    "Remarks" => trim($data_fetch->getTKRemarks($value['empid'], $value['trdate'])?->remarks),
-                ];
+                    $curr_row = TDTRBranch::find($value['uniqueid']);
+                    $curr_row->update(['posted' => 1]);
+                    
+                    $dtr = (array) [
+                        "empid" => $value['empid'],
+                        "in1" => $value['in1'],
+                        "out1" => $value['out1'],
+                        "in2" => $value['in2'],
+                        "out2" => $value['out2'],
+                        "trdate" => $value['trdate'],
+                        "late" => ($value['late']),
+                        "ut" => ($value['ut']),
+                        "otcode" =>  $value['ot'] > 0 ? $value['otcode'] : 0,
+                        "ot" => ($value['ot']),
+                        "nd" => ($value['nd']),
+                        "absent" => ($value['absent']),
+                        "sl" => ($value['sl']),
+                        "el" => ($value['el']),
+                        "vl" => ($value['vl']),
+                        "bl" => ($value['bl']),
+                        "pl" => ($value['pl']),
+                        "ml" => ($value['ml']),
+                        "sus" => ($value['sus']),
+                        "ob" => ($value['ob']),
+                        "wfh" => ($value['wfh']),
+                        "worksus" => ($value['worksus']),
+                        "timeid" => (float) $value['timeid'],
+                        "hol" => (float) $value['hol'],
+                        "pmonth" => $value['pmonth'],
+                        "pyear" => $value['pyear'],
+                        "Remarks" => trim($data_fetch->getTKRemarks($value['empid'], $value['trdate'])?->remarks),
+                    ];
 
-                array_push($final_array, $data);
+                    DTRFinal::create($dtr);
+                }
+
+                return response()->json();
+            } catch (Exception $e) {
+                return response()->json($e, 400);
             }
-
-            return response()->json($final_array);
+        } else {
+            return response()->json("No DTR Data existing for this branch.", 400);
         }
     }
 
@@ -560,6 +585,7 @@ class ComputationCtrl extends Controller
                     "pmonth" => $value->format('F'),
                     "pyear" => $value->format('Y'),
                     "Remarks" => $data_fetch->getTKRemarks($employee_details->EmpID, $tr_date)?->remarks,
+                    'worksus' => is_null($work_suspension) ? 0 : 1,
                     'is_rest_day' => $required_logs['no_of_logs'] === 0 ? 1 : 0,
                     'is_work_sus' => is_null($work_suspension) ? 0 : 1,
                     'is_business_lunch' => $business_lunch,
@@ -638,7 +664,7 @@ class ComputationCtrl extends Controller
                     "blInfo" => $data_fetch->getLeave($value['empid'], $value['trdate'], 'BEREAVEMENT'), // Newly Added Jp
                     "pl" =>  $this->formatNumbers($value['pl']),
                     "ml" =>  $this->formatNumbers($value['ml']),
-                    "sus" =>  $this->formatNumbers($value['ob']),
+                    "sus" =>  $this->formatNumbers($value['sus']),
                     "ob" =>  $this->formatNumbers($value['ob']),
                     "obInfo" => [$filed_ob],
                     "wfh" =>  $this->formatNumbers($value['wfh']),
@@ -648,6 +674,7 @@ class ComputationCtrl extends Controller
                     "pmonth" => $value['pmonth'],
                     "pyear" => $value['pyear'],
                     "Remarks" => trim($data_fetch->getTKRemarks($value['empid'], $value['trdate'])?->remarks),
+                    'worksus' =>  (float) $value['worksus'],
                     'is_rest_day' => $required_logs['no_of_logs'] === 0 ? 1 : 0,
                     'is_work_sus' => is_null($work_suspension) ? 0 : 1,
                     'is_business_lunch' => is_null($filed_business_lunch) ? 0 : 1,

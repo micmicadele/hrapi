@@ -59,6 +59,7 @@ Route::group(
             function () {
                 Route::get('/calculate/{employee_id}/{month}/{year}', [ComputationCtrl::class, 'processDTR']);
                 Route::get('/getTotalEL/{employee_id}/{start_date}', [DataFetchCtrl::class, 'getTotalEL']);
+                Route::post('/finalize-dtr', [ComputationCtrl::class, 'finalizeData']);
             }
         );
     }
