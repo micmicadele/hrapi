@@ -13,7 +13,7 @@ Route::group(
         Route::group(
             ['prefix' => '/libraries'],
             function () {
-                Route::get('/employee-information', [FaceRecogCtrl::class, 'getEmployeeInformation']);
+                Route::get('/employee-information/{employee_id}', [FaceRecogCtrl::class, 'getEmployeeInformation']);
                 Route::get('/time-schedules', [DataFetchCtrl::class, 'getAllTimeID']);
                 Route::post('/update-single-time-id', [UtilityCtrl::class, 'setTimeIDforDate']);
                 Route::post('/update-range-time-id', [UtilityCtrl::class, 'setTimeIDforDateRange']);
