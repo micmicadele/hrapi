@@ -155,7 +155,7 @@ class DataFetchCtrl extends Controller
         //set leave to proper
         $employee_details->VL = $this->roundLeave($employee_details->VL, $yearDiff);
         $employee_details->SL = $this->roundLeave($employee_details->SL, $yearDiff);
-        
+
         return response()->json($employee_details);
     }
 
@@ -273,6 +273,23 @@ class DataFetchCtrl extends Controller
             ->first();
 
         return $crd;
+    }
+
+    public function changeTimeIDFromCRD(string $tr_date, string $employee_id, object $crd_hist)
+    {
+        $date = new DateTime($tr_date);
+        $newRD = new DateTime($crd_hist->Date2);
+
+        $currentDate = $date->format('Y-m-d');
+        $newRestDay = $newRD->format('Y-m-d');
+
+        TDTRBranch::where('EmpID', '=', $employee_id)
+            ->whereDate('trdate', '=', $currentDate)
+            ->update(['timeid' => $crd_hist->TimeId1]);
+
+        TDTRBranch::where('EmpID', '=', $employee_id)
+            ->whereDate('trdate', '=', $newRestDay)
+            ->update(['timeid' => $crd_hist->TimeId2]);
     }
 
     public function getHoliday(string $tr_date, $division)
@@ -429,7 +446,9 @@ class DataFetchCtrl extends Controller
     {
         $date = new DateTime($tr_date);
 
-        $level_id <= 2 ?? $this->updateExecArvDate($employee_id);
+        if ($level_id <= 2) {
+            $this->updateExecArvDate($employee_id, $tr_date);
+        }
 
         $col = ($level_id <= 2) ? 'ExecArvDate' : 'dArvDate';
 
@@ -518,7 +537,7 @@ class DataFetchCtrl extends Controller
 
         $schedule = $this->getSchedule($dtr_info->timeid, $date->format('Y-m-d'));
 
-        if(empty($schedule)) {
+        if (empty($schedule)) {
             $schedule = $this->getSchedule($ee_info->TimeID, $date->format('Y-m-d'));
         }
 
@@ -649,16 +668,19 @@ class DataFetchCtrl extends Controller
         return (array) ['max' => max($valid_logs), 'min' => min($valid_logs)];
     }
 
-    public function updateExecArvDate(string $employee_id)
+    public function updateExecArvDate(string $employee_id, $tr_date)
     {
-        $ob = ApprovedOB::where('empid', '=', $employee_id)
-            ->where(function ($query) {
-                $query->where('dArvDate', '!=', '')
-                    ->orWhere('dArvDate', '!=', null);
-            })
+        $ob = ApprovedOB::select('dArvDate')
+            ->where('empid', '=', $employee_id)
+            ->whereDate('dArvDate', '=', date('Y-m-d', strtotime($tr_date)))
             ->first();
 
-        $ob->update(['ExecArvDate' => date('Y-m-d', strtotime($ob->dArvDate))]);
+        //update
+        if (!empty($ob)) {
+            ApprovedOB::where('empid', '=', $employee_id)
+                ->whereDate('dArvDate', '=', date('Y-m-d', strtotime($tr_date)))
+                ->update(['ExecArvDate' => date('Y-m-d', strtotime($ob->dArvDate))]);
+        }
     }
 
     public function updateSuspensions(string $employee_id)
@@ -725,7 +747,7 @@ class DataFetchCtrl extends Controller
         }
     }
 
-    public function computeLeave($time_id_details, $dtr_details, $leave, string $credit)
+    public function computeLeave($time_id_details, $dtr_details, $leave, $credit)
     {
         $computation = new ComputationCtrl();
 
@@ -766,8 +788,8 @@ class DataFetchCtrl extends Controller
             return 0.5;
         }
 
-        $d1 = new \DateTimeImmutable($ob_details?->dDepTime);
-        $d2 = ($ee_info->LevelID <= 2) ? new \DateTimeImmutable($ob_details?->ExecArvDate) : new \DateTimeImmutable($ob_details?->dArvTime);
+        $d1 = new \DateTime($ob_details?->dDepTime);
+        $d2 = ($ee_info->LevelID <= 2) ? new DateTime($ob_details?->ExecArvDate) : new DateTime($ob_details?->dArvTime);
 
         if ($d2 > $d1) {
             if ($d2->format('m-d-y') != $d1->format('m-d-y')) {
@@ -775,7 +797,8 @@ class DataFetchCtrl extends Controller
             }
 
             $interval = $d1->diff($d2);
-            if ($interval->h <= 5 && $interval->d <= 1) {
+
+            if ($interval->format('%h') <= 5 && $interval->format('%d') <= 1) {
                 return 0.5;
             }
         }

@@ -40,6 +40,7 @@ class TDTRBranch extends Model
         'pmonth',
         'pyear',
         'Remarks',
+        'posted',
     ];
 
     public $timestamps = false;

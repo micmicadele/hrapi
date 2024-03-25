@@ -45,4 +45,6 @@ class DTRFinal extends Model
         'slw',
         'status',
     ];
+
+    public $timestamps = false;
 }

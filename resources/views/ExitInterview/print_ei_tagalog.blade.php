@@ -188,7 +188,7 @@
                 Maaari kang mag follow up ng status ng clearance kay Shaina Sagun- HR Assistant sa pamamagitan ng pag
                 tawag/text sa HR department phones: Globe: 0917-542-7102, Smart: 0908-886-4507 or sa kanyang email
                 <u>sagunsharinggrace@eternalgardens.ph</u>
-                <b>mula Lunes- Huwebes (8: 00a.m-6: 00p.m) and Friday (8: 00a.m-5:00p.m.) lamang.</b>
+                <b> mula Lunes- Huwebes (8: 00a.m-6: 00p.m) and Friday (8: 00a.m-5:00p.m.) lamang.</b>
             </p>
             <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm; font-weight:bold; ">
                 <i>
@@ -231,7 +231,7 @@
             <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
                 <b>EVAN ROJALES - MOJICA</b>
                 <br />
-                HRMD Manager
+                AVP - HRMD
             </p>
             <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
                 <b>NUMERIANO B. RODRIN</b>

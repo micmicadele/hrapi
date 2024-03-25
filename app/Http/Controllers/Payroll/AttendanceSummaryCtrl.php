@@ -72,7 +72,6 @@ class AttendanceSummaryCtrl extends Controller
             return response()->json(['message' => 'There are no finalized time logs yet!'], 400);
         }
 
-
         $history_data = (object) [
             'program_name' => 'HRv2',
             'action_type' => 'ATTENDANCE EXTRACTION of ' . $request->division,
@@ -426,7 +425,7 @@ class AttendanceSummaryCtrl extends Controller
 
     public function isNewlyHired(object $employee_details, $total_rest_days)
     {
-        $start_period = date('Y-m-16', strtotime($employee_details->date_periods->start_period));
+        $start_period = date('Y-m-15', strtotime($employee_details->date_periods->start_period));
         $end_period = date('Y-m-t', strtotime($start_period));
 
         $check_if_new_hire = tEmployee::whereBetween('dHired', [$start_period, $end_period])

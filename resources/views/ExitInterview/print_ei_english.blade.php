@@ -163,7 +163,7 @@
                         ? 'face-to-face exit interview'
                         : 'online exit interview via zoom, Meeting ID: ' . $data->meetingid . ', Passcode: ' . $data->passcode }}
                 </b>
-                with Ms. Evan Rojales- Mojica- HRMD Manager, on
+                with Ms. Evan Rojales- Mojica - AVP HRMD, on
                 <b>{{ $meeting_date . ' at ' . $meeting_time }}.</b>
                 Please fill out the
                 <b>exit interview form</b> that you may find in your e-portal notification. You may also sign the
@@ -173,8 +173,8 @@
             </p>
             <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
                 You may follow up the status of your clearance thru Shaina Sagun- HR Assistant via HR department phones:
-                Globe: 0917-542-7102, Smart: 0908-886-4507 or via email at
-                <b>from Monday- Thursday (8: 00a.m-6: 00p.m) and Friday (8: 00a.m-5:00p.m.) only.</b>
+                Globe: 0917-542-7102, Smart: 0908-886-4507 or via email at <u>sagunsharinggrace@eternalgardens.ph</u>
+                <b> from Monday- Thursday (8: 00a.m-6: 00p.m) and Friday (8: 00a.m-5:00p.m.) only.</b>
             </p>
             <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm; font-weight:bold; ">
                 Please be advised that final pay shall be released only after all accountabilities have been fully paid.
@@ -212,7 +212,7 @@
             <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
                 <b>EVAN ROJALES - MOJICA</b>
                 <br />
-                HRMD Manager
+                AVP - HRMD
             </p>
             <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
                 <b>NUMERIANO B. RODRIN</b>

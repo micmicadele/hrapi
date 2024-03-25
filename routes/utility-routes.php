@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Timekeeper\ComputationCtrl;
 use App\Http\Controllers\Timekeeper\DataFetchCtrl;
+use App\Http\Controllers\Timekeeper\FaceRecogCtrl;
 use App\Http\Controllers\Timekeeper\UtilityCtrl;
 use Illuminate\Support\Facades\Route;
 
@@ -12,6 +13,7 @@ Route::group(
         Route::group(
             ['prefix' => '/libraries'],
             function () {
+                Route::get('/employee-information/{employee_id}', [FaceRecogCtrl::class, 'getEmployeeInformation']);
                 Route::get('/time-schedules', [DataFetchCtrl::class, 'getAllTimeID']);
                 Route::post('/update-single-time-id', [UtilityCtrl::class, 'setTimeIDforDate']);
                 Route::post('/update-range-time-id', [UtilityCtrl::class, 'setTimeIDforDateRange']);
@@ -57,7 +59,9 @@ Route::group(
             function () {
                 Route::get('/calculate/{employee_id}/{month}/{year}', [ComputationCtrl::class, 'processDTR']);
                 Route::get('/getTotalEL/{employee_id}/{start_date}', [DataFetchCtrl::class, 'getTotalEL']);
+                Route::post('/finalize-dtr', [ComputationCtrl::class, 'finalizeData']);
             }
         );
     }
 );
+

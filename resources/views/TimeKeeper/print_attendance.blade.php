@@ -2,7 +2,7 @@
 
 <html lang="en">
 <meta charset="UTF-8">
-<title>SUMMARY OF MONTHLY ATTENDANCE SHEET</title>
+<title>SUMMARY OF  {{ strtoupper($head['pay_freq']) }} ATTENDANCE</title>
 
 <head>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css">
@@ -46,7 +46,7 @@
         <header>
             <div
                 style='color:#222222; text-align:center; position:absolute; width:342mm; height:10mm; left:0mm; top:0mm; border:solid 0px; background:#A7A7A7; font-size:22px;'>
-                <b>SUMMARY OF MONTHLY ATTENDANCE</b>
+                <b>SUMMARY OF {{ strtoupper($head['pay_freq'])}} ATTENDANCE</b>
             </div>
             <div style='position:absolute; width:24mm; height:10mm; left:0mm; top:0mm; background:#7e7e7e; '>
             </div>
@@ -212,19 +212,19 @@
                             {{ $row['attendance']['wname'] }}
                         </td>
                         <td width="14mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ (int) $row['attendance']['days_work'] }}
+                            {{  $row['attendance']['days_work'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ (int) $row['attendance']['absent'] }}
+                            {{  $row['attendance']['absent'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ (int) $row['attendance']['suspension'] }}
+                            {{  $row['attendance']['suspension'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ (int) $row['attendance']['late'] }}
+                            {{  $row['attendance']['late'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ (int) $row['attendance']['undertime'] }}
+                            {{  $row['attendance']['undertime'] }}
                         </td>
                         <td width="35mm" align="left" style="padding:1px 0 1px 0 ; font-size:8px;">
                             {!! $ot_description !!}
@@ -233,49 +233,49 @@
                             {!! $ot_total_min !!}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ (int) $row['attendance']['night_diff'] }}
+                            {{  $row['attendance']['night_diff'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ (int) $row['attendance']['official_business'] }}
+                            {{  $row['attendance']['official_business'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ (int) $row['attendance']['rest_days'] }}
+                            {{  $row['attendance']['rest_days'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ (int) $row['attendance']['ot_count'] }}
+                            {{  $row['attendance']['ot_count'] }}
                         </td>
                         <td width="17mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ (int) $row['attendance']['work_suspension'] }}
+                            {{  $row['attendance']['work_suspension'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ (int) $row['attendance']['work_from_home'] }}
+                            {{  $row['attendance']['work_from_home'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ (int) $row['attendance']['vacation_leave'] }}
+                            {{  $row['attendance']['vacation_leave'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ (int) $row['attendance']['sick_leave'] }}
+                            {{  $row['attendance']['sick_leave'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ (int) $row['attendance']['paternity_leave'] + (int) $row['attendance']['maternity_leave'] }}
+                            {{ (float) $row['attendance']['paternity_leave'] + (float) $row['attendance']['maternity_leave'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ (int) $row['attendance']['bereavement_leave'] }}
+                            {{  $row['attendance']['bereavement_leave'] }}
                         </td>
                         <td width="16mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ (int) $row['attendance']['unrendered_SH'] }}
+                            {{  $row['attendance']['unrendered_SH'] }}
                         </td>
                         <td width="16mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ (int) $row['attendance']['rendered_SH'] }}
+                            {{  $row['attendance']['rendered_SH'] }}
                         </td>
                         <td width="16mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ (int) $row['attendance']['unrendered_LH'] }}
+                            {{  $row['attendance']['unrendered_LH'] }}
                         </td>
                         <td width="16mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ (int) $row['attendance']['rendered_LH'] }}
+                            {{  $row['attendance']['rendered_LH'] }}
                         </td>
                         <td width="14mm" align="center" style="padding:1px 0 1px 0 ; font-size:8px;">
-                            {{ (int) $row['attendance']['total'] }}
+                            {{  $row['attendance']['total'] }}
                         </td>
                     </tr>
                     @php
