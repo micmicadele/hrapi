@@ -10,12 +10,10 @@ use App\Models\Employee\EmployeeViolations;
 use App\Models\Libraries\ApprovedCRD;
 use App\Models\Libraries\ApprovedLeave;
 use App\Models\Libraries\ApprovedOB;
-use App\Models\PayrollExtraction\TKRemarks;
 use App\Models\Libraries\ApprovedOBL;
 use App\Models\Libraries\ApprovedOvertime;
 use App\Models\Libraries\ApprovedTimeAdjustment;
 use App\Models\Libraries\ApprovedWFH;
-use App\Models\Libraries\BranchLibrary;
 use App\Models\Libraries\EarlyDismissal;
 use App\Models\Libraries\Holiday;
 use App\Models\Libraries\LeaveApplications;
@@ -23,6 +21,7 @@ use App\Models\Libraries\OBApplications;
 use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Libraries\WorkSuspension;
 use App\Models\PayrollExtraction\TDTRBranch;
+use App\Models\PayrollExtraction\TKRemarks;
 use DateInterval;
 use DatePeriod;
 use DateTime;
@@ -73,7 +72,7 @@ class DataFetchCtrl extends Controller
             ->where('Division', '=', $division)
             ->where('PayFreq', '=', $pay_freq)
             ->where('eRem', '=', $status)
-            ->where('EmpID', '!=',  $employee_id)
+            ->where('EmpID', '!=', $employee_id)
             ->where('EmpID', '<', 4000)
             ->orderBy('Wname', 'asc')
             ->get();
@@ -240,7 +239,7 @@ class DataFetchCtrl extends Controller
         $columns = $this->getTimeSchedColumns($date->format('Y-m-d'));
 
         // made it selectRaw for raw query selction of columns
-        $time_id = TimeSchedLibrary::selectRaw($columns . ', NextDayLogOut')
+        $time_id = TimeSchedLibrary::selectRaw($columns . ', NextDayLogOut' . ', isFlexi') //Jp Changes March 26, 2024
             ->where('timeid', '=', $timeid)
             ->first();
 
@@ -359,7 +358,6 @@ class DataFetchCtrl extends Controller
             return $overtime;
         }
     }
-
 
     public function getLeave(string $employee_id, string $tr_date, string $type)
     {
@@ -862,7 +860,7 @@ class DataFetchCtrl extends Controller
                 break;
             case $minutes >= 60:
                 $ut = 60;
-                // no break
+            // no break
             default:
                 $ut = 0;
                 break;
