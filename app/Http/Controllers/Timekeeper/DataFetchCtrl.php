@@ -618,7 +618,7 @@ class DataFetchCtrl extends Controller
             $data = (array) [
                 'empid' => $employee_info->EmpID,
                 'trdate' => $date->format('Y-m-d'),
-                'timeid' => $employee_info->LevelID,
+                'timeid' => $employee_info->TimeID,
             ];
 
             TDTRBranch::create($data);
@@ -860,7 +860,7 @@ class DataFetchCtrl extends Controller
                 break;
             case $minutes >= 60:
                 $ut = 60;
-            // no break
+                // no break
             default:
                 $ut = 0;
                 break;
