@@ -19,6 +19,8 @@ Route::group(
                 Route::post('/update-range-time-id', [UtilityCtrl::class, 'setTimeIDforDateRange']);
                 Route::post('/update-remarks', [UtilityCtrl::class, 'updateRemarks']);
                 Route::post('/update-logs', [UtilityCtrl::class, 'updateLogs']);
+                Route::post('/update-mass-logs', [UtilityCtrl::class, 'updateMassLogs']);
+
             }
         );
 
@@ -64,4 +66,3 @@ Route::group(
         );
     }
 );
-
