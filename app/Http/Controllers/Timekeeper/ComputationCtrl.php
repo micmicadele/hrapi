@@ -461,19 +461,19 @@ class ComputationCtrl extends Controller
                     'vacation_leave' => $vacation_leave,
                     'emergency_leave' => $emergency_leave,
                 ];
-
+                //Jp's Changes , Made it so when the employee has any type of leave it will return absent as zero
                 foreach ($lv_types as $leave_type => $leave) {
-                    if ($$leave_type === 1) {
+                    if ($$leave_type === 1 || $$leave_type == 0.5) {
                         $absent = 0;
                         $undertime = 0;
                         $late = 0;
                     }
 
-                    if ($$leave_type == 0.5 && $absent >= 0.5) {
+                    if ($$leave_type == 0.5 && $absent == 0.5) {
                         $absent -= 0.5;
                     }
                 }
-
+                echo $absent . ' - ' . $tr_date . "\n";
                 // Adjust absent value based on total logs
                 if ($total_hours_rendered < 8 && $total_hours_rendered >= 5) {
                     if ($vacation_leave || $emergency_leave || $sick_leave) {
