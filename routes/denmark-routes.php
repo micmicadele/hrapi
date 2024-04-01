@@ -161,12 +161,12 @@ Route::group(
 Route::group(
     ['prefix' => 'tasks/mrf'],
     function () {
-        Route::get('/approve/{mrf_no}', [ManpowerRequestCtrl::class, 'approveMRF']);
-        Route::get('/print/{id}', [ManpowerRequestCtrl::class, 'printManpowerRequest']);
-        Route::get('/extractPositions', [ManpowerRequestCtrl::class, 'getPositions']);
-        Route::get('/{id}', [ManpowerRequestCtrl::class, 'show']);
         Route::get('/', [ManpowerRequestCtrl::class, 'index']);
+        Route::get('/{id}', [ManpowerRequestCtrl::class, 'show']);
+        Route::get('/print/{id}', [ManpowerRequestCtrl::class, 'printManpowerRequest']);
         Route::get('/requestor/{id}', [ManpowerRequestCtrl::class, 'getManpowerRequestByRequestor']);
+        Route::get('/approve/{mrf_no}', [ManpowerRequestCtrl::class, 'approveMRF']);
+        Route::get('/extractPositions', [ManpowerRequestCtrl::class, 'getPositions']);
         Route::post('/generate', [ManpowerRequestCtrl::class, 'generateExcel']);
         Route::post('/save', [ManpowerRequestCtrl::class, 'store']);
         Route::patch('/delete/{id}', [ManpowerRequestCtrl::class, 'destroy']);
@@ -213,6 +213,8 @@ Route::group(
     ['prefix' => 'tasks/annual-physical-exam'],
     function () {
         Route::get('/{year}', [APECtrl::class, 'index']);
+        Route::get('/employee/{empid}', [APECtrl::class, 'getEmployee']);
+        Route::get('/branch/{division}', [APECtrl::class, 'getBranch']);
         Route::get('/show/{id}', [APECtrl::class, 'show']);
         Route::post('/save', [APECtrl::class, 'store']);
         Route::post('/generateExcel', [APECtrl::class, 'generateToExcel']);

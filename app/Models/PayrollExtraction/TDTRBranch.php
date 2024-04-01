@@ -11,7 +11,7 @@ class TDTRBranch extends Model
 
     protected $table = 'tDtrBranch';
     protected $primaryKey = 'uniqueid';
-    
+
     protected $fillable =
     [
         "empid",

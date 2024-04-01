@@ -34,6 +34,28 @@ class APECtrl extends Controller
         return response()->json($data, 200);
     }
 
+    public function getEmployee($empid)
+    {
+        $data = AnnualPhysicalExam::select('tEmployee.wname', 'tEmployee.Positn', 'tEmployee.division', 'tApe.*')
+            ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
+            ->where('tApe.empId', '=', $empid)
+            ->orderByRaw('CAST(tApe.medical AS VARCHAR(MAX))', 'asc')
+            ->get();
+
+        return response()->json($data, 200);
+    }
+
+    public function getBranch($division)
+    {
+        $data = AnnualPhysicalExam::select('tEmployee.wname', 'tEmployee.Positn', 'tEmployee.division', 'tApe.*')
+            ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
+            ->where('tEmployee.division', '=', trim($division))
+            ->orderByRaw('CAST(tApe.medical AS VARCHAR(MAX))', 'asc')
+            ->get();
+
+        return response()->json($data, 200);
+    }
+
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
@@ -94,7 +116,8 @@ class APECtrl extends Controller
     {
         $data = (object) [
             'empid' => $request->empId,
-            'year' => $request->year,
+            'yearFrom' => $request->yearFrom,
+            'yearTo' => $request->yearTo,
             'division' => $request->division,
             'class' => $request->class,
         ];
@@ -107,6 +130,8 @@ class APECtrl extends Controller
             $data = $this->excelPerClass($data);
         } elseif ($request->type == 'DivClass') {
             $data = $this->excelDivisionClass($data);
+        } elseif($request->type == 'ALL') {
+            $data = $this->extractAll();
         }
 
         if ($data) {
@@ -116,13 +141,25 @@ class APECtrl extends Controller
         return response()->json([], 400);
     }
 
+    public function extractAll()
+    {
+        $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tEmployee.division', 'tApe.*')
+        ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
+        ->orderByRaw('CAST(tApe.medical AS VARCHAR(MAX))', 'asc')
+        ->orderBy('tEmployee.wname', 'asc')
+        ->get();
+
+        return $info;
+    }
+
     public function excelInvidivual(object $data)
     {
         $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tEmployee.division', 'tApe.*')
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
             ->where('tApe.empId', '=', $data->empid)
-            ->where('tApe.year', '=', $data->year)
+            ->whereBetween('tApe.year', [ $data->yearFrom, $data->yearTo])
             ->where('tEmployee.eRem', '=', 'Active')
+            ->orderByRaw('CAST(tApe.medical AS VARCHAR(MAX))', 'asc')
             ->orderBy('tEmployee.wname', 'asc')
             ->get();
 
@@ -134,8 +171,9 @@ class APECtrl extends Controller
         $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tEmployee.division', 'tApe.*')
         ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
         ->where('tEmployee.division', '=', $data->division)
-        ->where('tApe.year', '=', $data->year)
+        ->whereBetween('tApe.year', [ $data->yearFrom, $data->yearTo])
         ->where('tEmployee.eRem', '=', 'Active')
+        ->orderByRaw('CAST(tApe.medical AS VARCHAR(MAX))', 'asc')
         ->orderBy('tEmployee.wname', 'asc')
         ->get();
 
@@ -147,8 +185,9 @@ class APECtrl extends Controller
         $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tEmployee.division', 'tApe.*')
         ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
         ->whereRaw('CAST(tApe.medical AS VARCHAR(MAX)) = ?', [$data->class])
-        ->where('tApe.year', '=', $data->year)
+        ->whereBetween('tApe.year', [ $data->yearFrom, $data->yearTo])
         ->where('tEmployee.eRem', '=', 'Active')
+        ->orderByRaw('CAST(tApe.medical AS VARCHAR(MAX))', 'asc')
         ->orderBy('tEmployee.wname', 'asc')
         ->get();
 
@@ -161,8 +200,9 @@ class APECtrl extends Controller
         ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
         ->where('tEmployee.division', '=', $data->division)
         ->whereRaw('CAST(tApe.medical AS VARCHAR(MAX)) = ?', [$data->class])
-        ->where('tApe.year', '=', $data->year)
+        ->whereBetween('tApe.year', [ $data->yearFrom, $data->yearTo])
         ->where('tEmployee.eRem', '=', 'Active')
+        ->orderByRaw('CAST(tApe.medical AS VARCHAR(MAX))', 'asc')
         ->orderBy('tEmployee.wname', 'asc')
         ->get();
 

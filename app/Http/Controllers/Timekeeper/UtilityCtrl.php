@@ -70,6 +70,42 @@ class UtilityCtrl extends Controller
         }
     }
 
+    public function updateMassLogs(Request $request)
+    {
+
+        try {
+            $helper = new HelpersCtrl();
+
+            foreach($request->logs as $value) {
+
+                $history_data = (object) [
+                    'program_name' => 'Attendance Evaluator',
+                    'action_type' => 'Edit Time Logs of employee # ' . $value['EmpID'] . ' from ' . $value['old_log'] . ' to ' . $value['new_log'],
+                    'UserID' => $request->UserID,
+                ];
+
+                $helper->saveTransactionHistory($history_data);
+
+                TDTRBranch::where('empid', '=', $value['EmpID'])
+                ->whereDate('trdate', '=', date('Y-m-d', strtotime($value['trdate'])))
+                ->where('uniqueid', '=', $value['uniqueid'])
+                ->update([$value['column'] => is_null($value['new_log']) ? null : date('Y-m-d H:i', strtotime($value['new_log']))]);
+
+            }
+
+            DB::commit();
+            return response()
+                ->json(['message' => "You have successfully updated the logs"]);
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage(),
+            ]);
+        }
+    }
+
     public function updateRemarks(Request $request)
     {
         $history_data = (object) [
@@ -323,7 +359,7 @@ class UtilityCtrl extends Controller
             ->orderBy('trdate', 'asc')
             ->get();
         }
-    
+
         $pdf = Pdf::loadView('TimeKeeper.print_tk', ['head' => $head, 'body' => $dtr])->setPaper('a4', 'landscape');
         return $pdf->stream('daily_time_record_.' . $employee_id . '_for_' . $date_periods->start_period . ' - ' . $date_periods->end_period . ".pdf"); // ->download
     }

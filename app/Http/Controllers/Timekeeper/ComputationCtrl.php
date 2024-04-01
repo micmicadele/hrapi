@@ -310,7 +310,7 @@ class ComputationCtrl extends Controller
                 if ($overtime > 120 && $absent >= 0.5) {
                     $absent = 0;
                 }
-
+                /////Handling Lates
                 if ($late > 120 && $undertime > 120) {
                     $absent = 1;
                     $late = 0;
@@ -454,22 +454,22 @@ class ComputationCtrl extends Controller
                         $late = 0;
                     }
                 }
-
+                // echo $absent . ' - ' . $tr_date . "\n";
                 // Handle leaves
                 $lv_types = [
                     'sick_leave' => $sick_leave,
                     'vacation_leave' => $vacation_leave,
                     'emergency_leave' => $emergency_leave,
                 ];
-
+                //Jp's Changes , Made it so when the employee has any type of leave it will return absent as zero
                 foreach ($lv_types as $leave_type => $leave) {
-                    if ($$leave_type === 1) {
+                    if ($$leave_type === 1 || $$leave_type == 0.5) {
                         $absent = 0;
                         $undertime = 0;
                         $late = 0;
                     }
 
-                    if ($$leave_type == 0.5 && $absent >= 0.5) {
+                    if ($$leave_type == 0.5 && $absent == 0.5) {
                         $absent -= 0.5;
                     }
                 }
@@ -711,7 +711,7 @@ class ComputationCtrl extends Controller
 
             if ($time_id_details['no_of_logs'] == 4) {
                 $requiredMinLog = $time_id_details['requiredLogs']['LOG1'];
-                $requiredMaxLog = $time_id_details['requierdLogs']['LOG4'];
+                $requiredMaxLog = $time_id_details['requiredLogs']['LOG4'];
             }
             if ($time_id_details['no_of_logs'] == 2) {
                 $requiredMinLog = $time_id_details['requiredLogs']['LOG1'];
@@ -745,7 +745,7 @@ class ComputationCtrl extends Controller
             return $flexiTimeObject;
         }
 
-        if ($isFlexi && $isAbsent && !$isRestDay) {
+        if ($isFlexi && $isAbsent && !$isRestDay && !$isHoliday) {
 
             if (empty($ob)) {
                 $flexiTimeObject = (object) [
@@ -757,11 +757,24 @@ class ComputationCtrl extends Controller
                 return $flexiTimeObject;
             }
         }
+//Added condition for managers that are flexi time and has holidays
+        if ($isFlexi && $isAbsent && $isHoliday) {
 
+            if (empty($ob)) {
+                $flexiTimeObject = (object) [
+                    'isFlexi' => 1,
+                    'requiredMins' => 0,
+                    'renderedMins' => 0,
+                    'isAbsent' => 0,
+                ];
+                return $flexiTimeObject;
+            }
+        }
+        //Changed that when OB has value over or equal to 0.5
         if ($isNoLogOut) {
             if (!empty($ob)) {
                 $estNumDays = $ob->EstNumDays;
-                if ($estNumDays >= 1) {
+                if ($estNumDays >= 0.5) {
                     return (object) ['isFlexi' => 0, 'requiredMins' => 0, 'renderedMins' => 0, 'isAbsent' => 0];
                 }
             }
@@ -1032,7 +1045,7 @@ class ComputationCtrl extends Controller
                 if ($this->isBetweenNightDiff($minRenderedLogs->format('Y-m-d H:i')) && $minRenderedLogs->format('H') < 6) {
                     if ($ot_date1 <= $minRenderedLogs) {
                         $early_nd += $this->computeFullOT($minRenderedLogs, $endND, "ND", $required_logs, $isHoliday);
-                    } else if ($ot_date1 >= $minRenderedLogs) {
+                    } elseif ($ot_date1 >= $minRenderedLogs) {
                         $early_nd += $this->computeFullOT($ot_date1, $endND, "ND", $required_logs, $isHoliday);
                     }
                 }
@@ -1048,12 +1061,12 @@ class ComputationCtrl extends Controller
             if ($endND->format('Y-m-d H:i') >= $ot_date2->format('Y-m-d H:i')) {
                 if (($ot_date2->format('Y-m-d H:i') <= $ob_time2->format('Y-m-d H:i')) && ($ot_date2->format('Y-m-d H:i') <= $rendered_log_for_this_day->format('Y-m-d H:i'))) {
                     $date2 = $ot_date2;
-                } else if (($ob_time2->format('Y-m-d H:i') <= $ot_date2->format('Y-m-d H:i')) && ($ob_time2->format('Y-m-d H:i') <= $rendered_log_for_this_day->format('Y-m-d H:i'))) {
+                } elseif (($ob_time2->format('Y-m-d H:i') <= $ot_date2->format('Y-m-d H:i')) && ($ob_time2->format('Y-m-d H:i') <= $rendered_log_for_this_day->format('Y-m-d H:i'))) {
                     $date2 = $ob_time2;
                 } else {
                     $date2 = $rendered_log_for_this_day;
                 }
-            } else if ($ot_date2->format('Y-m-d H:i') > $endND->format('Y-m-d H:i')) {
+            } elseif ($ot_date2->format('Y-m-d H:i') > $endND->format('Y-m-d H:i')) {
 
                 //if ot date is soso lampas, than night diff then ung logs tingnan
                 if ($rendered_log_for_this_day->format('Y-m-d H:i') < $endND->format('Y-m-d H:i')) {
@@ -1089,7 +1102,7 @@ class ComputationCtrl extends Controller
             if ($this->isBetweenNightDiff($minRenderedLogs->format('Y-m-d H:i')) && $minRenderedLogs->format('H') < 6) {
                 if ($ot_date1 <= $minRenderedLogs) {
                     $total += $this->computeFullOT($minRenderedLogs, $endND, "ND", $required_logs, $isHoliday);
-                } else if ($ot_date1 >= $minRenderedLogs) {
+                } elseif ($ot_date1 >= $minRenderedLogs) {
                     $total += $this->computeFullOT($ot_date1, $endND, "ND", $required_logs, $isHoliday);
                 }
             }
@@ -1337,7 +1350,7 @@ class ComputationCtrl extends Controller
                     if ($this->isBetweenNightDiff($minRenderedLogs->format('Y-m-d H:i')) && $minRenderedLogs->format('H') < 6) {
                         if ($ot_From <= $minRenderedLogs) {
                             $total += $this->computeFullOT($minRenderedLogs, $endND, "ND", $required_logs, $isHoliday);
-                        } else if ($ot_From >= $minRenderedLogs) {
+                        } elseif ($ot_From >= $minRenderedLogs) {
                             $total += $this->computeFullOT($ot_From, $endND, "ND", $required_logs, $isHoliday);
                         }
                     }
@@ -2020,6 +2033,7 @@ class ComputationCtrl extends Controller
                         $totalLates += $this->computeMinutes($time_id_details['requiredLogs']['LOG3'], $rendered_logs['min_and_max_logs']['min'], 1);
                     }
                 } else {
+                    //
                     $totalLates += $this->computeMinutes($time_id_details['min_and_max_logs']['min'], $rendered_logs['min_and_max_logs']['min'], 1);
                     $totalLates += $this->computeMinutes($time_id_details['requiredLogs']['LOG3'], $rendered_logs['renderedLogs']['LOG3'], 1);
                 }
