@@ -213,6 +213,8 @@ Route::group(
     ['prefix' => 'tasks/annual-physical-exam'],
     function () {
         Route::get('/{year}', [APECtrl::class, 'index']);
+        Route::get('/employee/{empid}', [APECtrl::class, 'getEmployee']);
+        Route::get('/branch/{division}', [APECtrl::class, 'getBranch']);
         Route::get('/show/{id}', [APECtrl::class, 'show']);
         Route::post('/save', [APECtrl::class, 'store']);
         Route::post('/generateExcel', [APECtrl::class, 'generateToExcel']);
