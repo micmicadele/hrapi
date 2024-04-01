@@ -28,29 +28,29 @@ class ExitInterviewCtrl extends Controller
     protected $posting_rules = [
         'Empid' => ['required'],
         'language' => ['required'],
-        'check1' => ['required', 'min:2', 'max:255'],
-        'question3' => ['required', 'min:2', 'max:255'],
-        'question4' => ['required', 'min:2', 'max:255'],
-        'question5' => ['required', 'min:2', 'max:255'],
-        'question6' => ['required', 'min:2', 'max:255'],
+        'check1' => ['required'],
+        'question3' => ['required', 'min:4', 'max:255'],
+        'question4' => ['required', 'min:4', 'max:255'],
+        'question5' => ['required', 'min:4', 'max:255'],
+        'question6' => ['required', 'min:4', 'max:255'],
         'radio7' => ['required', 'min:2', 'max:255'],
         'radio8' => ['required', 'min:2', 'max:255'],
         'radio9' => ['required', 'min:2', 'max:255'],
-        'question10' => ['required', 'min:2', 'max:255'],
+        'question10' => ['required', 'min:4', 'max:255'],
         'radio11' => ['required', 'min:2', 'max:255'],
         'radio12' => ['required', 'min:2', 'max:255'],
         'radio13' => ['required', 'min:2', 'max:255'],
         'radio14' => ['required', 'min:2', 'max:255'],
-        'question15' => ['required', 'min:2', 'max:255'],
-        'question16' => ['required', 'min:2', 'max:255'],
+        'question15' => ['required', 'min:4', 'max:255'],
+        'question16' => ['required', 'min:4', 'max:255'],
         'radio17' => ['required', 'min:2', 'max:255'],
         'radio19' => ['required', 'min:2', 'max:255'],
         'radio20' => ['required', 'min:2', 'max:255'],
-        'question20' => ['required', 'min:2', 'max:255'],
+        'question20' => ['required', 'min:4', 'max:255'],
         'radio21' => ['required', 'min:2', 'max:255'],
         'radio22' => ['required', 'min:2', 'max:255'],
-        'question22' => ['required', 'min:2', 'max:255'],
-        'question23' => ['required', 'min:2', 'max:255'],
+        'question22' => ['required', 'min:4', 'max:255'],
+        'question23' => ['required', 'min:4', 'max:255'],
         'radio24' => ['required', 'min:2', 'max:255'],
         'radio25' => ['required', 'min:2', 'max:255'],
         'job25' => ['required', 'min:2', 'max:255'],
@@ -63,21 +63,21 @@ class ExitInterviewCtrl extends Controller
         'radio26' => ['required', 'min:2', 'max:255'],
         'radio27' => ['required', 'min:2', 'max:255'],
         'radio28' => ['required', 'min:2', 'max:255'],
-        'question29' => ['required', 'min:2', 'max:255'],
+        'question29' => ['required', 'min:4', 'max:255'],
         'radio30' => ['required', 'min:2', 'max:255'],
         'radio31' => ['required', 'min:2', 'max:255'],
         'radio32' => ['required', 'min:2', 'max:255'],
-        'question33' => ['required', 'min:2', 'max:255'],
-        'question34' => ['required', 'min:2', 'max:255'],
+        'question33' => ['required', 'min:4', 'max:255'],
+        'question34' => ['required', 'min:4', 'max:255'],
         'radio35' => ['required', 'min:2', 'max:255'],
         'radio36' => ['required', 'min:2', 'max:255'],
         'radio37' => ['required', 'min:2', 'max:255'],
-        'question38' => ['required', 'min:2', 'max:255'],
-        'question39' => ['required', 'min:2', 'max:255'],
+        'question38' => ['required', 'min:4', 'max:255'],
+        'question39' => ['required', 'min:4', 'max:255'],
     ];
 
     protected $messages = [
-        'min' => 'Please provide answers for all the questions.',
+        'min' => 'Please provide proper answers for all the questions.',
         'max' => 'Answers are limited to 255 characters.',
         'required' => 'Please complete the Interview',
         'Empid.required' => 'You are not authorized to do this!',
@@ -97,7 +97,7 @@ class ExitInterviewCtrl extends Controller
 
     public function show(string $headid, string $empid)
     {
-        $head = ExitInterview::select('tEmployee.Wname', 'tEmployee.Fname', 'zxbsamt.bsamt', 'tEmployee.Sex', 'tEmployee.Fname', 'tEmployee.levelid', 'tEmployee.separatedate', 'tEmployee.Department', 'tEmployee.Positn', 'tEmployee.Division', DB::raw('CAST(tEmployee.dHired as date) as dHired'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'), 'tEmployee_exit.*')
+        $head = ExitInterview::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), 'tEmployee.Fname', 'zxbsamt.bsamt', 'tEmployee.Sex', 'tEmployee.Fname', 'tEmployee.levelid', 'tEmployee.separatedate', 'tEmployee.Department', 'tEmployee.Positn', 'tEmployee.Division', DB::raw('CAST(tEmployee.dHired as date) as dHired'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'), 'tEmployee_exit.*')
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tEmployee_exit.Empid')
             ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee_exit.Empid')
             ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee_exit.Empid')
@@ -200,7 +200,7 @@ class ExitInterviewCtrl extends Controller
 
         $dateToday = Carbon::now();
 
-        $head = ExitInterview::select('tEmployee.Wname', 'zxbsamt.bsamt', 'tEmployee.Sex', 'tEmployee.Fname', 'tEmployee.Lname', DB::raw("CONCAT(LEFT(tEmployee.Mname, 1), '.') AS Mname"), 'tEmployee.levelid', 'tEmployee.separatedate', 'tEmployee.Department', 'tEmployee.Positn', 'tEmployee.Division', DB::raw('CAST(tEmployee.dHired as date) as dHired'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'), 'tEmployee_exit.*')
+        $head = ExitInterview::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), 'zxbsamt.bsamt', 'tEmployee.Sex', 'tEmployee.Fname', 'tEmployee.Lname', DB::raw("CONCAT(LEFT(tEmployee.Mname, 1), '.') AS Mname"), 'tEmployee.levelid', 'tEmployee.separatedate', 'tEmployee.Department', 'tEmployee.Positn', 'tEmployee.Division', DB::raw('CAST(tEmployee.dHired as date) as dHired'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'), 'tEmployee_exit.*')
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tEmployee_exit.Empid')
             ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee_exit.Empid')
             ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee_exit.Empid')
@@ -224,8 +224,7 @@ class ExitInterviewCtrl extends Controller
         $head->lengthofservice = $this->getLengthOfService($head->dHired, $head->separation);
 
         if (!empty($head)) {
-            $pdf = Pdf::loadView($head->language == 'ENGLISH' ? 'ExitInterview.print_ei_english' : 'ExitInterview.print_ei_tagalog', ['head' => $head, 'data' => $data])->setPaper('legal', 'portrait');
-            return $pdf->stream('Exit_Interview_of_' . $head->Fname . '-' . $dateToday . ".pdf");
+            return response()->json($head);
         }
 
         return response()->json(['message' => "Exit Interview does not exist."], 400);

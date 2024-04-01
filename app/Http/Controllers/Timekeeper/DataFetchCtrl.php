@@ -267,7 +267,7 @@ class DataFetchCtrl extends Controller
         $currentDate = $date->format('Y-m-d');
 
         $crd = ApprovedCRD::where('EmpID', '=', $employee_id)
-            ->whereDate('Date2', '=', $currentDate)
+            ->whereDate('Date1', '=', $currentDate)
             ->where('FinalStatus', '=', 1)
             ->first();
 
@@ -282,11 +282,11 @@ class DataFetchCtrl extends Controller
         $currentDate = $date->format('Y-m-d');
         $newRestDay = $newRD->format('Y-m-d');
 
-        TDTRBranch::where('EmpID', '=', $employee_id)
+        TDTRBranch::where('empid', '=', $employee_id)
             ->whereDate('trdate', '=', $currentDate)
             ->update(['timeid' => $crd_hist->TimeId1]);
 
-        TDTRBranch::where('EmpID', '=', $employee_id)
+        TDTRBranch::where('empid', '=', $employee_id)
             ->whereDate('trdate', '=', $newRestDay)
             ->update(['timeid' => $crd_hist->TimeId2]);
     }
@@ -618,7 +618,7 @@ class DataFetchCtrl extends Controller
             $data = (array) [
                 'empid' => $employee_info->EmpID,
                 'trdate' => $date->format('Y-m-d'),
-                'timeid' => $employee_info->LevelID,
+                'timeid' => $employee_info->TimeID,
             ];
 
             TDTRBranch::create($data);
@@ -860,7 +860,7 @@ class DataFetchCtrl extends Controller
                 break;
             case $minutes >= 60:
                 $ut = 60;
-            // no break
+                // no break
             default:
                 $ut = 0;
                 break;

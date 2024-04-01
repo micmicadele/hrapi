@@ -60,6 +60,7 @@ class ManpowerRequestCtrl extends Controller
 
         return response()->json(['message' => 'Data Found', 'data' => $ManpowerRequests]);
     }
+
     /**
      * Store a newly created resource in storage.
      */
@@ -253,18 +254,102 @@ class ManpowerRequestCtrl extends Controller
             'company' => $request->company,
             'branch' => $request->branch,
             'position' => $request->position,
+            'status' => $request->status,
         ];
 
-        if ($request->branch == '' && $request->position == '') {
-            return $this->filterByCompany($data);
-        } elseif ($request->position == '' && $request->company == '') {
-            return $this->filterByBranch($data);
-        } elseif ($request->branch == '' && $request->company == '') {
-            return $this->filterByPosition($data);
-        } elseif ($request->branch == '') {
-            return $this->filterByCompanyAndPosition($data);
+        if ($request->type == 'Applicants') {
+            if ($request->branch == '' && $request->position == '') {
+                return $this->filterByCompany($data);
+            } elseif ($request->position == '' && $request->company == '') {
+                return $this->filterByBranch($data);
+            } elseif ($request->branch == '' && $request->company == '') {
+                return $this->filterByPosition($data);
+            } elseif ($request->branch == '') {
+                return $this->filterByCompanyAndPosition($data);
+            } elseif ($request->position == '') {
+                return $this->filterByCompanyAndBranch($data);
+            }
+        } else {
+            return $this->filterByStatus($data);
         }
     }
+
+    public function filterByStatus(object $data)
+    {
+        $array = array();
+
+        $manpower = ManpowerRequest::select('tmrf.*')
+            ->where('status', '=', $data->status)
+            ->get();
+
+        if (!empty($manpower)) {
+            foreach ($manpower as $mrf) {
+                $applicant_data = ApplicantMonitoring::where('mrfID', '=', +$mrf->rsno)->orderBy('applicationStatus')->get();
+
+                foreach ($applicant_data as $applicant) {
+                    $applicant_arr = (object) [
+                        'position' => $mrf->position,
+                        'branch' => $mrf->branch,
+                        'mrf_number' => $mrf->rsno,
+                        'applicant' => $applicant->firstName . ' ' . $applicant->lastName,
+                        'salary' => $applicant->salary ? $applicant->salary : 'Not Indicated',
+                        'status' => $applicant->applicationStatus ? $applicant->applicationStatus : '',
+                        'hiring_date' => $applicant->targetHiringdate ? date('Y-m-d', strtotime($applicant->targetHiringdate)) : '',
+                        'date_hired' => $applicant->dateHired ? date('Y-m-d', strtotime($applicant->dateHired)) : '',
+                    ];
+
+                    array_push($array, $applicant_arr);
+                }
+            }
+        }
+
+        if (count($array) > 0) {
+            return response()->json(['message' => 'Data Found', 'data' => $array]);
+        }
+
+        return response()->json(['message' => 'No Applicant Data was found'], 400);
+    }
+
+    public function filterByCompanyAndBranch(object $data)
+    {
+        $array = array();
+
+        $manpower = ManpowerRequest::select('tmrf.*')
+            ->where('status', '!=', 4)
+            ->where(function ($query) use ($data) {
+                $query->where('branch', 'LIKE', '%' . $data->company . '%')
+                    ->orWhere('branch', '=', $data->branch);
+            })
+            ->get();
+
+        if (!empty($manpower)) {
+            foreach ($manpower as $mrf) {
+                $applicant_data = ApplicantMonitoring::where('mrfID', '=', +$mrf->rsno)->orderBy('applicationStatus')->get();
+
+                foreach ($applicant_data as $applicant) {
+                    $applicant_arr = (object) [
+                        'position' => $mrf->position,
+                        'branch' => $mrf->branch,
+                        'mrf_number' => $mrf->rsno,
+                        'applicant' => $applicant->firstName . ' ' . $applicant->lastName,
+                        'salary' => $applicant->salary ? $applicant->salary : 'Not Indicated',
+                        'status' => $applicant->applicationStatus ? $applicant->applicationStatus : '',
+                        'hiring_date' => $applicant->targetHiringdate ? date('Y-m-d', strtotime($applicant->targetHiringdate)) : '',
+                        'date_hired' => $applicant->dateHired ? date('Y-m-d', strtotime($applicant->dateHired)) : '',
+                    ];
+
+                    array_push($array, $applicant_arr);
+                }
+            }
+        }
+
+        if (count($array) > 0) {
+            return response()->json(['message' => 'Data Found', 'data' => $array]);
+        }
+
+        return response()->json(['message' => 'No Applicant Data was found'], 400);
+    }
+
     public function filterByCompany(object $data)
     {
         $array = array();

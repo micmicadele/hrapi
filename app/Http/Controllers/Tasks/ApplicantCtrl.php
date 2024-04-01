@@ -120,16 +120,17 @@ class ApplicantCtrl extends Controller
         if ($validator->fails()) {
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
+
         $applicant = ApplicantMonitoring::find($id);
 
         try {
             ManpowerRequest::where('rsno', '=', str_pad($applicant->mrfID, 8, '0', STR_PAD_LEFT))
             ->update(['status' => $request->status]);
 
-              $applicant->update($request->all() + ['modifiedDate' => date('Y-m-d')]);
+            $applicant->update($request->all() + ['modifiedDate' => date('Y-m-d')]);
 
 
-                return response()->json([  'message' => 'Applicant has been updated successfully'], 200);
+            return response()->json([  'message' => 'Applicant has been updated successfully'], 200);
         } catch (Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
