@@ -56,7 +56,6 @@
         </header>
 
         <div id="table-container" style="position: relative; top:15mm; bottom:0mm; width:190mm; font-size:9px; ">
-            {{ $total_months }}
             <table width="100%" style='font-size:9px; position:relative; margin-left: 24px;'>
                 <tr>
                     <td style="font-weight:bold;">

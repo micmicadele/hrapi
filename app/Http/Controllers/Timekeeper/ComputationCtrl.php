@@ -1964,7 +1964,13 @@ class ComputationCtrl extends Controller
                 }
             }
         } else {
-            $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['min_and_max_logs']['max'], 2);
+            if ($time_id_details['schedule']->isNextDayLogOut == "1") {
+                // if isNextDayLogOut (PM nag-logged in and AM nag-out) is 1 then get the min(AM) of required_logs (ps. kinukuha ng required_logs[max] is pm) and rendered_logs[max]
+                // thats why i made condition that differenciate if tomorrow nag-out
+                $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['min'], $rendered_logs['min_and_max_logs']['min'], 2);
+            } else {
+                $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['min_and_max_logs']['max'], 2);
+            }
         }
 
         //if employee has ob lunch and required logs has 4 and has also rendered atleast 1 log
@@ -2011,7 +2017,14 @@ class ComputationCtrl extends Controller
                 return 0;
             }
             if ($rendered_logs['min_and_max_logs']['min']->format('A') == "AM") {
-                $totalLates += $this->computeMinutes($time_id_details['min_and_max_logs']['min'], $rendered_logs['min_and_max_logs']['min'], 1);
+
+                if ($time_id_details['schedule']->isNextDayLogOut == "1") {
+                    // if isNextDayLogOut (PM nag-logged in and AM nag-out) is 1 then get the max(PM) of required_logs (ps. kinukuha ng required_logs[min] is am) and rendered_logs[max]
+                    // thats why i made condition that differenciate if tomorrow nag-out
+                    $totalLates += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['min_and_max_logs']['max'], 1);
+                } else {
+                    $totalLates += $this->computeMinutes($time_id_details['min_and_max_logs']['min'], $rendered_logs['min_and_max_logs']['min'], 1);
+                }
             } else {
                 $totalLates += $this->computeMinutes($time_id_details['no_of_logs'] == 2 ? $time_id_details['requiredLogs']['LOG1'] : $time_id_details['requiredLogs']['LOG3'], $rendered_logs['min_and_max_logs']['min'], 1);
             }
