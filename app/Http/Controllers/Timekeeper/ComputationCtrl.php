@@ -711,7 +711,7 @@ class ComputationCtrl extends Controller
 
             if ($time_id_details['no_of_logs'] == 4) {
                 $requiredMinLog = $time_id_details['requiredLogs']['LOG1'];
-                $requiredMaxLog = $time_id_details['requierdLogs']['LOG4'];
+                $requiredMaxLog = $time_id_details['requiredLogs']['LOG4'];
             }
             if ($time_id_details['no_of_logs'] == 2) {
                 $requiredMinLog = $time_id_details['requiredLogs']['LOG1'];
