@@ -473,7 +473,7 @@ class ComputationCtrl extends Controller
                         $absent -= 0.5;
                     }
                 }
-                echo $absent . ' - ' . $tr_date . "\n";
+
                 // Adjust absent value based on total logs
                 if ($total_hours_rendered < 8 && $total_hours_rendered >= 5) {
                     if ($vacation_leave || $emergency_leave || $sick_leave) {
