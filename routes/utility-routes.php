@@ -62,6 +62,16 @@ Route::group(
                 Route::post('/finalize-dtr', [ComputationCtrl::class, 'finalizeData']);
             }
         );
+
+        //text dtr
+        Route::group(
+            ['prefix' => '/test'],
+            function () {
+                Route::get('/calculate/{employee_id}/{month}/{year}', [ComputationCtrl::class, 'processDTR']);
+                Route::get('/lates/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeLates']);
+                Route::get('/undertime/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeUndertime']);
+                Route::get('/nightdiff/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeNightDiff']);
+            }
+        );
     }
 );
-
