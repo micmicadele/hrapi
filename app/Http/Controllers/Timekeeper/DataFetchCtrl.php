@@ -113,6 +113,7 @@ class DataFetchCtrl extends Controller
                 'tEmployee.LevelID',
                 'tEmployee.Division',
                 'tEmployee.dHired',
+                'tEmployee.Positn',
                 'tEmployee.eRem',
                 'tEmployee.separateDate',
                 'tEmployee.Sex',
