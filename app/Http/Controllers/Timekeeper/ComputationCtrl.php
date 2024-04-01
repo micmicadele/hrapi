@@ -711,7 +711,7 @@ class ComputationCtrl extends Controller
 
             if ($time_id_details['no_of_logs'] == 4) {
                 $requiredMinLog = $time_id_details['requiredLogs']['LOG1'];
-                $requiredMaxLog = $time_id_details['requierdLogs']['LOG4'];
+                $requiredMaxLog = $time_id_details['requiredLogs']['LOG4'];
             }
             if ($time_id_details['no_of_logs'] == 2) {
                 $requiredMinLog = $time_id_details['requiredLogs']['LOG1'];
@@ -1032,7 +1032,7 @@ class ComputationCtrl extends Controller
                 if ($this->isBetweenNightDiff($minRenderedLogs->format('Y-m-d H:i')) && $minRenderedLogs->format('H') < 6) {
                     if ($ot_date1 <= $minRenderedLogs) {
                         $early_nd += $this->computeFullOT($minRenderedLogs, $endND, "ND", $required_logs, $isHoliday);
-                    } else if ($ot_date1 >= $minRenderedLogs) {
+                    } elseif ($ot_date1 >= $minRenderedLogs) {
                         $early_nd += $this->computeFullOT($ot_date1, $endND, "ND", $required_logs, $isHoliday);
                     }
                 }
@@ -1048,12 +1048,12 @@ class ComputationCtrl extends Controller
             if ($endND->format('Y-m-d H:i') >= $ot_date2->format('Y-m-d H:i')) {
                 if (($ot_date2->format('Y-m-d H:i') <= $ob_time2->format('Y-m-d H:i')) && ($ot_date2->format('Y-m-d H:i') <= $rendered_log_for_this_day->format('Y-m-d H:i'))) {
                     $date2 = $ot_date2;
-                } else if (($ob_time2->format('Y-m-d H:i') <= $ot_date2->format('Y-m-d H:i')) && ($ob_time2->format('Y-m-d H:i') <= $rendered_log_for_this_day->format('Y-m-d H:i'))) {
+                } elseif (($ob_time2->format('Y-m-d H:i') <= $ot_date2->format('Y-m-d H:i')) && ($ob_time2->format('Y-m-d H:i') <= $rendered_log_for_this_day->format('Y-m-d H:i'))) {
                     $date2 = $ob_time2;
                 } else {
                     $date2 = $rendered_log_for_this_day;
                 }
-            } else if ($ot_date2->format('Y-m-d H:i') > $endND->format('Y-m-d H:i')) {
+            } elseif ($ot_date2->format('Y-m-d H:i') > $endND->format('Y-m-d H:i')) {
 
                 //if ot date is soso lampas, than night diff then ung logs tingnan
                 if ($rendered_log_for_this_day->format('Y-m-d H:i') < $endND->format('Y-m-d H:i')) {
@@ -1089,7 +1089,7 @@ class ComputationCtrl extends Controller
             if ($this->isBetweenNightDiff($minRenderedLogs->format('Y-m-d H:i')) && $minRenderedLogs->format('H') < 6) {
                 if ($ot_date1 <= $minRenderedLogs) {
                     $total += $this->computeFullOT($minRenderedLogs, $endND, "ND", $required_logs, $isHoliday);
-                } else if ($ot_date1 >= $minRenderedLogs) {
+                } elseif ($ot_date1 >= $minRenderedLogs) {
                     $total += $this->computeFullOT($ot_date1, $endND, "ND", $required_logs, $isHoliday);
                 }
             }
@@ -1331,7 +1331,7 @@ class ComputationCtrl extends Controller
                     if ($this->isBetweenNightDiff($minRenderedLogs->format('Y-m-d H:i')) && $minRenderedLogs->format('H') < 6) {
                         if ($ot_From <= $minRenderedLogs) {
                             $total += $this->computeFullOT($minRenderedLogs, $endND, "ND", $required_logs, $isHoliday);
-                        } else if ($ot_From >= $minRenderedLogs) {
+                        } elseif ($ot_From >= $minRenderedLogs) {
                             $total += $this->computeFullOT($ot_From, $endND, "ND", $required_logs, $isHoliday);
                         }
                     }
