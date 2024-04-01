@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TDTRBranch;
-
 use Carbon\Carbon;
 use DateInterval;
 use DatePeriod;
@@ -24,7 +23,6 @@ class ComputationCtrl extends Controller
             $value = 0;
         }
     }
-
 
     public function finalizeData(Request $request)
     {
@@ -71,7 +69,7 @@ class ComputationCtrl extends Controller
                         "trdate" => $value['trdate'],
                         "late" => ($value['late']),
                         "ut" => ($value['ut']),
-                        "otcode" =>  $value['ot'] > 0 ? $value['otcode'] : 0,
+                        "otcode" => $value['ot'] > 0 ? $value['otcode'] : 0,
                         "ot" => ($value['ot']),
                         "nd" => ($value['nd']),
                         "absent" => ($value['absent']),
@@ -138,9 +136,9 @@ class ComputationCtrl extends Controller
             $employee_details = $data_fetch->getEmployeeInformation($employee_id)->getData();
 
             //get total credits remaining
-            $total_emergency_leave =  (float) $data_fetch->getTotalEL($employee_id, $start_period->format('Y-m-d'));
-            $total_vacation_leave =  (float) $employee_details->VL;
-            $total_sick_leave =  (float) $employee_details->SL;
+            $total_emergency_leave = (float) $data_fetch->getTotalEL($employee_id, $start_period->format('Y-m-d'));
+            $total_vacation_leave = (float) $employee_details->VL;
+            $total_sick_leave = (float) $employee_details->SL;
 
             $placeholder_for_total_VL = $total_vacation_leave;
             $placeholder_for_total_SL = $total_sick_leave;
@@ -194,7 +192,7 @@ class ComputationCtrl extends Controller
 
                 $total_hours_rendered = $this->getTotalHours($rendered_logs['min_and_max_logs']);
 
-                $year =  $helper->getInfoBetweenDate($date_hired, $tr_date);
+                $year = $helper->getInfoBetweenDate($date_hired, $tr_date);
 
                 if ((int) $year->y == 0) {
                     $total_vacation_leave = 0;
@@ -556,29 +554,29 @@ class ComputationCtrl extends Controller
                     "out2" => $rendered_logs['renderedLogs']['LOG4']?->format('Y-m-d H:i'),
                     "trdate" => $tr_date,
                     "late" => $this->formatNumbers($late),
-                    "ut" =>  $this->formatNumbers($undertime),
+                    "ut" => $this->formatNumbers($undertime),
                     "otcode" => ($overtime > 0) ? $overtime_code : 0,
-                    "ot" =>  $this->formatNumbers($overtime),
+                    "ot" => $this->formatNumbers($overtime),
                     "otInfo" => $filed_ot, // Newly Added Jp
-                    "nd" =>  $this->formatNumbers($night_differential),
-                    "absent" =>  $this->formatNumbers($absent),
-                    "sl" =>  $this->formatNumbers($sick_leave),
+                    "nd" => $this->formatNumbers($night_differential),
+                    "absent" => $this->formatNumbers($absent),
+                    "sl" => $this->formatNumbers($sick_leave),
                     "slInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'SICK'), // Newly Added Jp
                     "noSL" => $noSL,
-                    "el" =>  $this->formatNumbers($emergency_leave),
+                    "el" => $this->formatNumbers($emergency_leave),
                     "elInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'EMERGENCY'), // Newly Added Jp
                     "noEL" => $noEL,
-                    "vl" =>  $this->formatNumbers($vacation_leave),
+                    "vl" => $this->formatNumbers($vacation_leave),
                     "vlInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'VACATION'), // Newly Added Jp
                     "noVL" => $noVL,
-                    "bl" =>  $this->formatNumbers($bereavement_leave),
+                    "bl" => $this->formatNumbers($bereavement_leave),
                     "blInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'BEREAVEMENT'), // Newly Added Jp
-                    "pl" =>  $this->formatNumbers($pm_ternity_leave),
-                    "ml" =>  $this->formatNumbers($pm_ternity_leave),
-                    "sus" =>  $this->formatNumbers($suspension),
-                    "ob" =>  $this->formatNumbers($obt),
+                    "pl" => $this->formatNumbers($pm_ternity_leave),
+                    "ml" => $this->formatNumbers($pm_ternity_leave),
+                    "sus" => $this->formatNumbers($suspension),
+                    "ob" => $this->formatNumbers($obt),
                     "obInfo" => [$filed_ob], // Newly Added Jp
-                    "wfh" =>  $this->formatNumbers($work_from_home),
+                    "wfh" => $this->formatNumbers($work_from_home),
                     "wfhInfo" => $filed_wfh, // Newly Added Jp
                     "timeid" => $rendered_logs['dtr_info']?->timeid,
                     "hol" => (float) $holiday['is_holiday'] == true ? 1 : 0,
@@ -635,7 +633,7 @@ class ComputationCtrl extends Controller
                 $filed_ot = $data_fetch->getOvertime($value['trdate'], $employee_details->EmpID, $isNextDayLogOut);
                 $work_suspension = $data_fetch->getWorkSuspension($value['trdate'], $employee_details->Division);
                 $filed_wfh = $data_fetch->getWFH($employee_details->EmpID, $value['trdate']);
-                $filed_ob = $data_fetch->getBusinessTrip($employee_details->EmpID,  $value['trdate'], $employee_details->LevelID);
+                $filed_ob = $data_fetch->getBusinessTrip($employee_details->EmpID, $value['trdate'], $employee_details->LevelID);
 
                 $data = (array) [
                     "empid" => $value['empid'],
@@ -645,42 +643,40 @@ class ComputationCtrl extends Controller
                     "out2" => $value['out2'],
                     "trdate" => $value['trdate'],
                     "late" => $this->formatNumbers($value['late']),
-                    "ut" =>  $this->formatNumbers($value['ut']),
-                    "otcode" =>  $value['ot'] > 0 ? $value['otcode'] : 0,
-                    "ot" =>  $this->formatNumbers($value['ot']),
+                    "ut" => $this->formatNumbers($value['ut']),
+                    "otcode" => $value['ot'] > 0 ? $value['otcode'] : 0,
+                    "ot" => $this->formatNumbers($value['ot']),
                     "otInfo" => $filed_ot, // Newly Added Jp
-                    "nd" =>  $this->formatNumbers($value['nd']),
-                    "absent" =>  $this->formatNumbers($value['absent']),
-                    "sl" =>  $this->formatNumbers($value['sl']),
+                    "nd" => $this->formatNumbers($value['nd']),
+                    "absent" => $this->formatNumbers($value['absent']),
+                    "sl" => $this->formatNumbers($value['sl']),
                     "slInfo" => $data_fetch->getLeave($value['empid'], $value['trdate'], 'SICK'), // Newly Added Jp
                     "noSL" => 0,
-                    "el" =>  $this->formatNumbers($value['el']),
+                    "el" => $this->formatNumbers($value['el']),
                     "elInfo" => $data_fetch->getLeave($value['empid'], $value['trdate'], 'EMERGENCY'), // Newly Added Jp
                     "noEL" => 0,
-                    "vl" =>  $this->formatNumbers($value['vl']),
+                    "vl" => $this->formatNumbers($value['vl']),
                     "vlInfo" => $data_fetch->getLeave($value['empid'], $value['trdate'], 'VACATION'), // Newly Added Jp
                     "noVL" => 0,
-                    "bl" =>  $this->formatNumbers($value['bl']),
+                    "bl" => $this->formatNumbers($value['bl']),
                     "blInfo" => $data_fetch->getLeave($value['empid'], $value['trdate'], 'BEREAVEMENT'), // Newly Added Jp
-                    "pl" =>  $this->formatNumbers($value['pl']),
-                    "ml" =>  $this->formatNumbers($value['ml']),
-                    "sus" =>  $this->formatNumbers($value['sus']),
-                    "ob" =>  $this->formatNumbers($value['ob']),
+                    "pl" => $this->formatNumbers($value['pl']),
+                    "ml" => $this->formatNumbers($value['ml']),
+                    "sus" => $this->formatNumbers($value['sus']),
+                    "ob" => $this->formatNumbers($value['ob']),
                     "obInfo" => [$filed_ob],
-                    "wfh" =>  $this->formatNumbers($value['wfh']),
+                    "wfh" => $this->formatNumbers($value['wfh']),
                     "wfhInfo" => $filed_wfh,
                     "timeid" => (float) $value['timeid'],
                     "hol" => (float) $value['hol'],
                     "pmonth" => $value['pmonth'],
                     "pyear" => $value['pyear'],
                     "Remarks" => trim($data_fetch->getTKRemarks($value['empid'], $value['trdate'])?->remarks),
-                    'worksus' =>  (float) $value['worksus'],
+                    'worksus' => (float) $value['worksus'],
                     'is_rest_day' => $required_logs['no_of_logs'] === 0 ? 1 : 0,
                     'is_work_sus' => is_null($work_suspension) ? 0 : 1,
                     'is_business_lunch' => is_null($filed_business_lunch) ? 0 : 1,
                 ];
-
-
 
                 array_push($final_array, $data);
             }
@@ -732,7 +728,7 @@ class ComputationCtrl extends Controller
                 $renderMinsInterval = $minRendered->diff($maxRendered);
 
                 $estNumDays = $ob->EstNumDays;
-                if ($estNumDays >= 1) {
+                if ($estNumDays >= 0.5) { //Changes Jp March 26, 2024
                     return (object) ['isFlexi' => 0, 'requiredMins' => 0, 'renderedMins' => 0, 'isAbsent' => 0];
                 } elseif ($estNumDays < 1) {
                     $requiredMins = $this->computeFullOT($requiredMinLog, $requiredMaxLog, null, $time_id_details, $isHoliday) / 2;
@@ -839,7 +835,7 @@ class ComputationCtrl extends Controller
         if (($isRestDay || $isHoliday) && $ob && count($overtime) > 0 && !$isAbsent) {
             $earlyNd = 0;
             $lateNd = 0;
-            $ob_time1 =  new \DateTime($ob->dDepTime);
+            $ob_time1 = new \DateTime($ob->dDepTime);
             $ob_time2 = new \DateTime($ob->dArvTime);
             $ot_date1 = new \DateTime($overtime[0]->tFrom);
             $ot_date2 = new \DateTime($overtime[0]->tTo);
@@ -848,7 +844,7 @@ class ComputationCtrl extends Controller
             $currentDate = $currDate->format('m-d-y');
             $otStartDate = $ot_date1->format('m-d-y');
             $otEndDate = $ot_date2->format('m-d-y');
-            $endND =  new \DateTime($startND->format('Y-m-d H:i'));
+            $endND = new \DateTime($startND->format('Y-m-d H:i'));
 
             $endND->setTime(06, 00);
 
@@ -863,7 +859,7 @@ class ComputationCtrl extends Controller
                     $date2 = $endND;
                 }
 
-                $total +=  $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
+                $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
 
                 if ($total >= 480) {
                     $total = 480;
@@ -874,7 +870,7 @@ class ComputationCtrl extends Controller
                 if ($ot_date1->format('H') < 6) {
                     $date1 = $ot_date1;
                     $date2 = $endND;
-                    $earlyNd =  $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
+                    $earlyNd = $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
                 }
 
                 if ($ot_date2->format('H') >= 22) {
@@ -887,7 +883,7 @@ class ComputationCtrl extends Controller
                         $date2 = $endND;
                     }
 
-                    $lateNd =  $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
+                    $lateNd = $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
                 }
 
                 $total = $earlyNd + $lateNd;
@@ -1036,7 +1032,7 @@ class ComputationCtrl extends Controller
                 if ($this->isBetweenNightDiff($minRenderedLogs->format('Y-m-d H:i')) && $minRenderedLogs->format('H') < 6) {
                     if ($ot_date1 <= $minRenderedLogs) {
                         $early_nd += $this->computeFullOT($minRenderedLogs, $endND, "ND", $required_logs, $isHoliday);
-                    } else  if ($ot_date1 >= $minRenderedLogs) {
+                    } else if ($ot_date1 >= $minRenderedLogs) {
                         $early_nd += $this->computeFullOT($ot_date1, $endND, "ND", $required_logs, $isHoliday);
                     }
                 }
@@ -1050,7 +1046,7 @@ class ComputationCtrl extends Controller
             $date1 = $startND;
 
             if ($endND->format('Y-m-d H:i') >= $ot_date2->format('Y-m-d H:i')) {
-                if (($ot_date2->format('Y-m-d H:i')  <= $ob_time2->format('Y-m-d H:i')) && ($ot_date2->format('Y-m-d H:i') <= $rendered_log_for_this_day->format('Y-m-d H:i'))) {
+                if (($ot_date2->format('Y-m-d H:i') <= $ob_time2->format('Y-m-d H:i')) && ($ot_date2->format('Y-m-d H:i') <= $rendered_log_for_this_day->format('Y-m-d H:i'))) {
                     $date2 = $ot_date2;
                 } else if (($ob_time2->format('Y-m-d H:i') <= $ot_date2->format('Y-m-d H:i')) && ($ob_time2->format('Y-m-d H:i') <= $rendered_log_for_this_day->format('Y-m-d H:i'))) {
                     $date2 = $ob_time2;
@@ -1093,7 +1089,7 @@ class ComputationCtrl extends Controller
             if ($this->isBetweenNightDiff($minRenderedLogs->format('Y-m-d H:i')) && $minRenderedLogs->format('H') < 6) {
                 if ($ot_date1 <= $minRenderedLogs) {
                     $total += $this->computeFullOT($minRenderedLogs, $endND, "ND", $required_logs, $isHoliday);
-                } else  if ($ot_date1 >= $minRenderedLogs) {
+                } else if ($ot_date1 >= $minRenderedLogs) {
                     $total += $this->computeFullOT($ot_date1, $endND, "ND", $required_logs, $isHoliday);
                 }
             }
@@ -1108,7 +1104,6 @@ class ComputationCtrl extends Controller
 
                 $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
             }
-
 
             if ($total >= 480) {
                 $total = 480;
@@ -1231,7 +1226,7 @@ class ComputationCtrl extends Controller
                     $date1 = $minRenderedLogs;
                     $date2 = $maxRenderedLogs;
 
-                    $total +=  $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
+                    $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
                     if ($total >= 480) {
                         $total = 480;
                     }
@@ -1320,7 +1315,7 @@ class ComputationCtrl extends Controller
                     $ot_To = new DateTime($overtime[0]->tTo);
                     $ot_From = new DateTime($overtime[0]->tFrom);
 
-                    if ($ot_To->format('Y-m-d') ==  $date2->format('Y-m-d')) {
+                    if ($ot_To->format('Y-m-d') == $date2->format('Y-m-d')) {
                         if ($ot_To < $date2 && $startND < $ot_To) {
 
                             $date2 = $ot_To;
@@ -1336,7 +1331,7 @@ class ComputationCtrl extends Controller
                     if ($this->isBetweenNightDiff($minRenderedLogs->format('Y-m-d H:i')) && $minRenderedLogs->format('H') < 6) {
                         if ($ot_From <= $minRenderedLogs) {
                             $total += $this->computeFullOT($minRenderedLogs, $endND, "ND", $required_logs, $isHoliday);
-                        } else  if ($ot_From >= $minRenderedLogs) {
+                        } else if ($ot_From >= $minRenderedLogs) {
                             $total += $this->computeFullOT($ot_From, $endND, "ND", $required_logs, $isHoliday);
                         }
                     }
