@@ -1235,8 +1235,11 @@ class ComputationCtrl extends Controller
             }
         }
 
-        if (!$nextDay && count($overtime) == 0) {
-            return 0;
+        // some timeid's are early night diff
+        if (!$nextDay && count($overtime) == 0 && $minRenderedLogs instanceof DateTime) {
+            if (!$this->isBetweenNightDiff($minRenderedLogs->format('Y-m-d H:i'))) {
+                return 0;
+            }
         }
 
         if (count($overtime) > 0 && !$nextDay) {
@@ -1286,7 +1289,10 @@ class ComputationCtrl extends Controller
             $maxRenderedLogs instanceof DateTime &&
             $startND instanceof DateTime
         ) {
-            if ((($minRequiredLogs->format('Y-m-d H:i') < $startND->format('Y-m-d H:i')) || ($minRequiredLogs->format('Y-m-d H') == $startND->format('Y-m-d H'))) && ($maxRenderedLogs->format('Y-m-d H:i') > $startND->format('Y-m-d H:i'))) {
+            if ((($minRequiredLogs->format('Y-m-d H:i') < $startND->format('Y-m-d H:i')) ||
+                    ($minRequiredLogs->format('Y-m-d H') == $startND->format('Y-m-d H'))) &&
+                ($maxRenderedLogs->format('Y-m-d H:i') > $endND->format('Y-m-d H:i'))
+            ) {
 
                 $date1 = $startND;
 
@@ -1343,7 +1349,6 @@ class ComputationCtrl extends Controller
 
                 $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
             } else {
-
                 ///Compute Early Night Diff
                 $tmpEndND = $endND;
 
@@ -1361,16 +1366,24 @@ class ComputationCtrl extends Controller
                             $date1 = $minRenderedLogs;
                         }
                     } else {
-                        if ($minRequiredLogs < $tmpEndND || $isNextDay_and_same_date) {
+                        if ($minRequiredLogs < $tmpEndND && !$nextDay) {
+                            // if exist minRequiredLogs
                             if ($minRequiredLogs) {
                                 $date1 = $minRequiredLogs;
                             } else {
                                 $date1 = $minRenderedLogs;
                             }
+                        } else {
+                            $date1 = $startND;
                         }
                     }
                     if ($maxRenderedLogs > $tmpEndND) {
-                        $date2 = $tmpEndND; // this 06:00:00
+                        // if nextday, add 1 day
+                        if ($nextDay) {
+                            $date2 = $tmpEndND->modify('+1 day');
+                        } else {
+                            $date2 = $tmpEndND;
+                        }
                     } else {
                         $date2 = $maxRenderedLogs;
                     }
@@ -1964,7 +1977,7 @@ class ComputationCtrl extends Controller
                 }
             }
         } else {
-            if ($time_id_details['schedule']->isNextDayLogOut == "1") {
+            if ($time_id_details['schedule']->NextDayLogOut == "1") {
                 // if isNextDayLogOut (PM nag-logged in and AM nag-out) is 1 then get the min(AM) of required_logs (ps. kinukuha ng required_logs[max] is pm) and rendered_logs[max]
                 // thats why i made condition that differenciate if tomorrow nag-out
                 $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['min'], $rendered_logs['min_and_max_logs']['min'], 2);
@@ -1992,7 +2005,6 @@ class ComputationCtrl extends Controller
             // If Restday
             return 0;
         }
-
         if ($time_id_details['no_of_logs'] == 4) {
             if ($employee_details->LevelID < 4) {
                 if ($rendered_logs['min_and_max_logs']['min']->format('A') == "AM") {
@@ -2018,7 +2030,7 @@ class ComputationCtrl extends Controller
             }
             if ($rendered_logs['min_and_max_logs']['min']->format('A') == "AM") {
 
-                if ($time_id_details['schedule']->isNextDayLogOut == "1") {
+                if ($time_id_details['schedule']->NextDayLogOut == 1) {
                     // if isNextDayLogOut (PM nag-logged in and AM nag-out) is 1 then get the max(PM) of required_logs (ps. kinukuha ng required_logs[min] is am) and rendered_logs[max]
                     // thats why i made condition that differenciate if tomorrow nag-out
                     $totalLates += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['min_and_max_logs']['max'], 1);
