@@ -93,7 +93,7 @@ class DataFetchCtrl extends Controller
             'tEmployee.Lname',
             DB::raw("RTRIM(Wname) as Wname"),
             'tEmployee.LevelID',
-            'tEmployee.Positn',
+            DB::raw("RTRIM(Positn) as Positn"),
             'tEmployee.Division',
             'tEmployee.dHired',
             'tEmployee.eRem',
@@ -870,7 +870,7 @@ class DataFetchCtrl extends Controller
                 break;
             case $minutes >= 60:
                 $ut = 60;
-                // no break
+            // no break
             default:
                 $ut = 0;
                 break;
