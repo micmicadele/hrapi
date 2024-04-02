@@ -32,7 +32,7 @@ class HelpersCtrl extends Controller
         $supportedExtensions = ['.png', '.jpg', '.jpeg'];
         $hasImage = false;
         $type = '';
-    
+
         foreach ($supportedExtensions as $extension) {
             $imgsrc = $server . '/Photo/' . $employee_id . $extension;
             if (file_exists($imgsrc)) {
@@ -41,7 +41,7 @@ class HelpersCtrl extends Controller
                 break;
             }
         }
-    
+
         return [
             'source' => $hasImage ? $imgsrc : null,
             'has_image' => $hasImage,
@@ -61,6 +61,7 @@ class HelpersCtrl extends Controller
 
     public function saveTransactionHistory(object $data)
     {
+        date_default_timezone_set("Asia/Hong_Kong");
         //save history of action with date and time and program name (add empid in future)
         HistoryTracker::create([
             'program_name' => $data->program_name,
