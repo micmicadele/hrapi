@@ -46,6 +46,8 @@ class UtilityCtrl extends Controller
             'program_name' => 'Attendance Evaluator',
             'action_type' => 'Edit Time Logs of employee # ' . $request->EmpID . ' from ' . $request->old_log . ' to ' . $request->new_log,
             'UserID' => $request->UserID,
+            'employee' => $request->EmpID,
+            'transaction_date' => $request->trdate,
         ];
 
         try {
@@ -76,21 +78,26 @@ class UtilityCtrl extends Controller
         try {
             $helper = new HelpersCtrl();
 
-            foreach($request->logs as $value) {
+            foreach ($request->logs as $value) {
 
                 $history_data = (object) [
                     'program_name' => 'Attendance Evaluator',
-                    'action_type' => 'Edit Time Logs of employee # ' . $value['EmpID'] . ' from ' . $value['old_log'] . ' to ' . $value['new_log'],
+                    'action_type' => 'Edit Time Logs of employee # ' . $value['empid'] . ' on ' . $value['trdate'],
                     'UserID' => $request->UserID,
+                    'employee' => $value['empid'],
+                    'transaction_date' => $value['trdate'],
                 ];
 
                 $helper->saveTransactionHistory($history_data);
 
-                TDTRBranch::where('empid', '=', $value['EmpID'])
-                ->whereDate('trdate', '=', date('Y-m-d', strtotime($value['trdate'])))
-                ->where('uniqueid', '=', $value['uniqueid'])
-                ->update([$value['column'] => is_null($value['new_log']) ? null : date('Y-m-d H:i', strtotime($value['new_log']))]);
-
+                TDTRBranch::where('empid', '=', $value['empid'])
+                    ->whereDate('trdate', '=', date('Y-m-d', strtotime($value['trdate'])))
+                    ->update([
+                        'in1' => is_null($value['in1']) ? null : date('Y-m-d H:i', strtotime($value['in1'])),
+                        'out1' => is_null($value['out1']) ? null : date('Y-m-d H:i', strtotime($value['out1'])),
+                        'in2' => is_null($value['in2']) ? null : date('Y-m-d H:i', strtotime($value['in2'])),
+                        'out2' => is_null($value['out2']) ? null : date('Y-m-d H:i', strtotime($value['out2'])),
+                    ]);
             }
 
             DB::commit();
@@ -112,6 +119,9 @@ class UtilityCtrl extends Controller
             'program_name' => 'Attendance Evaluator',
             'action_type' => 'ADD Remarks of employee # ' . $request->EmpID,
             'UserID' => $request->UserID,
+            'employee' => $request->EmpID,
+            'transaction_date' => $request->trdate,
+
         ];
 
         try {
@@ -215,6 +225,8 @@ class UtilityCtrl extends Controller
             'program_name' => 'Attendance Evaluator',
             'action_type' => 'UPDATING TIME ID of employee # ' . $request->EmpID . ' on ' . $request->trdate . ' to ID ' . $request->TimeID,
             'UserID' => $request->UserID,
+            'employee' => $request->EmpID,
+            'transaction_date' => $request->trdate,
         ];
 
         $validator = Validator::make($request->all(), $this->single_rules, $this->messages);
@@ -251,6 +263,7 @@ class UtilityCtrl extends Controller
             'program_name' => 'Attendance Evaluator',
             'action_type' => 'UPDATING TIME ID of employee # ' . $request->EmpID . ' on ' . $request->date_from . ' - ' . $request->date_to . ' to ID ' . $request->TimeID,
             'UserID' => $request->UserID,
+            'employee' => $request->EmpID,
         ];
 
         $validator = Validator::make($request->all(), $this->range_rules, $this->messages);
@@ -287,7 +300,7 @@ class UtilityCtrl extends Controller
         $final_array = array();
 
         $helper = new HelpersCtrl();
-        $monthName = date('F', strtotime($year.'-'.$month.'-01'));
+        $monthName = date('F', strtotime($year . '-' . $month . '-01'));
 
         $date_periods = $helper->dateRangeHandler($year, $month);
         // set date period
@@ -353,11 +366,11 @@ class UtilityCtrl extends Controller
             ->orderBy('trdate', 'asc')
             ->get();
 
-        if(count($dtr) == 0) {
+        if (count($dtr) == 0) {
             $dtr = TDTRBranch::where('EmpID', '=', $employee_id)
-            ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
-            ->orderBy('trdate', 'asc')
-            ->get();
+                ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+                ->orderBy('trdate', 'asc')
+                ->get();
         }
 
         $pdf = Pdf::loadView('TimeKeeper.print_tk', ['head' => $head, 'body' => $dtr])->setPaper('a4', 'landscape');

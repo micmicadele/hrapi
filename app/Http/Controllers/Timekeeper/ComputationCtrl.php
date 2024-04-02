@@ -759,7 +759,7 @@ class ComputationCtrl extends Controller
                 return $flexiTimeObject;
             }
         }
-//Added condition for managers that are flexi time and has holidays
+        //Added condition for managers that are flexi time and has holidays
         if ($isFlexi && $isAbsent && $isHoliday) {
 
             if (empty($ob)) {
