@@ -524,7 +524,12 @@ class DataFetchCtrl extends Controller
     }
 
     public function getRequiredLogs(string $tr_date, object $ee_info, object $dtr_info)
+    // public function getRequiredLogs(string $tr_date, string $empid)
     {
+        // $ee_info = $this->getEmployeeInformation($empid)->getData();
+        // $renderedLogs = (object) $this->getRenderedLogs($tr_date, $ee_info);
+        // $dtr_info = $renderedLogs->dtr_info;
+
         $date = new DateTime($tr_date);
 
         $no_of_logs = 0;
@@ -578,6 +583,10 @@ class DataFetchCtrl extends Controller
                     if ($requiredLogs['LOG1']->format('H') > $requiredLogs['LOG2']->format('H')) {
                         $requiredLogs['LOG2'] = $requiredLogs['LOG2']->modify('+1 day');
                     }
+                }
+            } else if ($no_of_logs == 2) {
+                if ($requiredLogs['LOG1']->format('H') > $requiredLogs['LOG2']->format('H')) {
+                    $requiredLogs['LOG2'] = $requiredLogs['LOG2']->modify('+1 day');
                 }
             }
         }

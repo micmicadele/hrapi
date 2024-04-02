@@ -155,6 +155,7 @@ class ComputationCtrl extends Controller
                 //dtr info
                 $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_details);
                 $required_logs = $data_fetch->getRequiredLogs($tr_date, $employee_details, $rendered_logs['dtr_info']);
+
                 $isFlexi = $required_logs['schedule']->isFlexi;
                 $isNextDayLogOut = $required_logs['schedule']->NextDayLogOut;
 
@@ -184,6 +185,7 @@ class ComputationCtrl extends Controller
                 //computations
                 $late = $this->computeLates($employee_details, $holiday, $rendered_logs, $required_logs);
                 $undertime = $this->computeUnderTime($employee_details, $required_logs, $holiday, $rendered_logs, $filed_wfh, $filed_time_adjustment, $filed_business_lunch, $filed_ot);
+
                 $flexi_time = $this->computeFlexiTime($required_logs, $rendered_logs, $filed_ob, $isFlexi, $holiday['is_holiday']);
                 $overtime = $this->computeOverTime($tr_date, $required_logs, $rendered_logs, $filed_ob, $holiday['is_holiday'], $filed_ot, $filed_wfh);
                 $overtime_code = ($overtime > 0) ? $data_fetch->getOTCodes($required_logs, $holiday) : 0;
@@ -222,7 +224,6 @@ class ComputationCtrl extends Controller
 
                 //absent
                 $absent = $this->computeAbsent($tr_date, $employee_details, $required_logs, $rendered_logs, $filed_time_adjustment, $rendered_suspension, $isFlexi, $holiday['is_holiday'], $filed_ob, $filed_ot);
-
                 $noVL = 0;
                 $noEL = 0;
                 $noSL = 0;
@@ -316,16 +317,19 @@ class ComputationCtrl extends Controller
                     $late = 0;
                     $undertime = 0;
                 } else {
+
                     if ($late > 120 && $absent <= 0.5) {
                         $absent += 0.5;
                         $late = 0;
                     }
+
 
                     if ($undertime > 120 && $absent <= 0.5) {
                         $absent += 0.5;
 
                         $undertime = 0;
                     }
+
 
                     if ($undertime == 120 && $absent == 0.5 && $total_hours_rendered >= 6) {
                         $absent = 0;
@@ -454,7 +458,6 @@ class ComputationCtrl extends Controller
                         $late = 0;
                     }
                 }
-                // echo $absent . ' - ' . $tr_date . "\n";
                 // Handle leaves
                 $lv_types = [
                     'sick_leave' => $sick_leave,
@@ -1421,7 +1424,20 @@ class ComputationCtrl extends Controller
     }
 
     public function computeOverTime(string $tr_date, $required_logs, $rendered_logs, $ob, $isHoliday, $overtime, $isWFH)
+    // public function computeOverTime(string $tr_date, string $empid)
     {
+        // added for testing
+        // $data_fetch = new DataFetchCtrl();
+        // $ee_info = $data_fetch->getEmployeeInformation($empid)->getData();
+        // $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $ee_info);
+        // $required_logs = $data_fetch->getRequiredLogs($tr_date, $ee_info, $rendered_logs['dtr_info']);
+        // $isNextDayLogOut =  $required_logs['schedule']->NextDayLogOut;
+        // $holiday = $data_fetch->getHoliday($tr_date, $ee_info->Division);
+        // $overtime = $data_fetch->getOvertime($tr_date, $ee_info->EmpID, $isNextDayLogOut);
+        // $isWFH = $data_fetch->getWFH($ee_info->EmpID, $tr_date);
+        // $isHoliday = $holiday['is_holiday'];
+        // $ob = $data_fetch->getBusinessTrip($ee_info->EmpID, $tr_date, $ee_info->LevelID);
+
         $current_date = new DateTime($tr_date);
 
         $isRestDay = $required_logs['no_of_logs'] == 0;
@@ -1859,7 +1875,22 @@ class ComputationCtrl extends Controller
     }
 
     public function computeAbsent(string $tr_date, object $ee_info, $time_id_details, $rendered_logs, $time_adjustment, $suspension, $is_Flexi, $isHoliday, $ob, $ot)
+    // public function computeAbsent(string $tr_date, string $empid)
     {
+        // added for testing
+        // $data_fetch = new DataFetchCtrl();
+        // $ee_info = $data_fetch->getEmployeeInformation($empid)->getData();
+        // $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $ee_info);
+        // $required_logs = $data_fetch->getRequiredLogs($tr_date, $ee_info, $rendered_logs['dtr_info']);
+        // $isNextDayLogOut =  $required_logs['schedule']->NextDayLogOut;
+        // $holiday = $data_fetch->getHoliday($tr_date, $ee_info->Division);
+        // $overtime = $data_fetch->getOvertime($tr_date, $ee_info->EmpID, $isNextDayLogOut);
+        // $WFH = $data_fetch->getWFH($ee_info->EmpID, $tr_date);
+        // $suspension = $data_fetch->getSuspension($ee_info->EmpID, $tr_date);
+        // $time_adjustment = $data_fetch->approvedTimeAdjustment($ee_info->EmpID, $tr_date);
+        // $isHoliday = $holiday['is_holiday'];
+        // $time_id_details = $required_logs;
+
         $date = new DateTime($tr_date);
 
         $isAbsent = $rendered_logs['no_of_logs'] == 0;
@@ -1891,14 +1922,6 @@ class ComputationCtrl extends Controller
             return 0;
         }
 
-        // this will add 1 day in requiredLogs if NextDayLogOut
-        // issue: kapag same yung requiredLogs date, ang babasahin nya is from morning to night
-        // example: nag-login ng 10pm and nag out ng 7am,
-        //    babasahin nya 7 nag-login tas 10pm nag-logout.
-        if ($time_id_details['schedule']->NextDayLogOut == 1) {
-            $time_id_details['min_and_max_logs']['min']->modify('+1 day');
-        }
-
         $absent = 0;
         $renderedHours = (int) $this->getTotalHours($rendered_logs['min_and_max_logs']);
 
@@ -1922,7 +1945,19 @@ class ComputationCtrl extends Controller
     }
 
     public function computeUnderTime(object $ee_info, $time_id_details, $holiday, $rendered_logs, $WFH, $time_adjustment, $ob_lunch, $overtime)
+    // public function computeUnderTime(string $tr_date, string $empid)
     {
+        // // added for testing
+        // $data_fetch = new DataFetchCtrl();
+        // $ee_info = $data_fetch->getEmployeeInformation($empid)->getData();
+        // $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $ee_info);
+        // $required_logs = $data_fetch->getRequiredLogs($tr_date, $ee_info, $rendered_logs['dtr_info']);
+        // $isNextDayLogOut =  $required_logs['schedule']->NextDayLogOut;
+        // $holiday = $data_fetch->getHoliday($tr_date, $ee_info->Division);
+        // $overtime = $data_fetch->getOvertime($tr_date, $ee_info->EmpID, $isNextDayLogOut);
+        // $WFH = $data_fetch->getWFH($ee_info->EmpID, $tr_date);
+        // $time_adjustment = $data_fetch->approvedTimeAdjustment($ee_info->EmpID, $tr_date);
+        // $time_id_details = $required_logs;
 
         $isAbsent = $rendered_logs['no_of_logs'] == 0;
         $isNoLogOut = false;
@@ -1998,12 +2033,10 @@ class ComputationCtrl extends Controller
                 }
             }
         } else {
-            if ($time_id_details['schedule']->NextDayLogOut == "1") {
-                // if isNextDayLogOut (PM nag-logged in and AM nag-out) is 1 then get the min(AM) of required_logs (ps. kinukuha ng required_logs[max] is pm) and rendered_logs[max]
-                // thats why i made condition that differenciate if tomorrow nag-out
-                $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['min'], $rendered_logs['min_and_max_logs']['min'], 2);
+            if ($time_id_details['schedule']->NextDayLogOut) {
+                $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['renderedLogs']['LOG2']->modify('+1 day'), 2);
             } else {
-                $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['min_and_max_logs']['max'], 2);
+                $totalUnderTime += $this->computeMinutes($time_id_details['requiredLogs']['LOG2'], $rendered_logs['renderedLogs']['LOG2'], 2);
             }
         }
 
@@ -2018,7 +2051,20 @@ class ComputationCtrl extends Controller
     }
 
     public function computeLates(object $employee_details, $holiday, $rendered_logs, $time_id_details)
+    // public function computeLates(string $tr_date, string $empid)
     {
+
+        // added for testing
+        // $data_fetch = new DataFetchCtrl();
+        // $employee_details = $data_fetch->getEmployeeInformation($empid)->getData();
+        // $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_details);
+        // $required_logs = $data_fetch->getRequiredLogs($tr_date, $employee_details, $rendered_logs['dtr_info']);
+        // $isNextDayLogOut =  $required_logs['schedule']->NextDayLogOut;
+        // $holiday = $data_fetch->getHoliday($tr_date, $employee_details->Division);
+        // $overtime = $data_fetch->getOvertime($tr_date, $employee_details->EmpID, $isNextDayLogOut);
+        // $WFH = $data_fetch->getWFH($employee_details->EmpID, $tr_date);
+        // $time_adjustment = $data_fetch->approvedTimeAdjustment($employee_details->EmpID, $tr_date);
+        // $time_id_details = $required_logs;
 
         $totalLates = 0;
 

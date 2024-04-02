@@ -74,6 +74,8 @@ Route::group(
                 Route::get('/nightdiff/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeNightDiff']);
                 Route::get('/absents/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeAbsent']);
                 Route::get('/leave/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeLeave']);
+                Route::get('/overtime/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeOvertime']);
+                Route::get('/requiredLogs/{tr_date}/{employee_id}', [DataFetchCtrl::class, 'getRequiredLogs']);
             }
         );
     }
