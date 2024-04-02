@@ -698,7 +698,7 @@ class DataFetchCtrl extends Controller
                     $arrival_date = new DateTime($val['dFrom']);
 
                     //add days to arrival date
-                    $arrival_date->modify('+'.$total_days_to_add.'days');
+                    $arrival_date->modify('+'.$total_days_to_add.'day');
 
                     ApprovedOB::where('empid', '=', $employee_id)
                     ->whereDate('dFrom', '=', date('Y-m-d', strtotime($tr_date)))
