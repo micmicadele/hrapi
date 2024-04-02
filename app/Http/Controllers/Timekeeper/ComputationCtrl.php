@@ -183,9 +183,7 @@ class ComputationCtrl extends Controller
 
                 //computations
                 $late = $this->computeLates($employee_details, $holiday, $rendered_logs, $required_logs);
-
                 $undertime = $this->computeUnderTime($employee_details, $required_logs, $holiday, $rendered_logs, $filed_wfh, $filed_time_adjustment, $filed_business_lunch, $filed_ot);
-
                 $flexi_time = $this->computeFlexiTime($required_logs, $rendered_logs, $filed_ob, $isFlexi, $holiday['is_holiday']);
                 $overtime = $this->computeOverTime($tr_date, $required_logs, $rendered_logs, $filed_ob, $holiday['is_holiday'], $filed_ot, $filed_wfh);
                 $overtime_code = ($overtime > 0) ? $data_fetch->getOTCodes($required_logs, $holiday) : 0;
@@ -224,7 +222,7 @@ class ComputationCtrl extends Controller
 
                 //absent
                 $absent = $this->computeAbsent($tr_date, $employee_details, $required_logs, $rendered_logs, $filed_time_adjustment, $rendered_suspension, $isFlexi, $holiday['is_holiday'], $filed_ob, $filed_ot);
-                //echo $obt . ' - ' . $tr_date . "\n";
+
                 $noVL = 0;
                 $noEL = 0;
                 $noSL = 0;
@@ -456,7 +454,7 @@ class ComputationCtrl extends Controller
                         $late = 0;
                     }
                 }
-
+                // echo $absent . ' - ' . $tr_date . "\n";
                 // Handle leaves
                 $lv_types = [
                     'sick_leave' => $sick_leave,
@@ -1937,13 +1935,7 @@ class ComputationCtrl extends Controller
         if ($time_id_details['no_of_logs'] == 0 || $rendered_logs['no_of_logs'] <= 1 || !$rendered_logs['min_and_max_logs']['min'] || ($holiday['is_holiday'])) {
             return 0;
         }
-        //if employee has ob lunch and required logs has 4 and has also rendered atleast 1 log
-        //Move it up so it will not run the computation if the employee has ob and no logs in lunch
-        if (!empty($ob_lunch)) {
-            if ($time_id_details['no_of_logs'] === 4 && $rendered_logs['no_of_logs'] > 0) {
-                return 0;
-            }
-        }
+
         if ($time_id_details['no_of_logs'] == 4) {
             //initial check for time id logs
             if ($ee_info->LevelID < 4) {
@@ -1991,6 +1983,13 @@ class ComputationCtrl extends Controller
                 $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['min'], $rendered_logs['min_and_max_logs']['min'], 2);
             } else {
                 $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['min_and_max_logs']['max'], 2);
+            }
+        }
+
+        //if employee has ob lunch and required logs has 4 and has also rendered atleast 1 log
+        if (!empty($ob_lunch)) {
+            if ($time_id_details['no_of_logs'] === 4 && $rendered_logs['no_of_logs'] > 0) {
+                return 0;
             }
         }
 
