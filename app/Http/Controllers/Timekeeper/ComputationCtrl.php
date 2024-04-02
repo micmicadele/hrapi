@@ -757,7 +757,7 @@ class ComputationCtrl extends Controller
                 return $flexiTimeObject;
             }
         }
-//Added condition for managers that are flexi time and has holidays
+        //Added condition for managers that are flexi time and has holidays
         if ($isFlexi && $isAbsent && $isHoliday) {
 
             if (empty($ob)) {
@@ -1889,6 +1889,14 @@ class ComputationCtrl extends Controller
 
         if ($time_id_details['no_of_logs'] == 0 || count($suspension) > 0) {
             return 0;
+        }
+
+        // this will add 1 day in requiredLogs if NextDayLogOut
+        // issue: kapag same yung requiredLogs date, ang babasahin nya is from morning to night
+        // example: nag-login ng 10pm and nag out ng 7am,
+        //    babasahin nya 7 nag-login tas 10pm nag-logout.
+        if ($time_id_details['schedule']->NextDayLogOut == 1) {
+            $time_id_details['min_and_max_logs']['min']->modify('+1 day');
         }
 
         $absent = 0;

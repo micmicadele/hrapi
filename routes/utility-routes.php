@@ -20,7 +20,6 @@ Route::group(
                 Route::post('/update-remarks', [UtilityCtrl::class, 'updateRemarks']);
                 Route::post('/update-logs', [UtilityCtrl::class, 'updateLogs']);
                 Route::post('/update-mass-logs', [UtilityCtrl::class, 'updateMassLogs']);
-
             }
         );
 
@@ -73,6 +72,8 @@ Route::group(
                 Route::get('/lates/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeLates']);
                 Route::get('/undertime/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeUndertime']);
                 Route::get('/nightdiff/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeNightDiff']);
+                Route::get('/absents/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeAbsent']);
+                Route::get('/leave/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeLeave']);
             }
         );
     }
