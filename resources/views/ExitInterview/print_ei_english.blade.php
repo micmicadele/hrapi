@@ -63,7 +63,7 @@
                         {{ $head->Fname . ' ' . $head->Mname . ' ' . $head->Lname }}
                     </td>
                     <td style="padding-top: 0; text-align:right; font-weight:bold; ">
-                        {{ date('F d, Y', strtotime($head->postdate)) }}
+                        {{ date('F d, Y') }}
                     </td>
                 </tr>
                 <tr>
@@ -74,18 +74,18 @@
                 </tr>
             </table>
 
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
                 Dear {{ $head->Sex == 'Male' ? 'Mr.' : 'Ms.' }}
                 {{ ucfirst(strtolower($head->Lname)) . ', ' }}
             </p>
 
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
-                Acceptance of your resignation as <b>{{ $head->Positn }}</b> assigned in {{ $head->Division }}, with
-                last day effective <b>{{ date('F d, Y', strtotime($head->separatedate)) }}</b> shall be subject to your
+            <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
+                Acceptance of your resignation as <b> {{ $head->Positn }} </b> assigned in {{ $head->Division }}, with
+                last day effective <b> {{ date('F d, Y', strtotime($head->separatedate)) }} </b> shall be subject to your
                 clearance from accountabilities with the company.
             </p>
 
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
                 In this regard, please surrender on your last day, the following items to HR Department:
             </p>
             <ul>
@@ -93,8 +93,8 @@
                 <li>HMO I.D.</li>
                 <li>Company Uniform (if any)</li>
             </ul>
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
-                Please be reminded that you should be physically present for the last <b>30 days prior</b> to your last
+            <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
+                Please be reminded that you should be physically present for the last <b> 30 days prior </b> to your last
                 day and any request for terminal leave shall not be allowed unless consented by the management. Failure
                 to report shall entitle the company to withhold a sum equivalent to half of your salary from your
                 receivables to the company and appropriate the same as form of penalty. This is without prejudice to
@@ -102,7 +102,7 @@
                 amount of the penalty imposed or its right to file a case against you should the company later on
                 discover that you have committed acts detrimental to the interest of the company.
             </p>
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
                 <b>
                     Hence, all accountabilities including record, office supplies, equipment under your custodianship
                     should be transferred using the IPMS and pending assignments should be turned-over in writing to
@@ -111,7 +111,7 @@
                 To avoid delays, please sign / affix your signature on the space provided below. You may coordinate
                 other matters relating thereto with the HR Department.
             </p>
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
                 You shall be given a
                 <b>
                     Certificate of Employment, Certificate of Contribution and copy of your loans
@@ -124,7 +124,7 @@
 
             {{-- check if prob or regular --}}
             @if ($total_months >= 6)
-                <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+                <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
                     Furthermore, upon your separation from the company, you shall have the privilege of converting your
                     group life insurance into an individual permanent policy under the following conditions;
                 </p>
@@ -156,27 +156,26 @@
                 $meeting_date = date('F d, Y', strtotime($head->interviewdate));
                 $meeting_time = date('h:i a', strtotime($head->interviewdate));
             @endphp
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
                 Lastly, you are invited for a
                 <b>
                     {{ empty($head->interview_status) || $head->interview_status == 0
                         ? 'face-to-face exit interview'
-                        : 'online exit interview via zoom, Meeting ID: ' . $data->meetingid . ', Passcode: ' . $data->passcode }}
+                        : 'online exit interview via zoom'}}
                 </b>
-                with Ms. Evan Rojales- Mojica - AVP HRMD, on
-                <b>{{ $meeting_date . ' at ' . $meeting_time }}.</b>
+                with Ms. Evan Rojales- Mojica - AVP HRMD.
                 Please fill out the
                 <b>exit interview form</b> that you may find in your e-portal notification. You may also sign the
                 <b>inter-office clearance form</b> on or before the day of the interview. Please be reminded to
                 <b>accomplish your transfer of accountability before your last day.</b>
                 Failure to do so will result to the delay of the process of your final pay.
             </p>
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
                 You may follow up the status of your clearance thru Shaina Sagun- HR Assistant via HR department phones:
                 Globe: 0917-542-7102, Smart: 0908-886-4507 or via email at <u>sagunsharinggrace@eternalgardens.ph</u>
-                <b> from Monday- Thursday (8: 00a.m-6: 00p.m) and Friday (8: 00a.m-5:00p.m.) only.</b>
+                <b> from Monday- Thursday (8:00 a.m - 6:00 p.m) and Friday (8:00 a.m - 5:00 p.m.) only.</b>
             </p>
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm; font-weight:bold; ">
+            <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm; font-weight:bold; ">
                 Please be advised that final pay shall be released only after all accountabilities have been fully paid.
                 Be reminded that the company shall prioritize the deduction of your accountability from the company,
                 outstanding balance of your loans from KTF and other work-related liabilities, and finally your balance
@@ -185,7 +184,7 @@
                 herein understood that the company shall not be liable from any accountabilities arising from your
                 nonpayment of SSS or Pag-IBIG loans or the implementation of the preference of deductions.
             </p>
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
                 Upon claiming of your final pay, it is a strict requirement to bring your
                 <b> SSS ID, TIN ID</b> or any valid ID. In case you cannot personally claim your final pay a
                 <b>
@@ -194,32 +193,32 @@
                 </b>
             </p>
             <p
-                style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm; font-weight:bold; font-size:10px;">
+                style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm; font-weight:bold; font-size:10px;">
                 <i>
                     “MONETARY CLAIMS CAN BE CLAIMED ONLY WITHIN THREE (3) YEARS FROM SEPARATION OTHERWISE THE SAME SHALL
                     BE FORFEITED IN FAVOR OF THE COMPANY”
                 </i>
             </p>
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
                 We wish you good luck in your future endeavor.
             </p>
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
                 Truly yours,
             </p>
 
             {{-- signatory --}}
 
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
                 <b>EVAN ROJALES - MOJICA</b>
                 <br />
                 AVP - HRMD
             </p>
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
                 <b>NUMERIANO B. RODRIN</b>
                 <br />
                 President & COO
             </p>
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
                 <b>Conforme:</b> <br />
                 <span>
                     ____________________________________<br />

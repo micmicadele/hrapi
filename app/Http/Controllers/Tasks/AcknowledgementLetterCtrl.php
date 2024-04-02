@@ -3,130 +3,55 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
-use App\Models\Tasks\AcknowledgementLetter;
-use Illuminate\Database\QueryException;
-use Illuminate\Http\Request;
+use App\Models\Employee\EmployeeInformation;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 
 class AcknowledgementLetterCtrl extends Controller
 {
-    protected $rules = [
-        'empId' => ['required'],
-        'type'  => ['required'],
-        'interviewDateTime'  => ['required'],
-     ];
+    public function printAL(string $empid, $language)
+    {
 
-     protected $messages = [
-        'empId.required' => 'Please select and Employee',
-        'type.required' => 'Please choose an interview type',
-        'interviewDateTime.required' => 'Please indicate Interview Date and Time',
-     ];
+        $employee_info = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Lname),', ', RTRIM(Fname), ' ', RTRIM(Mname)) as Wname"), 'Sex', 'Lname', 'Mname', 'Fname', 'Positn', 'separatedate', 'Division')
+        ->where('EmpID', '=', $empid)
+        ->first();
 
+        //maam evan
+        $hr_manager = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Fname),' ', RTRIM(Mname), ' - ', RTRIM(Lname)) as Wname"), 'Positn')
+        ->where('EmpID', '=', 350)
+        ->first();
 
-     public function index()
-     {
-         $data = AcknowledgementLetter::select('tEmployee.wname', 'tAl.*')
-         ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tAl.empId')
-         ->orderBy('id', 'desc')
-         ->get();
+        $pdf = Pdf::loadView('ExitInterview.print_ei_'.$language, ['head' =>$employee_info, 'hr_manager' => $hr_manager,])->setPaper('legal', 'portrait');
+        return $pdf->stream("Acknowledgement_Letter_".$employee_info->Fname."_".$language.".pdf"); // ->download
+    }
 
-         return response()->json($data);
-     }
+    public function printClearanceForms(string $empid)
+    {
 
-    /**
-     * Store a newly created resource in storage.
-     */
-     public function store(Request $request)
-     {
-         //Validate Form Data before trying to save
+        $employee_info = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Fname),' ', RTRIM(LEFT(Mname,1)), '. ', RTRIM(Lname)) as Wname"), 'Fname', 'Positn', 'separatedate', 'Division')
+        ->where('EmpID', '=', $empid)
+        ->first();
 
-         $validator = Validator::make($request->all(), $this->rules, $this->messages);
+        //maam evan
+        $hr_manager = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Fname),' ', RTRIM(Mname), ' - ', RTRIM(Lname)) as Wname"), 'Positn')
+        ->where('EmpID', '=', 350)
+        ->first();
 
-         if ($validator->fails()) {
-             return response()->json(['message' => $validator->errors()->first()], 400);
-         }
+        $forms = (array) [
+            'ALIW BROADCASTING CORP. (Pasig)',
+             'BUSINESS MIRROR (Makati) & PHIL. GRAPHIC PUBLISHING HOUSE, INC. (Makati)',
+            'CITYSTATE SAVINGS BANK, INC. (Pasig)',
+            'ETERNAL PLANS, INC. (Pasig)',
+            'FIG FINANCE COMPANY (Makati)',
+            'FORTUNE GENERAL INSURANCE CORP. (Pasig)',
+            'FORTUNE LIFE INSURANCE COMPANY, INC. (Makati)',
+            'ISUZU MAKATI - GENCARS, INC. (Makati)',
+            'CITYSTATE PROPERTIES & MANAGEMENT CORP.',
+            'THE PILIPINO MIRROR (Makati)',
+            'ETERNAL GARDENS CONSTRUCTION & DEVELOPMENT CORPORATION'
+        ];
 
-         $is_existing = $this->checkIfDuplicate($request->empId);
-
-         if ($is_existing) {
-             return response()->json(['message' => 'This transaction is already existing.'], 400);
-         }
-
-         try {
-             AcknowledgementLetter::create($request->all() + ['interviewer' => 350] + ['date_added' => date('Y-m-d')]);
-
-             DB::commit();
-             return response()->json(['message' => 'You have successfully saved the transaction!']);
-         } catch (QueryException $e) {
-             // Something went wrong with the query
-             DB::rollback();
-             return response()->json([
-                 'success' => false,
-                 'message' => 'Error: ' . $e->getMessage(),
-             ]);
-         }
-     }
-
-   /**
-     * Display the specified resource.
-     */
-     public function show(string $id)
-     {
-         try {
-             $data = AcknowledgementLetter::find($id);
-
-             return response()->json($data);
-         } catch (\Illuminate\Database\QueryException $ex) {
-             return response()->json(['message' => $ex->getMessage()], 400);
-             // Note any method of class PDOException can be called on $ex.
-         }
-     }
-
-    /**
-     * Update the specified resource in storage.
-     */
-     public function update(Request $request, string $id)
-     {
-         $validator = Validator::make($request->all(), $this->rules, $this->messages);
-
-         if ($validator->fails()) {
-             return response()->json(['message' => $validator->errors()->first()], 400);
-         }
-
-         $is_existing = $this->checkIfDuplicate($id);
-
-         if ($is_existing) {
-             return response()->json(['message' => 'This transaction is already existing.'], 400);
-         }
-
-         try {
-             $time_schedule = AcknowledgementLetter::find($id);
-
-             $time_schedule->update($request->all());
-
-             DB::commit();
-             return response()
-                ->json(['message' => "You have successfully updated the transaction!"]);
-         } catch (QueryException $e) {
-             // Something went wrong with the query
-             DB::rollback();
-             return response()->json([
-                'success' => false,
-                'message' => 'Error: ' . $e->getMessage()
-             ]);
-         }
-     }
-
-     public function checkIfDuplicate(string $id)
-     {
-         $is_existing = AcknowledgementLetter::where('empId', '!=', $id)
-         ->get();
-
-         if (count($is_existing) > 0) {
-             return true;
-         }
-
-         return false;
-     }
+        $pdf = Pdf::loadView('ExitInterview.print_clearance_forms', ['ee_info' =>$employee_info, 'hr_manager' => $hr_manager, 'forms' => $forms])->setPaper('letter', 'portrait');
+        return $pdf->stream("Clearance_Forms".$employee_info->Fname.".pdf"); // ->download
+    }
 }

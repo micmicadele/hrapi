@@ -2,7 +2,7 @@
 
 <html lang="en">
 <meta charset="UTF-8">
-<title>EXIT INTERVIEW ( ENGLISH )</title>
+<title>EXIT INTERVIEW ( TAGALOG )</title>
 
 <head>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css">
@@ -50,7 +50,7 @@
         @endphp
         <!-- Define header and footer blocks before your content -->
         <header>
-            <div style='position:relative; width:100%; height:14px; left:2mm; top:0mm;'>
+            <div style='position:relative; width:100%; height:12px; left:2mm; top:0mm;'>
                 <center><img src="hr-header.png" width=300 height=100 /></center>
             </div>
         </header>
@@ -63,7 +63,7 @@
                         {{ $head->Fname . ' ' . $head->Mname . ' ' . $head->Lname }}
                     </td>
                     <td style="padding-top: 0; text-align:right; font-weight:bold; ">
-                        {{ date('F d, Y', strtotime($head->postdate)) }}
+                        {{ date('F d, Y') }}
                     </td>
                 </tr>
                 <tr>
@@ -74,19 +74,19 @@
                 </tr>
             </table>
 
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
                 {{ $head->Sex == 'Male' ? 'Ginoong' : 'Binibining' }}
                 {{ ucfirst(strtolower($head->Lname)) . '; ' }}
             </p>
 
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
-                Ito ay tungkol sa pagtanggap namin sa iyong pagreretiro sa tungkulin bilang <b>{{ $head->Positn }}</b>
+            <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
+                Ito ay tungkol sa pagtanggap namin sa iyong pagreretiro sa tungkulin bilang  <b> {{ $head->Positn }}</b>
                 ng {{ $head->Division }}, epektibo ang ika-huling araw sa iyong trabaho sa
                 <b>{{ date('F d, Y', strtotime($head->separatedate)) }}.</b> Ito ay sasailalim sa paglilinaw ng iyong
                 mga pananagutan sa kumpanya.
             </p>
 
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
                 Maaari lamang na ibalik ang mga sumusunod sa HR Department:
             </p>
             {{-- di ko alam kung kung static din ito --}}
@@ -95,19 +95,19 @@
                 <li>HMO I.D.</li>
                 <li>Company Uniform (if any)</li>
             </ol>
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
                 Mangyaring mapaalalahanan na ikaw ay nararapat paring pumasok sa trabaho sa huling tatlomgpung (30) araw
                 bago ang bisa ng iyong pagbibitiw sa trabaho. Anumang hiling na mahabang pagliban ay hindi papayagan
                 maliban na lamang kung mayroong pahintulot ng <i>management</i>. Ang hindi pag-ulat sa trabaho ay
                 magbigbigay-karapatan sa kumpanya na magbawas ng kabuuang halaga hanggang kalahati ng iyong suweldo mula
-                sa iyong matatanggap na <i>final pay</i> at mga angkop na katulad ng anyo ng parusa. Ang kumpanya ay
+                sa iyong matatanggap na <i> final pay </i> at mga angkop na katulad ng anyo ng parusa. Ang kumpanya ay
                 maaring gumawa ng aksyon kung mayroon mang pinsalang maiwan o matuklasan na labag sa kapakanan ng ating
                 kumpanya.
             </p>
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
                 <b>
                     Kasunod nito, ang lahat ng iyong pananagutan at pangangalaga tulad ng mga dokumento at gamit
-                    pang-opisina ay maaari lamang na ilipat / iendorso gamit ang <i>IPMS sa tulong ng supervisor</i>,
+                    pang-opisina ay maaari lamang na ilipat / iendorso gamit ang  <i>  IPMS sa tulong ng supervisor </i>,
                     habang ang mga hindi pa natatapos na gawain ay dapat ihabilin at tanggapin ng kung sino man ang
                     maatasan na magpatuloy nito.
                 </b>
@@ -115,7 +115,7 @@
                 bahagi nitong sulat. Maaring magtanong sa Personnel department kung mayroon mang mga katanungan ukol sa
                 mga nasaad.
             </p>
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
                 Ang iyong
                 <b>
                     <i>Certificate of Employment, Certificate of Contribution and copy of your loans</i>
@@ -128,7 +128,7 @@
 
             {{-- check if prob or regular --}}
             @if ($total_months >= 6)
-                <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+                <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
                     Kaugnay pa nito, sa iyong pag bibitiw, ikaw ay may pribilehiyong iconvert ang iyong group life
                     insurance na maging individual permanent policy sa mga sumusunod ng kundisyon;
                 </p>
@@ -161,22 +161,16 @@
                 $meeting_time = date('h:i', strtotime($head->interviewdate));
                 $meeting_meridiem = date('a', strtotime($head->interviewdate));
             @endphp
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
                 Bilang wakas, ikaw ay iniimbitahan sa isang
                 <b>
-                    <i>
-                        {{ empty($head->interview_status) || $head->interview_status == 0
+                    <i>{{ empty($head->interview_status) || $head->interview_status == 0
                             ? 'face-to-face exit interview kay Ms. Evan Rojales-Mojica sa kanyang opisina'
-                            : 'online exit interview via zoom kay Ms. Evan Rojales- Mojica sa kanyang opisina, sa pamamagitan ng zoom,' .
-                                ', Meeting ID: ' .
-                                $data->meetingid .
-                                ', Passcode: ' .
-                                $data->passcode }}
+                            : 'online exit interview via zoom kay Ms. Evan Rojales - Mojica sa kanyang opisina, sa pamamagitan ng zoom'}}
                     </i>
                 </b>
 
-                <b>
-                    sa
+                <b>sa
                     {{ $meeting_date . ', ' . $meeting_time . $meeting_meridiem == 'am' ? ' ng umaga' : ' ng hapon' }}.
                 </b>
                 <i>Kailangan</i> magsagot ng <i>exit interview form sa e-Portal</i> na makikita sa iyong
@@ -184,13 +178,13 @@
                 Pinapaalalahanan din na ayusin ang <b><i>transfer of accountability</i></b> sa tulong ng iyong
                 <i>supervisor</i>. Ang hindi pag gawa nito ay maaring magpa bagal ng proseso ng iyong <i>clearance</i>.
             </p>
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
                 Maaari kang mag follow up ng status ng clearance kay Shaina Sagun- HR Assistant sa pamamagitan ng pag
                 tawag/text sa HR department phones: Globe: 0917-542-7102, Smart: 0908-886-4507 or sa kanyang email
                 <u>sagunsharinggrace@eternalgardens.ph</u>
-                <b> mula Lunes- Huwebes (8: 00a.m-6: 00p.m) and Friday (8: 00a.m-5:00p.m.) lamang.</b>
+                <b> mula Lunes- Huwebes (8:00 a.m - 6:00p.m) and Friday (8:00 a.m - 5:00 p.m.) lamang.</b>
             </p>
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm; font-weight:bold; ">
+            <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm; font-weight:bold; ">
                 <i>
                     Please be advised that final pay shall be released only after all accountabilities have been fully
                     paid. Be reminded that the company shall prioritize the deduction of your accountability from the
@@ -202,10 +196,10 @@
                     preference of deductions.
                 </i>
             </p>
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
                 Sa pagkuha naman ng iyong final pay (kung mayroon man), kapag ito ay handa na, mahigpit na
                 kinakailangang dalhin ang iyong
-                <b><i>SSS ID, TIN ID</i></b> o anumang valid ID. Kung sakaling hindi mo ito makukuha ng personal,
+                <b><i> SSS ID, TIN ID </i></b> o anumang valid ID. Kung sakaling hindi mo ito makukuha ng personal,
                 mangyari lamang na magdala ng
                 <b>
                     Special Power of Attorney,
@@ -213,32 +207,32 @@
                 iyong valid ID at valid ID ng iyong itatalagang kumuha.
             </p>
             <p
-                style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm; font-weight:bold; font-size:10px;">
+                style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm; font-weight:bold; font-size:10px;">
                 <i>
                     “MONETARY CLAIMS CAN BE CLAIMED ONLY WITHIN THREE (3) YEARS FROM SEPARATION OTHERWISE THE SAME SHALL
                     BE FORFEITED IN FAVOR OF THE COMPANY”
                 </i>
             </p>
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
                 Hangad naming ang iyong tagumpay sa iyong mga hinaharap na pagsikapan.
             </p>
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
                 Sumasaiyo,
             </p>
 
             {{-- signatory --}}
 
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
                 <b>EVAN ROJALES - MOJICA</b>
                 <br />
                 AVP - HRMD
             </p>
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
                 <b>NUMERIANO B. RODRIN</b>
                 <br />
                 President & COO
             </p>
-            <p style="text-align: justify; margin-left: 24px; margin-top:15px; width:190mm;">
+            <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
                 <b>Conforme:</b> <br />
                 <span>
                     ____________________________________<br />
