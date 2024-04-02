@@ -585,7 +585,7 @@ class ComputationCtrl extends Controller
                     "hol" => (float) $holiday['is_holiday'] == true ? 1 : 0,
                     "pmonth" => $value->format('F'),
                     "pyear" => $value->format('Y'),
-                    "Remarks" => $data_fetch->getTKRemarks($employee_details->EmpID, $tr_date)?->remarks,
+                    "Remarks" =>$rendered_logs['dtr_info']?->Remarks,
                     'worksus' => is_null($work_suspension) ? 0 : 1,
                     'is_rest_day' => $required_logs['no_of_logs'] === 0 ? 1 : 0,
                     'is_work_sus' => is_null($work_suspension) ? 0 : 1,

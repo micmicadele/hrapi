@@ -450,15 +450,24 @@ class DataFetchCtrl extends Controller
             $this->updateExecArvDate($employee_id, $tr_date);
         }
 
-        $col = ($level_id <= 2) ? 'ExecArvDate' : 'dArvDate';
-
-        $ob = ApprovedOB::select('EstNumDays', 'dDepDate', 'dDepTime', 'dArvDate', 'dArvTime', 'Description')
+        if($level_id <= 2) {
+            $ob = ApprovedOB::select('EstNumDays', 'dDepDate', 'dDepTime', 'dArvDate', 'dArvTime', 'Description')
             ->where('EmpID', '=', $employee_id)
-            ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(' . $col . ' AS DATE)', [$date->format('Y-m-d')])
-            ->whereYear('dArvDate', '>', 2000)
+            ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(ExecArvDate AS DATE)', [$date->format('Y-m-d')])
             ->first();
 
-        return $ob;
+            return $ob;
+        } else {
+            $ob = ApprovedOB::select('EstNumDays', 'dDepDate', 'dDepTime', 'dArvDate', 'dArvTime', 'Description')
+            ->where('EmpID', '=', $employee_id)
+            ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(dArvDate AS DATE)', [$date->format('Y-m-d')])
+            ->whereYear('dArvDate', '>', 2000)
+            ->whereYear('ArvDateEdit', '>', 2000)
+            ->first();
+
+            return $ob;
+        }
+
     }
 
     public function getTKRemarks(string $employee_id, string $tr_date)
@@ -678,16 +687,35 @@ class DataFetchCtrl extends Controller
 
     public function updateExecArvDate(string $employee_id, $tr_date)
     {
-        $ob = ApprovedOB::select('dArvDate')
+        $ob = ApprovedOB::select('dFrom', 'EstNumDays')
             ->where('empid', '=', $employee_id)
-            ->whereDate('dArvDate', '=', date('Y-m-d', strtotime($tr_date)))
-            ->first();
+            ->whereDate('dFrom', '=', date('Y-m-d', strtotime($tr_date)))
+            ->get();
 
         //update
-        if (!empty($ob)) {
-            ApprovedOB::where('empid', '=', $employee_id)
-                ->whereDate('dArvDate', '=', date('Y-m-d', strtotime($tr_date)))
-                ->update(['ExecArvDate' => date('Y-m-d', strtotime($ob->dArvDate))]);
+        if (count($ob) > 0) {
+
+            foreach($ob as $val) {
+
+                if($val['EstNumDays'] <= 1) {
+                    ApprovedOB::where('empid', '=', $employee_id)
+                    ->whereDate('dFrom', '=', date('Y-m-d', strtotime($tr_date)))
+                    ->update(['ExecArvDate' => date('Y-m-d', strtotime($val['dFrom']))]);
+                } elseif($val['EstNumDays'] >= 2) {
+                    $total_days_to_add = (float) $val['EstNumDays'] - 1;
+
+                    $arrival_date = new DateTime($val['dFrom']);
+
+                    //add days to arrival date
+                    $arrival_date->modify('+'.$total_days_to_add.'day');
+
+                    ApprovedOB::where('empid', '=', $employee_id)
+                    ->whereDate('dFrom', '=', date('Y-m-d', strtotime($tr_date)))
+                    ->update(['ExecArvDate' => $arrival_date->format('Y-m-d')]);
+                }
+
+            }
+
         }
     }
 
@@ -870,7 +898,7 @@ class DataFetchCtrl extends Controller
                 break;
             case $minutes >= 60:
                 $ut = 60;
-            // no break
+                // no break
             default:
                 $ut = 0;
                 break;
