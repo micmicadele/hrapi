@@ -456,7 +456,6 @@ class DataFetchCtrl extends Controller
             ->where('EmpID', '=', $employee_id)
             ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(' . $col . ' AS DATE)', [$date->format('Y-m-d')])
             ->whereYear('dArvDate', '>', 2000)
-            ->whereYear('ArvDateEdit', '>', 2000)
             ->first();
 
         return $ob;
