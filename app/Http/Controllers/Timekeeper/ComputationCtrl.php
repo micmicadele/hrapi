@@ -574,8 +574,8 @@ class ComputationCtrl extends Controller
                     "noVL" => $noVL,
                     "bl" => $this->formatNumbers($bereavement_leave),
                     "blInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'BEREAVEMENT'), // Newly Added Jp
-                    "pl" => $this->formatNumbers($pm_ternity_leave),
-                    "ml" => $this->formatNumbers($pm_ternity_leave),
+                    "pl" => $employee_details->Sex == 'Male' ? $this->formatNumbers($pm_ternity_leave) : 0,
+                    "ml" =>$employee_details->Sex == 'Female' ? $this->formatNumbers($pm_ternity_leave) : 0,
                     "sus" => $this->formatNumbers($suspension),
                     "ob" => $this->formatNumbers($obt),
                     "obInfo" => [$filed_ob], // Newly Added Jp
