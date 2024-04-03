@@ -1308,7 +1308,6 @@ class ComputationCtrl extends Controller
             $startND instanceof DateTime
         ) {
             if ((($minRequiredLogs->format('Y-m-d H:i') < $startND->format('Y-m-d H:i')) || ($minRequiredLogs->format('Y-m-d H') == $startND->format('Y-m-d H'))) && ($maxRenderedLogs->format('Y-m-d H:i') > $startND->format('Y-m-d H:i'))) {
-
                 $date1 = $startND;
 
                 $lateInFirstLog = $data_fetch->computeOTLates($minRenderedLogs->format('i'));
@@ -1990,11 +1989,7 @@ class ComputationCtrl extends Controller
                 }
             }
         } else {
-            if ($time_id_details['schedule']->NextDayLogOut == 1) {
-                $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['renderedLogs']['LOG2']->modify('+1 day'), 2);
-            } else {
-                $totalUnderTime += $this->computeMinutes($time_id_details['requiredLogs']['LOG2'], $rendered_logs['renderedLogs']['LOG2'], 2);
-            }
+            $totalUnderTime += $this->computeMinutes($time_id_details['requiredLogs']['LOG2'], $rendered_logs['renderedLogs']['LOG2'], 2);
         }
 
         //if employee has ob lunch and required logs has 4 and has also rendered atleast 1 log
