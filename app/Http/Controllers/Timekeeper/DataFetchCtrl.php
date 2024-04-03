@@ -738,7 +738,7 @@ class DataFetchCtrl extends Controller
                             ->whereDate('dFrom', '=', $sus_date)
                             ->first();
 
-                        if (count($is_suspension) == 0) {
+                        if (empty($is_suspension) == 0) {
 
                             $data = (array) [
                                 'headuid' => $headid,
