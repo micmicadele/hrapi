@@ -302,7 +302,7 @@ class UtilityCtrl extends Controller
         $helper = new HelpersCtrl();
         $monthName = date('F', strtotime($year . '-' . $month . '-01'));
 
-        $date_periods = $helper->dateRangeHandler($year, $month);
+        $date_periods = $helper->dateRangeHandler($year, $month -1);
         // set date period
         $period = $date_periods->start_period . ' - ' . $date_periods->end_period;
 
