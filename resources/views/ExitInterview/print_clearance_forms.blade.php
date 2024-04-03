@@ -117,7 +117,7 @@
 			<div style='text-align:center; position: relative; font-size:14px; padding-top:1mm; left:65mm; padding-right:5mm;'>
 				<p><b style="text-decoration: overline;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{{strtoupper($hr_manager->Wname)}}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</b><br/>
 				<b>{{strtoupper($hr_manager->Positn)}}</b><br/>
-				<b>Eternal Gardens Memorial Park Corp.</b></p>
+				<b>Eternal Group</b></p>
 			</div>
 			
 			<div style='text-align:left; position: relative; font-size:15px; padding-top:1mm; padding-left:5mm; padding-right:5mm;'>
