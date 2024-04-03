@@ -713,7 +713,6 @@ class DataFetchCtrl extends Controller
     public function updateSuspensions(string $employee_id)
     {
         $violation = EmployeeViolations::select('UniqueId', 'susdates')
-            ->where('penalty', 'LIKE', '%SUSPENSIONS%')
             ->where('susdates', '!=', '')
             ->where('empid', '=', $employee_id)
             ->get();
