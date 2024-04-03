@@ -155,6 +155,7 @@ class ComputationCtrl extends Controller
                 //dtr info
                 $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_details);
                 $required_logs = $data_fetch->getRequiredLogs($tr_date, $employee_details, $rendered_logs['dtr_info']);
+
                 $isFlexi = $required_logs['schedule']->isFlexi;
                 $isNextDayLogOut = $required_logs['schedule']->NextDayLogOut;
 
@@ -184,6 +185,7 @@ class ComputationCtrl extends Controller
                 //computations
                 $late = $this->computeLates($employee_details, $holiday, $rendered_logs, $required_logs);
                 $undertime = $this->computeUnderTime($employee_details, $required_logs, $holiday, $rendered_logs, $filed_wfh, $filed_time_adjustment, $filed_business_lunch, $filed_ot);
+
                 $flexi_time = $this->computeFlexiTime($required_logs, $rendered_logs, $filed_ob, $isFlexi, $holiday['is_holiday']);
                 $overtime = $this->computeOverTime($tr_date, $required_logs, $rendered_logs, $filed_ob, $holiday['is_holiday'], $filed_ot, $filed_wfh);
                 $overtime_code = ($overtime > 0) ? $data_fetch->getOTCodes($required_logs, $holiday) : 0;
@@ -222,7 +224,6 @@ class ComputationCtrl extends Controller
 
                 //absent
                 $absent = $this->computeAbsent($tr_date, $employee_details, $required_logs, $rendered_logs, $filed_time_adjustment, $rendered_suspension, $isFlexi, $holiday['is_holiday'], $filed_ob, $filed_ot);
-
                 $noVL = 0;
                 $noEL = 0;
                 $noSL = 0;
@@ -316,16 +317,19 @@ class ComputationCtrl extends Controller
                     $late = 0;
                     $undertime = 0;
                 } else {
+
                     if ($late > 120 && $absent <= 0.5) {
                         $absent += 0.5;
                         $late = 0;
                     }
+
 
                     if ($undertime > 120 && $absent <= 0.5) {
                         $absent += 0.5;
 
                         $undertime = 0;
                     }
+
 
                     if ($undertime == 120 && $absent == 0.5 && $total_hours_rendered >= 6) {
                         $absent = 0;
@@ -454,7 +458,6 @@ class ComputationCtrl extends Controller
                         $late = 0;
                     }
                 }
-                // echo $absent . ' - ' . $tr_date . "\n";
                 // Handle leaves
                 $lv_types = [
                     'sick_leave' => $sick_leave,
@@ -582,7 +585,7 @@ class ComputationCtrl extends Controller
                     "hol" => (float) $holiday['is_holiday'] == true ? 1 : 0,
                     "pmonth" => $value->format('F'),
                     "pyear" => $value->format('Y'),
-                    "Remarks" =>$rendered_logs['dtr_info']?->Remarks,
+                    "Remarks" => $rendered_logs['dtr_info']?->Remarks,
                     'worksus' => is_null($work_suspension) ? 0 : 1,
                     'is_rest_day' => $required_logs['no_of_logs'] === 0 ? 1 : 0,
                     'is_work_sus' => is_null($work_suspension) ? 0 : 1,
@@ -1070,7 +1073,12 @@ class ComputationCtrl extends Controller
 
                 //if ot date is soso lampas, than night diff then ung logs tingnan
                 if ($rendered_log_for_this_day->format('Y-m-d H:i') < $endND->format('Y-m-d H:i')) {
-                    $date2 = $rendered_log_for_this_day;
+                    // if ob and ot exist, get ot tTo
+                    if ($ob && count($overtime) > 0) {
+                        $date2 = $ot_date2;
+                    } else {
+                        $date2 = $rendered_log_for_this_day; // di ko ito binago, pinaloob ko lang sa condition
+                    }
                 } else {
                     $date2 = $endND;
                 }
@@ -1300,7 +1308,6 @@ class ComputationCtrl extends Controller
             $startND instanceof DateTime
         ) {
             if ((($minRequiredLogs->format('Y-m-d H:i') < $startND->format('Y-m-d H:i')) || ($minRequiredLogs->format('Y-m-d H') == $startND->format('Y-m-d H'))) && ($maxRenderedLogs->format('Y-m-d H:i') > $startND->format('Y-m-d H:i'))) {
-
                 $date1 = $startND;
 
                 $lateInFirstLog = $data_fetch->computeOTLates($minRenderedLogs->format('i'));
@@ -1753,6 +1760,10 @@ class ComputationCtrl extends Controller
 
                         $totalOt += $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
                     }
+                    // if OT and OB is existing
+                    elseif ($ot && $ob) {
+                        $totalOt += $this->computeFullOT($from, $to, null, $required_logs, $isHoliday);
+                    }
                 }
             }
         }
@@ -1847,6 +1858,7 @@ class ComputationCtrl extends Controller
 
     public function computeAbsent(string $tr_date, object $ee_info, $time_id_details, $rendered_logs, $time_adjustment, $suspension, $is_Flexi, $isHoliday, $ob, $ot)
     {
+
         $date = new DateTime($tr_date);
 
         $isAbsent = $rendered_logs['no_of_logs'] == 0;
@@ -1977,13 +1989,7 @@ class ComputationCtrl extends Controller
                 }
             }
         } else {
-            if ($time_id_details['schedule']->isNextDayLogOut == "1") {
-                // if isNextDayLogOut (PM nag-logged in and AM nag-out) is 1 then get the min(AM) of required_logs (ps. kinukuha ng required_logs[max] is pm) and rendered_logs[max]
-                // thats why i made condition that differenciate if tomorrow nag-out
-                $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['min'], $rendered_logs['min_and_max_logs']['min'], 2);
-            } else {
-                $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['min_and_max_logs']['max'], 2);
-            }
+            $totalUnderTime += $this->computeMinutes($time_id_details['requiredLogs']['LOG2'], $rendered_logs['renderedLogs']['LOG2'], 2);
         }
 
         //if employee has ob lunch and required logs has 4 and has also rendered atleast 1 log
