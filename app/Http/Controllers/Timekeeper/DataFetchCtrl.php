@@ -716,17 +716,17 @@ class DataFetchCtrl extends Controller
             ->where('penalty', 'LIKE', '%SUSPENSIONS%')
             ->where('susdates', '!=', '')
             ->where('empid', '=', $employee_id)
-            ->first();
+            ->get();
 
-        if (!empty($violation)) {
+        if (count($violation) > 0) {
 
             foreach ($violation as $val) {
 
-                $susdates = explode(',', $val->susdates);
+                $susdates = explode(',', $val['susdates']);
 
                 if (count($susdates) > 0) {
 
-                    $headid = $val->UniqueId;
+                    $headid = $val['UniqueId'];
 
                     foreach ($susdates as $key => $value) {
 
