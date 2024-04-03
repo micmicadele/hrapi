@@ -810,7 +810,6 @@ class ComputationCtrl extends Controller
         $isRestDay = $required_logs['no_of_logs'] == 0;
         $isAbsent = $rendered_logs['no_of_logs'] == 0;
 
-        $isEarlyNd = false;
         $isEarlyOT = false;
         $isNoLogOut = '';
 
@@ -849,10 +848,6 @@ class ComputationCtrl extends Controller
             }
         }
 
-        // check if early ND
-        if ($requiredMinLog->format('H') > 00 && $requiredMinLog->format('H') < 06) {
-            $isEarlyNd = true;
-        }
 
         if (($isRestDay || $isHoliday) && $ob && count($overtime) > 0 && !$isAbsent) {
             $earlyNd = 0;
@@ -1262,8 +1257,7 @@ class ComputationCtrl extends Controller
             }
         }
 
-        // check if no OT, not NextDayLogOut and not EarlyNd
-        if (!$nextDay && count($overtime) == 0 && !$isEarlyNd) {
+        if (!$nextDay && count($overtime) == 0) {
             return 0;
         }
 
