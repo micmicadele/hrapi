@@ -682,7 +682,7 @@ class DataFetchCtrl extends Controller
 
     public function updateExecArvDate(string $employee_id, $tr_date)
     {
-        $ob = ApprovedOB::select('dFrom', 'EstNumDays')
+        $ob = ApprovedOB::select('dFrom', 'EstNumDays', 'dArvDate')
             ->where('empid', '=', $employee_id)
             ->whereDate('dFrom', '=', date('Y-m-d', strtotime($tr_date)))
             ->get();
@@ -691,22 +691,29 @@ class DataFetchCtrl extends Controller
         if (count($ob) > 0) {
 
             foreach ($ob as $val) {
+                if (is_null($val['dArvDate'])) {
 
-                if ($val['EstNumDays'] <= 1) {
+                    if ($val['EstNumDays'] <= 1) {
+
+                        ApprovedOB::where('empid', '=', $employee_id)
+                            ->whereDate('dFrom', '=', date('Y-m-d', strtotime($tr_date)))
+                            ->update(['ExecArvDate' => date('Y-m-d', strtotime($val['dFrom']))]);
+                    } elseif ($val['EstNumDays'] >= 2) {
+                        $total_days_to_add = (float) $val['EstNumDays'] - 1;
+
+                        $arrival_date = new DateTime($val['dFrom']);
+
+                        //add days to arrival date
+                        $arrival_date->modify('+' . $total_days_to_add . 'day');
+
+                        ApprovedOB::where('empid', '=', $employee_id)
+                            ->whereDate('dFrom', '=', date('Y-m-d', strtotime($tr_date)))
+                            ->update(['ExecArvDate' => $arrival_date->format('Y-m-d')]);
+                    }
+                } else {
                     ApprovedOB::where('empid', '=', $employee_id)
                         ->whereDate('dFrom', '=', date('Y-m-d', strtotime($tr_date)))
-                        ->update(['ExecArvDate' => date('Y-m-d', strtotime($val['dFrom']))]);
-                } elseif ($val['EstNumDays'] >= 2) {
-                    $total_days_to_add = (float) $val['EstNumDays'] - 1;
-
-                    $arrival_date = new DateTime($val['dFrom']);
-
-                    //add days to arrival date
-                    $arrival_date->modify('+' . $total_days_to_add . 'day');
-
-                    ApprovedOB::where('empid', '=', $employee_id)
-                        ->whereDate('dFrom', '=', date('Y-m-d', strtotime($tr_date)))
-                        ->update(['ExecArvDate' => $arrival_date->format('Y-m-d')]);
+                        ->update(['ExecArvDate' => date('Y-m-d', strtotime($val['dArvDate']))]);
                 }
             }
         }
@@ -715,20 +722,19 @@ class DataFetchCtrl extends Controller
     public function updateSuspensions(string $employee_id)
     {
         $violation = EmployeeViolations::select('UniqueId', 'susdates')
-            ->where('penalty', '=', '%SUSPENSIONS%')
             ->where('susdates', '!=', '')
             ->where('empid', '=', $employee_id)
-            ->first();
+            ->get();
 
-        if (!empty($violation)) {
+        if (count($violation) > 0) {
 
             foreach ($violation as $val) {
 
-                $susdates = explode(',', $val->susdates);
+                $susdates = explode(',', $val['susdates']);
 
                 if (count($susdates) > 0) {
 
-                    $headid = $val->UniqueId;
+                    $headid = $val['UniqueId'];
 
                     foreach ($susdates as $key => $value) {
 
@@ -740,7 +746,7 @@ class DataFetchCtrl extends Controller
                             ->whereDate('dFrom', '=', $sus_date)
                             ->first();
 
-                        if (count($is_suspension) == 0) {
+                        if (empty($is_suspension)) {
 
                             $data = (array) [
                                 'headuid' => $headid,
