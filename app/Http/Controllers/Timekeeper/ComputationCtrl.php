@@ -36,6 +36,7 @@ class ComputationCtrl extends Controller
         $is_finalized = DTRFinal::select('DtrFinal.empid')
             ->leftJoin('tEmployee', 'DtrFinal.empid', '=', 'tEmployee.EmpID')
             ->where('tEmployee.Division', '=', $request->division)
+            ->where('tEmployee.PayFreq', '=', $request->PayFreq)
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->orderBy('trdate', 'asc')
             ->first();
@@ -48,6 +49,7 @@ class ComputationCtrl extends Controller
         $data = TDTRBranch::select('tDtrBranch.*')
             ->leftJoin('tEmployee', 'tDtrBranch.empid', '=', 'tEmployee.EmpID')
             ->where('tEmployee.Division', '=', $request->division)
+            ->where('tEmployee.PayFreq', '=', $request->PayFreq)
             ->whereBetween('tDtrBranch.trdate', [$date_periods->start_period, $date_periods->end_period])
             ->orderBy('tDtrBranch.empid', 'asc')
             ->orderBy('tDtrBranch.trdate', 'asc')
@@ -548,6 +550,8 @@ class ComputationCtrl extends Controller
                     $absent = 0;
                 }
 
+                $pay_month_and_year = $value;
+
                 //added some data to throw to ui
                 $data = (array) [
                     "empid" => $employee_id,
@@ -583,8 +587,8 @@ class ComputationCtrl extends Controller
                     "wfhInfo" => $filed_wfh, // Newly Added Jp
                     "timeid" => $rendered_logs['dtr_info']?->timeid,
                     "hol" => (float) $holiday['is_holiday'] == true ? 1 : 0,
-                    "pmonth" => $value->format('F'),
-                    "pyear" => $value->format('Y'),
+                    "pmonth" => $pay_month_and_year->modify('+1 month')->format('F'),
+                    "pyear" => $pay_month_and_year->modify('+1 month')->format('Y'),
                     "Remarks" => $rendered_logs['dtr_info']?->Remarks,
                     'worksus' => is_null($work_suspension) ? 0 : 1,
                     'is_rest_day' => $required_logs['no_of_logs'] === 0 ? 1 : 0,
