@@ -579,7 +579,7 @@ class ComputationCtrl extends Controller
                     "bl" => $this->formatNumbers($bereavement_leave),
                     "blInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'BEREAVEMENT'), // Newly Added Jp
                     "pl" => $employee_details->Sex == 'Male' ? $this->formatNumbers($pm_ternity_leave) : 0,
-                    "ml" =>$employee_details->Sex == 'Female' ? $this->formatNumbers($pm_ternity_leave) : 0,
+                    "ml" => $employee_details->Sex == 'Female' ? $this->formatNumbers($pm_ternity_leave) : 0,
                     "sus" => $this->formatNumbers($suspension),
                     "ob" => $this->formatNumbers($obt),
                     "obInfo" => [$filed_ob], // Newly Added Jp
@@ -1994,7 +1994,12 @@ class ComputationCtrl extends Controller
                 }
             }
         } else {
-            $totalUnderTime += $this->computeMinutes($time_id_details['requiredLogs']['LOG2'], $rendered_logs['renderedLogs']['LOG2'], 2);
+            // if timeid logs == 2 but rendered logs is > 2
+            if ($time_id_details['no_of_logs'] == 2 && $rendered_logs['no_of_logs'] > 2) {
+                $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['min_and_max_logs']['max'], 2);
+            } else {
+                $totalUnderTime += $this->computeMinutes($time_id_details['requiredLogs']['LOG2'], $rendered_logs['renderedLogs']['LOG2'], 2);
+            }
         }
 
         //if employee has ob lunch and required logs has 4 and has also rendered atleast 1 log
