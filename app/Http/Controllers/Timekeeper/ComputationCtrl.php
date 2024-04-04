@@ -95,7 +95,7 @@ class ComputationCtrl extends Controller
                     DTRFinal::create($dtr);
                 }
 
-                return response()->json();
+                return response()->json(['message' => 'DTR for this Division has been Finalized']);
             } catch (Exception $e) {
                 return response()->json($e, 400);
             }
@@ -546,7 +546,7 @@ class ComputationCtrl extends Controller
                 }
 
                 //boss ramos bawal awop
-                if ($employee_details->EmpID === '59') {
+                if ($employee_details->EmpID == 59) {
                     $absent = 0;
                 }
 
@@ -566,7 +566,7 @@ class ComputationCtrl extends Controller
                     "ot" => $this->formatNumbers($overtime),
                     "otInfo" => $filed_ot, // Newly Added Jp
                     "nd" => $this->formatNumbers($night_differential),
-                    "absent" => $this->formatNumbers($absent),
+                    "absent" => $employee_details->EmpID == 59 ? 0 : $this->formatNumbers($absent),
                     "sl" => $this->formatNumbers($sick_leave),
                     "slInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'SICK'), // Newly Added Jp
                     "noSL" => $noSL,
@@ -579,7 +579,7 @@ class ComputationCtrl extends Controller
                     "bl" => $this->formatNumbers($bereavement_leave),
                     "blInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'BEREAVEMENT'), // Newly Added Jp
                     "pl" => $employee_details->Sex == 'Male' ? $this->formatNumbers($pm_ternity_leave) : 0,
-                    "ml" =>$employee_details->Sex == 'Female' ? $this->formatNumbers($pm_ternity_leave) : 0,
+                    "ml" => $employee_details->Sex == 'Female' ? $this->formatNumbers($pm_ternity_leave) : 0,
                     "sus" => $this->formatNumbers($suspension),
                     "ob" => $this->formatNumbers($obt),
                     "obInfo" => [$filed_ob], // Newly Added Jp
@@ -606,7 +606,7 @@ class ComputationCtrl extends Controller
                 array_push($final_array, $data);
             }
 
-            return response()->json($final_array);
+            return response()->json(['rows'=>$final_array, 'is_finalized'=> 0]);
         } catch (Exception $e) {
             return $e;
         }
@@ -688,7 +688,7 @@ class ComputationCtrl extends Controller
                 array_push($final_array, $data);
             }
 
-            return response()->json($final_array);
+            return response()->json(['rows'=>$final_array, 'is_finalized'=> 1]);
         }
     }
 
