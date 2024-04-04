@@ -541,29 +541,17 @@ class AttendanceSummaryCtrl extends Controller
                 ->orderBy('uid', 'desc')
                 ->first();
 
-            if ($status->in_payroll == 1) {
-                tEmployee::where('empid', '=', $emp->empid)
-                    ->update(['PayrollCutoff' => $status->payrollcutoff, 'payrollinclusion' => $status->in_payroll]);
 
-                tEmployeeStatus::where('empid', '=', $emp->empid)
-                    ->where('posted', '=', 0)
-                    ->where(function ($query) use ($start_period, $end_period) {
-                        $query->whereBetween('tEmployee_status.include', [$start_period, $end_period])
-                            ->orWhereBetween('tEmployee_status.exclude', [$start_period, $end_period]);
-                    })
-                    ->update(['Posted' => 1, 'postdate' => date('Y-m-d')]);
-            } else {
-                tEmployee::where('empid', '=', $emp->empid)
-                    ->update(['PayrollCutoff' => null, 'payrollinclusion' => $status->in_payroll]);
+            tEmployee::where('empid', '=', $emp->empid)
+                ->update(['PayrollCutoff' => $status->in_payroll == 1 ? $status->payrollcutoff : null, 'payrollinclusion' => $status->in_payroll]);
 
-                tEmployeeStatus::where('empid', '=', $emp->empid)
-                    ->where('posted', '=', 0)
-                    ->where(function ($query) use ($start_period, $end_period) {
-                        $query->whereBetween('tEmployee_status.include', [$start_period, $end_period])
-                            ->orWhereBetween('tEmployee_status.exclude', [$start_period, $end_period]);
-                    })
-                    ->update(['Posted' => 1, 'postdate' => date('Y-m-d')]);
-            }
+            tEmployeeStatus::where('empid', '=', $emp->empid)
+                ->where('posted', '=', 0)
+                ->where(function ($query) use ($start_period, $end_period) {
+                    $query->whereBetween('tEmployee_status.include', [$start_period, $end_period])
+                        ->orWhereBetween('tEmployee_status.exclude', [$start_period, $end_period]);
+                })
+                ->update(['Posted' => 1, 'postdate' => date('Y-m-d')]);
         }
     }
 
