@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Timekeeper;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TDTRBranch;
 use Carbon\Carbon;
@@ -21,6 +22,60 @@ class ComputationCtrl extends Controller
             $value = 0;
         } elseif ($value == 0.5 && $condition) {
             $value = 0;
+        }
+    }
+
+    public function getUnExtractedEmployees(object $data)
+    {
+        $missing = array();
+
+        $employees = EmployeeInformation::select('EmpID', 'Wname')
+        ->where('eRem', '=', 'Active')
+        ->where('PayFreq', '=', $data->PayFreq)
+        ->where('Division', '=', $data->Division)
+        ->orderBy('Wname', 'asc')
+        ->get();
+
+        foreach($employees as $value) {
+            $is_extracted = TDTRBranch::select('empid')
+            ->whereBetween('trdate', [$data->start_period, $data->end_period])
+            ->where('empid', '=', $value['EmpID'])
+            ->where('modified', '=', 1)
+            ->first();
+
+            if(empty($is_extracted)) {
+                $dt = [
+                    'EmpID' => $value['EmpID'],
+                    'Wname' => $value['Wname'],
+                ];
+
+                array_push($missing, $dt);
+            }
+
+        }
+
+        return $missing;
+    }
+
+    public function checkUnextracted(Request $request)
+    {
+        set_time_limit(0);
+        date_default_timezone_set("Asia/Hong_Kong");
+
+        $helper = new HelpersCtrl();
+        $date_periods = $helper->dateRangeHandler((int) $request->year, (int) $request->month);
+
+        $params = (object) [
+            'start_period' => $date_periods->start_period,
+            'end_period' => $date_periods->end_period,
+            'Division' => $request->division,
+            'PayFreq' => $request->PayFreq,
+        ];
+
+        $is_not_extracted = $this->getUnExtractedEmployees($params);
+
+        if(count($is_not_extracted) > 0) {
+            return response()->json(['message' => 'Some employees has not been extracted yet.', 'employees' => $is_not_extracted]);
         }
     }
 
@@ -594,6 +649,7 @@ class ComputationCtrl extends Controller
                     'is_rest_day' => $required_logs['no_of_logs'] === 0 ? 1 : 0,
                     'is_work_sus' => is_null($work_suspension) ? 0 : 1,
                     'is_business_lunch' => $business_lunch,
+                    'modified' => 1,
                 ];
 
                 TDTRBranch::updateOrCreate(
