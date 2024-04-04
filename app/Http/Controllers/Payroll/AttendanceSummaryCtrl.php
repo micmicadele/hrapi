@@ -61,6 +61,7 @@ class AttendanceSummaryCtrl extends Controller
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'DtrFinal.empid')
             ->where('tEmployee.eRem', 'Active')
             ->where('tEmployee.division', '=', trim($request->division))
+            ->where('tEmployee.payrollinclusion', '=', 1)
             ->whereBetween('DtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
             ->distinct('DtrFinal.empid')
             ->orderBy('DtrFinal.empid', 'asc')
@@ -313,16 +314,18 @@ class AttendanceSummaryCtrl extends Controller
                 //HOLIDAY WORK
                 //if inside holiday, deduct ob,wfh,rd count
                 if ($is_holiday >= 1) {
+
                     if ($ob > 0) {
                         $total_ob -= $ob;
                     }
+
                     if ($wfh > 0) {
                         $total_wfh -= $wfh;
                     }
+
                     if ($rest_days == $today) {
                         $total_rest_days -= 1;
                     }
-
 
                     //check holiday type
                     if (!empty($holiday)) {
@@ -541,29 +544,17 @@ class AttendanceSummaryCtrl extends Controller
                 ->orderBy('uid', 'desc')
                 ->first();
 
-            if ($status->in_payroll == 1) {
-                tEmployee::where('empid', '=', $emp->empid)
-                    ->update(['PayrollCutoff' => $status->payrollcutoff, 'payrollinclusion' => $status->in_payroll]);
 
-                tEmployeeStatus::where('empid', '=', $emp->empid)
-                    ->where('posted', '=', 0)
-                    ->where(function ($query) use ($start_period, $end_period) {
-                        $query->whereBetween('tEmployee_status.include', [$start_period, $end_period])
-                            ->orWhereBetween('tEmployee_status.exclude', [$start_period, $end_period]);
-                    })
-                    ->update(['Posted' => 1, 'postdate' => date('Y-m-d')]);
-            } else {
-                tEmployee::where('empid', '=', $emp->empid)
-                    ->update(['PayrollCutoff' => null, 'payrollinclusion' => $status->in_payroll]);
+            tEmployee::where('empid', '=', $emp->empid)
+                ->update(['PayrollCutoff' => $status->in_payroll == 1 ? $status->payrollcutoff : null, 'payrollinclusion' => $status->in_payroll]);
 
-                tEmployeeStatus::where('empid', '=', $emp->empid)
-                    ->where('posted', '=', 0)
-                    ->where(function ($query) use ($start_period, $end_period) {
-                        $query->whereBetween('tEmployee_status.include', [$start_period, $end_period])
-                            ->orWhereBetween('tEmployee_status.exclude', [$start_period, $end_period]);
-                    })
-                    ->update(['Posted' => 1, 'postdate' => date('Y-m-d')]);
-            }
+            tEmployeeStatus::where('empid', '=', $emp->empid)
+                ->where('posted', '=', 0)
+                ->where(function ($query) use ($start_period, $end_period) {
+                    $query->whereBetween('tEmployee_status.include', [$start_period, $end_period])
+                        ->orWhereBetween('tEmployee_status.exclude', [$start_period, $end_period]);
+                })
+                ->update(['Posted' => 1, 'postdate' => date('Y-m-d')]);
         }
     }
 
