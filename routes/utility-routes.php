@@ -74,6 +74,5 @@ Route::group(
                 Route::get('/generate-final-report/{employee_id}/{start_period}/{end_period}', [UtilityCtrl::class, 'printFinalReport']);
             }
         );
-
     }
 );
