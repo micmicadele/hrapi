@@ -33,6 +33,7 @@ class ComputationCtrl extends Controller
         ->where('eRem', '=', 'Active')
         ->where('PayFreq', '=', $data->PayFreq)
         ->where('Division', '=', $data->Division)
+        ->where('EmpID', '<', 3000)
         ->orderBy('Wname', 'asc')
         ->get();
 
@@ -642,7 +643,7 @@ class ComputationCtrl extends Controller
                     "obInfo" => [$filed_ob], // Newly Added Jp
                     "wfh" => $this->formatNumbers($work_from_home),
                     "wfhInfo" => $filed_wfh, // Newly Added Jp
-                    "timeid" => $rendered_logs['dtr_info']?->timeid,
+                    "timeid" => $rendered_logs['dtr_info']->timeid,
                     "hol" => (float) $holiday['is_holiday'] == true ? 1 : 0,
                     "pmonth" => $pay_month_and_year->modify('+1 month')->format('F'),
                     "pyear" => $pay_month_and_year->modify('+1 month')->format('Y'),

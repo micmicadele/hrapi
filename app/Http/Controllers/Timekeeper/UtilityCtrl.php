@@ -241,7 +241,7 @@ class UtilityCtrl extends Controller
             $helper->saveTransactionHistory($history_data);
 
             TDTRBranch::where('empid', '=', $request->EmpID)
-                ->whereDate('trdate', '=', $request->trdate)
+                ->whereDate('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
                 ->update(['timeid' => $request->TimeID]);
 
             DB::commit();
