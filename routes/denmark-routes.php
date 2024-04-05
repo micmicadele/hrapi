@@ -125,8 +125,8 @@ Route::group(
 Route::group(
     ['prefix' => 'reports/leave-ledger'],
     function () {
-        Route::get('/', [LeaveLedgerCtrl::class, 'index']);
-        Route::get('/{EmpID}', [LeaveLedgerCtrl::class, 'show']);
+        Route::get('/{year}', [LeaveLedgerCtrl::class, 'index']);
+        Route::get('/{EmpID}/{year}', [LeaveLedgerCtrl::class, 'show']);
         Route::post('/generate-new-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOnDateRange']);
         Route::post('/generate-all-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOfAllEmployees']);
     }
@@ -177,8 +177,15 @@ Route::group(
 //applicant monitoring
 Route::resource('tasks/applicants', ApplicantCtrl::class);
 
-//acknowledgement letter
-Route::resource('tasks/acknowledgement-letter', AcknowledgementLetterCtrl::class);
+//AL
+Route::group(
+    ['prefix' => 'tasks/acknowledgement-letter'],
+    function () {
+        Route::get('/print/{empid}/{interview_status}/{interview_date}/{meeting_id}/{meeting_passcode}/{language}', [AcknowledgementLetterCtrl::class, 'printAL']);
+        Route::get('/employees/resigned', [AcknowledgementLetterCtrl::class, 'getResignedEmployees']);
+        Route::get('/generate-clearance-forms/{empid}', [AcknowledgementLetterCtrl::class, 'printClearanceForms']);
+    }
+);
 
 //cfd
 Route::group(

@@ -58,15 +58,15 @@
 		<header>
 			<div
 				style='text-align:center; position:absolute; width:200mm; height:12mm; left:0mm; top:0mm; padding-bottom:5px;'>
-				<img style="margin: 5px;" src="eg_logo.png" width=185 height=70 />
-				<img style="margin: 5px;" src="chapels.png" width=185 height=70 />
+				<img style="margin: 5px;" src="eg_logo.png" height=70 />
+				<img style="margin: 5px;" src="chapels.png"  height=70 />
 
 			</div>
 			<div
 				style='text-align:center; position:absolute; width:200mm; height:12mm; left:0mm; top:17mm; padding-bottom:5px;'>
-				<img style="margin: 5px;" src="batven.png" width=185 height=70 />
-				<img style="margin: 5px;" src="ecc_logo.png" width=185 height=70 />
-				<img style="margin: 5px;" src="primelegacy.png" width=185 height=70 />
+				<img style="margin: 5px;" src="batven.png" height=70 />
+				<img style="margin: 5px;" src="ecc_logo.png"  height=70 />
+				<img style="margin: 5px;" src="primelegacy.png"  height=70 />
 			</div>
 
 

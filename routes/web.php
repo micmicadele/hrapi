@@ -21,11 +21,7 @@ Route::group(
     ['prefix' => 'print'],
     function () {
         Route::get('/generate-coe/{id}', [COECtrl::class, 'printCoe']);
-        Route::get('/generate-clearance-forms/{empid}', [AcknowledgementLetterCtrl::class, 'printClearanceForms']);
-        Route::get('/generate-acknowledgement-letter/{empid}/{language}', [AcknowledgementLetterCtrl::class, 'printAL']);
-        Route::get('/generate-timekeeper/{employee_id}/{month}/{year}', [UtilityCtrl::class, 'printTimekeeper']);
-        Route::get('/generate-attendance/{month}/{year}/{division}/{pay_freq}', [UtilityCtrl::class, 'printSummaryOfAttendance']);
-        Route::get('/generate-final-report/{employee_id}/{start_period}/{end_period}', [UtilityCtrl::class, 'printFinalReport']);
+
     }
 );
 

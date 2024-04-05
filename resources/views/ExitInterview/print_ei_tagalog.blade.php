@@ -46,7 +46,7 @@
             $interval = $now->diff($hired_date);
 
             // Calculate the total number of months
-            $total_months = $interval->y * 12 + $interval->m;
+            $total_months = ($interval->y * 12) + $interval->m;
         @endphp
         <!-- Define header and footer blocks before your content -->
         <header>
@@ -164,13 +164,19 @@
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
                 Bilang wakas, ikaw ay iniimbitahan sa isang
                 <b>
-                    <i>{{ empty($head->interview_status) || $head->interview_status == 0
-                            ? 'face-to-face exit interview kay Ms. Evan Rojales-Mojica sa kanyang opisina'
-                            : 'online exit interview via zoom kay Ms. Evan Rojales - Mojica sa kanyang opisina, sa pamamagitan ng zoom'}}
+                    <i>
+                        {{ empty($head->interview_status) || $head->interview_status == 0
+                            ? 'face-to-face exit interview kay Ms. '. ucwords(strtolower($hr_manager->Wname)). ' sa kanyang opisina'
+                            : 'online exit interview via zoom kay Ms. '. ucwords(strtolower($hr_manager->Wname)). ' sa kanyang opisina, sa pamamagitan ng zoom,' .
+                                ', Meeting ID: ' .
+                                $head->meetingid .
+                                ', Passcode: ' .
+                                $head->passcode }}
                     </i>
                 </b>
 
-                <b>sa
+                <b>
+                    sa
                     {{ $meeting_date . ', ' . $meeting_time . $meeting_meridiem == 'am' ? ' ng umaga' : ' ng hapon' }}.
                 </b>
                 <i>Kailangan</i> magsagot ng <i>exit interview form sa e-Portal</i> na makikita sa iyong
@@ -223,9 +229,9 @@
             {{-- signatory --}}
 
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
-                <b>EVAN ROJALES - MOJICA</b>
+                <b>{{$hr_manager->Wname}} </b>
                 <br />
-                AVP - HRMD
+                {{trim($hr_manager->Positn)}}
             </p>
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
                 <b>NUMERIANO B. RODRIN</b>

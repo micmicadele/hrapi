@@ -76,6 +76,8 @@ class ComputationCtrl extends Controller
 
         if(count($is_not_extracted) > 0) {
             return response()->json(['message' => 'Some employees has not been extracted yet.', 'employees' => $is_not_extracted]);
+        } else {
+            return response()->json(['message' => 'All Employees are Extracted', 'employees' => []]);
         }
     }
 

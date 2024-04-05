@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Library;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\PayrollExtraction\tEmployee;
 use DateTime;
 use Illuminate\Http\Request;
@@ -15,23 +16,27 @@ class LeaveLedgerCtrl extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index($year)
     {
+        date_default_timezone_set("Asia/Hong_Kong");
+
+        $table = $year < date('Y') ? 'hr_tbl_leavehist_hist' : 'hr_tbl_leavehist';
+
         $data = tEmployee::select(
             'tEmployee.EmpID',
             'tEmployee.wname',
             'tEmployee.division',
             'tEmployee.department',
             'tEmployee.PayFreq',
-            'hr_tbl_leavehist.vlused as Used_VL',
-            'hr_tbl_leavehist.slused as Used_SL',
-            'hr_tbl_leavehist.vlearned as Earned_VL',
-            'hr_tbl_leavehist.slearned as Earned_SL',
-            'hr_tbl_leavehist.vlbalance as Remaining_VL',
-            'hr_tbl_leavehist.slbalance as Remaining_SL',
+            $table.'.vlused as Used_VL',
+            $table.'.slused as Used_SL',
+            $table.'.vlearned as Earned_VL',
+            $table.'.slearned as Earned_SL',
+            $table.'.vlbalance as Remaining_VL',
+            $table.'.slbalance as Remaining_SL',
         )
-            ->leftJoin('hr_tbl_leavehist', 'hr_tbl_leavehist.empid', '=', 'tEmployee.EmpID')
-            ->where('hr_tbl_leavehist.nyear', '=', '2023')
+            ->leftJoin($table, $table.'.empid', '=', 'tEmployee.EmpID')
+            ->where($table.'.nyear', '=', $year)
             ->orderBy('tEmployee.wname', 'asc')
             ->get();
 
@@ -57,25 +62,30 @@ class LeaveLedgerCtrl extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
-    public function show($EmpID)
+    public function show($EmpID, $year)
     {
         try {
+            date_default_timezone_set("Asia/Hong_Kong");
+
+            $table = $year < date('Y') ? 'hr_tbl_leavehist_hist' : 'hr_tbl_leavehist';
+
+
             $data = tEmployee::select(
                 'tEmployee.EmpID',
                 'tEmployee.wname',
                 'tEmployee.division',
                 'tEmployee.department',
                 'tEmployee.PayFreq',
-                'hr_tbl_leavehist.vlused as Used_VL',
-                'hr_tbl_leavehist.slused as Used_SL',
-                'hr_tbl_leavehist.vlearned as Earned_VL',
-                'hr_tbl_leavehist.slearned as Earned_SL',
+                $table.'.vlused as Used_VL',
+                $table.'.slused as Used_SL',
+                $table.'.vlearned as Earned_VL',
+                $table.'.slearned as Earned_SL',
                 'tEmployee.vl as Remaining_VL',
                 'tEmployee.sl as Remaining_SL',
             )
-                ->leftJoin('hr_tbl_leavehist', 'hr_tbl_leavehist.empid', '=', 'tEmployee.EmpID')
+                ->leftJoin('hr_tbl_leavehist', $table.'.empid', '=', 'tEmployee.EmpID')
                 ->where('tEmployee.empid', '=', $EmpID)
-                ->where('hr_tbl_leavehist.nyear', '=', 2023)
+                ->where($table.'.nyear', '=', $year)
                 ->get();
 
             return $data;
@@ -89,8 +99,8 @@ class LeaveLedgerCtrl extends Controller
     {
         set_time_limit(0);
         date_default_timezone_set("Asia/Hong_Kong");
-
-        $date_periods = $this->dateRangeHandler($request->pay_year, 1);
+        $helper = new HelpersCtrl();
+        $date_periods = $this->dateRangeHandler($request->year, 1);
 
         $final_data = array();
 
@@ -119,12 +129,13 @@ class LeaveLedgerCtrl extends Controller
             $first_val = 1.25 * $data->total_months;
             $second_val = ($data->days_hired_minus_total / 31) * 1.25;
 
-            if (date('Y', strtotime($ee->date_hired)) < $request->pay_year) {
+            $year =  $helper->getInfoBetweenDate($ee->date_hired, $date_periods->start_period);
+
+            if ((int) $year->y >= 1) {
                 $computed_leave = 15.00;
             } else {
                 $computed_leave = round($first_val + $second_val, 2);
             }
-
 
             //add vl and sl credits to object
             $ee->vacation_leave = $computed_leave;
@@ -141,7 +152,7 @@ class LeaveLedgerCtrl extends Controller
         set_time_limit(0);
         date_default_timezone_set("Asia/Hong_Kong");
 
-        $date_periods = $this->dateRangeHandler($request->pay_year, 1);
+        $date_periods = $this->dateRangeHandler($request->year, 1);
 
         $final_data = array();
 
