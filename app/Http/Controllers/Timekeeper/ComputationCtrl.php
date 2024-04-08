@@ -30,21 +30,21 @@ class ComputationCtrl extends Controller
         $missing = array();
 
         $employees = EmployeeInformation::select('EmpID', 'Wname')
-        ->where('eRem', '=', 'Active')
-        ->where('PayFreq', '=', $data->PayFreq)
-        ->where('Division', '=', $data->Division)
-        ->where('EmpID', '<', 3000)
-        ->orderBy('Wname', 'asc')
-        ->get();
+            ->where('eRem', '=', 'Active')
+            ->where('PayFreq', '=', $data->PayFreq)
+            ->where('Division', '=', $data->Division)
+            ->where('EmpID', '<', 3000)
+            ->orderBy('Wname', 'asc')
+            ->get();
 
-        foreach($employees as $value) {
+        foreach ($employees as $value) {
             $is_extracted = TDTRBranch::select('empid')
-            ->whereBetween('trdate', [$data->start_period, $data->end_period])
-            ->where('empid', '=', $value['EmpID'])
-            ->where('modified', '=', 1)
-            ->first();
+                ->whereBetween('trdate', [$data->start_period, $data->end_period])
+                ->where('empid', '=', $value['EmpID'])
+                ->where('modified', '=', 1)
+                ->first();
 
-            if(empty($is_extracted)) {
+            if (empty($is_extracted)) {
                 $dt = [
                     'EmpID' => $value['EmpID'],
                     'Wname' => $value['Wname'],
@@ -52,7 +52,6 @@ class ComputationCtrl extends Controller
 
                 array_push($missing, $dt);
             }
-
         }
 
         return $missing;
@@ -75,7 +74,7 @@ class ComputationCtrl extends Controller
 
         $is_not_extracted = $this->getUnExtractedEmployees($params);
 
-        if(count($is_not_extracted) > 0) {
+        if (count($is_not_extracted) > 0) {
             return response()->json(['message' => 'Some employees has not been extracted yet.', 'employees' => $is_not_extracted]);
         } else {
             return response()->json(['message' => 'All Employees are Extracted', 'employees' => []]);
@@ -665,7 +664,7 @@ class ComputationCtrl extends Controller
                 array_push($final_array, $data);
             }
 
-            return response()->json(['rows'=>$final_array, 'is_finalized'=> 0]);
+            return response()->json(['rows' => $final_array, 'is_finalized' => 0]);
         } catch (Exception $e) {
             return $e;
         }
@@ -747,7 +746,7 @@ class ComputationCtrl extends Controller
                 array_push($final_array, $data);
             }
 
-            return response()->json(['rows'=>$final_array, 'is_finalized'=> 1]);
+            return response()->json(['rows' => $final_array, 'is_finalized' => 1]);
         }
     }
 
@@ -1318,6 +1317,20 @@ class ComputationCtrl extends Controller
                     return $total;
                 }
             }
+            // if rest day, has OT, and rendered logs
+            // this will compute OTs ND
+            else if ((($ot_date1->format('Y-m-d H:i') < $startND->format('Y-m-d H:i')) || ($ot_date1->format('Y-m-d H') == $startND->format('Y-m-d H'))) && ($ot_date2->format('Y-m-d H:i') > $startND->format('Y-m-d H:i'))) {
+                $date1 = $minRenderedLogs;
+                $date2 = $maxRenderedLogs;
+
+                $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
+
+                if ($total >= 480) {
+                    $total = 480;
+                }
+
+                return $total;
+            }
         }
 
         if (!$nextDay && count($overtime) == 0) {
@@ -1325,9 +1338,25 @@ class ComputationCtrl extends Controller
         }
 
         if (count($overtime) > 0 && !$nextDay) {
-            if (!$nextDay && !$this->isBetweenNightDiff($overtime[0]->tFrom) && !$this->isBetweenNightDiff($overtime[0]->tTo)) {
+            $date1 = $minRenderedLogs;
+            $date2 = $maxRenderedLogs;
+
+            // if has late OT starts 10pm to 11:30pm
+            if ($this->isBetweenNightDiff($overtime[0]->tFrom) && $this->isBetweenNightDiff($overtime[0]->tTo)) {
+                $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
+            }
+            // has early ot, but also has rendered logs for nd as regular day
+            else if ($this->isBetweenNightDiff($maxRenderedLogs)) {
+                $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
+            } else {
                 return 0;
             }
+
+            if ($total >= 480) {
+                $total = 480;
+            }
+
+            return $total;
         }
 
         if ($requiredLogs > 0 || $renderedLogs > 0) {
