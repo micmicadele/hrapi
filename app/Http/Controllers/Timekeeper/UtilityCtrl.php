@@ -40,6 +40,67 @@ class UtilityCtrl extends Controller
         'TimeID.required' => 'Please indicate Time ID!',
     ];
 
+    public function sortLogs(Request $request)
+    {
+        set_time_limit(0);
+        date_default_timezone_set("Asia/Hong_Kong");
+
+        $logs = TDTRBranch::select('tdtrbranch.empid', 'in1', 'out1', 'in2', 'out2', 'trdate', 'tdtrbranch.uniqueid')
+        ->leftJoin('tEmployee', 'tdtrbranch.empid', '=', 'tEmployee.EmpID')
+        ->where('tEmployee.Division', '=', 'Eternal Gardens - Head Office')
+        ->where('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
+        ->get();
+
+        foreach($logs as $value) {
+            $logs_to_sort = (array)
+            [
+                $value['in1'],
+                $value['out1'],
+                $value['in2'],
+                $value['out2'],
+            ];
+
+            $new_array = [
+                'in1' =>null,
+                'out1' =>null,
+                'in2' =>null,
+                'out2' =>null,
+            ];
+
+            $filtered_logs = array_filter($logs_to_sort);
+            //
+            sort($filtered_logs);
+
+            //sorted logs
+            foreach($filtered_logs as $key => $corrected_logs) {
+
+                switch ($key) {
+                    case 0:
+                        $new_array['in1'] = $corrected_logs;
+                        break;
+                    case  1:
+                        $new_array['out1'] = $corrected_logs;
+                        break;
+                    case  2:
+                        $new_array['in2'] = $corrected_logs;
+                        break;
+                    case  3:
+                        $new_array['out2'] = $corrected_logs;
+                        break;
+                }
+            }
+
+            TDTRBranch::where('uniqueid', '=', $value['uniqueid'])
+            ->where('empid', '=', $value['empid'])
+            ->where('trdate', '=', $value['trdate'])
+            ->update($new_array);
+
+        }
+
+        return response()->json(['message' => 'Sorting Success']);
+
+    }
+
     public function updateLogs(Request $request)
     {
         $history_data = (object) [

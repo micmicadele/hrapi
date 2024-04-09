@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Library;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\PayrollExtraction\Adjustment;
+use App\Models\PayrollExtraction\SMAdjustment;
 use App\Models\PayrollExtraction\tEmployee;
 use DateTime;
 use Illuminate\Http\Request;
@@ -28,21 +30,28 @@ class LeaveLedgerCtrl extends Controller
             'tEmployee.division',
             'tEmployee.department',
             'tEmployee.PayFreq',
-            $table.'.vlused as Used_VL',
-            $table.'.slused as Used_SL',
-            $table.'.vlearned as Earned_VL',
-            $table.'.slearned as Earned_SL',
-            $table.'.vlbalance as Remaining_VL',
-            $table.'.slbalance as Remaining_SL',
+            DB::raw("SUM(" . $table . ".vlused)  as Used_VL"),
+            DB::raw("SUM(" . $table . ".slused)  as Used_SL"),
+            DB::raw("SUM(" . $table . ".vlearned)  as Earned_VL"),
+            DB::raw("SUM(" . $table . ".slearned)  as Earned_SL"),
+            DB::raw("SUM(" . $table . ".vlbalance)  as Remaining_VL"),
+            DB::raw("SUM(" . $table . ".slbalance)  as Remaining_SL"),
         )
-            ->leftJoin($table, $table.'.empid', '=', 'tEmployee.EmpID')
-            ->where($table.'.nyear', '=', $year)
+            ->leftJoin($table, $table . '.empid', '=', 'tEmployee.EmpID')
+            ->where($table . '.nyear', '=', $year)
+            ->groupBy('tEmployee.EmpID', 'tEmployee.wname', 'tEmployee.division', 'tEmployee.department', 'tEmployee.PayFreq')
             ->orderBy('tEmployee.wname', 'asc')
             ->get();
 
-        if ($data) {
-            return response()->json($data);
+
+        if (count($data) > 0) {
+            foreach ($data as $value) {
+                $value['adj'] = $this->getAdjustedLeave($value['EmpID'], $year, $value['PayFreq']);
+            }
         }
+
+
+        return response()->json($data);
     }
 
     /**
@@ -54,6 +63,31 @@ class LeaveLedgerCtrl extends Controller
     public function store(Request $request)
     {
         //
+    }
+
+    public function getAdjustedLeave($empid, $year, $pay_freq)
+    {
+        $date_periods = $this->dateRangeHandler($year, 1);
+
+        if ($pay_freq == 'Monthly') {
+            $data = Adjustment::select('minday as total', 'adjnumber', 'adjid', 'descript', 'uid', 'pmonth as date')
+                ->where('empid', '=', $empid)
+                ->where('pyear', '=', $year)
+                ->whereIn('adjid', ['5','6'])
+                ->orderBy('uid')
+                ->get();
+
+            return $data;
+        } else {
+            $data = SMAdjustment::select('minday as total', 'adjid', 'adjnumber', 'descript', 'startperiod as date')
+                ->where('startperiod', '=', $date_periods->start_period)
+                ->where('endperiod', '=', $date_periods->end_period)
+                ->whereIn('adjid', ['5','6'])
+                ->orderBy('startperiod')
+                ->get();
+
+            return $data;
+        }
     }
 
     /**
@@ -76,17 +110,24 @@ class LeaveLedgerCtrl extends Controller
                 'tEmployee.division',
                 'tEmployee.department',
                 'tEmployee.PayFreq',
-                $table.'.vlused as Used_VL',
-                $table.'.slused as Used_SL',
-                $table.'.vlearned as Earned_VL',
-                $table.'.slearned as Earned_SL',
+                DB::raw("SUM($table.vlused)  as Used_VL"),
+                DB::raw("SUM($table.slused)  as Used_SL"),
+                DB::raw("SUM($table.vlearned)  as Earned_VL"),
+                DB::raw("SUM($table.slearned)  as Earned_SL"),
                 'tEmployee.vl as Remaining_VL',
                 'tEmployee.sl as Remaining_SL',
             )
-                ->leftJoin('hr_tbl_leavehist', $table.'.empid', '=', 'tEmployee.EmpID')
+                ->leftJoin('hr_tbl_leavehist', $table . '.empid', '=', 'tEmployee.EmpID')
                 ->where('tEmployee.empid', '=', $EmpID)
-                ->where($table.'.nyear', '=', $year)
+                ->where($table . '.nyear', '=', $year)
+                ->groupBy('tEmployee.EmpID', 'tEmployee.wname', 'tEmployee.division', 'tEmployee.department', 'tEmployee.PayFreq', 'tEmployee.Remaining_VL', 'tEmployee.Remaining_SL')
                 ->get();
+
+            if (count($data) > 0) {
+                foreach ($data as $value) {
+                    $value['adj'] = $this->getAdjustedLeave($EmpID, $year, $value['PayFreq']);
+                }
+            }
 
             return $data;
         } catch (\Illuminate\Database\QueryException $ex) {

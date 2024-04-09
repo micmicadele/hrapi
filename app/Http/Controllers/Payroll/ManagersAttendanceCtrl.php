@@ -166,7 +166,7 @@ class ManagersAttendanceCtrl extends Controller
                         $mins->time_id = $dtr->timeid;
 
                         if ($ob == 0.5) {
-                            $mins = $this->computeOBMinutes($time_schedule, $employee_details['empid'], $tr_date, $dtr->in1, $dtr->out1,);
+                            $mins = $this->computeOBMinutes($time_schedule, $employee_details['empid'], $tr_date, $dtr->in1, $dtr->out1, );
                         } elseif ($dtr->wfh == 1 || $dtr->ob == 1) {
                             $mins = (object) ['transaction_date' => $tr_date, 'total_minutes' => 480, 'total_hours' => 8, 'minutes_over_hour' => 0];
                         } else {
