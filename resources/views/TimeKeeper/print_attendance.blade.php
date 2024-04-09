@@ -212,19 +212,19 @@
                             {{ $row['attendance']['wname'] }}
                         </td>
                         <td width="14mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                            {{ $row['attendance']['days_work'] }}
+                            {{ $row['attendance']['days_work'] == intval($row['attendance']['days_work']) ? intval($row['attendance']['days_work']) : $row['attendance']['days_work'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                            {{ $row['attendance']['absent'] }}
+                            {{ $row['attendance']['absent'] == intval($row['attendance']['absent']) ? intval($row['attendance']['absent']) : $row['attendance']['absent'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                            {{ $row['attendance']['suspension'] }}
+                            {{ $row['attendance']['suspension'] == intval($row['attendance']['suspension']) ? intval($row['attendance']['suspension']) : $row['attendance']['suspension'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                            {{ $row['attendance']['late'] }}
+                            {{ $row['attendance']['late'] == intval($row['attendance']['late']) ? intval($row['attendance']['late']) : $row['attendance']['late'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                            {{ $row['attendance']['undertime'] }}
+                            {{ $row['attendance']['undertime'] == intval($row['attendance']['undertime']) ? intval($row['attendance']['undertime']) : $row['attendance']['undertime'] }}
                         </td>
                         <td width="35mm" align="left" style="padding:1px 0 1px 0 ; font-size:10px;">
                             {!! $ot_description !!}
@@ -233,55 +233,55 @@
                             {!! $ot_total_min !!}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                            {{ $row['attendance']['night_diff'] }}
+                            {{ $row['attendance']['night_diff'] == intval($row['attendance']['night_diff']) ? intval($row['attendance']['night_diff']) : $row['attendance']['night_diff'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                            {{ $row['attendance']['official_business'] }}
+                            {{ $row['attendance']['official_business'] == intval($row['attendance']['official_business']) ? intval($row['attendance']['official_business']) : $row['attendance']['official_business'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                            {{ $row['attendance']['rest_days'] }}
+                            {{ $row['attendance']['rest_days'] == intval($row['attendance']['rest_days']) ? intval($row['attendance']['rest_days']) : $row['attendance']['rest_days'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                            {{ $row['attendance']['ot_count'] }}
+                            {{ $row['attendance']['ot_count'] == intval($row['attendance']['ot_count']) ? intval($row['attendance']['ot_count']) : $row['attendance']['ot_count'] }}
                         </td>
                         <td width="17mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                            {{ $row['attendance']['work_suspension'] }}
+                            {{ $row['attendance']['work_suspension'] == intval($row['attendance']['work_suspension']) ? intval($row['attendance']['work_suspension']) : $row['attendance']['work_suspension'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                            {{ $row['attendance']['work_from_home'] }}
+                            {{ $row['attendance']['work_from_home'] == intval($row['attendance']['work_from_home']) ? intval($row['attendance']['work_from_home']) : $row['attendance']['work_from_home'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                            {{ $row['attendance']['vacation_leave'] }}
+                            {{ $row['attendance']['vacation_leave'] == intval($row['attendance']['vacation_leave']) ? intval($row['attendance']['vacation_leave']) : $row['attendance']['vacation_leave'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                            {{ $row['attendance']['sick_leave'] }}
+                            {{ $row['attendance']['sick_leave'] == intval($row['attendance']['sick_leave']) ? intval($row['attendance']['sick_leave']) : $row['attendance']['sick_leave'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                            {{ (float) $row['attendance']['paternity_leave'] + (float) $row['attendance']['maternity_leave'] }}
+                            {{ $row['attendance']['paternity_leave'] == intval($row['attendance']['paternity_leave']) ? intval($row['attendance']['paternity_leave']) : $row['attendance']['paternity_leave'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                            {{ $row['attendance']['bereavement_leave'] }}
+                            {{ $row['attendance']['bereavement_leave'] == intval($row['attendance']['bereavement_leave']) ? intval($row['attendance']['bereavement_leave']) : $row['attendance']['bereavement_leave'] }}
                         </td>
                         <td width="16mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                            {{ $row['attendance']['unrendered_SH'] }}
+                            {{ $row['attendance']['unrendered_SH'] == intval($row['attendance']['unrendered_SH']) ? intval($row['attendance']['unrendered_SH']) : $row['attendance']['unrendered_SH'] }}
                         </td>
                         <td width="16mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                            {{ $row['attendance']['rendered_SH'] }}
+                            {{ $row['attendance']['rendered_SH'] == intval($row['attendance']['rendered_SH']) ? intval($row['attendance']['rendered_SH']) : $row['attendance']['rendered_SH'] }}
                         </td>
                         <td width="16mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                            {{ $row['attendance']['unrendered_LH'] }}
+                            {{ $row['attendance']['unrendered_LH'] == intval($row['attendance']['unrendered_LH']) ? intval($row['attendance']['unrendered_LH']) : $row['attendance']['unrendered_LH'] }}
                         </td>
                         <td width="16mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                            {{ $row['attendance']['rendered_LH'] }}
+                            {{ $row['attendance']['rendered_LH'] == intval($row['attendance']['rendered_LH']) ? intval($row['attendance']['rendered_LH']) : $row['attendance']['rendered_LH'] }}
                         </td>
                         <td width="14mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                            {{ $row['attendance']['total'] }}
+                            {{ $row['attendance']['total'] == intval($row['attendance']['total']) ? intval($row['attendance']['total']) : $row['attendance']['total'] }}
                         </td>
                     </tr>
                     @php
                         $total_rows = $count != 0 ? ($total_rows += $count) : $total_rows + 1;
                     @endphp
-                    @if ($total_rows > 40)
+                    @if ($total_rows > 30)
                         @php
                             $total_rows = 1;
                         @endphp
