@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Payroll\ManagersAttendanceCtrl;
 use App\Http\Controllers\Timekeeper\ComputationCtrl;
 use App\Http\Controllers\Timekeeper\DataFetchCtrl;
 use App\Http\Controllers\Timekeeper\FaceRecogCtrl;
@@ -63,9 +64,19 @@ Route::group(
                 Route::post('/check-unextracted-dtr', [ComputationCtrl::class, 'checkUnextracted']);
                 Route::post('/finalize-dtr', [ComputationCtrl::class, 'finalizeData']);
                 Route::post('/sort-logs', [UtilityCtrl::class, 'sortLogs']);
+
+
             }
         );
 
+             //printing dtr
+             Route::group(
+                ['prefix' => '/managers-attendance'],
+                function () {
+                    Route::post('/calculate', [ManagersAttendanceCtrl::class, 'finalizationOfManagersAttendance']);
+
+                }
+            );
 
         //printing dtr
         Route::group(
@@ -73,8 +84,11 @@ Route::group(
             function () {
                 Route::get('/generate-timekeeper/{employee_id}/{month}/{year}', [UtilityCtrl::class, 'printTimekeeper']);
                 Route::get('/generate-attendance/{month}/{year}/{division}/{pay_freq}', [UtilityCtrl::class, 'printSummaryOfAttendance']);
+                Route::get('/generate-managers-attendance/{EmpID}/{month}/{year}', [ManagersAttendanceCtrl::class, 'printManagersAttendance']);
                 Route::get('/generate-final-report/{employee_id}/{start_period}/{end_period}', [UtilityCtrl::class, 'printFinalReport']);
             }
         );
+
+
     }
 );

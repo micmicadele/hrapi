@@ -119,6 +119,7 @@ class LibraryCtrl extends Controller
         $execs = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
             ->where('eRem', '=', 'Active')
             ->where('levelid', '<=', 2)
+            ->where('EmpID', '<', 3000)
             ->orderBy('wname')
             ->get();
 

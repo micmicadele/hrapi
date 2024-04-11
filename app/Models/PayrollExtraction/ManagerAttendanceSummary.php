@@ -19,7 +19,18 @@ class ManagerAttendanceSummary extends Model
         'pay_month',
         'total_days_of_month',
         'required_rendered_hours',
+        'lost_hours',
+        'excess_hours',
+        'el',
+        'vl',
+        'sl',
+        'ob',
+        'pml',
+        'bl',
+        'wfh',
         'total_rendered_hours',
+        'hol',
+        'rd',
     ];
 
     public $timestamps = false;
