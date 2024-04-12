@@ -1346,7 +1346,7 @@ class ComputationCtrl extends Controller
                 $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
             }
             // has early ot, but also has rendered logs for nd as regular day
-            else if ($this->isBetweenNightDiff($maxRenderedLogs)) {
+            else if ($this->isBetweenNightDiff($maxRenderedLogs->format('Y-m-d H:i'))) {
                 $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
             } else {
                 return 0;
@@ -2192,11 +2192,10 @@ class ComputationCtrl extends Controller
 
     public function isBetweenNightDiff($tr_date)
     {
-        $transaction_date = date('Y-m-d', strtotime($tr_date));
 
         $nightdiff_time = [1, 2, 3, 4, 5, 6, 22, 23, 00];
 
-        $date = new DateTime($transaction_date);
+        $date = new DateTime($tr_date);
         $time = $date->format('H');
 
         return in_array((int) $time, $nightdiff_time);
