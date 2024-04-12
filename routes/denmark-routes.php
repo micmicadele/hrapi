@@ -280,7 +280,6 @@ Route::group(
 Route::resource('libraries/position', PositionCtrl::class);
 
 //department
-//position
 Route::resource('libraries/department', DepartmentCtrl::class);
 
 //time schedule
@@ -297,7 +296,6 @@ Route::group(
         Route::post('/load-data', [PhilGeoCodeCtrl::class, 'store']);
     }
 );
-
 
 //Libraries
 Route::group(

@@ -44,12 +44,6 @@ class TimeSchedCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $is_existing = $this->checkIfDuplicate($request->Data, 0);
-
-        if ($is_existing) {
-            return response()->json(['message' => 'Time schedule has already been profiled.'], 400);
-        }
-
         try {
             TimeSchedLibrary::create($request->all());
 
@@ -91,12 +85,6 @@ class TimeSchedCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $is_existing = $this->checkIfDuplicate($request->Positn, $id);
-
-        if ($is_existing) {
-            return response()->json(['message' => 'Time schedule has already been profiled.'], 400);
-        }
-
         try {
             $time_schedule = TimeSchedLibrary::find($id);
 
@@ -115,15 +103,4 @@ class TimeSchedCtrl extends Controller
         }
     }
 
-    public function checkIfDuplicate(object $data, string $id)
-    {
-        $is_existing = TimeSchedLibrary::where('timeid', '!=', $id)
-        ->get();
-
-        if (count($is_existing) > 0) {
-            return true;
-        }
-
-        return false;
-    }
 }
