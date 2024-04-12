@@ -2190,12 +2190,13 @@ class ComputationCtrl extends Controller
         }
     }
 
-    public function isBetweenNightDiff(string $tr_date)
+    public function isBetweenNightDiff($tr_date)
     {
+        $transaction_date = date('Y-m-d', strtotime($tr_date));
 
         $nightdiff_time = [1, 2, 3, 4, 5, 6, 22, 23, 00];
 
-        $date = new DateTime($tr_date);
+        $date = new DateTime($transaction_date);
         $time = $date->format('H');
 
         return in_array((int) $time, $nightdiff_time);
