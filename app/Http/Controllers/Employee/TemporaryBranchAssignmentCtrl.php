@@ -1,0 +1,190 @@
+<?php
+
+namespace App\Http\Controllers\Employee;
+
+use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Employee\TemporaryBranchAssignment;
+
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+
+class TemporaryBranchAssignmentCtrl extends Controller
+{
+    protected $rules = [
+        'EmpID' => ['required', 'string'],
+        'From' => ['required', 'date'],
+        'To' => ['required', 'date'],
+        'Division' => ['required', 'string'],
+    ];
+
+    protected $messages = [
+        'EmpID.required' => 'Please select an Employee!',
+        'From.required' => 'Please indicate date!',
+        'To.required' => 'Please indicate date!',
+        'Division.required' => 'Please indicate Division!',
+    ];
+
+    public function index()
+    {
+        $data = TemporaryBranchAssignment::select('tbl_temporary_branch.id', 'tEmployee.EmpID', 'tEmployee.Wname', 'tEmployee.Division', 'From', 'To', 'Remarks')
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tbl_temporary_branch.EmpID')
+            ->get();
+
+        return response()->json($data);
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request)
+    {
+        $history_data = (object) [
+            'program_name' => 'Temporary Branch Assignment',
+            'action_type' => 'Save Temporary Branch Assignment of employee # ' . $request->EmpID . ' on ' . $request->From .' to '. $request->To . ' at ' . $request->Division,
+            'UserID' => $request->UserID,
+            'employee' => $request->EmpID,
+        ];
+
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        try {
+
+            $check_if_existing = $this->checkIfDuplicate($request->all(), 0);
+
+            if (!empty($check_if_existing)) {
+                return $check_if_existing;
+            }
+            $helper = new HelpersCtrl();
+
+            $helper->saveTransactionHistory($history_data);
+
+            TemporaryBranchAssignment::create($request->all());
+
+            DB::commit();
+            return response()
+                ->json(['message' => "Data has been saved!"]);
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    /**
+     * Display the specified resource.
+     */
+    public function show(string $id)
+    {
+        $data = TemporaryBranchAssignment::select('tbl_temporary_branch.id', 'tEmployee.EmpID', 'tEmployee.Wname', 'tEmployee.Division', 'From', 'To', 'Remarks')
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tbl_temporary_branch.EmpID')
+            ->where('tbl_temporary_branch.id', '=', $id)
+            ->first();
+
+        return response()->json($data);
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(Request $request, string $id)
+    {
+        $history_data = (object) [
+            'program_name' => 'Temporary Branch Assignment',
+            'action_type' => 'Update Temporary Branch Assignment of employee # ' . $request->EmpID . ' on ' . $request->From .' to '. $request->To . ' at ' . $request->Division,
+            'UserID' => $request->UserID,
+            'employee' => $request->EmpID,
+        ];
+
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        try {
+
+            $check_if_existing = $this->checkIfDuplicate($request->all(), $id);
+
+            if (!empty($check_if_existing)) {
+                return $check_if_existing;
+            }
+
+            $details = TemporaryBranchAssignment::find($id);
+
+            if ($details) {
+                $helper = new HelpersCtrl();
+
+                $helper->saveTransactionHistory($history_data);
+
+                $details->update($request->all());
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'ID does not exist.'
+                ]);
+            }
+
+            DB::commit();
+            return response()
+                ->json(['message' => "Update successful!"]);
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(string $id)
+    {
+
+        $data = TemporaryBranchAssignment::find($id);
+
+        try {
+            if (!empty($data)) {
+
+                $data->delete();
+
+                DB::commit();
+                return response()->json(['message' => 'Data has been deleted.']);
+            } else {
+                return response()->json(['message' => 'No Data Found, Action has been cancelled.']);
+            }
+        } catch (QueryException $e) {
+            DB::rollback();
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function checkIfDuplicate(array $data, $id)
+    {
+        $is_existing = TemporaryBranchAssignment::select('EmpID')
+            ->whereBetween('From', [$data['From'], $data['To']])
+            ->whereBetween('To', [$data['From'], $data['To']])
+            ->where('EmpID', '=', $data['EmpID'])
+            ->whereIn('EmpID', [0])
+            ->where('id', '!=', $id)
+            ->get();
+
+        if (count($is_existing) > 0) {
+            return true;
+        }
+
+        return false;
+    }
+}

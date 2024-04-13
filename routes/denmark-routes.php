@@ -7,6 +7,7 @@ use App\Http\Controllers\Employee\EmployeeStatusCtrl;
 use App\Http\Controllers\Employee\EntryInterviewCtrl;
 use App\Http\Controllers\Employee\ExitInterviewCtrl;
 use App\Http\Controllers\Employee\SuspensionEntryCtrl;
+use App\Http\Controllers\Employee\TemporaryBranchAssignmentCtrl;
 use App\Http\Controllers\Library\DepartmentCtrl;
 use App\Http\Controllers\Tasks\ApplicantCtrl;
 use App\Http\Controllers\Library\HolidayCtrl;
@@ -120,6 +121,12 @@ Route::group(
         Route::patch('/edit-salary-information/{EmpID}', [EmployeeSalaryEntryCtrl::class, 'update']);
     }
 );
+
+//branch assignment
+
+//position
+Route::resource('employee/temporary-branch-assignment', TemporaryBranchAssignmentCtrl::class);
+
 
 // Leave ledger
 Route::group(
