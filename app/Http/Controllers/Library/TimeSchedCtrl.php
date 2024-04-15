@@ -45,10 +45,16 @@ class TimeSchedCtrl extends Controller
         }
 
         try {
+            $timeid = TimeSchedLibrary::max('timeid');
+            $request['timeid'] = (int) $timeid + 1;
+
+            $request['NextDayLogOut'] =  $request['NextDayLogOut'] == true ? 1 : 0;
+            $request['isFlexi'] =  $request['isFlexi'] == true ? 1 : 0;
+
             TimeSchedLibrary::create($request->all());
 
             DB::commit();
-            return response()->json(['message' => 'You have successfully added a new time schedule!']);
+            return response()->json(['message' => 'You have successfully created a new time schedule!']);
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();

@@ -8,6 +8,7 @@ use App\Http\Controllers\Employee\EntryInterviewCtrl;
 use App\Http\Controllers\Employee\ExitInterviewCtrl;
 use App\Http\Controllers\Employee\SuspensionEntryCtrl;
 use App\Http\Controllers\Employee\TemporaryBranchAssignmentCtrl;
+use App\Http\Controllers\Employee\TimeLogsCtrl;
 use App\Http\Controllers\Library\DepartmentCtrl;
 use App\Http\Controllers\Tasks\ApplicantCtrl;
 use App\Http\Controllers\Library\HolidayCtrl;
@@ -124,9 +125,15 @@ Route::group(
 
 //branch assignment
 
-//position
-Route::resource('employee/temporary-branch-assignment', TemporaryBranchAssignmentCtrl::class);
 
+//position
+Route::group(
+    ['prefix' => 'employee/'],
+    function () {
+        Route::resource('temporary-branch-assignment', TemporaryBranchAssignmentCtrl::class);
+        Route::patch('temporary-branch-assignment/tag-data/{id}', [TemporaryBranchAssignmentCtrl::class, 'tagAsDone']);
+    }
+);
 
 // Leave ledger
 Route::group(
@@ -161,6 +168,15 @@ Route::group(
     function () {
         Route::get('/', [EmployeeInformationExtractorCtrl::class, 'index']);
         Route::post('/', [EmployeeInformationExtractorCtrl::class, 'store']);
+    }
+);
+
+// PerEmp Finalized DTR
+Route::group(
+    ['prefix' => 'reports/finalized-dtr'],
+    function () {
+        Route::get('/get-cutoff/{empid}', [TimeLogsCtrl::class, 'getCutOff']);
+        Route::get('/print/{empid}/{month}/{year}', [TimeLogsCtrl::class, 'printLogs']);
     }
 );
 

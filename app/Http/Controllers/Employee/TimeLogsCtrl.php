@@ -15,18 +15,17 @@ use Illuminate\Support\Facades\DB;
 
 class TimeLogsCtrl extends Controller
 {
-    public function getCutOff($year, $empid)
+    public function getCutOff($empid)
     {
-        $all_summary = AttendanceSummary::select(
+        $all_summary = DTRFinal::select(
             DB::raw('RTRIM(pmonth) as month'),
             DB::raw('RTRIM(pyear) as year'),
             DB::raw("MONTH(pmonth + '1,1') as month_order"),
         )
-            ->where('pyear', '=', $year)
             ->where('empid', '=', $empid)
             ->distinct()
-            ->orderBy('month_order', 'desc')
             ->orderBy('year', 'desc')
+            ->orderBy('month_order', 'desc')
             ->get();
 
         return response($all_summary, 200);

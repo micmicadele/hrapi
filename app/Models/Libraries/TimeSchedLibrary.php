@@ -12,6 +12,7 @@ class TimeSchedLibrary extends Model
     protected $table = 'lbTimeSched';
     protected $primaryKey = 'timeid';
     protected $fillable = [
+        'timeid',
         'descript',
         'ndl_out',
         'ndl_in',

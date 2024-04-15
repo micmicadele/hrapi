@@ -32,6 +32,20 @@ class LibraryCtrl extends Controller
     {
         $employees = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID', (DB::raw('RTRIM(PinCde) as PinCde')))
             ->where('eRem', '=', 'Active')
+            ->where('EmpID', '<', 4000)
+            ->orderBy('wname')
+            ->get();
+
+        if ($employees) {
+            return response()->json($employees);
+        }
+    }
+
+    public function getAllEmployees()
+    {
+        $employees = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID', (DB::raw('RTRIM(PinCde) as PinCde')))
+            ->where('eRem', '=', 'Active')
+            ->where('EmpID', '<', 4000)
             ->orderBy('wname')
             ->get();
 
@@ -51,6 +65,7 @@ class LibraryCtrl extends Controller
                     ->from('tApe')
                     ->where('year', '=', $year);
             })
+            ->where('EmpID', '<', 4000)
             ->orderBy('wname')
             ->get();
 
@@ -106,6 +121,7 @@ class LibraryCtrl extends Controller
             ->where('eRem', '=', 'Active')
             ->where('levelid', '=', 1)
             ->orWhere('positn', '=', 'HRMD MANAGER')
+            ->where('EmpID', '<', 4000)
             ->orderBy('wname')
             ->get();
 
@@ -119,7 +135,7 @@ class LibraryCtrl extends Controller
         $execs = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
             ->where('eRem', '=', 'Active')
             ->where('levelid', '<=', 2)
-            ->where('EmpID', '<', 3000)
+            ->where('EmpID', '<', 4000)
             ->orderBy('wname')
             ->get();
 
@@ -132,6 +148,7 @@ class LibraryCtrl extends Controller
     {
         $manager = tEmployee::select('Division', 'Department')
             ->where('EmpID', '=', $empid)
+            ->where('EmpID', '<', 4000)
             ->first();
 
         $Division = trim($manager->Division);
@@ -143,6 +160,7 @@ class LibraryCtrl extends Controller
                 ->where('levelid', '=', 3)
                 ->where('Division', '=', $Division)
                 ->where('Department', '=', $Department)
+                ->where('EmpID', '<', 4000)
                 ->orderBy('wname')
                 ->get();
         } elseif ($Division == 'KIA - Batangas' || $Division == 'Batangas Ventures') {
@@ -150,6 +168,7 @@ class LibraryCtrl extends Controller
                 ->where('eRem', '=', 'Active')
                 ->where('levelid', '=', 3)
                 ->where('Division', '=', $Division)
+                ->where('EmpID', '<', 4000)
                 ->orderBy('wname')
                 ->get();
         } else {
@@ -159,6 +178,7 @@ class LibraryCtrl extends Controller
                 ->where('eRem', '=', 'Active')
                 ->where('levelid', '=', 3)
                 ->where('Division', 'LIKE', '%' . $BR_Location[1] . '%')
+                ->where('EmpID', '<', 4000)
                 ->orderBy('wname')
                 ->get();
         }

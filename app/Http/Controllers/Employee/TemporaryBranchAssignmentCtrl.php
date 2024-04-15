@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Validator;
 class TemporaryBranchAssignmentCtrl extends Controller
 {
     protected $rules = [
-        'EmpID' => ['required', 'string'],
+        'EmpID' => ['required'],
         'From' => ['required', 'date'],
         'To' => ['required', 'date'],
         'Division' => ['required', 'string'],
@@ -29,8 +29,9 @@ class TemporaryBranchAssignmentCtrl extends Controller
 
     public function index()
     {
-        $data = TemporaryBranchAssignment::select('tbl_temporary_branch.id', 'tEmployee.EmpID', 'tEmployee.Wname', 'tEmployee.Division', 'From', 'To', 'Remarks')
+        $data = TemporaryBranchAssignment::select('tbl_temporary_branch.id', 'tEmployee.EmpID', 'tEmployee.Wname', 'tbl_temporary_branch.Division', 'From', 'To', 'Remarks', 'status')
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tbl_temporary_branch.EmpID')
+            ->orderBy('id', 'desc')
             ->get();
 
         return response()->json($data);
@@ -85,7 +86,7 @@ class TemporaryBranchAssignmentCtrl extends Controller
      */
     public function show(string $id)
     {
-        $data = TemporaryBranchAssignment::select('tbl_temporary_branch.id', 'tEmployee.EmpID', 'tEmployee.Wname', 'tEmployee.Division', 'From', 'To', 'Remarks')
+        $data = TemporaryBranchAssignment::select('tbl_temporary_branch.id', 'tEmployee.EmpID', 'tEmployee.Wname', 'tbl_temporary_branch.Division', 'From', 'To', 'Remarks')
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tbl_temporary_branch.EmpID')
             ->where('tbl_temporary_branch.id', '=', $id)
             ->first();
@@ -162,6 +163,30 @@ class TemporaryBranchAssignmentCtrl extends Controller
 
                 DB::commit();
                 return response()->json(['message' => 'Data has been deleted.']);
+            } else {
+                return response()->json(['message' => 'No Data Found, Action has been cancelled.']);
+            }
+        } catch (QueryException $e) {
+            DB::rollback();
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function tagAsDone(string $id)
+    {
+
+        $data = TemporaryBranchAssignment::find($id);
+
+        try {
+            if (!empty($data)) {
+
+                $data->update(['status' => 1]);
+
+                DB::commit();
+                return response()->json(['message' => 'Data has been tagged as Done.']);
             } else {
                 return response()->json(['message' => 'No Data Found, Action has been cancelled.']);
             }
