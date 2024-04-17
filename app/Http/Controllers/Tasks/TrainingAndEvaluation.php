@@ -1,0 +1,305 @@
+<?php
+
+namespace App\Http\Controllers\Tasks;
+
+use App\Http\Controllers\Controller;
+use App\Models\Other\Notification;
+use App\Models\Other\PersonToNotify;
+use App\Models\Tasks\TrainingAndEval;
+use App\Models\Tasks\TrainingAndEvalBody;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+
+class TrainingAndEvaluation extends Controller
+{
+    protected $rules = [
+        'event_name' => ['required', 'string'],
+        'event_date_time' => ['required'],
+        'speaker' => ['required', 'string'],
+        'speaker_designation' => ['required', 'string'],
+        'type_of_event' => ['required', 'numeric'],
+        'location' => ['required', 'string'],
+    ];
+
+    protected $messages = [
+        'event_name.required' => 'Please indicate event name!',
+        'event_date_time.required' => 'Please indicate date and time of event!',
+        'speaker.required' => 'Please indicate speaker!',
+        'type_of_event.required' => 'Please indicate event type!',
+        'location.required' => 'Please indicate event location!',
+        'event_date_time.datetime' => 'Event Date and Time is invalid!'
+
+    ];
+
+    protected $posting_rules = [
+        'event_id' => ['required'],
+        'empid' => ['required'],
+        'q1' => ['required', 'numeric', 'min:1', 'max:10'],
+        'q2' => ['required', 'numeric', 'min:1', 'max:10'],
+        'q3' => ['required', 'numeric', 'min:1', 'max:10'],
+        'q4' => ['required', 'numeric', 'min:1', 'max:10'],
+        'q5p1' => ['required', 'numeric', 'min:1', 'max:10'],
+        'q5p2' => ['required', 'numeric', 'min:1', 'max:10'],
+        'q5p3' => ['required', 'numeric', 'min:1', 'max:10'],
+        'q5p4' => ['required', 'numeric', 'min:1', 'max:10'],
+        'q5p5' => ['required', 'numeric', 'min:1', 'max:10'],
+        'q5p6' => ['required', 'numeric', 'min:1', 'max:10'],
+        'q6' => ['required', 'string', 'max:255', 'min:4',],
+        'q7' => ['required', 'string', 'max:255', 'min:4',],
+    ];
+
+    protected $posting_messages = [
+        'required' => 'Please complete the feedback form!',
+        'event_id.required' => 'This feedback form does not exist!',
+        'empid.required' => 'You are not authorized to do this!',
+        'min' => 'Please complete the feedback form, kindly check your scores/comments.',
+        'max' => 'Please enter a valid score/comment on the feedback form, kindly check your scores/comments.'
+    ];
+
+    public function index()
+    {
+        $data = TrainingAndEval::orderBy('event_id', 'desc')
+            ->get();
+
+        if (count($data) > 0) {
+            foreach ($data as $value) {
+                $attendees = TrainingAndEvalBody::where('event_id', '=', $value['event_id'])
+                    ->get();
+
+                $value['attendees'] = $attendees;
+            }
+        }
+
+        return response()->json($data, 200);
+    }
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request)
+    {
+        date_default_timezone_set("Asia/Hong_Kong");
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $data = (object) [
+            'event_name' => $request->event_name,
+            'event_date_time' => $request->event_date_time,
+            'location' => $request->location,
+        ];
+
+        if (empty($request?->event_id)) {
+            $is_existing = $this->checkForDuplicate($data);
+
+            if ($is_existing) {
+                return response()->json(['message' => 'This event has already been set.'], 400);
+            }
+        }
+
+        try {
+            TrainingAndEval::updateOrCreate(
+                [
+                    'event_id' => $request?->event_id
+                ],
+                $request->all()
+            );
+
+            return response()->json(['message' => 'Feedback Form has been saved.']);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function setAttendees(Request $request)
+    {
+        date_default_timezone_set("Asia/Hong_Kong");
+
+        try {
+            $head = TrainingAndEval::find($request->event_id);
+            if (!empty($head)) {
+                $attendees = explode(',', $request->attendees);
+
+                if (count($attendees)) {
+                    foreach ($attendees as $value) {
+                        $req = [
+                            'event_id' => $head->event_id,
+                            'empid' => $value,
+                        ];
+
+                        TrainingAndEvalBody::create($req);
+                    }
+                }
+            }
+            DB::commit();
+            return response()->json(['message' => 'Attendees has been saved, they are now notified in our WebConsole for the feedback form.']);
+        } catch (QueryException $e) {
+            DB::rollBack();
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function checkForDuplicate(object $data)
+    {
+        $is_existing = TrainingAndEval::where('event_name', '=', $data->event_name)
+            ->where('event_date_time', '=', $data->event_date_time)
+            ->where('location', '=', $data->location)
+            ->where('status', '=', 0)
+            ->get();
+
+        if (count($is_existing) > 0) {
+            return true;
+        }
+
+        return false;
+    }
+
+    public function show(string $event_id, string $empid)
+    {
+        $data = TrainingAndEval::select('tEmployee.Wname', 'table_training_and_eval_head.event_name', 'table_training_and_eval_head.event_date_time', 'table_training_and_eval_head.location', 'table_training_and_eval_head.speaker', 'table_training_and_eval_head.speaker_designation', 'table_training_and_eval_head.location', 'tEmployee.positn as position', 'table_training_and_eval_body.*')
+            ->join('table_training_and_eval_body', 'table_training_and_eval_body.event_id', '=', 'table_training_and_eval_head.event_id')
+            ->join('tEmployee', 'tEmployee.empid', '=', 'table_training_and_eval_body.empid')
+            ->where('table_training_and_eval_head.event_id', '=', $event_id)
+            ->where('table_training_and_eval_body.empid', '=', $empid)
+            ->where('table_training_and_eval_body.status', '=', 0)
+            ->first();
+
+        return response()->json($data, 200);
+    }
+
+    public function getEvent(string $event_id)
+    {
+        $data = TrainingAndEval::select('*')
+            ->where('event_id', '=', $event_id)
+            ->first();
+
+        return response()->json($data, 200);
+    }
+
+    public function update(Request $request, string $event_id)
+    {
+        date_default_timezone_set("Asia/Hong_Kong");
+
+        $validator = Validator::make($request->all(), $this->posting_rules, $this->posting_messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $assessment = TrainingAndEvalBody::where('event_id', '=', $event_id)
+            ->where('empid', '=', $request->empid)
+            ->first();
+
+        try {
+            $assessment->update($request->all());
+
+            $assessment_head = TrainingAndEval::find($event_id);
+            if (!empty($assessment_head)) {
+                $check_if_posted = TrainingAndEvalBody::where('event_id', '=', $event_id)
+                    ->where('status', '=', 0)
+                    ->get();
+
+                if (count($check_if_posted) == 0) {
+                    $assessment_head->update(['status' => 1]);
+
+                    $hr_personnel = PersonToNotify::where('feature', '=', 6)->first();
+
+                    Notification::create([
+                        'EmpID' => $hr_personnel?->empid ? $hr_personnel?->empid : 350,
+                        'transaction_id' => $event_id,
+                        'transaction_type' => '9',
+                        'remarks' => 'Training and Evaluation forms has been posted!',
+                        'status' => 0,
+                    ]);
+                }
+            }
+            DB::commit();
+            return response()->json(['message' => 'Feedback scores has been successfully saved'], 200);
+        } catch (QueryException $e) {
+            DB::rollBack();
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function showEvaluators(string $event_id)
+    {
+        $data = TrainingAndEvalBody::select(
+            'tEmployee.wname',
+            'tEmployee.positn as position',
+            'tEmployee.division',
+            'table_training_and_eval_body.status',
+            'table_training_and_eval_body.id'
+        )
+            ->join('tEmployee', 'tEmployee.EmpID', '=', 'table_training_and_eval_body.empid')
+            ->where('event_id', '=', $event_id)
+            ->orderBy('tEmployee.Wname', 'asc')
+            ->get();
+
+        return response()->json($data, 200);
+    }
+
+    public function printIndividualResult(string $id)
+    {
+        $data = TrainingAndEval::select('tEmployee.Wname', 'tEmployee.positn as position', 'table_training_and_eval_body.*')
+            ->join('table_training_and_eval_body', 'table_training_and_eval_body.event_id', '=', 'table_training_and_eval_head.event_id')
+            ->join('tEmployee', 'tEmployee.empid', '=', 'table_training_and_eval_body.empid')
+            ->where('table_training_and_eval_body.id', '=', $id)
+            ->where('table_training_and_eval_body.status', '=', 1)
+            ->first();
+
+
+        if (!empty($data)) {
+            return response()->json($data, 200);
+        }
+
+        return response()->json([], 200);
+    }
+
+    public function printAllResult(string $event_id)
+    {
+        $data = TrainingAndEval::select('tEmployee.Wname', 'tEmployee.positn as position', 'table_training_and_eval_body.*')
+            ->join('table_training_and_eval_body', 'table_training_and_eval_body.event_id', '=', 'table_training_and_eval_head.event_id')
+            ->join('tEmployee', 'tEmployee.empid', '=', 'table_training_and_eval_body.empid')
+            ->where('table_training_and_eval_head.id', '=', $event_id)
+            ->where('table_training_and_eval_body.status', '=', 1)
+            ->get();
+
+
+        if (!empty($data)) {
+            return response()->json($data, 200);
+        }
+
+        return response()->json([], 200);
+    }
+
+    public function postAssessment(string $event_id)
+    {
+        date_default_timezone_set("Asia/Hong_Kong");
+        $assessment = TrainingAndEval::find($event_id);
+
+        try {
+            if (!empty($assessment)) {
+                $check_if_posted = TrainingAndEvalBody::where('event_id', '=', $event_id)
+                    ->where('status', '=', 0)
+                    ->get();
+
+                if (count($check_if_posted) > 0) {
+                    return response()->json(['message' => 'Feedback forms are not yet posted.'], 400);
+                } else {
+                    $assessment->update(['status' => 1]);
+                    TrainingAndEvalBody::where('event_id', '=', $event_id)
+                        ->update(['status' => 1]);
+                }
+            }
+            return response()->json(['message' => 'Feedback scores has been successfully posted'], 200);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+}

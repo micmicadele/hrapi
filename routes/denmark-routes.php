@@ -15,6 +15,7 @@ use App\Http\Controllers\Library\HolidayCtrl;
 use App\Http\Controllers\Library\LeaveLedgerCtrl;
 use App\Http\Controllers\Library\PositionCtrl;
 use App\Http\Controllers\Library\TimeSchedCtrl;
+use App\Http\Controllers\Library\TrainingDirectoryCtrl;
 use App\Http\Controllers\Other\LibraryCtrl;
 use App\Http\Controllers\Other\LoDAPI\EmployeeDataTransferCtrl;
 use App\Http\Controllers\Other\MenuCreatorCtrl;
@@ -31,6 +32,7 @@ use App\Http\Controllers\Tasks\APECtrl;
 use App\Http\Controllers\Tasks\CalamityFundCtrl;
 use App\Http\Controllers\Tasks\ManpowerRequestCtrl;
 use App\Http\Controllers\Tasks\SkipLevelCtrl;
+use App\Http\Controllers\Tasks\TrainingAndEvaluation;
 use Illuminate\Support\Facades\Route;
 
 // Get Menu
@@ -88,7 +90,7 @@ Route::group(
 Route::group(
     ['prefix' => 'employee/exit-interview'],
     function () {
-        Route::get('/', [ExitInterviewCtrl::class, 'index']);
+        Route::get('/{year}', [ExitInterviewCtrl::class, 'index']);
         Route::get('/show/{headid}/{empid}', [ExitInterviewCtrl::class, 'show']);
         Route::get('/print/{headid}/{empid}', [ExitInterviewCtrl::class, 'print']);
         Route::get('/tagInterviewAsFinished/{headid}/{empid}', [ExitInterviewCtrl::class, 'tagInterviewAsFinished']);
@@ -128,10 +130,10 @@ Route::group(
 
 //position
 Route::group(
-    ['prefix' => 'employee/'],
+    ['prefix' => 'employee'],
     function () {
-        Route::resource('temporary-branch-assignment', TemporaryBranchAssignmentCtrl::class);
-        Route::patch('temporary-branch-assignment/tag-data/{id}', [TemporaryBranchAssignmentCtrl::class, 'tagAsDone']);
+        Route::resource('/temporary-branch-assignment', TemporaryBranchAssignmentCtrl::class);
+        Route::patch('/temporary-branch-assignment/tag-data/{id}', [TemporaryBranchAssignmentCtrl::class, 'tagAsDone']);
     }
 );
 
@@ -141,6 +143,7 @@ Route::group(
     function () {
         Route::get('/{year}', [LeaveLedgerCtrl::class, 'index']);
         Route::get('/{EmpID}/{year}', [LeaveLedgerCtrl::class, 'show']);
+        Route::patch('/edit-leave-credits/{EmpID}', [LeaveLedgerCtrl::class, 'update']);
         Route::post('/generate-new-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOnDateRange']);
         Route::post('/generate-all-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOfAllEmployees']);
     }
@@ -268,7 +271,22 @@ Route::group(
     }
 );
 
-
+//training and Eval
+Route::group(
+    ['prefix' => 'tasks/training-and-evaluation'],
+    function () {
+        Route::get('/', [TrainingAndEvaluation::class, 'index']);
+        Route::get('/show/{event_id}/{empid}', [TrainingAndEvaluation::class, 'show']);
+        Route::get('/get-event-info/{event_id}', [TrainingAndEvaluation::class, 'getEvent']);
+        Route::get('/print/individual/{id}', [TrainingAndEvaluation::class, 'printIndividualResult']);
+        Route::get('/print/overall/{event_id}', [TrainingAndEvaluation::class, 'printAllResult']);
+        Route::get('/evaluators/{event_id}', [TrainingAndEvaluation::class, 'showEvaluators']);
+        Route::post('/save', [TrainingAndEvaluation::class, 'store']);
+        Route::post('/set-attendees', [TrainingAndEvaluation::class, 'setAttendees']);
+        Route::patch('/post/{event_id}', [TrainingAndEvaluation::class, 'postAssessment']);
+        Route::patch('/update/{event_id}', [TrainingAndEvaluation::class, 'update']);
+    }
+);
 
 
 //payroll processing
@@ -286,7 +304,6 @@ Route::group(
 
 
 //holiday
-// Route::resource('libraries/holiday', HolidayCtrl::class);
 Route::group(
     ['prefix' => 'libraries/holiday'],
     function () {
@@ -298,6 +315,9 @@ Route::group(
         Route::delete('/{UserID}/{id}', [HolidayCtrl::class, 'destroy']);
     }
 );
+
+//trainor
+Route::resource('libraries/trainors', TrainingDirectoryCtrl::class);
 
 //position
 Route::resource('libraries/position', PositionCtrl::class);

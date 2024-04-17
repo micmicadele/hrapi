@@ -85,10 +85,11 @@ class ExitInterviewCtrl extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index($year)
     {
         $data = ExitInterview::select('tEmployee_exit.*', DB::raw('RTRIM(tEmployee.wname) as name'), 'division', 'department', 'positn as position', 'dHired')
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tEmployee_exit.Empid')
+            ->whereYear('tEmployee_exit.separation', '=', $year)
             ->orderBy('uid', 'desc')
             ->get();
 

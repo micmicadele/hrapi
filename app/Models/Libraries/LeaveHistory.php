@@ -10,4 +10,11 @@ class LeaveHistory extends Model
     use HasFactory;
 
     protected $table = 'hr_tbl_leavehist';
+    protected $fillable = [
+        'vlearned',
+        'slearned',
+        'remarks',
+    ];
+
+    protected $timestamps = false;
 }
