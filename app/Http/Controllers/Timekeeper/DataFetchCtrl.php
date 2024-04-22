@@ -724,6 +724,8 @@ class DataFetchCtrl extends Controller
         $violation = EmployeeViolations::select('UniqueId', 'susdates')
             ->where('susdates', '!=', '')
             ->where('empid', '=', $employee_id)
+            ->whereDate('memoserved', '>', date("Y-m-d"))
+            ->where('done', '=', 0)
             ->get();
 
         if (count($violation) > 0) {
