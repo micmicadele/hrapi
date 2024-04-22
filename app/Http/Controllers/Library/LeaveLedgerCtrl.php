@@ -4,15 +4,28 @@ namespace App\Http\Controllers\Library;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Libraries\LeaveHistory;
 use App\Models\PayrollExtraction\Adjustment;
 use App\Models\PayrollExtraction\SMAdjustment;
 use App\Models\PayrollExtraction\tEmployee;
 use DateTime;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class LeaveLedgerCtrl extends Controller
-{
+{   
+    protected $rules = [
+        'vlearned' => ['required', 'numeric'],
+        'slearned' => ['required', 'numeric'],
+
+    ];
+
+    protected $messages = [
+        'numeric' => 'Values must be proper numeric values!',
+        'required' => 'Please indicate values',
+    ];
     /**
      * Display a listing of the resource.
      *
@@ -60,9 +73,30 @@ class LeaveLedgerCtrl extends Controller
      * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\Http\Response
      */
-    public function store(Request $request)
+    public function update(Request $request, string $EmpID)
     {
-        //
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        try {
+            $leave = LeaveHistory::find($EmpID);
+
+            $leave->update($request->all());
+
+            DB::commit();
+            return response()
+                ->json(['message' => "Leave credits has been successfully updated!"]);
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+            ]);
+        }
     }
 
     public function getAdjustedLeave($empid, $year, $pay_freq)

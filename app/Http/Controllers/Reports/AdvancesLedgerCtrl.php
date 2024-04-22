@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class AdvancesLedgerCtrl extends Controller
-{
+{   
     //
     public function getAdvances(string $EmpID)
     {
