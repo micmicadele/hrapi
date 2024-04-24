@@ -152,6 +152,7 @@ class SuspensionEntryCtrl extends Controller
             ->where('tViolation.empid', '=', $EmpID)
             ->where('susdates', '=', '')
             ->where('penalty', 'like', '%SUSPENSION%')
+            ->whereDate('memoserved', '<', date('Y-m-d'))
             ->orderBy('vdate', 'desc')
             ->get();
 
