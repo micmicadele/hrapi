@@ -1346,7 +1346,7 @@ class ComputationCtrl extends Controller
                 $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
             }
             // has early ot, but also has rendered logs for nd as regular day
-            else if ($this->isBetweenNightDiff($maxRenderedLogs->format('Y-m-d H:i'))) {
+            else if ($maxRenderedLogs instanceof DateTime && $this->isBetweenNightDiff($maxRenderedLogs->format('Y-m-d H:i:s'))) {
                 $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
             } else {
                 return 0;
