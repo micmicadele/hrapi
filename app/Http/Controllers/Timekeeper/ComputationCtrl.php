@@ -767,7 +767,10 @@ class ComputationCtrl extends Controller
             return (object) ['isFlexi' => 0, 'requiredMins' => 0, 'renderedMins' => 0, 'isAbsent' => 0];
         }
 
-        if ($isFlexi && !$isAbsent && !$isNoLogOut) {
+        // added !isHoliday
+        // ito binabasa kapag pumasok flexi kahit holiday. nagkaka-awop
+        // ps. eg- cabuyao - 614 - ms. punsalan, norvina - kerbs
+        if ($isFlexi && !$isAbsent && !$isNoLogOut && !$isHoliday) {
             $requiredMinLog = '';
             $requiredMaxLog = '';
             $minRendered = $rendered_logs['min_and_max_logs']['min'];
