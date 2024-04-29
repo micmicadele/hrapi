@@ -7,6 +7,7 @@ use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
 use App\Models\Tasks\StaffToSupBody;
 use App\Models\Tasks\StaffToSupHead;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Exception;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -68,12 +69,45 @@ class StaffToSupCtrl extends Controller
         'G4Q3' => ['required'],
         'G4Q4' => ['required'],
         //g5
-        'G4Q1' => ['required'],
-        'G4Q2' => ['required'],
-        'G4Q3' => ['required'],
-        'G4Q4' => ['required'],
-        'G4Q5' => ['required'],
-        'G4Q6' => ['required'],
+        'G5Q1' => ['required'],
+        'G5Q2' => ['required'],
+        'G5Q3' => ['required'],
+        'G5Q4' => ['required'],
+        'G5Q5' => ['required'],
+        'G5Q6' => ['required'],
+    ];
+
+    protected $data_to_update = [
+        //g1
+        'G1Q1',
+        'G1Q2',
+        'G1Q3',
+        'G1Q4',
+        'G1Q5',
+        //g2
+        'G2Q1',
+        'G2Q2',
+        'G2Q3',
+        'G2Q4',
+        //g3
+        'G3Q1',
+        'G3Q2',
+        'G3Q3',
+        'G3Q4',
+        'G3Q5',
+        'G3Q6',
+        //g4
+        'G4Q1',
+        'G4Q2',
+        'G4Q3',
+        'G4Q4',
+        //g5
+        'G5Q1',
+        'G5Q2',
+        'G5Q3',
+        'G5Q4',
+        'G5Q5',
+        'G5Q6',
     ];
 
     protected $posting_messages = [
@@ -180,12 +214,7 @@ class StaffToSupCtrl extends Controller
             ->where('period', '=', $data->period)
             ->get();
 
-
-        if (count($is_existing) > 0) {
-            return true;
-        }
-
-        return false;
+        return count($is_existing) > 0 ? true : false;
     }
 
     public function show(string $headid, string $empid)
@@ -197,12 +226,14 @@ class StaffToSupCtrl extends Controller
             ->where('tStaffToSupEval.posted', '=', 0)
             ->first();
 
-        $manager = StaffToSupHead::select('tEmployee.wname as name')
+        $visor = StaffToSupHead::select('tEmployee.wname as name', 'period', 'year')
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tStaffToSup.evaluee')
             ->where('tStaffToSup.id', '=', $headid)
             ->first();
 
-        $head->manager_name = ucwords(strtolower($manager->name));
+        $head->supervisor_name = ucwords(strtolower($visor->name));
+        $head->period = $visor->period;
+        $head->year = $visor->year;
 
         if (!empty($head)) {
             return response()->json($head, 200);
@@ -226,14 +257,12 @@ class StaffToSupCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $assessment = StaffToSupBody::where('staff_to_sup_head_id', '=', $headid)
-            ->where('empid', '=', $request->empid)
-            ->first();
-
         $posted = $request->is_posting == true ? 1 : 0;
 
         try {
-            $assessment->update($request->all() + ['posted' => $posted] + ['updated_at' => date('Y-m-d H:i:s')]);
+            StaffToSupBody::where('staff_to_sup_head_id', '=', $headid)
+                ->where('empid', '=', $request->empid)
+                ->update($request->only($this->data_to_update) + ['posted' => $posted, 'updated_at' => date('Y-m-d H:i:s')]);
 
             if ($request->is_posting == true) {
                 $assessment_head = StaffToSupHead::find($headid);
@@ -245,12 +274,12 @@ class StaffToSupCtrl extends Controller
                     if (count($check_if_posted) == 0) {
                         $assessment_head->update(['status' => 1] + ['updated_at' => date('Y-m-d H:i:s')]);
 
-                        $hr_personnel = PersonToNotify::where('feature', '=', 1)->first();
+                        $hr_personnel = PersonToNotify::where('feature', '=', 6)->first();
 
                         Notification::create([
-                            'EmpID' => $hr_personnel->empid ? $hr_personnel->empid : 350,
+                            'EmpID' => $hr_personnel?->empid ? $hr_personnel->empid : 350,
                             'transaction_id' => $headid,
-                            'transaction_type' => '1',
+                            'transaction_type' => '9',
                             'remarks' => 'Staff to Supervisor Assessment Posted!',
                             'status' => 0,
                         ]);
@@ -269,7 +298,6 @@ class StaffToSupCtrl extends Controller
      */
     public function showEvaluators(string $headid)
     {
-
         $data = StaffToSupBody::select(
             'tEmployee.wname',
             'tEmployee.positn as position',
@@ -287,7 +315,7 @@ class StaffToSupCtrl extends Controller
 
     public function printIndividualResult(string $id)
     {
-        $head = StaffToSupBody::select('tEmployee.wname as evaluee_name', 'tEmployee.positn', 'tStaffToSupEval.*')
+        $head = StaffToSupBody::select('tEmployee.wname as evaluee_name', 'tEmployee.positn', 'tStaffToSupEval.*', 'tStaffToSup.year', 'tStaffToSup.period')
             ->join('tStaffToSup', 'tStaffToSup.id', '=', 'tStaffToSupEval.staff_to_sup_head_id')
             ->join('tEmployee', 'tEmployee.empid', '=', 'tStaffToSup.evaluee')
             ->where('tStaffToSupEval.id', '=', $id)
@@ -303,11 +331,12 @@ class StaffToSupCtrl extends Controller
         $head->evaluator_name = $evaluator->name;
         $head->evaluator_position = $evaluator->positn;
 
-        if (!empty($head)) {
-            return response()->json($head, 200);
+        if (empty($head)) {
+            return response()->json(['message' => 'No Data for this Staff to Supervisor assessment.'], 400);
         }
 
-        return response()->json([], 200);
+        $pdf = Pdf::loadView('StaffToSupervisor.print_staff_to_supervisor_indiv', ['head' => $head])->setPaper('letter', 'portrait');
+        return $pdf->stream('Staff_to_supervisor_scores_of_.' . $head->evaluator_name . ".pdf"); // ->download
     }
 
     public function printOverAllResult(string $id)
@@ -316,70 +345,56 @@ class StaffToSupCtrl extends Controller
             'tEmployee.wname as evaluee_name',
             'tEmployee.positn',
             'tStaffToSup.updated_at',
+            'tStaffToSup.year',
+            'tStaffToSup.period',
+            'tStaffToSup.evaluator',
             // g1
-            DB::raw("SUM(CASE WHEN G1Q1 = 'A' THEN 1 ELSE 0 END) as G1Q1_count_A"),
-            DB::raw("SUM(CASE WHEN G1Q1 = 'B' THEN 1 ELSE 0 END) as G1Q1_count_B"),
-            DB::raw("SUM(CASE WHEN G1Q1 = 'C' THEN 1 ELSE 0 END) as G1Q1_count_C"),
-            DB::raw("SUM(CASE WHEN G1Q2 = 'A' THEN 1 ELSE 0 END) as G1Q2_count_A"),
-            DB::raw("SUM(CASE WHEN G1Q2 = 'B' THEN 1 ELSE 0 END) as G1Q2_count_B"),
-            DB::raw("SUM(CASE WHEN G1Q2 = 'C' THEN 1 ELSE 0 END) as G1Q2_count_C"),
-            DB::raw("SUM(CASE WHEN G1Q3 = 'A' THEN 1 ELSE 0 END) as G1Q3_count_A"),
-            DB::raw("SUM(CASE WHEN G1Q3 = 'B' THEN 1 ELSE 0 END) as G1Q3_count_B"),
-            DB::raw("SUM(CASE WHEN G1Q3 = 'C' THEN 1 ELSE 0 END) as G1Q3_count_C"),
-            DB::raw("SUM(CASE WHEN G1Q4 = 'A' THEN 1 ELSE 0 END) as G1Q4_count_A"),
-            DB::raw("SUM(CASE WHEN G1Q4 = 'B' THEN 1 ELSE 0 END) as G1Q4_count_B"),
-            DB::raw("SUM(CASE WHEN G1Q4 = 'C' THEN 1 ELSE 0 END) as G1Q4_count_C"),
-            DB::raw("SUM(CASE WHEN G1Q5 = 'A' THEN 1 ELSE 0 END) as G1Q5_count_A"),
-            DB::raw("SUM(CASE WHEN G1Q5 = 'B' THEN 1 ELSE 0 END) as G1Q5_count_B"),
-            DB::raw("SUM(CASE WHEN G1Q5 = 'C' THEN 1 ELSE 0 END) as G1Q5_count_C"),
-            DB::raw("SUM(CASE WHEN G1Q6 = 'A' THEN 1 ELSE 0 END) as G1Q6_count_A"),
-            DB::raw("SUM(CASE WHEN G1Q6 = 'B' THEN 1 ELSE 0 END) as G1Q6_count_B"),
-            DB::raw("SUM(CASE WHEN G1Q6 = 'C' THEN 1 ELSE 0 END) as G1Q6_count_C"),
-            // g2
-            DB::raw("SUM(CASE WHEN G2Q1 = 'A' THEN 1 ELSE 0 END) as G2Q1_count_A"),
-            DB::raw("SUM(CASE WHEN G2Q1 = 'B' THEN 1 ELSE 0 END) as G2Q1_count_B"),
-            DB::raw("SUM(CASE WHEN G2Q1 = 'C' THEN 1 ELSE 0 END) as G2Q1_count_C"),
-            DB::raw("SUM(CASE WHEN G2Q2 = 'A' THEN 1 ELSE 0 END) as G2Q2_count_A"),
-            DB::raw("SUM(CASE WHEN G2Q2 = 'B' THEN 1 ELSE 0 END) as G2Q2_count_B"),
-            DB::raw("SUM(CASE WHEN G2Q2 = 'C' THEN 1 ELSE 0 END) as G2Q2_count_C"),
-            DB::raw("SUM(CASE WHEN G2Q3 = 'A' THEN 1 ELSE 0 END) as G2Q3_count_A"),
-            DB::raw("SUM(CASE WHEN G2Q3 = 'B' THEN 1 ELSE 0 END) as G2Q3_count_B"),
-            DB::raw("SUM(CASE WHEN G2Q3 = 'C' THEN 1 ELSE 0 END) as G2Q3_count_C"),
-            DB::raw("SUM(CASE WHEN G2Q4 = 'A' THEN 1 ELSE 0 END) as G2Q4_count_A"),
-            DB::raw("SUM(CASE WHEN G2Q4 = 'B' THEN 1 ELSE 0 END) as G2Q4_count_B"),
-            DB::raw("SUM(CASE WHEN G2Q4 = 'C' THEN 1 ELSE 0 END) as G2Q4_count_C"),
-            DB::raw("SUM(CASE WHEN G2Q5 = 'A' THEN 1 ELSE 0 END) as G2Q5_count_A"),
-            DB::raw("SUM(CASE WHEN G2Q5 = 'B' THEN 1 ELSE 0 END) as G2Q5_count_B"),
-            DB::raw("SUM(CASE WHEN G2Q5 = 'C' THEN 1 ELSE 0 END) as G2Q5_count_C"),
-            // g3
-            DB::raw("SUM(CASE WHEN G3Q1 = 'A' THEN 1 ELSE 0 END) as G3Q1_count_A"),
-            DB::raw("SUM(CASE WHEN G3Q1 = 'B' THEN 1 ELSE 0 END) as G3Q1_count_B"),
-            DB::raw("SUM(CASE WHEN G3Q1 = 'C' THEN 1 ELSE 0 END) as G3Q1_count_C"),
-            DB::raw("SUM(CASE WHEN G3Q2 = 'A' THEN 1 ELSE 0 END) as G3Q2_count_A"),
-            DB::raw("SUM(CASE WHEN G3Q2 = 'B' THEN 1 ELSE 0 END) as G3Q2_count_B"),
-            DB::raw("SUM(CASE WHEN G3Q2 = 'C' THEN 1 ELSE 0 END) as G3Q2_count_C"),
-            DB::raw("SUM(CASE WHEN G3Q3 = 'A' THEN 1 ELSE 0 END) as G3Q3_count_A"),
-            DB::raw("SUM(CASE WHEN G3Q3 = 'B' THEN 1 ELSE 0 END) as G3Q3_count_B"),
-            DB::raw("SUM(CASE WHEN G3Q3 = 'C' THEN 1 ELSE 0 END) as G3Q3_count_C"),
-            DB::raw("SUM(CASE WHEN G3Q4 = 'A' THEN 1 ELSE 0 END) as G3Q4_count_A"),
-            DB::raw("SUM(CASE WHEN G3Q4 = 'B' THEN 1 ELSE 0 END) as G3Q4_count_B"),
-            DB::raw("SUM(CASE WHEN G3Q4 = 'C' THEN 1 ELSE 0 END) as G3Q4_count_C"),
-            DB::raw("SUM(CASE WHEN G3Q5 = 'A' THEN 1 ELSE 0 END) as G3Q5_count_A"),
-            DB::raw("SUM(CASE WHEN G3Q5 = 'B' THEN 1 ELSE 0 END) as G3Q5_count_B"),
-            DB::raw("SUM(CASE WHEN G3Q5 = 'C' THEN 1 ELSE 0 END) as G3Q5_count_C")
+            DB::raw("SUM(G1Q1) as G1Q1"),
+            DB::raw("SUM(G1Q2) as G1Q2"),
+            DB::raw("SUM(G1Q3) as G1Q3"),
+            DB::raw("SUM(G1Q4) as G1Q4"),
+            DB::raw("SUM(G1Q5) as G1Q5"),
+            //g2
+            DB::raw("SUM(G2Q1) as G2Q1"),
+            DB::raw("SUM(G2Q2) as G2Q2"),
+            DB::raw("SUM(G2Q3) as G2Q3"),
+            DB::raw("SUM(G2Q4) as G2Q4"),
+            //g3
+            DB::raw("SUM(G3Q1) as G3Q1"),
+            DB::raw("SUM(G3Q2) as G3Q2"),
+            DB::raw("SUM(G3Q3) as G3Q3"),
+            DB::raw("SUM(G3Q4) as G3Q4"),
+            DB::raw("SUM(G3Q5) as G3Q5"),
+            DB::raw("SUM(G3Q6) as G3Q6"),
+            //g4
+            DB::raw("SUM(G4Q1) as G4Q1"),
+            DB::raw("SUM(G4Q2) as G4Q2"),
+            DB::raw("SUM(G4Q3) as G4Q3"),
+            DB::raw("SUM(G4Q4) as G4Q4"),
+            //g5
+            DB::raw("SUM(G5Q1) as G5Q1"),
+            DB::raw("SUM(G5Q2) as G5Q2"),
+            DB::raw("SUM(G5Q3) as G5Q3"),
+            DB::raw("SUM(G5Q4) as G5Q4"),
+            DB::raw("SUM(G5Q5) as G5Q5"),
+            DB::raw("SUM(G5Q6) as G5Q6"),
         )
             ->join('tStaffToSupEval', 'tStaffToSupEval.staff_to_sup_head_id', '=', 'tStaffToSup.id')
             ->join('tEmployee', 'tEmployee.empid', '=', 'tStaffToSup.evaluee')
             ->where('tStaffToSup.id', '=', $id)
-            ->groupBy('tEmployee.wname', 'tStaffToSup.updated_at', 'tEmployee.positn')
+            ->groupBy('tEmployee.wname', 'tStaffToSup.updated_at', 'tEmployee.positn','tStaffToSup.year', 'tStaffToSup.period', 'tStaffToSup.evaluator')
             ->first();
+  
+            if (empty($data)) {
+                return response()->json(['message' => 'No Data for this Staff to Supervisor assessment.'], 400);
+            }
+                  
+            $temp_arr = explode(',', $data->evaluator);
 
-
-        if (!empty($data)) {
-            return response()->json($data, 200);
-        }
-
-        return response()->json([], 200);
+            $data->total_evaluators = count($temp_arr);
+    
+            $pdf = Pdf::loadView('StaffToSupervisor.print_staff_to_supervisor_all', ['head' => $data])->setPaper('letter', 'portrait');
+            return $pdf->stream('Staff_to_supervisor_overall_results.' . $data->evaluee_name . ".pdf"); // ->download
     }
 
     public function postAssessment(string $id)

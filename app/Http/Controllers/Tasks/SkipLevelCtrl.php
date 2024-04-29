@@ -184,12 +184,14 @@ class SkipLevelCtrl extends Controller
             ->where('tSkipLevelEvaluation.posted', '=', 0)
             ->first();
 
-        $manager = SkipLevelHead::select('tEmployee.wname as name')
+        $manager = SkipLevelHead::select('tEmployee.wname as name', 'year', 'period')
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tSkipLevelHead.evaluee')
             ->where('tSkipLevelHead.id', '=', $headid)
             ->first();
 
         $head->manager_name = ucwords(strtolower($manager->name));
+        $head->period = $manager->period;
+        $head->year = $manager->year;
 
         if (!empty($head)) {
             return response()->json($head, 200);
@@ -274,7 +276,7 @@ class SkipLevelCtrl extends Controller
 
     public function printIndividualResult(string $id)
     {
-        $head = SkipLevelBody::select('tEmployee.wname as evaluee_name', 'tEmployee.positn', 'tSkipLevelEvaluation.*')
+        $head = SkipLevelBody::select('tEmployee.wname as evaluee_name', 'tEmployee.positn', 'tSkipLevelEvaluation.*', 'tSkipLevelHead.period', 'tSkipLevelHead.year')
             ->join('tSkipLevelHead', 'tSkipLevelHead.id', '=', 'tSkipLevelEvaluation.skip_level_head_id')
             ->join('tEmployee', 'tEmployee.empid', '=', 'tSkipLevelHead.evaluee')
             ->where('tSkipLevelEvaluation.id', '=', $id)
@@ -303,6 +305,8 @@ class SkipLevelCtrl extends Controller
             'tEmployee.wname as evaluee_name',
             'tEmployee.positn',
             'tSkipLevelHead.updated_at',
+            'tSkipLevelHead.period',
+            'tSkipLevelHead.year',
             // g1
             DB::raw("SUM(CASE WHEN G1Q1 = 'A' THEN 1 ELSE 0 END) as G1Q1_count_A"),
             DB::raw("SUM(CASE WHEN G1Q1 = 'B' THEN 1 ELSE 0 END) as G1Q1_count_B"),
@@ -358,9 +362,8 @@ class SkipLevelCtrl extends Controller
             ->join('tSkipLevelEvaluation', 'tSkipLevelEvaluation.skip_level_head_id', '=', 'tSkipLevelHead.id')
             ->join('tEmployee', 'tEmployee.empid', '=', 'tSkipLevelHead.evaluee')
             ->where('tSkipLevelHead.id', '=', $id)
-            ->groupBy('tEmployee.wname', 'tSkipLevelHead.updated_at', 'tEmployee.positn')
+            ->groupBy('tEmployee.wname', 'tSkipLevelHead.updated_at', 'tEmployee.positn', 'tSkipLevelHead.period', 'tSkipLevelHead.year')
             ->first();
-
 
         if (!empty($data)) {
             return response()->json($data, 200);

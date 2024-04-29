@@ -144,7 +144,21 @@ class LibraryCtrl extends Controller
         }
     }
 
-    public function getSupervisors(string $empid)
+    public function getSupervisoryEmployees()
+    {
+        $execs = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+            ->where('eRem', '=', 'Active')
+            ->where('levelid', '=', 3)
+            ->where('EmpID', '<', 4000)
+            ->orderBy('wname')
+            ->get();
+
+        if ($execs) {
+            return response()->json($execs);
+        }
+    }
+
+    public function getStaff(string $empid, $level_id)
     {
         $manager = tEmployee::select('Division', 'Department')
             ->where('EmpID', '=', $empid)
@@ -155,18 +169,18 @@ class LibraryCtrl extends Controller
         $Department = trim($manager->Department);
 
         if ($Division == 'Eternal Gardens - Head Office') {
-            $visor = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+            $staff = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
                 ->where('eRem', '=', 'Active')
-                ->where('levelid', '=', 3)
+                ->where('levelid', '=', $level_id)
                 ->where('Division', '=', $Division)
                 ->where('Department', '=', $Department)
                 ->where('EmpID', '<', 4000)
                 ->orderBy('wname')
                 ->get();
         } elseif ($Division == 'KIA - Batangas' || $Division == 'Batangas Ventures') {
-            $visor = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+            $staff = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
                 ->where('eRem', '=', 'Active')
-                ->where('levelid', '=', 3)
+                ->where('levelid', '=', $level_id)
                 ->where('Division', '=', $Division)
                 ->where('EmpID', '<', 4000)
                 ->orderBy('wname')
@@ -174,9 +188,9 @@ class LibraryCtrl extends Controller
         } else {
             $BR_Location = explode('-', $Division);
 
-            $visor = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+            $staff = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
                 ->where('eRem', '=', 'Active')
-                ->where('levelid', '=', 3)
+                ->where('levelid', '=', $level_id)
                 ->where('Division', 'LIKE', '%' . $BR_Location[1] . '%')
                 ->where('EmpID', '<', 4000)
                 ->orderBy('wname')
@@ -184,12 +198,13 @@ class LibraryCtrl extends Controller
         }
 
 
-        if ($visor) {
-            return response()->json($visor);
+        if ($staff) {
+            return response()->json($staff);
         }
 
         return response()->json([]);
     }
+
 
     public function getApprovers(string $EmpID)
     {

@@ -3,16 +3,22 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EvaluatorBody;
 use App\Models\Employee\EvaluatorHead;
 use App\Models\Tasks\OrgChart\OrgChartCol;
 use App\Models\Tasks\OrgChart\OrgChartHead;
 use App\Models\Tasks\OrgChart\OrgChartRow;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class OrganizationalChartCtrl extends Controller
 {
+    protected $rules = [];
+
+    protected $messages = [];
     //
     public function index()
     {
@@ -58,9 +64,106 @@ class OrganizationalChartCtrl extends Controller
                 ->orderBy('row', 'asc')
                 ->get();
 
-            return response()->json(['rows' => $rows, 'cols' => $cols, 'head' => $head]);
+            $head['rows'] = $rows;
+            $head['cols'] = $cols;
+
+            return response()->json([$head]);
         }
 
         return response()->json(['messsage' => 'No data.'], 400);
+    }
+
+    public function store(Request $request)
+    {
+        date_default_timezone_set("Asia/Singapore");
+        //Validate Form Data before trying to save
+
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $data = (object) [
+
+            'head_uid' => 0,
+        ];
+
+        try {
+
+
+
+            $history_data = (object) [
+                'program_name' => 'HRv2',
+                'action_type' => 'ENTRY OF ORG CHART',
+                'UserID' => $request->UserID,
+            ];
+
+            $helper = new HelpersCtrl();
+
+            $helper->saveTransactionHistory($history_data);
+
+            DB::commit();
+            return response()->json(['message' => 'You have successfully profiled an Organization!']);
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage(),
+            ]);
+        }
+    }
+
+    public function update(Request $request, $head_uid)
+    {
+        date_default_timezone_set("Asia/Singapore");
+        //Validate Form Data before trying to save
+
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $data = (object) [
+            'head_uid' => $head_uid,
+        ];
+
+        try {
+
+
+
+            $history_data = (object) [
+                'program_name' => 'HRv2',
+                'action_type' => 'UPDATING OF ORG CHART ID - ' . $head_uid,
+                'UserID' => $request->UserID,
+            ];
+
+            $helper = new HelpersCtrl();
+
+            $helper->saveTransactionHistory($history_data);
+
+            DB::commit();
+            return response()->json(['message' => 'You have successfully profiled an Organization!']);
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage(),
+            ]);
+        }
+    }
+
+    public function checkIfDuplicate(object $data)
+    {
+        $chart_data = OrgChartHead::select('head_uid')
+            ->where('Department', '=', $data->Department)
+            ->where('division', '=', $data->division)
+            ->where('head_uid', '!=', $data->head_uid)
+            ->get();
+
+        return count($chart_data) > 0 ? true : false;
     }
 }

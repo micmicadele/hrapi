@@ -22,7 +22,6 @@ use App\Http\Controllers\Other\MenuCreatorCtrl;
 use App\Http\Controllers\Other\NotificationsCtrl;
 use App\Http\Controllers\Other\PHGeoCode\PhilGeoCodeCtrl;
 use App\Http\Controllers\Payroll\AttendanceSummaryCtrl;
-use App\Http\Controllers\Payroll\ManagersAttendanceCtrl;
 use App\Http\Controllers\Payroll\ThirteenthMonthAttendance;
 use App\Http\Controllers\Reports\AdvancesLedgerCtrl;
 use App\Http\Controllers\Reports\EmployeeInformationExtractorCtrl;
@@ -31,7 +30,9 @@ use App\Http\Controllers\Tasks\AcknowledgementLetterCtrl;
 use App\Http\Controllers\Tasks\APECtrl;
 use App\Http\Controllers\Tasks\CalamityFundCtrl;
 use App\Http\Controllers\Tasks\ManpowerRequestCtrl;
+use App\Http\Controllers\Tasks\OrganizationalChartCtrl;
 use App\Http\Controllers\Tasks\SkipLevelCtrl;
+use App\Http\Controllers\Tasks\StaffToSupCtrl;
 use App\Http\Controllers\Tasks\TrainingAndEvaluation;
 use Illuminate\Support\Facades\Route;
 
@@ -44,8 +45,6 @@ Route::group(
         Route::post('/setUAC', [MenuCreatorCtrl::class, 'store']);
     }
 );
-
-
 
 //COE
 Route::group(
@@ -124,9 +123,6 @@ Route::group(
         Route::patch('/edit-salary-information/{EmpID}', [EmployeeSalaryEntryCtrl::class, 'update']);
     }
 );
-
-//branch assignment
-
 
 //position
 Route::group(
@@ -271,6 +267,33 @@ Route::group(
     }
 );
 
+//Staff to Supervisor
+Route::group(
+    ['prefix' => 'tasks/staff-to-supervisor'],
+    function () {
+        Route::get('/{year}', [StaffToSupCtrl::class, 'index']);
+        Route::get('/show/{headid}/{empid}', [StaffToSupCtrl::class, 'show']);
+        Route::get('/print/individual/{id}', [StaffToSupCtrl::class, 'printIndividualResult']);
+        Route::get('/print/overall/{id}', [StaffToSupCtrl::class, 'printOverAllResult']);
+        Route::get('/evaluators/{headid}', [StaffToSupCtrl::class, 'showEvaluators']);
+        Route::patch('/post/{id}', [StaffToSupCtrl::class, 'postAssessment']);
+        Route::post('/save', [StaffToSupCtrl::class, 'store']);
+        Route::patch('/update/{headid}', [StaffToSupCtrl::class, 'update']);
+    }
+);
+
+//training and Eval
+Route::group(
+    ['prefix' => 'tasks/organizational-chart'],
+    function () {
+        Route::get('/', [OrganizationalChartCtrl::class, 'index']);
+        Route::get('/show/{head_uid}', [OrganizationalChartCtrl::class, 'getOrganizationData']);
+        Route::get('/show-job-description/{employee_id}', [OrganizationalChartCtrl::class, 'getJobDescription']);
+        Route::post('/save', [OrganizationalChartCtrl::class, 'store']);
+        Route::patch('/update/{head_uid}', [OrganizationalChartCtrl::class, 'update']);
+    }
+);
+
 //training and Eval
 Route::group(
     ['prefix' => 'tasks/training-and-evaluation'],
@@ -366,7 +389,9 @@ Route::group(
         //managers and up
         Route::get('/managers', [LibraryCtrl::class, 'getManagersAndUp']);
         //supervisors
-        Route::get('/supervisors/{empid}', [LibraryCtrl::class, 'getSupervisors']);
+        Route::get('/supervisors', [LibraryCtrl::class, 'getSupervisoryEmployees']);
+        Route::get('/staff/{empid}/{level_id}', [LibraryCtrl::class, 'getStaff']);
+
         //notif
         Route::get('/notifications/{empid}', [NotificationsCtrl::class, 'index']);
         //notif db
