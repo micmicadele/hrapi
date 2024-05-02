@@ -2066,7 +2066,8 @@ class ComputationCtrl extends Controller
             } else {
                 if ($rendered_logs['no_of_logs'] < 4) {
                     if ($rendered_logs['min_and_max_logs']['min']->format('A') == "AM") {
-                        $totalUnderTime += $this->computeMinutes($time_id_details['requiredLogs']['LOG2'], $rendered_logs['renderedLogs']['LOG2'], 2);
+                        $base = $rendered_logs['min_and_max_logs']['max'] <= $time_id_details['requiredLogs']['LOG2'] ? $time_id_details['requiredLogs']['LOG2'] : $time_id_details['min_and_max_logs']['max'];
+                        $totalUnderTime += $this->computeMinutes($base, $rendered_logs['min_and_max_logs']['max'], 2);
                     } else {
                         $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['min_and_max_logs']['max'], 2);
                     }
