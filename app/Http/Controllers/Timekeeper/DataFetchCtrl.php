@@ -320,7 +320,9 @@ class DataFetchCtrl extends Controller
         if ($is_next_day_log_out == 1) {
             $overtime = ApprovedOvertime::select('tFrom', 'tTo', DB::raw('OvPurpose'))
                 ->where('EmpID', '=', $employee_id)
-                ->whereRaw('? between CAST(tFrom AS DATE)  AND CAST(tTo AS DATE)', [$date->format('Y-m-d')])
+                ->where('trdate', '=', $date->format('Y-m-d'))
+                // this is where i remove - kerbs (issue: if trdate is yesterday but tfrom is today)
+                // ->whereRaw('? between CAST(tFrom AS DATE)  AND CAST(tTo AS DATE)', [$date->format('Y-m-d')])
                 ->orderBy('tFrom', 'asc')
                 ->get();
 
