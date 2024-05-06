@@ -1002,7 +1002,7 @@ class ComputationCtrl extends Controller
                 if ($ot_date2->format('m-d-y') > $current_date->format('m-d-y') && $ot_date2->format('H:i m-d-y') >= $renderedMaxLog) {
                     $date1 = $startND;
 
-                    // renderedMaxLog is string that is needed to be converted to DateTime. - kerbs (ok)
+                    // renderedMaxLog is string that is needed to be converted to DateTime. - kerbs
                     $date2 = $rendered_logs['min_and_max_logs']['max'];
                     $total += $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
                     if ($total >= 480) {

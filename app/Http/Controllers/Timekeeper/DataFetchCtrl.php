@@ -318,15 +318,20 @@ class DataFetchCtrl extends Controller
         $next_day = $date;
         ////added selecting OvPurpose to retrieve and show it in ui
         if ($is_next_day_log_out == 1) {
-            $overtime = ApprovedOvertime::select('tFrom', 'tTo', DB::raw('OvPurpose'))
+            $trdate = ApprovedOvertime::select('trdate', 'tFrom', 'tTo', DB::raw('OvPurpose'))
+                ->whereDate('trdate', '=', $date->format('Y-m-d'))
                 ->where('EmpID', '=', $employee_id)
-                ->where('trdate', '=', $date->format('Y-m-d'))
-                // this is where i remove - kerbs (issue: if trdate is yesterday but tfrom is today)
-                // ->whereRaw('? between CAST(tFrom AS DATE)  AND CAST(tTo AS DATE)', [$date->format('Y-m-d')])
-                ->orderBy('tFrom', 'asc')
                 ->get();
 
-            return $overtime;
+            if ($trdate[0]->trdate == $tr_date) {
+                $overtime = ApprovedOvertime::select('tFrom', 'tTo', DB::raw('OvPurpose'))
+                    ->whereRaw('? between CAST(tFrom AS DATE)  AND CAST(tTo AS DATE)', [$date->format('Y-m-d')])
+                    ->where('EmpID', '=', $employee_id)
+                    ->orderBy('tFrom', 'asc')
+                    ->get();
+            }
+
+            return $overtime ?? $trdate;
         } else {
             $overtime = ApprovedOvertime::select('tFrom', 'tTo', DB::raw('OvPurpose'))
                 ->where('EmpID', '=', $employee_id)
