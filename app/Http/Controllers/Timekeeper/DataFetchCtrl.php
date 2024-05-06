@@ -318,22 +318,15 @@ class DataFetchCtrl extends Controller
         $next_day = $date;
         ////added selecting OvPurpose to retrieve and show it in ui
         if ($is_next_day_log_out == 1) {
-            $ot_by_trdate = ApprovedOvertime::select('trdate', 'tFrom', 'tTo', DB::raw('OvPurpose'))
-                ->whereDate('trdate', '=', $date->format('Y-m-d'))
+            $overtime = ApprovedOvertime::select('tFrom', 'tTo', DB::raw('OvPurpose'))
                 ->where('EmpID', '=', $employee_id)
+                ->where('trdate', '=', $date->format('Y-m-d'))
+                // this is where i comment - kerbs (issue: if trdate is yesterday but tfrom is today)
+                // ->whereRaw('? between CAST(tFrom AS DATE)  AND CAST(tTo AS DATE)', [$date->format('Y-m-d')])
                 ->orderBy('tFrom', 'asc')
                 ->get();
 
-            // this will separate the by trdate
-            if (!$ot_by_trdate->isEmpty() && $ot_by_trdate[0]->trdate == $tr_date) {
-                $ot_by_tFrom_tTo = ApprovedOvertime::select('tFrom', 'tTo', DB::raw('OvPurpose'))
-                    ->whereRaw('? between CAST(tFrom AS DATE)  AND CAST(tTo AS DATE)', [$date->format('Y-m-d')])
-                    ->where('EmpID', '=', $employee_id)
-                    ->orderBy('tFrom', 'asc')
-                    ->get();
-            }
-
-            return $ot_by_tFrom_tTo ?? $ot_by_trdate;
+            return $overtime;
         } else {
             $overtime = ApprovedOvertime::select('tFrom', 'tTo', DB::raw('OvPurpose'))
                 ->where('EmpID', '=', $employee_id)
