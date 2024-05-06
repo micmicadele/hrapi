@@ -321,6 +321,7 @@ class DataFetchCtrl extends Controller
             $ot_by_trdate = ApprovedOvertime::select('trdate', 'tFrom', 'tTo', DB::raw('OvPurpose'))
                 ->whereDate('trdate', '=', $date->format('Y-m-d'))
                 ->where('EmpID', '=', $employee_id)
+                ->orderBy('tFrom', 'asc')
                 ->get();
 
             // this will separate the by trdate
