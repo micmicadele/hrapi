@@ -249,7 +249,7 @@ class ComputationCtrl extends Controller
                 $overtime = $this->computeOverTime($tr_date, $required_logs, $rendered_logs, $filed_ob, $holiday['is_holiday'], $filed_ot, $filed_wfh);
                 $overtime_code = ($overtime > 0) ? $data_fetch->getOTCodes($required_logs, $holiday) : 0;
 
-                $night_differential = $this->computeNightDiff($tr_date, $employee_details, $rendered_logs, $required_logs, $filed_ob, $filed_ot_desc_nd, $holiday['is_holiday']);
+                $night_differential = $this->computeNightDiff($tr_date, $employee_details, $rendered_logs, $required_logs, $filed_ob, $filed_ot_desc_nd, $holiday['is_holiday'], $isFlexi);
 
                 $total_hours_rendered = $this->getTotalHours($rendered_logs['min_and_max_logs']);
 
@@ -860,7 +860,7 @@ class ComputationCtrl extends Controller
         return (object) ['isFlexi' => 0, 'requiredMins' => 0, 'renderedMins' => 0, 'isAbsent' => 0];
     }
 
-    public function computeNightDiff(string $tr_date, object $ee_info, $rendered_logs, $required_logs, $ob, $overtime, $isHoliday)
+    public function computeNightDiff(string $tr_date, object $ee_info, $rendered_logs, $required_logs, $ob, $overtime, $isHoliday, $isFlexi)
     {
         $total = 0;
         $date1 = null;
@@ -1245,7 +1245,8 @@ class ComputationCtrl extends Controller
             }
         }
 
-        if (!$isRestDay && !empty($ob) && $isAbsent) {
+        // if ob but managers, added isflexi -kerbs
+        if (!$isRestDay && !empty($ob) && $isAbsent && !$isFlexi) {
             $earlyNd = 0;
             $lateNd = 0;
             $ob_time1 = new DateTime($ob->dDepTime);
