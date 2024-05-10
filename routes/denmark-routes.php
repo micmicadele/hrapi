@@ -217,7 +217,8 @@ Route::group(
         Route::get('/members', [CalamityFundCtrl::class, 'getCFDMembers']);
         Route::get('/for-approval/{empid}', [CalamityFundCtrl::class, 'forApproval']);
         Route::get('/requestor/{empid}', [CalamityFundCtrl::class, 'getCFD']);
-        Route::get('/checkIfMember/{empid}', [CalamityFundCtrl::class, 'checkIfCFDMember']);
+        Route::get('/check-if-member/{empid}', [CalamityFundCtrl::class, 'checkIfCFDMember']);
+        Route::get('/print-extracted-data/{type}/{year}/{UserID}', [CalamityFundCtrl::class, 'printExtractedData']);
         Route::post('/save', [CalamityFundCtrl::class, 'store']);
         Route::patch('/approve', [CalamityFundCtrl::class, 'approveCFDRequest']);
     }

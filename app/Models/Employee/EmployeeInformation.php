@@ -97,6 +97,7 @@ class EmployeeInformation extends Model
         "pprovince",
         "pcity",
         "pbrgy",
+        "PayrollCutoff",
         'ktf_investment',
         'atmgroup',
     ];

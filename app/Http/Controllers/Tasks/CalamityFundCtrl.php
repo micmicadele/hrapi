@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\tEmployee;
 use App\Models\Tasks\CalamityFund;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Exception;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -52,11 +54,11 @@ class CalamityFundCtrl extends Controller
     public function forApproval($empid)
     {
         $data = CalamityFund::select('tCfd.*', 'tEmployee.Wname as name')
-        ->leftJoin('tEmployee', 'tCfd.empId', '=', 'tEmployee.EmpID')
-        ->where('tCfd.approved', '=', $empid)
-        ->where('tCfd.status', '=', 0)
-        ->orderBy('tCfd.id', 'desc')
-        ->get();
+            ->leftJoin('tEmployee', 'tCfd.empId', '=', 'tEmployee.EmpID')
+            ->where('tCfd.approved', '=', $empid)
+            ->where('tCfd.status', '=', 0)
+            ->orderBy('tCfd.id', 'desc')
+            ->get();
 
         return response()->json($data, 200);
     }
@@ -155,7 +157,7 @@ class CalamityFundCtrl extends Controller
                     //update notif
                     $this->disableNotif($id);
                 } elseif ($value['action'] == 'Approved') {
-                    $approver = $next_approver[$value['approver'] ];
+                    $approver = $next_approver[$value['approver']];
 
                     //update notif
                     Notification::where('transaction_type', '=', 7)
@@ -177,7 +179,40 @@ class CalamityFundCtrl extends Controller
     public function disableNotif($id)
     {
         Notification::where('transaction_type', '=', 7)
-        ->where('transaction_id', '=', $id)
-        ->update(['status' => 1]);
+            ->where('transaction_id', '=', $id)
+            ->update(['status' => 1]);
+    }
+
+    public function printExtractedData($type, $year, $UserID)
+    {
+        $helper = new HelpersCtrl();
+
+        $head = CalamityFund::select('status')
+            ->whereIn('status', $type == 0 ? [0, 1, 2, 3] : [$type])
+            ->whereYear('effectivityDate', $year)
+            ->distinct('status')
+            ->get();
+
+        if (count($head) == 0) {
+            return response()->json(['message' => 'No Data found...'], 400);
+        }
+
+        $requested_details = $helper->getEmployeeDetails($UserID);
+
+        foreach ($head as $dt) {
+            $dt->year = $year;
+            $dt->prepared = $requested_details->Wname;
+            $dt->preparedpos = trim($requested_details->Positn);
+
+            $dt->body = CalamityFund::select(DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"), 'tCfd.*')
+                ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tCfd.empId')
+                ->where('status', $dt->status)
+                ->whereYear('effectivityDate', $year)
+                ->orderBy('Wname')
+                ->get();
+        }
+
+        $pdf = Pdf::loadView('CFD.print_cfd_report', ['data' => $head])->setPaper('a4', 'portrait');
+        return $pdf->stream('CALAMITY_FUND_REPORT_' . $year . ".pdf");
     }
 }
