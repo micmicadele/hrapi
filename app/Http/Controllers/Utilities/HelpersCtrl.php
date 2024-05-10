@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Utilities;
 use App\Http\Controllers\Controller;
 use App\Models\Libraries\LBUsers;
 use App\Models\Other\HistoryTracker;
+use App\Models\PayrollExtraction\tEmployee;
 use DateTime;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class HelpersCtrl extends Controller
 {
@@ -93,5 +95,14 @@ class HelpersCtrl extends Controller
         }
 
         return ['Approver' => $data, 'User_Data' => $approvers];
+    }
+
+    public function getEmployeeDetails($EmpID)
+    {
+        $data = tEmployee::select(DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"), 'Positn')
+        ->where('EmpID', $EmpID)
+        ->first();
+
+        return $data;
     }
 }

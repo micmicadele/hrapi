@@ -39,6 +39,7 @@ class EmployeeSalaryEntryCtrl extends Controller
 
     protected $ktf = [
         'ktf_investment',
+        'PayrollCutoff',
         'atmgroup',
     ];
 
@@ -46,7 +47,7 @@ class EmployeeSalaryEntryCtrl extends Controller
     {
         $final = array();
 
-        $data = EmployeeInformation::select('EmpID', 'wname', 'division', 'payfreq', 'payco', 'eRem', 'payrollinclusion')
+        $data = EmployeeInformation::select('EmpID', 'wname', 'division', 'payfreq', 'payco', 'eRem', 'payrollinclusion', 'LevelID')
             ->where('empid', '<=', 3000)
             ->where('eRem', '=', 'Active')
             ->orderBy('EmpID', 'asc')
@@ -60,6 +61,7 @@ class EmployeeSalaryEntryCtrl extends Controller
                 'payfreq' => trim($value['payfreq']),
                 'payco' => trim($value['payco']),
                 'status' => (int) $value['payrollinclusion'],
+                'LevelID' => $value['LevelID'],
                 'eRem' => trim($value['eRem']),
             ];
 
@@ -73,9 +75,20 @@ class EmployeeSalaryEntryCtrl extends Controller
      */
     public function show(string $EmpID)
     {
-
-
-        $employee_data = EmployeeInformation::select('tEmployee.EmpID', 'Wname', 'Positn', 'Division', 'Department', 'atmgroup', 'ktf_investment', 'zxBSAmt.BSAmt', 'zxBSAmt.ECOLA', 'zxBSAmt.AllowT', 'zxBSAmt.TShield')
+        $employee_data = EmployeeInformation::select(
+            'tEmployee.EmpID',
+            'Wname',
+            'Positn',
+            'Division',
+            'Department',
+            'atmgroup',
+            'ktf_investment',
+            'zxBSAmt.BSAmt',
+            'zxBSAmt.ECOLA',
+            'zxBSAmt.AllowT',
+            'zxBSAmt.TShield',
+            'PayrollCutoff',
+        )
             ->leftJoin('zxBSAmt', 'zxBSAmt.EmpID', '=', 'tEmployee.EmpID')
             ->where('tEmployee.EmpID', '=', $EmpID)
             ->first();
@@ -94,6 +107,7 @@ class EmployeeSalaryEntryCtrl extends Controller
                 'ECOLA' => $employee_data->ECOLA,
                 'AllowT' => $employee_data->AllowT,
                 'TShield' => $employee_data->TShield,
+                'PayrollCutoff' => $employee_data->PayrollCutoff
             ];
 
 
@@ -103,7 +117,6 @@ class EmployeeSalaryEntryCtrl extends Controller
 
     public function viewInfo(string $EmpID)
     {
-
         $level = (array) [
             1 => 'Executive',
             2 => 'Manager',
@@ -111,7 +124,22 @@ class EmployeeSalaryEntryCtrl extends Controller
             4 => 'Rank and File',
         ];
 
-        $employee_data = EmployeeInformation::select('tEmployee.EmpID', 'Wname', 'LevelID', 'Positn', 'dHired', 'Division', 'Department', 'PayrollCutoff', 'atmgroup', 'ktf_investment', 'zxBSAmt.BSAmt', 'zxBSAmt.ECOLA', 'zxBSAmt.AllowT', 'zxBSAmt.TShield')
+        $employee_data = EmployeeInformation::select(
+            'tEmployee.EmpID',
+            'Wname',
+            'LevelID',
+            'Positn',
+            'dHired',
+            'Division',
+            'Department',
+            'PayrollCutoff',
+            'atmgroup',
+            'ktf_investment',
+            'zxBSAmt.BSAmt',
+            'zxBSAmt.ECOLA',
+            'zxBSAmt.AllowT',
+            'zxBSAmt.TShield'
+        )
             ->leftJoin('zxBSAmt', 'zxBSAmt.EmpID', '=', 'tEmployee.EmpID')
             ->where('tEmployee.EmpID', '=', $EmpID)
             ->first();
@@ -131,6 +159,7 @@ class EmployeeSalaryEntryCtrl extends Controller
                 'ECOLA' => $employee_data->ECOLA,
                 'Allowance' => $employee_data->AllowT,
                 'TShield' => $employee_data->TShield,
+                'PayrollCutoff' => is_null($employee_data->PayrollCutoff) ? 'Not Indicated' : date('Y-m-d', strtotime($employee_data->PayrollCutoff)),
                 'Level' => $level[$employee_data->LevelID],
             ];
 
@@ -159,7 +188,7 @@ class EmployeeSalaryEntryCtrl extends Controller
 
             DB::commit();
             return response()
-                ->json(['message' => "You have successfully updated the salary of " . trim($this->formatString($ktf_investors->Lname)) . ', ' . trim($this->formatString($ktf_investors->Fname)) . '!']);
+                ->json(['message' => "You have successfully updated the payroll details of " . trim($this->formatString($ktf_investors->Lname)) . ', ' . trim($this->formatString($ktf_investors->Fname)) . '!']);
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();

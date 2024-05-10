@@ -75,7 +75,7 @@ function toHoursAndMinutes($totalMinutes) {
                 <strong>{{ strtoupper($summary['Division']) }}</strong>
             </div>
             <div style='position:absolute; left:2mm; top:20mm; font-size:10px'>
-                <strong>PAY PERIOD: {{ $summary['pay_month'] . ' - ' . $summary['pay_year'] }}</strong>
+                <strong>MONTH - YEAR: {{ strtoupper(date('F', strtotime($summary['period']))) . ' - ' . $summary['pay_year'] }}</strong>
             </div>
 
             {{-- right side --}}

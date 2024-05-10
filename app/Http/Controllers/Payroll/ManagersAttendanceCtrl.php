@@ -17,19 +17,20 @@ use Illuminate\Support\Facades\DB;
 
 class ManagersAttendanceCtrl extends Controller
 {
-    public function toHoursAndMinutes($totalMinutes) {
+    public function toHoursAndMinutes($totalMinutes)
+    {
         $hours = floor($totalMinutes / 60);
         $minutes = $totalMinutes % 60;
-      
+
         if ($hours > 0 && $minutes > 0) {
-          return "$hours" . "h " . "$minutes" . "m";
+            return "$hours" . "h " . "$minutes" . "m";
         } elseif ($hours > 0 && $minutes === 0) {
-          return "$hours" . "h";
+            return "$hours" . "h";
         } elseif ($hours === 0 && $minutes > 0) {
-          return "$minutes" . "m";
+            return "$minutes" . "m";
         }
-      }
-      
+    }
+
     public function printManagersAttendance($EmpID, $month, $year)
     {
         set_time_limit(0);
@@ -71,7 +72,7 @@ class ManagersAttendanceCtrl extends Controller
 
             $final_data = $this->getDTRrecords($employee_id, $date_periods, $employee_details);
 
-            
+
 
             $total_array = (array) [
                 'empid' => $employee_details->EmpID,
@@ -474,6 +475,22 @@ class ManagersAttendanceCtrl extends Controller
                     //change values of array
                     //remove rd ot
                     //rd and holiday working
+
+                    $rest_day = 0;
+
+                    if ($required_logs['no_of_logs'] === 0) {
+                        if (round((float) $rendered_hours) >= 240 && round((float) $rendered_hours) <= 479 && (float) $value['ob'] == 0) {
+                            $rest_day = 0.5;
+                        } else {
+                            if ((float) $value['ob'] == 0) {
+                                $rest_day = 1;
+                            } else if ((float) $value['ob'] == 0.5) {
+                                $rest_day = 0.5;
+                            }
+                        }
+                    }
+
+
                     $rd_hol =  count($filtered_logs) > 0 ? 0 : (($required_logs['no_of_logs'] === 0 ? 1 : 0) + (float) $value['hol']);
                     $discreps = $rd_hol + (float) $value['el'] + (float) $value['vl'] + (float) $value['sl']
                         + (float) $value['wfh'];
@@ -483,15 +500,14 @@ class ManagersAttendanceCtrl extends Controller
                     //others
                     $total_array['total_rendered_hours'] +=  round((float) $rendered_hours);
                     $total_array['required_rendered_hours'] +=  round((float)$required_hours);
-                    $total_array['lost_hours'] +=  round((float) $lost_hours);
-                    $total_array['excess_hours'] += round((float) $excess_hours);
                     $total_array['el'] +=  (float) $value['el'];
                     $total_array['vl'] +=  (float) $value['vl'];
                     $total_array['sl'] +=  (float) $value['sl'];
                     $total_array['ob'] += (float) $value['ob'];
                     $total_array['wfh'] +=  (float) $value['wfh'];
                     $total_array['hol'] +=  (float) $value['hol'];
-                    $total_array['rd'] +=  ($required_logs['no_of_logs'] === 0 ? 1 : 0);
+                    $total_array['rd'] +=  $rest_day;
+
 
                     $data = (array) [
                         'trdate' => $value['trdate'],
@@ -513,6 +529,11 @@ class ManagersAttendanceCtrl extends Controller
 
                     array_push($final_array, $data);
                 }
+
+                $difference = $total_array['required_rendered_hours'] - $total_array['total_rendered_hours'];
+
+                $total_array['lost_hours'] = $difference > 0 ? $difference : 0;
+                $total_array['excess_hours'] = $difference < 0 ? $difference * -1 : 0;
 
                 ManagerAttendanceSummary::create($total_array);
 
