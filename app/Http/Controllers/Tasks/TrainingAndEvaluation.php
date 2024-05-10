@@ -7,6 +7,7 @@ use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
 use App\Models\Tasks\TrainingAndEval;
 use App\Models\Tasks\TrainingAndEvalBody;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -253,29 +254,55 @@ class TrainingAndEvaluation extends Controller
             ->where('table_training_and_eval_body.status', '=', 1)
             ->first();
 
-
-        if (!empty($data)) {
-            return response()->json($data, 200);
+        if (empty($data)) {
+            return response()->json(['message' => 'No Data.'], 400);
         }
 
-        return response()->json([], 200);
+        $pdf = Pdf::loadView('Training.print_training_indiv', ['head' => $data])->setPaper('letter', 'portrait');
+        return $pdf->stream('training_feedback_results.' . $data->Wname . ".pdf"); // ->download
     }
 
     public function printAllResult(string $event_id)
     {
-        $data = TrainingAndEval::select('tEmployee.Wname', 'tEmployee.positn as position', 'table_training_and_eval_body.*')
+        $data = TrainingAndEval::select(
+            'table_training_and_eval_head.event_name',
+            'table_training_and_eval_head.event_date_time',
+            'speaker',
+            'speaker_designation',
+            'type_of_event',
+            'location',
+            DB::raw("SUM(q1) as q1"),
+            DB::raw("SUM(q2) as q2"),
+            DB::raw("SUM(q3) as q3"),
+            DB::raw("SUM(q4) as q4"),
+            DB::raw("SUM(q5p1) as q5p1"),
+            DB::raw("SUM(q5p2) as q5p2"),
+            DB::raw("SUM(q5p3) as q5p3"),
+            DB::raw("SUM(q5p4) as q5p4"),
+            DB::raw("SUM(q5p5) as q5p5"),
+            DB::raw("SUM(q5p6) as q5p6"),
+            DB::raw("CONCAT(SELECT DISTINCT(q6) from table_training_and_eval_body where event_id = $event_id,',') as q6"),
+            DB::raw("CONCAT(SELECT DISTINCT(q7) from table_training_and_eval_body where event_id = $event_id,',') as q7"),
+        )
             ->join('table_training_and_eval_body', 'table_training_and_eval_body.event_id', '=', 'table_training_and_eval_head.event_id')
-            ->join('tEmployee', 'tEmployee.empid', '=', 'table_training_and_eval_body.empid')
             ->where('table_training_and_eval_head.id', '=', $event_id)
             ->where('table_training_and_eval_body.status', '=', 1)
-            ->get();
+            ->groupBy(
+                'table_training_and_eval_head.event_name',
+                'table_training_and_eval_head.event_date_time',
+                'speaker',
+                'speaker_designation',
+                'type_of_event',
+                'location'
+            )
+            ->first();
 
-
-        if (!empty($data)) {
-            return response()->json($data, 200);
-        }
-
-        return response()->json([], 200);
+            if (empty($data)) {
+                return response()->json(['message' => 'No Data.'], 400);
+            }
+    
+            $pdf = Pdf::loadView('Training.print_training_overall', ['head' => $data])->setPaper('letter', 'portrait');
+            return $pdf->stream('training_feedback_results_overall.pdf'); // ->download
     }
 
     public function postAssessment(string $event_id)

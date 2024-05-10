@@ -24,6 +24,7 @@ class DTRFinal extends Model
         'nd',
         'absent',
         'sl',
+        'el',
         'vl',
         'bl',
         'pl',
