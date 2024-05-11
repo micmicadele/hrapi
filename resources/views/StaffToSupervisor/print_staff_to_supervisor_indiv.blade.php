@@ -2,7 +2,7 @@
 
 <html lang="en">
 <meta charset="UTF-8">
-<title>STAFF TO SUPERVISOR RESULT</title>
+<title>STAFF TO SUPERVISOR RESULT FOR  {{ $head->evaluee_name }}</title>
 
 <head>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css">
@@ -120,251 +120,281 @@
                 <table width="100%" style='text-align:center; font-size:9px; position:relative; margin-left: 12px;  border: 1px solid black;'>
             
                     <tr style="background-color: #0096FF">
-						<td style="border: 1px solid black; font-size: 13px!important; font-weight:bold; padding:2px ">
-							Score:
-						 </td>
+					
                         <td  style="font-size: 16px!important; font-weight:bold; padding:2px">
                             <span>Supervisory Functions</span>
                         </td>
+                        <td style="border: 1px solid black; font-size: 13px!important; font-weight:bold; padding:2px ">
+							Score:
+						 </td>
                     </tr>
 					{{-- group 1 --}}
 					<tr style="font-size: 12px!important;   border: 1px solid black; ">
-                        <td style="border: 1px solid black;">
-                          {{$head->G1Q1}}
-                        </td>
+                     
 						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
                             Promotes teamwork and good working relationships.
                         </td>
+                        <td style="border: 1px solid black;">
+                            {{$head->G1Q1}}
+                          </td>
                     </tr>
 					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                        <td style="border: 1px solid black;">
-                          {{$head->G1Q2}}
-                        </td>
+                   
 						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
                             Recognizes and addresses concerns in a timely manner.
                         </td>
+                        <td style="border: 1px solid black;">
+                            {{$head->G1Q2}}
+                          </td>
                     </tr>
 					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                        <td style="border: 1px solid black;">
-                          {{$head->G1Q3}}
-                        </td>
+                    
 						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
                             Delegates authority appropriately.
                         </td>
+                        <td style="border: 1px solid black;">
+                            {{$head->G1Q3}}
+                          </td>
                     </tr>
 					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                        <td style="border: 1px solid black;">
-                          {{$head->G1Q4}}
-                        </td>
+                 
 						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
 							Encourages and supports my involvement in training and development.
                         </td>
+                        <td style="border: 1px solid black;">
+                            {{$head->G1Q4}}
+                          </td>
                     </tr>
 					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                        <td style="border: 1px solid black;">
-                          {{$head->G1Q5}}
-                        </td>
+                       
 						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
                             Provides a clear sense of purpose and direction, roles and responsibilities, for me individually and for our department.
                         </td>
+                        <td style="border: 1px solid black;">
+                            {{$head->G1Q5}}
+                          </td>
                     </tr>
 					
 					{{-- group 2 --}}
 					<tr style="background-color: #0096FF">
-						<td style="font-size: 13px!important; font-weight:bold; ">
-							&nbsp;
-						 </td>
+					
                         <td  style="font-size: 16px!important; font-weight:bold; padding:2px">
                             <span>Effective Communication</span>
                         </td>
+                        <td style="font-size: 13px!important; font-weight:bold; ">
+							&nbsp;
+						 </td>
                     </tr>
 					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                        <td style="border: 1px solid black;">
-                          {{$head->G2Q1}}
-                        </td>
+                       
 						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
                             Seeks input and new ideas from all team members.
                         </td>
+                        <td style="border: 1px solid black;">
+                            {{$head->G2Q1}}
+                          </td>
                     </tr>
 					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                        <td style="border: 1px solid black;">
-                          {{$head->G2Q2}}
-                        </td>
+                     
 						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
                             Keeps me informed on the status of my work and updates in the organization.
                         </td>
+                        <td style="border: 1px solid black;">
+                            {{$head->G2Q2}}
+                          </td>
                     </tr>
 					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                        <td style="border: 1px solid black;">
-                          {{$head->G2Q3}}
-                        </td>
+                      
 						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
                             Communicates openly and honestly with peers, staff, and administration.
                         </td>
+                        <td style="border: 1px solid black;">
+                            {{$head->G2Q3}}
+                          </td>
                     </tr>
 					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                        <td style="border: 1px solid black;">
-                          {{$head->G2Q4}}
-                        </td>
+                      
 						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
 							Provides open and constructive feedback.
                         </td>
+                        <td style="border: 1px solid black;">
+                            {{$head->G2Q4}}
+                          </td>
                     </tr>
 					{{-- Group 3 --}}
 					<tr style="background-color: #0096FF">
-						<td style="font-size: 13px!important; font-weight:bold; ">
-							&nbsp;
-						 </td>
+					
                         <td  style="font-size: 16px!important; font-weight:bold; padding:2px">
                             <span>Maintains Positive Work Environment</span>
                         </td>
+                        <td style="font-size: 13px!important; font-weight:bold; ">
+							&nbsp;
+						 </td>
                     </tr>
 					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                        <td style="border: 1px solid black;">
-                          {{$head->G3Q1}}
-                        </td>
+                     
 						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
                             Recognizes and rewards team-supportive actions and behaviors.
                         </td>
+                        <td style="border: 1px solid black;">
+                            {{$head->G3Q1}}
+                          </td>
                     </tr>
 					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                        <td style="border: 1px solid black;">
-                          {{$head->G3Q2}}
-                        </td>
+                     
 						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
                             Positively motivates employees.
                         </td>
+                        <td style="border: 1px solid black;">
+                            {{$head->G3Q2}}
+                          </td>
                     </tr>
 					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                        <td style="border: 1px solid black;">
-                          {{$head->G3Q3}}
-                        </td>
+                    
 						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
                             Provides a comfortable yet efficient work atmosphere.
                         </td>
+                        <td style="border: 1px solid black;">
+                            {{$head->G3Q3}}
+                          </td>
                     </tr>
 					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                        <td style="border: 1px solid black;">
-                          {{$head->G3Q4}}
-                        </td>
+                     
 						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
 							Supports me and helps me achieve results.
                         </td>
+                        <td style="border: 1px solid black;">
+                            {{$head->G3Q4}}
+                          </td>
                     </tr>
 					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                        <td style="border: 1px solid black;">
-                          {{$head->G3Q5}}
-                        </td>
+                     
 						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
 							Encourage initiative and innovation.
                         </td>
+                        <td style="border: 1px solid black;">
+                            {{$head->G3Q5}}
+                          </td>
                     </tr>
 					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                        <td style="border: 1px solid black;">
-                          {{$head->G3Q6}}
-                        </td>
+             
 						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
 							Effectively deals with conflict.
                         </td>
+                        <td style="border: 1px solid black;">
+                            {{$head->G3Q6}}
+                          </td>
                     </tr>
 					{{-- group 4 --}}
 					<tr style="background-color: #0096FF">
-						<td style="font-size: 13px!important; font-weight:bold; ">
-							&nbsp;
-						 </td>
+					
                         <td  style="font-size: 16px!important; font-weight:bold; padding:2px">
                             <span>Knows the Operations of the Department</span>
                         </td>
+                        <td style="font-size: 13px!important; font-weight:bold; ">
+							&nbsp;
+						 </td>
                     </tr>
 					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                        <td style="border: 1px solid black;">
-                          {{$head->G4Q1}}
-                        </td>
+                      
 						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
                             Understands employee workload.
                         </td>
+                        <td style="border: 1px solid black;">
+                            {{$head->G4Q1}}
+                          </td>
                     </tr>
 					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                        <td style="border: 1px solid black;">
-                          {{$head->G4Q2}}
-                        </td>
+                      
 						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
                            Is alert to potential problems within the department.
                         </td>
+                        <td style="border: 1px solid black;">
+                            {{$head->G4Q2}}
+                          </td>
                     </tr>
 					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                        <td style="border: 1px solid black;">
-                          {{$head->G4Q3}}
-                        </td>
+                   
 						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
                            Ensures that department activities are inclusive.
                         </td>
+                        <td style="border: 1px solid black;">
+                            {{$head->G4Q3}}
+                          </td>
                     </tr>
 					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                        <td style="border: 1px solid black;">
-                          {{$head->G4Q4}}
-                        </td>
+                   
 						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
 							Is a role model for continuous improvement.
                         </td>
+                        <td style="border: 1px solid black;">
+                            {{$head->G4Q4}}
+                          </td>
                     </tr>
 				{{-- group 5 --}}
 				
 				<tr style="background-color: #0096FF">
-					<td style="font-size: 13px!important; font-weight:bold; ">
-						&nbsp;
-					 </td>
+				
 					<td  style="font-size: 16px!important; font-weight:bold; padding:2px">
 						<span>Work Habits</span>
 					</td>
+                    <td style="font-size: 13px!important; font-weight:bold; ">
+						&nbsp;
+					 </td>
 				</tr>
 				<tr style="font-size: 12px!important;   border: 1px solid black;">
-					<td style="border: 1px solid black;">
-					  {{$head->G5Q1}}
-					</td>
+				
 					<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
 						Acknowledges own limitations and mistakes.
 					</td>
+                    <td style="border: 1px solid black;">
+                        {{$head->G5Q1}}
+                      </td>
 				</tr>
 				<tr style="font-size: 12px!important;   border: 1px solid black;">
-					<td style="border: 1px solid black;">
-					  {{$head->G5Q2}}
-					</td>
+				
 					<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
 						Uses actions and behaviors that are consistent with his or her words.
 					</td>
+                    <td style="border: 1px solid black;">
+                        {{$head->G5Q2}}
+                      </td>
 				</tr>
 				<tr style="font-size: 12px!important;   border: 1px solid black;">
-					<td style="border: 1px solid black;">
-					  {{$head->G5Q3}}
-					</td>
+				
 					<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
 						Is tactful and considerate.
 					</td>
+                    <td style="border: 1px solid black;">
+                        {{$head->G5Q3}}
+                      </td>
 				</tr>
 				<tr style="font-size: 12px!important;   border: 1px solid black;">
-					<td style="border: 1px solid black;">
-					  {{$head->G5Q4}}
-					</td>
+				
 					<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
 						Maintains a positive work attitude.
 					</td>
+                    <td style="border: 1px solid black;">
+                        {{$head->G5Q4}}
+                      </td>
 				</tr>
 				<tr style="font-size: 12px!important;   border: 1px solid black;">
-					<td style="border: 1px solid black;">
-					  {{$head->G5Q5}}
-					</td>
+				
 					<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
 						Uses time efficiently and effectively.
 					</td>
+                    <td style="border: 1px solid black;">
+                        {{$head->G5Q5}}
+                      </td>
 				</tr>
 				<tr style="font-size: 12px!important;   border: 1px solid black;">
-					<td style="border: 1px solid black;">
-					  {{$head->G5Q6}}
-					</td>
+				
 					<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
 						Demonstrates good work ethic.
 					</td>
+                    <td style="border: 1px solid black;">
+                        {{$head->G5Q6}}
+                      </td>
 				</tr>
                 </table>
             </div>

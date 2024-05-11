@@ -171,7 +171,7 @@ class LibraryCtrl extends Controller
         if ($Division == 'Eternal Gardens - Head Office') {
             $staff = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
                 ->where('eRem', '=', 'Active')
-                ->where('levelid', '=', $level_id)
+                ->whereIn('levelid', [$level_id])
                 ->where('Division', '=', $Division)
                 ->where('Department', '=', $Department)
                 ->where('EmpID', '<', 4000)
@@ -180,7 +180,7 @@ class LibraryCtrl extends Controller
         } elseif ($Division == 'KIA - Batangas' || $Division == 'Batangas Ventures') {
             $staff = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
                 ->where('eRem', '=', 'Active')
-                ->where('levelid', '=', $level_id)
+                ->whereIn('levelid', [$level_id])
                 ->where('Division', '=', $Division)
                 ->where('EmpID', '<', 4000)
                 ->orderBy('wname')
@@ -190,7 +190,7 @@ class LibraryCtrl extends Controller
 
             $staff = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
                 ->where('eRem', '=', 'Active')
-                ->where('levelid', '=', $level_id)
+                ->whereIn('levelid', [$level_id])
                 ->where('Division', 'LIKE', '%' . $BR_Location[1] . '%')
                 ->where('EmpID', '<', 4000)
                 ->orderBy('wname')

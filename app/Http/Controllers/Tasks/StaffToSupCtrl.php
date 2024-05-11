@@ -347,54 +347,49 @@ class StaffToSupCtrl extends Controller
             'tStaffToSup.updated_at',
             'tStaffToSup.year',
             'tStaffToSup.period',
-            'tStaffToSup.evaluator',
             // g1
-            DB::raw("SUM(G1Q1) as G1Q1"),
-            DB::raw("SUM(G1Q2) as G1Q2"),
-            DB::raw("SUM(G1Q3) as G1Q3"),
-            DB::raw("SUM(G1Q4) as G1Q4"),
-            DB::raw("SUM(G1Q5) as G1Q5"),
+            DB::raw("AVG(CAST(G1Q1 as FLOAT)) as G1Q1"),
+            DB::raw("AVG(CAST(G1Q2 as FLOAT)) as G1Q2"),
+            DB::raw("AVG(CAST(G1Q3 as FLOAT)) as G1Q3"),
+            DB::raw("AVG(CAST(G1Q4 as FLOAT)) as G1Q4"),
+            DB::raw("AVG(CAST(G1Q5 as FLOAT)) as G1Q5"),
             //g2
-            DB::raw("SUM(G2Q1) as G2Q1"),
-            DB::raw("SUM(G2Q2) as G2Q2"),
-            DB::raw("SUM(G2Q3) as G2Q3"),
-            DB::raw("SUM(G2Q4) as G2Q4"),
+            DB::raw("AVG(CAST(G2Q1 as FLOAT)) as G2Q1"),
+            DB::raw("AVG(CAST(G2Q2 as FLOAT)) as G2Q2"),
+            DB::raw("AVG(CAST(G2Q3 as FLOAT)) as G2Q3"),
+            DB::raw("AVG(CAST(G2Q4 as FLOAT)) as G2Q4"),
             //g3
-            DB::raw("SUM(G3Q1) as G3Q1"),
-            DB::raw("SUM(G3Q2) as G3Q2"),
-            DB::raw("SUM(G3Q3) as G3Q3"),
-            DB::raw("SUM(G3Q4) as G3Q4"),
-            DB::raw("SUM(G3Q5) as G3Q5"),
-            DB::raw("SUM(G3Q6) as G3Q6"),
+            DB::raw("AVG(CAST(G3Q1 as FLOAT)) as G3Q1"),
+            DB::raw("AVG(CAST(G3Q2 as FLOAT)) as G3Q2"),
+            DB::raw("AVG(CAST(G3Q3 as FLOAT)) as G3Q3"),
+            DB::raw("AVG(CAST(G3Q4 as FLOAT)) as G3Q4"),
+            DB::raw("AVG(CAST(G3Q5 as FLOAT)) as G3Q5"),
+            DB::raw("AVG(CAST(G3Q6 as FLOAT)) as G3Q6"),
             //g4
-            DB::raw("SUM(G4Q1) as G4Q1"),
-            DB::raw("SUM(G4Q2) as G4Q2"),
-            DB::raw("SUM(G4Q3) as G4Q3"),
-            DB::raw("SUM(G4Q4) as G4Q4"),
+            DB::raw("AVG(CAST(G4Q1 as FLOAT)) as G4Q1"),
+            DB::raw("AVG(CAST(G4Q2 as FLOAT)) as G4Q2"),
+            DB::raw("AVG(CAST(G4Q3 as FLOAT)) as G4Q3"),
+            DB::raw("AVG(CAST(G4Q4 as FLOAT)) as G4Q4"),
             //g5
-            DB::raw("SUM(G5Q1) as G5Q1"),
-            DB::raw("SUM(G5Q2) as G5Q2"),
-            DB::raw("SUM(G5Q3) as G5Q3"),
-            DB::raw("SUM(G5Q4) as G5Q4"),
-            DB::raw("SUM(G5Q5) as G5Q5"),
-            DB::raw("SUM(G5Q6) as G5Q6"),
+            DB::raw("AVG(CAST(G5Q1 as FLOAT)) as G5Q1"),
+            DB::raw("AVG(CAST(G5Q2 as FLOAT)) as G5Q2"),
+            DB::raw("AVG(CAST(G5Q3 as FLOAT)) as G5Q3"),
+            DB::raw("AVG(CAST(G5Q4 as FLOAT)) as G5Q4"),
+            DB::raw("AVG(CAST(G5Q5 as FLOAT)) as G5Q5"),
+            DB::raw("AVG(CAST(G5Q6 as FLOAT)) as G5Q6"),
         )
             ->join('tStaffToSupEval', 'tStaffToSupEval.staff_to_sup_head_id', '=', 'tStaffToSup.id')
             ->join('tEmployee', 'tEmployee.empid', '=', 'tStaffToSup.evaluee')
             ->where('tStaffToSup.id', '=', $id)
-            ->groupBy('tEmployee.wname', 'tStaffToSup.updated_at', 'tEmployee.positn','tStaffToSup.year', 'tStaffToSup.period', 'tStaffToSup.evaluator')
+            ->groupBy('tEmployee.wname', 'tStaffToSup.updated_at', 'tEmployee.positn', 'tStaffToSup.year', 'tStaffToSup.period')
             ->first();
-  
-            if (empty($data)) {
-                return response()->json(['message' => 'No Data for this Staff to Supervisor assessment.'], 400);
-            }
-                  
-            $temp_arr = explode(',', $data->evaluator);
 
-            $data->total_evaluators = count($temp_arr);
-    
-            $pdf = Pdf::loadView('StaffToSupervisor.print_staff_to_supervisor_all', ['head' => $data])->setPaper('letter', 'portrait');
-            return $pdf->stream('Staff_to_supervisor_overall_results.' . $data->evaluee_name . ".pdf"); // ->download
+        if (empty($data)) {
+            return response()->json(['message' => 'No Data for this Staff to Supervisor assessment.'], 400);
+        }
+
+        $pdf = Pdf::loadView('StaffToSupervisor.print_staff_to_supervisor_all', ['head' => $data])->setPaper('legal', 'portrait');
+        return $pdf->stream('Staff_to_supervisor_overall_results.' . $data->evaluee_name . ".pdf"); // ->download
     }
 
     public function postAssessment(string $id)
