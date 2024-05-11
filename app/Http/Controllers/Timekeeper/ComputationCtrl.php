@@ -876,6 +876,8 @@ class ComputationCtrl extends Controller
         $isAbsent = $rendered_logs['no_of_logs'] == 0;
 
         $isEarlyOT = false;
+        $isEarlyND = false;
+        $isLateND = false;
         $isNoLogOut = '';
 
         $maxRequiredLogs = $required_logs['min_and_max_logs']['max'];
@@ -907,12 +909,17 @@ class ComputationCtrl extends Controller
 
         //check if has OT
         if (count($overtime) > 0 && !$isRestDay) {
-
             if ($overtime[0]->tTo >= $requiredMinLog->format('Y-m-d H:i:s')) {
                 $isEarlyOT = true;
             }
         }
 
+        // check if early ND, for example 12-6am
+        if (count($overtime) > 0) {
+            if ($this->isBetweenNightDiff($overtime[0]->tFrom)) {
+                $isEarlyND = true;
+            }
+        }
 
         if (($isRestDay || $isHoliday) && $ob && count($overtime) > 0 && !$isAbsent) {
             $earlyNd = 0;
@@ -985,7 +992,8 @@ class ComputationCtrl extends Controller
                 $ot_date1 = new DateTime($overtime[0]->tFrom);
                 $ot_date2 = new DateTime($overtime[0]->tTo);
                 $renderedMaxLog = $rendered_logs['min_and_max_logs']['max']->format('H:i m-d-y');
-
+                $endND = new DateTime($startND->format('Y-m-d'));
+                $endND->setTime(06, 00);
                 if ($renderedMaxLog >= $ot_date2) {
 
                     $date1 = $startND;
@@ -999,10 +1007,10 @@ class ComputationCtrl extends Controller
                     }
                 }
 
-                if ($ot_date2->format('m-d-y') > $current_date->format('m-d-y') && $ot_date2->format('H:i m-d-y') >= $renderedMaxLog) {
+                if ($ot_date2->format('m-d-y') > $current_date->format('m-d-y') && $ot_date2->format('H:i m-d-y') >= $renderedMaxLog && !$isEarlyND) {
                     $date1 = $startND;
 
-                    // renderedMaxLog is string that is needed to be converted to DateTime. - kerbs (ok)
+                    // renderedMaxLog is string that is needed to be converted to DateTime. - kerbs
                     $date2 = $rendered_logs['min_and_max_logs']['max'];
                     $total += $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
                     if ($total >= 480) {
@@ -1050,6 +1058,20 @@ class ComputationCtrl extends Controller
                             $date2 = $rendered_logs['min_and_max_logs']['max'];
                         }
                     }
+                }
+
+                //  if has earlyNd too... -kerbs
+                if ($isEarlyND) {
+                    $ot_date1 = new DateTime($overtime[0]->tFrom);
+                    $endND = new DateTime($startND->format('Y-m-d H:i'));
+                    $endND->setTime(06, 00);
+
+                    $total += $this->computeFullOT($ot_date1, $endND, "ND", $required_logs, $isHoliday);
+                }
+
+                // if lateND till 11:30 -kerbs
+                if ($maxRenderedLogs instanceof DateTime && $this->isBetweenNightDiff($maxRenderedLogs->format('Y-m-d H:i:s'))) {
+                    $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
                 }
 
                 $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
@@ -1128,7 +1150,7 @@ class ComputationCtrl extends Controller
             $date1 = $startND;
 
             if ($endND->format('Y-m-d H:i') >= $ot_date2->format('Y-m-d H:i')) {
-                if (($ot_date2->format('Y-m-d H:i') <= $ob_time2->format('Y-m-d H:i')) && ($ot_date2->format('Y-m-d H:i') <= $rendered_log_for_this_day->format('Y-m-d H:i'))) {
+                if (($ot_date2->format('Y-m-d H:i') >= $ob_time2->format('Y-m-d H:i')) && ($ot_date2->format('Y-m-d H:i') <= $rendered_log_for_this_day->format('Y-m-d H:i'))) {
                     $date2 = $ot_date2;
                 } elseif (($ob_time2->format('Y-m-d H:i') <= $ot_date2->format('Y-m-d H:i')) && ($ob_time2->format('Y-m-d H:i') <= $rendered_log_for_this_day->format('Y-m-d H:i'))) {
                     $date2 = $ob_time2;
@@ -1182,6 +1204,21 @@ class ComputationCtrl extends Controller
             }
 
             if ((int) $rendered_logs['min_and_max_logs']['max']->format('H') > 22) {
+                $date1 = $startND;
+                $date2 = $renderedMaxLog;
+
+                if ($renderedMaxLog >= $ot_date2) {
+                    $date2 = $ot_date2;
+                }
+
+                $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
+            }
+
+            // created new function for holiday ND -kerbs
+            // kapag less 10pm nag start
+            if (
+                (int) $rendered_logs['min_and_max_logs']['min']->format('H') < 22
+            ) {
                 $date1 = $startND;
                 $date2 = $renderedMaxLog;
 
@@ -1342,16 +1379,34 @@ class ComputationCtrl extends Controller
         }
 
         if (count($overtime) > 0 && !$nextDay) {
+            $endND = 0;
             $date1 = $minRenderedLogs;
             $date2 = $maxRenderedLogs;
+            $ot_date1 = new DateTime($overtime[0]->tFrom);
+            $ot_date2 = new DateTime($overtime[0]->tTo);
 
-            // if has late OT starts 10pm to 11:30pm
-            if ($this->isBetweenNightDiff($overtime[0]->tFrom) && $this->isBetweenNightDiff($overtime[0]->tTo)) {
+            $endND = new DateTime($startND->format('Y-m-d H:i'));
+            $endND->setTime(06, 00);
+
+            // !nextday midnight ot to endND - means 12:00 - 6:00am
+            // !nextday 10pm ot to 11:45pm before 12:00am nextday
+
+            // midnight and so on ot till 6:00am
+            if ($isEarlyND) {
+                $total += $this->computeFullOT($ot_date1, $endND, "ND", $required_logs, $isHoliday);
+            }
+            // if has 10pm, OT from 10pm to 11:45pm
+            else if (
+                $ot_date1->format('H') >= 22 &&
+                $this->isBetweenNightDiff($overtime[0]->tFrom) &&
+                $this->isBetweenNightDiff($overtime[0]->tTo)
+            ) {
                 $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
             }
-            // has early ot, but also has rendered logs for nd as regular day
+            // continues logs untill 11:45pm with OT
             else if ($maxRenderedLogs instanceof DateTime && $this->isBetweenNightDiff($maxRenderedLogs->format('Y-m-d H:i:s'))) {
-                $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
+                // $total += $this->computeFullOT($startND, $date2, "ND", $required_logs, $isHoliday);
+                $total += $this->computeFullOT($startND, $date2, "ND", $required_logs, $isHoliday);
             } else {
                 return 0;
             }
@@ -2075,7 +2130,8 @@ class ComputationCtrl extends Controller
                 } else {
                     if (count($overtime) > 0) {
                         if ($overtime[0]->tTo <= $time_id_details['requiredLogs']['LOG1']) {
-                            //do nothing
+                            $totalUnderTime += $this->computeMinutes($time_id_details['requiredLogs']['LOG2'], $rendered_logs['renderedLogs']['LOG2'], 2);
+                            $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['min_and_max_logs']['max'], 2);
                         } else {
                             $totalUnderTime += $this->computeMinutes($time_id_details['requiredLogs']['LOG2'], $rendered_logs['renderedLogs']['LOG2'], 2);
                             $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['min_and_max_logs']['max'], 2);
