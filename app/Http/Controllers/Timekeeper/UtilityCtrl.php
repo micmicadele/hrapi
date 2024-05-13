@@ -366,12 +366,21 @@ class UtilityCtrl extends Controller
         $date_periods = $helper->dateRangeHandler($year, $month -1);
         // set date period
         $period = $date_periods->start_period . ' - ' . $date_periods->end_period;
+        $end_period = $date_periods->end_period;
 
-        $attendance = AttendanceSummary::where('pmonth', '=', $monthName)
-            ->where('pyear', '=', $year)
-            ->where('division', '=', trim($division))
-            ->where('pay_freq', '=', $pay_freq)
-            ->orderBy('wname', 'asc')
+        $attendance = AttendanceSummary::select('tSummOfAttendance.*')
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSummOfAttendance.empid')
+            ->where('tSummOfAttendance.pmonth', '=', $monthName)
+            ->where('tSummOfAttendance.pyear', '=', $year)
+            ->where('tSummOfAttendance.division', '=', trim($division))
+            ->where('tSummOfAttendance.pay_freq', '=', $pay_freq)
+            ->where('tEmployee.eRem', '=', 'Active')
+            ->where(function ($query) use ($end_period) {
+                $query->where('tEmployee.PayrollCutoff', '=', null)
+                    ->orWhere('tEmployee.PayrollCutoff', '<=', date('Y-m-15', strtotime($end_period)));
+            })
+            ->where('tEmployee.payrollinclusion', '=', 1)
+            ->orderBy('tSummOfAttendance.wname', 'asc')
             ->get();
 
         foreach ($attendance as $value) {
