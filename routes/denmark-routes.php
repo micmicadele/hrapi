@@ -28,6 +28,7 @@ use App\Http\Controllers\Reports\EmployeeInformationExtractorCtrl;
 use App\Http\Controllers\Reports\LoanLedgerCtrl;
 use App\Http\Controllers\Tasks\AcknowledgementLetterCtrl;
 use App\Http\Controllers\Tasks\APECtrl;
+use App\Http\Controllers\Tasks\BoxToolsCtrl;
 use App\Http\Controllers\Tasks\CalamityFundCtrl;
 use App\Http\Controllers\Tasks\ManpowerRequestCtrl;
 use App\Http\Controllers\Tasks\OrganizationalChartCtrl;
@@ -280,6 +281,21 @@ Route::group(
         Route::patch('/post/{id}', [StaffToSupCtrl::class, 'postAssessment']);
         Route::post('/save', [StaffToSupCtrl::class, 'store']);
         Route::patch('/update/{headid}', [StaffToSupCtrl::class, 'update']);
+    }
+);
+
+//Staff to Supervisor
+Route::group(
+    ['prefix' => 'tasks/9-box-tool'],
+    function () {
+        Route::get('/{year}', [BoxToolsCtrl::class, 'index']);
+        Route::get('/show/{headid}/{empid}', [BoxToolsCtrl::class, 'show']);
+        Route::get('/print/individual/{id}', [BoxToolsCtrl::class, 'printIndividualResult']);
+        Route::get('/print/overall/{id}', [BoxToolsCtrl::class, 'printOverAllResult']);
+        Route::get('/evaluators/{headid}', [BoxToolsCtrl::class, 'showToBeEvaluated']);
+        Route::patch('/post/{id}', [BoxToolsCtrl::class, 'postAssessment']);
+        Route::post('/save', [BoxToolsCtrl::class, 'store']);
+        Route::patch('/update/{headid}', [BoxToolsCtrl::class, 'update']);
     }
 );
 

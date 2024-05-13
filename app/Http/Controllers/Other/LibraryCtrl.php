@@ -158,8 +158,10 @@ class LibraryCtrl extends Controller
         }
     }
 
-    public function getStaff(string $empid, $level_id)
+    public function getStaff(string $empid, $lvl)
     {
+        $level_id = explode(',', $lvl);
+
         $manager = tEmployee::select('Division', 'Department')
             ->where('EmpID', '=', $empid)
             ->where('EmpID', '<', 4000)
@@ -171,7 +173,7 @@ class LibraryCtrl extends Controller
         if ($Division == 'Eternal Gardens - Head Office') {
             $staff = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
                 ->where('eRem', '=', 'Active')
-                ->whereIn('levelid', [$level_id])
+                ->whereIn('levelid', $level_id)
                 ->where('Division', '=', $Division)
                 ->where('Department', '=', $Department)
                 ->where('EmpID', '<', 4000)
@@ -180,7 +182,7 @@ class LibraryCtrl extends Controller
         } elseif ($Division == 'KIA - Batangas' || $Division == 'Batangas Ventures') {
             $staff = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
                 ->where('eRem', '=', 'Active')
-                ->whereIn('levelid', [$level_id])
+                ->whereIn('levelid', $level_id)
                 ->where('Division', '=', $Division)
                 ->where('EmpID', '<', 4000)
                 ->orderBy('wname')
@@ -190,7 +192,7 @@ class LibraryCtrl extends Controller
 
             $staff = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
                 ->where('eRem', '=', 'Active')
-                ->whereIn('levelid', [$level_id])
+                ->whereIn('levelid', $level_id)
                 ->where('Division', 'LIKE', '%' . $BR_Location[1] . '%')
                 ->where('EmpID', '<', 4000)
                 ->orderBy('wname')
@@ -204,7 +206,6 @@ class LibraryCtrl extends Controller
 
         return response()->json([]);
     }
-
 
     public function getApprovers(string $EmpID)
     {

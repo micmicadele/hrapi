@@ -14,7 +14,6 @@ return new class () extends Migration {
             $table->id();
             $table->integer('posted')->default(0);
             $table->bigInteger('box_tool_head_id');
-
             $table->integer('G1Q1')->default(0);
             $table->integer('G1Q2')->default(0);
             $table->integer('G1Q3')->default(0);
@@ -25,7 +24,6 @@ return new class () extends Migration {
             $table->integer('G1Q8')->default(0);
             $table->integer('G1Q9')->default(0);
             $table->integer('G1Q10')->default(0);
-
             $table->integer('G2Q1')->default(0);
             $table->integer('G2Q2')->default(0);
             $table->integer('G2Q3')->default(0);
@@ -36,9 +34,9 @@ return new class () extends Migration {
             $table->integer('G2Q8')->default(0);
             $table->integer('G2Q9')->default(0);
             $table->integer('G2Q10')->default(0);
-
             $table->string('empid');
             $table->string('created_by');
+            $table->timestamps();
         });
     }
 

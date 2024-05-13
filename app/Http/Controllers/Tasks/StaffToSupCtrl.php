@@ -46,35 +46,35 @@ class StaffToSupCtrl extends Controller
         'staff_to_sup_head_id' => ['required'],
         'empid' => ['required'],
         //g1
-        'G1Q1' => ['required'],
-        'G1Q2' => ['required'],
-        'G1Q3' => ['required'],
-        'G1Q4' => ['required'],
-        'G1Q5' => ['required'],
+        'G1Q1' => ['required', 'numeric', 'between:1,4'],
+        'G1Q2' => ['required', 'numeric', 'between:1,4'],
+        'G1Q3' => ['required', 'numeric', 'between:1,4'],
+        'G1Q4' => ['required', 'numeric', 'between:1,4'],
+        'G1Q5' => ['required', 'numeric', 'between:1,4'],
         //g2
-        'G2Q1' => ['required'],
-        'G2Q2' => ['required'],
-        'G2Q3' => ['required'],
-        'G2Q4' => ['required'],
+        'G2Q1' => ['required', 'numeric', 'between:1,4'],
+        'G2Q2' => ['required', 'numeric', 'between:1,4'],
+        'G2Q3' => ['required', 'numeric', 'between:1,4'],
+        'G2Q4' => ['required', 'numeric', 'between:1,4'],
         //g3
-        'G3Q1' => ['required'],
-        'G3Q2' => ['required'],
-        'G3Q3' => ['required'],
-        'G3Q4' => ['required'],
-        'G3Q5' => ['required'],
-        'G3Q6' => ['required'],
+        'G3Q1' => ['required', 'numeric', 'between:1,4'],
+        'G3Q2' => ['required', 'numeric', 'between:1,4'],
+        'G3Q3' => ['required', 'numeric', 'between:1,4'],
+        'G3Q4' => ['required', 'numeric', 'between:1,4'],
+        'G3Q5' => ['required', 'numeric', 'between:1,4'],
+        'G3Q6' => ['required', 'numeric', 'between:1,4'],
         //g4
-        'G4Q1' => ['required'],
-        'G4Q2' => ['required'],
-        'G4Q3' => ['required'],
-        'G4Q4' => ['required'],
+        'G4Q1' => ['required', 'numeric', 'between:1,4'],
+        'G4Q2' => ['required', 'numeric', 'between:1,4'],
+        'G4Q3' => ['required', 'numeric', 'between:1,4'],
+        'G4Q4' => ['required', 'numeric', 'between:1,4'],
         //g5
-        'G5Q1' => ['required'],
-        'G5Q2' => ['required'],
-        'G5Q3' => ['required'],
-        'G5Q4' => ['required'],
-        'G5Q5' => ['required'],
-        'G5Q6' => ['required'],
+        'G5Q1' => ['required', 'numeric', 'between:1,4'],
+        'G5Q2' => ['required', 'numeric', 'between:1,4'],
+        'G5Q3' => ['required', 'numeric', 'between:1,4'],
+        'G5Q4' => ['required', 'numeric', 'between:1,4'],
+        'G5Q5' => ['required', 'numeric', 'between:1,4'],
+        'G5Q6' => ['required', 'numeric', 'between:1,4'],
     ];
 
     protected $data_to_update = [
@@ -112,6 +112,7 @@ class StaffToSupCtrl extends Controller
 
     protected $posting_messages = [
         'required' => 'Please complete the assessment',
+        'between' => 'Please complete the assessment',
         'staff_to_sup_head_id.required' => 'This assessment does not exist!',
         'empid.required' => 'You are not authorized to do this!',
     ];

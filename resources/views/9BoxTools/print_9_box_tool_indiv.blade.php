@@ -1,8 +1,26 @@
 <!doctype html>
+<?php
+function gradingSystem($grade) {
 
+  switch (true)
+        {   
+            case $grade >= 8 && $grade <= 10:
+            return 'High';
+            break;
+            case $grade >= 4 && $grade <= 7:
+            return 'Medium';
+            break;
+            case $grade >= 0 && $grade <= 3:
+            return 'Low';
+            break;
+ 
+        }
+
+}
+?>
 <html lang="en">
 <meta charset="UTF-8">
-<title>9 BOX TOOLS RESULT FOR  {{ $head->evaluee_name }}</title>
+<title>9 BOX TOOLS EVALUATION OF {{ $head->evaluated_name }}</title>
 
 <head>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css">
@@ -50,6 +68,27 @@
 <body>
 
 
+    @php
+    $ratings =(array) [
+        '1' => 'Underperformer',
+        '2' => 'Well-Paced Professional',
+        '3' => 'Inconsistent Performer',
+        '4' => 'High Professional',
+        '5' => 'Key Performer',
+        '6' => 'Diamond in the rough',
+        '7' => 'High Professional PLus',
+        '8' => 'Future Star',
+        '9' => 'Consistent Star',
+        '10' => 'Consistent Star',
+    ];
+
+    $G1 = ($head->G1Q1 == 1 ? 1 : 0 ) + ($head->G1Q2 == 1 ? 1 : 0) + ($head->G1Q3 == 1 ? 1 : 0) + ($head->G1Q4 == 1 ? 1 : 0) + ($head->G1Q5 == 1 ? 1 : 0) + ($head->G1Q6 == 1 ? 1 : 0) + ($head->G1Q7 == 1 ? 1 : 0) + ($head->G1Q8 == 1 ? 1 : 0) + ($head->G1Q9 == 1 ? 1 : 0) + ($head->G1Q10 == 1 ? 1 : 0) ;
+    $G2 = ($head->G2Q1 == 1 ? 1 : 0 ) + ($head->G2Q2 == 1 ? 1 : 0) + ($head->G2Q3== 1 ? 1 : 0) + ($head->G2Q4== 1 ? 1 : 0 ) + ($head->G2Q5 == 1 ? 1 : 0) + ($head->G2Q6 == 1 ? 1 : 0) + ($head->G2Q7 == 1 ? 1 : 0) + ($head->G2Q8 == 1 ? 1 : 0) + ($head->G2Q9 == 1 ? 1 : 0) + ($head->G2Q10 == 1 ? 1 : 0) ;
+
+    $TOTAL_RATINGS = ($G1 + $G2 ) / 2;
+    $READINESS_RATING = $TOTAL_RATINGS == 0 ? 'NO RATING' : $ratings[$TOTAL_RATINGS];
+
+@endphp
 
     <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
 
@@ -80,7 +119,7 @@
         </footer>
         <div>
             <div style="text-align: center">
-                <h5 class="header">STAFF TO SUPERVISOR ASSESSMENT</h5>
+                <h5 class="header">9 BOX TOOL EVALUATION</h5>
                 <p class="sub-header text-subtitle2">{{ $head->period }} of {{ $head->year }}</p>
             </div>
 
@@ -88,18 +127,19 @@
             <div id="table-container" style="position: relative; top:1mm; bottom:0mm; width:200mm; font-size:9px; ">
                 <table width="100%" style='text-align:center; font-size:9px; position:relative; margin-left: 24px;'>
                     <tr>
+                        <td style="padding-top: 0;">
+                            <span style="font-size: small; font-weight:bold">
+                                EVALUATEE: {{ $head->evaluated_name }}
+                            </span>
+                            <p>{{ $head->evaluated_position }}</p>
+                        </td>
                         <td>
                             <span style="font-size: small; font-weight:bold">
-                                EVALUATEE: {{ $head->evaluee_name }}
+                                EVALUATOR: {{ $head->evaluee_name }}
                             </span>
                             <p>{{ $head->positn }}</p>
                         </td>
-                        <td style="padding-top: 0;">
-                            <span style="font-size: small; font-weight:bold">
-                                EVALUATOR: {{ $head->evaluator_name }}
-                            </span>
-                            <p>{{ $head->evaluator_position }}</p>
-                        </td>
+                    
                     </tr>
                 </table>
             </div>
@@ -108,8 +148,7 @@
                 <table width="100%" style='text-align:left; font-size:9px; position:relative; margin-left: 12px;'>
                     <tr>
                         <td colspan="2" style="font-size: 15px!important; font-weight:bold; text-align:center!important;">
-                            <span>4 - Excellent. &nbsp; 3 - Above Average. &nbsp; 2 - Average.
-                                &nbsp; 1 - Needs Improvement.</span>
+                            <span>YES - 1. &nbsp; NO - 0. </span>
                         </td>
                     </tr>
               
@@ -122,280 +161,278 @@
                     <tr style="background-color: #0096FF">
 					
                         <td  style="font-size: 16px!important; font-weight:bold; padding:2px">
-                            <span>Supervisory Functions</span>
+                            <span>Performance Over time</span>
                         </td>
                         <td style="border: 1px solid black; font-size: 13px!important; font-weight:bold; padding:2px ">
-							Score:
+							Answer:
 						 </td>
                     </tr>
 					{{-- group 1 --}}
-					<tr style="font-size: 12px!important;   border: 1px solid black; ">
+					<tr style="font-size: 13px!important;   border: 1px solid black; ">
                      
-						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Promotes teamwork and good working relationships.
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                           1. In the last 3 years, did the employee consistenly get at the very minimum a PAR of Exceeds or Expectations?
                         </td>
-                        <td style="border: 1px solid black;">
-                            {{$head->G1Q1}}
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$head->G1Q1 == 1 ? 'YES' : 'NO'}}
                           </td>
                     </tr>
-					<tr style="font-size: 12px!important;   border: 1px solid black;">
+					<tr style="font-size: 13px!important;   border: 1px solid black;">
                    
-						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Recognizes and addresses concerns in a timely manner.
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                           2. Despite job changes or unforeseen circumstances, was his/her performance superior?
                         </td>
-                        <td style="border: 1px solid black;">
-                            {{$head->G1Q2}}
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$head->G1Q2 == 1 ? 'YES' : 'NO'}}
                           </td>
                     </tr>
-					<tr style="font-size: 12px!important;   border: 1px solid black;">
+					<tr style="font-size: 13px!important;   border: 1px solid black;">
                     
-						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Delegates authority appropriately.
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                            3. Can you identify atleast 2 critical incidents indicating significant results under his/her name?
                         </td>
-                        <td style="border: 1px solid black;">
-                            {{$head->G1Q3}}
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$head->G1Q3 == 1 ? 'YES' : 'NO'}}
                           </td>
                     </tr>
-					<tr style="font-size: 12px!important;   border: 1px solid black;">
+					<tr style="font-size: 13px!important;   border: 1px solid black;">
                  
-						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-							Encourages and supports my involvement in training and development.
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+							4.Compared to results delivered by his/her peers, were his/her results superior?
                         </td>
-                        <td style="border: 1px solid black;">
-                            {{$head->G1Q4}}
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$head->G1Q4 == 1 ? 'YES' : 'NO'}}
                           </td>
                     </tr>
-					<tr style="font-size: 12px!important;   border: 1px solid black;">
+					<tr style="font-size: 13px!important;   border: 1px solid black;">
                        
-						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Provides a clear sense of purpose and direction, roles and responsibilities, for me individually and for our department.
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                            5.Despite a challenging environment, were the results produced still superior?
                         </td>
-                        <td style="border: 1px solid black;">
-                            {{$head->G1Q5}}
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$head->G1Q5 == 1 ? 'YES' : 'NO'}}
                           </td>
                     </tr>
-					
-					{{-- group 2 --}}
-					<tr style="background-color: #0096FF">
-					
-                        <td  style="font-size: 16px!important; font-weight:bold; padding:2px">
-                            <span>Effective Communication</span>
-                        </td>
-                        <td style="font-size: 13px!important; font-weight:bold; ">
-							&nbsp;
-						 </td>
-                    </tr>
-					<tr style="font-size: 12px!important;   border: 1px solid black;">
+                    <tr style="font-size: 13px!important;   border: 1px solid black;">
                        
-						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Seeks input and new ideas from all team members.
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                            6.Can you site atleast one core value and one leadership competency that he/she applied in achieving superior results?
                         </td>
-                        <td style="border: 1px solid black;">
-                            {{$head->G2Q1}}
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$head->G1Q6 == 1 ? 'YES' : 'NO'}}
                           </td>
                     </tr>
-					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                     
-						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Keeps me informed on the status of my work and updates in the organization.
+                    <tr style="font-size: 13px!important;   border: 1px solid black;">
+                       
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                            7.Does his/her current competencies match or exceed the desired competencies of his/her job?
                         </td>
-                        <td style="border: 1px solid black;">
-                            {{$head->G2Q2}}
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$head->G1Q7 == 1 ? 'YES' : 'NO'}}
                           </td>
                     </tr>
-					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                      
-						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Communicates openly and honestly with peers, staff, and administration.
+                    <tr style="font-size: 13px!important;   border: 1px solid black;">
+                       
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                            8.Can you provide at least one critical wherein his/her results significantly impacted the business (ex. product pipeline, earnings, cost, contributions to strategy)?
                         </td>
-                        <td style="border: 1px solid black;">
-                            {{$head->G2Q3}}
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$head->G1Q8 == 1 ? 'YES' : 'NO'}}
                           </td>
                     </tr>
-					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                      
-						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-							Provides open and constructive feedback.
+                    <tr style="font-size: 13px!important;   border: 1px solid black;">
+                       
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                            9.Was he able to contribute significantly to the development of others in the organization?
                         </td>
-                        <td style="border: 1px solid black;">
-                            {{$head->G2Q4}}
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$head->G1Q9 == 1 ? 'YES' : 'NO'}}
                           </td>
                     </tr>
-					{{-- Group 3 --}}
-					<tr style="background-color: #0096FF">
-					
-                        <td  style="font-size: 16px!important; font-weight:bold; padding:2px">
-                            <span>Maintains Positive Work Environment</span>
+                    <tr style="font-size: 13px!important;   border: 1px solid black;">
+                       
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                            10.Is he continuously doing his best in terms of his performance?
                         </td>
-                        <td style="font-size: 13px!important; font-weight:bold; ">
-							&nbsp;
-						 </td>
-                    </tr>
-					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                     
-						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Recognizes and rewards team-supportive actions and behaviors.
-                        </td>
-                        <td style="border: 1px solid black;">
-                            {{$head->G3Q1}}
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$head->G1Q10 == 1 ? 'YES' : 'NO'}}
                           </td>
                     </tr>
-					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                     
-						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Positively motivates employees.
+                    <tr style="font-size: 12px!important;   border: 1px solid black; font-weight:bold;">
+                       
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                            RESULTS:
                         </td>
-                        <td style="border: 1px solid black;">
-                            {{$head->G3Q2}}
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$G1}}
                           </td>
                     </tr>
-					<tr style="font-size: 12px!important;   border: 1px solid black;">
+                    <tr style="font-size: 12px!important;   border: 1px solid black; font-weight:bold;">
+                       
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                            ADJECTIVAL RATING:
+                        </td>
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{gradingSystem($G1)}}
+                          </td>
+                    </tr>
+                    {{--  --}}
                     
-						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Provides a comfortable yet efficient work atmosphere.
-                        </td>
-                        <td style="border: 1px solid black;">
-                            {{$head->G3Q3}}
-                          </td>
-                    </tr>
-					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                     
-						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-							Supports me and helps me achieve results.
-                        </td>
-                        <td style="border: 1px solid black;">
-                            {{$head->G3Q4}}
-                          </td>
-                    </tr>
-					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                     
-						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-							Encourage initiative and innovation.
-                        </td>
-                        <td style="border: 1px solid black;">
-                            {{$head->G3Q5}}
-                          </td>
-                    </tr>
-					<tr style="font-size: 12px!important;   border: 1px solid black;">
-             
-						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-							Effectively deals with conflict.
-                        </td>
-                        <td style="border: 1px solid black;">
-                            {{$head->G3Q6}}
-                          </td>
-                    </tr>
-					{{-- group 4 --}}
-					<tr style="background-color: #0096FF">
+                    <tr style="background-color: #0096FF">
 					
-                        <td  style="font-size: 16px!important; font-weight:bold; padding:2px">
-                            <span>Knows the Operations of the Department</span>
+                        <td colspan="2" style="font-size: 16px!important; font-weight:bold; padding:2px">
+                            <span>Potential</span>
                         </td>
-                        <td style="font-size: 13px!important; font-weight:bold; ">
-							&nbsp;
-						 </td>
                     </tr>
-					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                      
-						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Understands employee workload.
+					{{-- group 2 --}}
+					<tr style="font-size: 13px!important;   border: 1px solid black; ">
+                     
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                            1.In the last 3 years, To date, when placed in a different position or given more responsibilities, could the employee perform at a higher level (consider the person's ability only, not whether there is a position available to support this growth)?
                         </td>
-                        <td style="border: 1px solid black;">
-                            {{$head->G4Q1}}
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$head->G2Q1 == 1 ? 'YES' : 'NO'}}
                           </td>
                     </tr>
-					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                      
-						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                           Is alert to potential problems within the department.
-                        </td>
-                        <td style="border: 1px solid black;">
-                            {{$head->G4Q2}}
-                          </td>
-                    </tr>
-					<tr style="font-size: 12px!important;   border: 1px solid black;">
+					<tr style="font-size: 13px!important;   border: 1px solid black;">
                    
-						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                           Ensures that department activities are inclusive.
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                            2.In the next 3 years, when placed in a different position or given more responsibilities, could the employee perform at a higher level (consider the person's ability only, not whether there is a position available to support his growth)?
                         </td>
-                        <td style="border: 1px solid black;">
-                            {{$head->G4Q3}}
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$head->G2Q2 == 1 ? 'YES' : 'NO'}}
                           </td>
                     </tr>
-					<tr style="font-size: 12px!important;   border: 1px solid black;">
-                   
-						<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-							Is a role model for continuous improvement.
+					<tr style="font-size: 13px!important;   border: 1px solid black;">
+                    
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                            3.Can you envision this employee performing two levels above his/her current position in the next five to six years?
                         </td>
-                        <td style="border: 1px solid black;">
-                            {{$head->G4Q4}}
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$head->G2Q3 == 1 ? 'YES' : 'NO'}}
                           </td>
                     </tr>
-				{{-- group 5 --}}
-				
-				<tr style="background-color: #0096FF">
-				
-					<td  style="font-size: 16px!important; font-weight:bold; padding:2px">
-						<span>Work Habits</span>
-					</td>
-                    <td style="font-size: 13px!important; font-weight:bold; ">
-						&nbsp;
-					 </td>
-				</tr>
-				<tr style="font-size: 12px!important;   border: 1px solid black;">
-				
-					<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-						Acknowledges own limitations and mistakes.
-					</td>
-                    <td style="border: 1px solid black;">
-                        {{$head->G5Q1}}
-                      </td>
-				</tr>
-				<tr style="font-size: 12px!important;   border: 1px solid black;">
-				
-					<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-						Uses actions and behaviors that are consistent with his or her words.
-					</td>
-                    <td style="border: 1px solid black;">
-                        {{$head->G5Q2}}
-                      </td>
-				</tr>
-				<tr style="font-size: 12px!important;   border: 1px solid black;">
-				
-					<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-						Is tactful and considerate.
-					</td>
-                    <td style="border: 1px solid black;">
-                        {{$head->G5Q3}}
-                      </td>
-				</tr>
-				<tr style="font-size: 12px!important;   border: 1px solid black;">
-				
-					<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-						Maintains a positive work attitude.
-					</td>
-                    <td style="border: 1px solid black;">
-                        {{$head->G5Q4}}
-                      </td>
-				</tr>
-				<tr style="font-size: 12px!important;   border: 1px solid black;">
-				
-					<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-						Uses time efficiently and effectively.
-					</td>
-                    <td style="border: 1px solid black;">
-                        {{$head->G5Q5}}
-                      </td>
-				</tr>
-				<tr style="font-size: 12px!important;   border: 1px solid black;">
-				
-					<td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-						Demonstrates good work ethic.
-					</td>
-                    <td style="border: 1px solid black;">
-                        {{$head->G5Q6}}
-                      </td>
-				</tr>
+					<tr style="font-size: 13px!important;   border: 1px solid black;">
+                 
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+							4.Is the organization likely to value growth of the skills and competencies of this employee over the next several years?
+                        </td>
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$head->G2Q4 == 1 ? 'YES' : 'NO'}}
+                          </td>
+                    </tr>
+					<tr style="font-size: 13px!important;   border: 1px solid black;">
+                       
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                            5.Can the employee acquire the required competencies needed to perform at a higher level within 1-2 years?
+                        </td>
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$head->G2Q5 == 1 ? 'YES' : 'NO'}}
+                          </td>
+                    </tr>
+                    <tr style="font-size: 13px!important;   border: 1px solid black;">
+                       
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                            6.By showing initiative and vision, delivering on promised results, communicating effectively, and taking appropriate risks, does the employee demonstrate leadership?
+                        </td>
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$head->G2Q6 == 1 ? 'YES' : 'NO'}}
+                          </td>
+                    </tr>
+                    <tr style="font-size: 13px!important;   border: 1px solid black;">
+                       
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                            7.Does the employee demonstrate an ability to comfortably interact with people who are his superiors or in different areas?
+                        </td>
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$head->G2Q7 == 1 ? 'YES' : 'NO'}}
+                          </td>
+                    </tr>
+                    <tr style="font-size: 13px!important;   border: 1px solid black;">
+                       
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                            8.Does the employee demonstrate comfort with a broader company perspective than what is currently required in his or her job?
+                        </td>
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$head->G2Q8 == 1 ? 'YES' : 'NO'}}
+                          </td>
+                    </tr>
+                    <tr style="font-size: 13px!important;   border: 1px solid black;">
+                       
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                            9.Does the employee demonstrate flexibility and motivation to move into a job that might be different or currently does not exist (i.e new function, new position, new department)?
+                        </td>
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$head->G2Q9 == 1 ? 'YES' : 'NO'}}
+                          </td>
+                    </tr>
+                    <tr style="font-size: 13px!important;   border: 1px solid black;">
+                       
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                            10.Does the employee welcome opportunities for learning and development?
+                        </td>
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$head->G2Q10 == 1 ? 'YES' : 'NO'}}
+                          </td>
+                    </tr>
+
+                    <tr style="font-size: 13px!important;   border: 1px solid black;">
+                       
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                            Results:
+                        </td>
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$G1 == 1 ? 'YES' : 'NO'}}
+                          </td>
+                    </tr>
+
+                    <tr style="font-size: 12px!important;   border: 1px solid black; font-weight:bold;">
+                       
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                            RESULTS:
+                        </td>
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$G2}}
+                          </td>
+                    </tr>
+                    <tr style="font-size: 12px!important;   border: 1px solid black; font-weight:bold;">
+                       
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                            ADJECTIVAL RATING:
+                        </td>
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{gradingSystem($G2)}}
+                          </td>
+                    </tr>
+                </table>
+
+                <table width="100%" style='text-align:center; font-size:9px; position:relative; margin-left: 12px; margin-top:5mm;  border: 1px solid black;'>
+            
+                    <tr style="background-color: #0096FF">
+					
+                        <td  colspan="2" style="font-size: 13px!important; font-weight:bold; padding:2px">
+                            <span>Readiness Rating</span>
+                        </td>
+                
+                    </tr>
+                    <tr style="font-size: 12px!important;   border: 1px solid black; font-weight:bold;">
+                       
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                            READINESS RATING:
+                        </td>
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$TOTAL_RATINGS}}
+                          </td>
+                    </tr>
+                    <tr style="font-size: 12px!important;   border: 1px solid black; font-weight:bold;">
+                       
+						<td style="border: 1px solid black; text-align:left!important; padding:2px;">
+                            ADJECTIVAL RATING:
+                        </td>
+                        <td style="border: 1px solid black; font-weight:bold;">
+                            {{$READINESS_RATING}}
+                          </td>
+                    </tr>
                 </table>
             </div>
         </div>
