@@ -366,7 +366,9 @@ class UtilityCtrl extends Controller
         $date_periods = $helper->dateRangeHandler($year, $month -1);
         // set date period
         $period = $date_periods->start_period . ' - ' . $date_periods->end_period;
-        $end_period = $date_periods->end_period;
+
+        $actual_date_period =  $helper->dateRangeHandler($year, $month);
+        $end_period = $actual_date_period->end_period;
 
         $attendance = AttendanceSummary::select('tSummOfAttendance.*')
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSummOfAttendance.empid')

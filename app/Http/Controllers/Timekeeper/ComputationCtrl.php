@@ -283,6 +283,7 @@ class ComputationCtrl extends Controller
 
                 //absent
                 $absent = $this->computeAbsent($tr_date, $employee_details, $required_logs, $rendered_logs, $filed_time_adjustment, $rendered_suspension, $isFlexi, $holiday['is_holiday'], $filed_ob, $filed_ot);
+
                 $noVL = 0;
                 $noEL = 0;
                 $noSL = 0;
@@ -605,6 +606,8 @@ class ComputationCtrl extends Controller
                 //boss ramos bawal awop
                 if ($employee_details->EmpID == 59) {
                     $absent = 0;
+                    $undertime = 0;
+                    $late = 0;
                 }
 
                 $pay_month_and_year = $value;
@@ -1360,7 +1363,7 @@ class ComputationCtrl extends Controller
             }
             // if rest day, has OT, and rendered logs
             // this will compute OTs ND
-            else if ((($ot_date1->format('Y-m-d H:i') < $startND->format('Y-m-d H:i')) || ($ot_date1->format('Y-m-d H') == $startND->format('Y-m-d H'))) && ($ot_date2->format('Y-m-d H:i') > $startND->format('Y-m-d H:i'))) {
+            elseif ((($ot_date1->format('Y-m-d H:i') < $startND->format('Y-m-d H:i')) || ($ot_date1->format('Y-m-d H') == $startND->format('Y-m-d H'))) && ($ot_date2->format('Y-m-d H:i') > $startND->format('Y-m-d H:i'))) {
                 $date1 = $minRenderedLogs;
                 $date2 = $maxRenderedLogs;
 
@@ -1396,7 +1399,7 @@ class ComputationCtrl extends Controller
                 $total += $this->computeFullOT($ot_date1, $endND, "ND", $required_logs, $isHoliday);
             }
             // if has 10pm, OT from 10pm to 11:45pm
-            else if (
+            elseif (
                 $ot_date1->format('H') >= 22 &&
                 $this->isBetweenNightDiff($overtime[0]->tFrom) &&
                 $this->isBetweenNightDiff($overtime[0]->tTo)
@@ -1404,7 +1407,7 @@ class ComputationCtrl extends Controller
                 $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
             }
             // continues logs untill 11:45pm with OT
-            else if ($maxRenderedLogs instanceof DateTime && $this->isBetweenNightDiff($maxRenderedLogs->format('Y-m-d H:i:s'))) {
+            elseif ($maxRenderedLogs instanceof DateTime && $this->isBetweenNightDiff($maxRenderedLogs->format('Y-m-d H:i:s'))) {
                 // $total += $this->computeFullOT($startND, $date2, "ND", $required_logs, $isHoliday);
                 $total += $this->computeFullOT($startND, $date2, "ND", $required_logs, $isHoliday);
             } else {
