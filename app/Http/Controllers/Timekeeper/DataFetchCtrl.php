@@ -790,18 +790,7 @@ class DataFetchCtrl extends Controller
     }
 
     public function computeLeave($time_id_details, $dtr_details, $leave, $credit)
-    // public function computeLeave(string $tr_date, string $empid)
     {
-        // $vacation_leave = $data_fetch->computeLeave($required_logs, $rendered_logs,
-        // $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'VACATION'), $total_vacation_leave);
-
-        // $data_fetch = new DataFetchCtrl();
-        // $ee_info = $data_fetch->getEmployeeInformation($empid)->getData();
-        // $credit = (float) $ee_info->VL;
-        // $leave = $data_fetch->getLeave($ee_info->EmpID, $tr_date, 'VACATION');
-        // $dtr_details = $data_fetch->getRenderedLogs($tr_date, $ee_info);
-        // $required_logs = $data_fetch->getRequiredLogs($tr_date, $ee_info, $dtr_details['dtr_info']);
-        // $time_id_details = $required_logs;
 
         $computation = new ComputationCtrl();
 
@@ -815,10 +804,10 @@ class DataFetchCtrl extends Controller
         if ($credit == 0.5) {
             return 0.5;
         }
-        return print_r(strpos($leave[0]->NumDays, '0.5'));
 
         // Check if Leave has halfday
-        if (strpos($leave[0]->NumDays, '0.5') !== false) {
+        // count dito yung leave kung isa lang, wala naman siguro na tatlong 0.5 na leave -kerbs
+        if (strpos($leave[0]->NumDays, '0.5') !== false && count($leave) == 1) {
             if ($computation->getTotalHours($dtr_details['min_and_max_logs']) <= 6) {
                 return 0.5;
             } else {
