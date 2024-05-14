@@ -791,6 +791,7 @@ class DataFetchCtrl extends Controller
 
     public function computeLeave($time_id_details, $dtr_details, $leave, $credit)
     {
+
         $computation = new ComputationCtrl();
 
         $isRestDay = $time_id_details['no_of_logs'] == 0;
@@ -805,7 +806,8 @@ class DataFetchCtrl extends Controller
         }
 
         // Check if Leave has halfday
-        if (strpos($leave[0]->NumDays, '0.5') !== false) {
+        // count dito yung leave kung isa lang, wala naman siguro na tatlong 0.5 na leave -kerbs
+        if (strpos($leave[0]->NumDays, '0.5') !== false && count($leave) == 1) {
             if ($computation->getTotalHours($dtr_details['min_and_max_logs']) <= 6) {
                 return 0.5;
             } else {
