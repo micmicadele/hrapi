@@ -281,7 +281,12 @@
                     @php
                         $total_rows = $count != 0 ? ($total_rows += $count) : $total_rows + 1;
                     @endphp
-                    @if ($total_rows > 30)
+                    {{-- continue if exact 31 --}}
+                    @if ($total_rows === 31)
+                        @php
+                            continue;
+                        @endphp
+                    @elseif($total_rows > 30)
                         @php
                             $total_rows = 1;
                         @endphp
