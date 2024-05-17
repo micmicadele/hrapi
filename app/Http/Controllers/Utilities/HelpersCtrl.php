@@ -15,6 +15,42 @@ class HelpersCtrl extends Controller
     /**
      * Display a listing of the resource.
      */
+
+    public function quarterDateRangeHandler($pay_year, $quarter)
+    {
+        //define post data
+        $pay_year = (int) $pay_year;
+
+        $dates = (object)
+        [
+            'start_period' => '',
+            'end_period' => '',
+        ];
+
+        switch ($quarter) {
+            case 1: // First quarter (January to March)
+                $dates->start_period = date('Y-m-d', strtotime('January 1 '.$pay_year));
+                $dates->end_period = date('Y-m-d', strtotime('March 31 '.$pay_year));
+                break;
+            case 2: // Second quarter (April to June)
+                $dates->start_period = date('Y-m-d', strtotime('April 1 '.$pay_year));
+                $dates->end_period = date('Y-m-d', strtotime('June 30 '.$pay_year));
+                break;
+            case 3: // Third quarter (July to September)
+                $dates->start_period = date('Y-m-d', strtotime('July 1 '.$pay_year));
+                $dates->end_period = date('Y-m-d', strtotime('September 30 '.$pay_year));
+                break;
+            case 4: // Fourth quarter (October to December)
+                $dates->start_period = date('Y-m-d', strtotime('October 1 '.$pay_year));
+                $dates->end_period = date('Y-m-d', strtotime('December 31 '.$pay_year));
+                break;
+            default:
+                return response()->json(['message'=>'Invalid Quarter']);
+        }
+        //return object
+        return $dates;
+    }
+
     public function dateRangeHandler($pay_year, $pay_month)
     {
         //define post data

@@ -69,14 +69,16 @@ Route::group(
             }
         );
 
-             //printing dtr
-             Route::group(
-                ['prefix' => '/managers-attendance'],
-                function () {
-                    Route::post('/calculate', [ManagersAttendanceCtrl::class, 'finalizationOfManagersAttendance']);
-
-                }
-            );
+        //printing dtr
+        Route::group(
+            ['prefix' => '/managers-attendance'],
+            function () {
+                Route::get('/get-logs/{year}/{month}/{EmpID}', [ManagersAttendanceCtrl::class, 'getMonth']);
+                Route::get('/access/{EmpID}', [ManagersAttendanceCtrl::class, 'getManagersAttendanceEncoder']);
+                Route::post('/calculate', [ManagersAttendanceCtrl::class, 'finalizationOfManagersAttendance']);
+                Route::post('/save-logs', [ManagersAttendanceCtrl::class, 'saveManagersLogs']);
+            }
+        );
 
         //printing dtr
         Route::group(

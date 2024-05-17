@@ -5,13 +5,18 @@ namespace App\Http\Controllers\Payroll;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Timekeeper\DataFetchCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\PayrollExtraction\BusinessTrip;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\ManagerAttendanceSummary;
 use App\Models\PayrollExtraction\ManagerAttendanceSummaryDetails;
+use App\Models\PayrollExtraction\TDTRBranch;
 use Barryvdh\DomPDF\Facade\Pdf;
+use DateInterval;
+use DatePeriod;
 use DateTime;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -28,6 +33,117 @@ class ManagersAttendanceCtrl extends Controller
             return "$hours" . "h";
         } elseif ($hours === 0 && $minutes > 0) {
             return "$minutes" . "m";
+        }
+    }
+
+    public function getManagersAttendanceEncoder($EmpID)
+    {
+        $executive = (array) [
+            '1516' => ['5,413,276'],
+            '739' => ['158,720'],
+            '1167' =>[ '290'],
+            '1460' => ['5'],
+            '307' => ['1068'],
+            '522' => ['718'],
+            '978' => ['1113'],
+            '1318' => ['54'],
+            '1477' => ['101,57'],
+            '1455' => ['158, 720'],
+        ];
+
+        $empid = isset($executive[$EmpID]) ? $executive[$EmpID] : ['1113','67','57','173','718','176'];
+
+        $exec = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Lname),', ', RTRIM(Fname), ' ', RTRIM(Mname)) as Wname"), 'tEmployee.EmpID')
+        ->where('eRem', '=', 'Active')
+        ->whereIn('EmpID', $empid)
+        ->where('LevelID', '<=', 2)
+        ->orderBy('Wname')
+        ->get();
+
+        return response()->json($exec);
+    }
+
+    public function getMonth($year, $month, $EmpID)
+    {
+        $helper = new HelpersCtrl();
+
+        $date_periods = $helper->dateRangeHandler((int) $year, (int) $month);
+
+        $start_period = new DateTime($date_periods->start_period);
+        $end_period = new DateTime($date_periods->end_period);
+
+        //loopable date range
+        $days = new DatePeriod(
+            $start_period,
+            new DateInterval('P1D'),
+            $end_period->modify('+1 day'),
+        );
+
+        $ee_data = EmployeeInformation::select('TimeID')
+        ->where('EmpID', '=', $EmpID)
+        ->first();
+
+        foreach ($days as $key => $value) {
+            $tr_date = $value->format('Y-m-d');
+
+            $check_log = TDTRBranch::select('empid')
+            ->where('empid', '=', $EmpID)
+            ->whereDate('trdate', '=', $tr_date)
+            ->orderBy('trdate')
+            ->first();
+
+            if (empty($check_log)) {
+                TDTRBranch::where('empid', '=', $EmpID)
+                    ->whereDate('trdate', '=', $tr_date)
+                    ->delete();
+
+                $data = (array) [
+                    'empid' => $EmpID,
+                    'trdate' => $tr_date,
+                    'timeid' => $ee_data->TimeID,
+                ];
+
+                TDTRBranch::create($data);
+            }
+        }
+
+        $dtr_data = TDTRBranch::select('empid', 'trdate', 'timeid', 'in1', 'out1', 'in2', 'out2')
+        ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+        ->where('empid', '=', $EmpID)
+        ->get();
+
+        return response()->json($dtr_data);
+    }
+
+    public function saveManagersLogs(Request $request)
+    {
+        $history_data = (object) [
+            'program_name' => 'Attendance Evaluator',
+            'action_type' => 'Edit Time Logs of employee # ' . $request->EmpID . ' from ' . $request->old_log . ' to ' . $request->new_log,
+            'UserID' => $request->UserID,
+            'employee' => $request->EmpID,
+            'transaction_date' => $request->trdate,
+        ];
+
+        try {
+            $helper = new HelpersCtrl();
+
+            $helper->saveTransactionHistory($history_data);
+
+            TDTRBranch::where('empid', '=', $request->EmpID)
+                ->whereDate('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
+                ->update([$request->column => is_null($request->new_log) ? null : date('Y-m-d H:i', strtotime($request->new_log))]);
+
+            DB::commit();
+            return response()
+                ->json(['message' => "You have successfully updated the logs"]);
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage(),
+            ]);
         }
     }
 
@@ -125,7 +241,7 @@ class ManagersAttendanceCtrl extends Controller
 
                     $total_hours = $this->getTotalHours($in, $out);
 
-                    $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ?  ($total_hours->format('%h') * 60) + (($total_hours->format('%i') > 0 && count($logs) > 0) ? $total_hours->format('%i') : 0) : 0;
+                    $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ? ($total_hours->format('%h') * 60) + (($total_hours->format('%i') > 0 && count($logs) > 0) ? $total_hours->format('%i') : 0) : 0;
 
                     if ($value['ob'] == 1) {
                         if ($employee_details->Division == 'Eternal Gardens - Head Office') {
@@ -134,24 +250,24 @@ class ManagersAttendanceCtrl extends Controller
                             $required_hours = 480;
                         }
 
-                        $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ?  $required_hours : 540;
+                        $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ? $required_hours : 540;
                     }
 
                     $rendered_hours = (($total_hours->format('%h') * 60) + $total_hours->format('%i')) - 60;
-                } else if ($value['wfh'] > 0) {
+                } elseif ($value['wfh'] > 0) {
                     if ($value['wfh'] == 1) {
                         $rendered_hours = 480;
-                    } else if ($value['wfh'] == .5) {
+                    } elseif ($value['wfh'] == .5) {
                         $rendered_hours = 240;
                     }
                 } elseif ($value['ob'] > 0) {
                     if ($value['ob'] == 1) {
                         $rendered_hours = 480;
-                    } else if ($value['ob'] == .5) {
+                    } elseif ($value['ob'] == .5) {
                         $rendered_hours = 240;
                     }
                 } else {
-                    $rendered_hours = (count($filtered_logs) > 0) ?  0 : $rendered_hours;
+                    $rendered_hours = (count($filtered_logs) > 0) ? 0 : $rendered_hours;
                 }
 
                 //reset required to 0 if no logs and with holvlslel
@@ -215,7 +331,7 @@ class ManagersAttendanceCtrl extends Controller
                     $excess_hours = $rendered_hours - $required_hours;
                     if ($excess_hours <= 0) {
                         $excess_hours = 0;
-                    } else if ($value['ob'] != 0) {
+                    } elseif ($value['ob'] != 0) {
                         $excess_hours = 0;
                     } else {
                         $excess_hours;
@@ -375,7 +491,7 @@ class ManagersAttendanceCtrl extends Controller
 
                         $total_hours = $this->getTotalHours($in, $out);
 
-                        $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ?  ($total_hours->format('%h') * 60) + (($total_hours->format('%i') > 0 && count($logs) > 0) ? $total_hours->format('%i') : 0) : 0;
+                        $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ? ($total_hours->format('%h') * 60) + (($total_hours->format('%i') > 0 && count($logs) > 0) ? $total_hours->format('%i') : 0) : 0;
 
                         if ($value['ob'] == 1) {
                             if ($employee_details->Division == 'Eternal Gardens - Head Office') {
@@ -384,24 +500,24 @@ class ManagersAttendanceCtrl extends Controller
                                 $required_hours = 480;
                             }
 
-                            $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ?  $required_hours : 540;
+                            $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ? $required_hours : 540;
                         }
 
                         $rendered_hours = (($total_hours->format('%h') * 60) + $total_hours->format('%i')) - 60;
-                    } else if ($value['wfh'] > 0) {
+                    } elseif ($value['wfh'] > 0) {
                         if ($value['wfh'] == 1) {
                             $rendered_hours = 480;
-                        } else if ($value['wfh'] == .5) {
+                        } elseif ($value['wfh'] == .5) {
                             $rendered_hours = 240;
                         }
                     } elseif ($value['ob'] > 0) {
                         if ($value['ob'] == 1) {
                             $rendered_hours = 480;
-                        } else if ($value['ob'] == .5) {
+                        } elseif ($value['ob'] == .5) {
                             $rendered_hours = 240;
                         }
                     } else {
-                        $rendered_hours = (count($filtered_logs) > 0) ?  0 : $rendered_hours;
+                        $rendered_hours = (count($filtered_logs) > 0) ? 0 : $rendered_hours;
                     }
 
                     //reset required to 0 if no logs and with holvlslel
@@ -465,7 +581,7 @@ class ManagersAttendanceCtrl extends Controller
                         $excess_hours = $rendered_hours - $required_hours;
                         if ($excess_hours <= 0) {
                             $excess_hours = 0;
-                        } else if ($value['ob'] != 0) {
+                        } elseif ($value['ob'] != 0) {
                             $excess_hours = 0;
                         } else {
                             $excess_hours;
@@ -484,7 +600,7 @@ class ManagersAttendanceCtrl extends Controller
                         } else {
                             if ((float) $value['ob'] == 0) {
                                 $rest_day = 1;
-                            } else if ((float) $value['ob'] == 0.5) {
+                            } elseif ((float) $value['ob'] == 0.5) {
                                 $rest_day = 0.5;
                             }
                         }

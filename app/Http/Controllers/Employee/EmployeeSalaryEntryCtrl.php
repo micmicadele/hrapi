@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\PayrollExtraction\ZXBSAmt;
 use Illuminate\Database\QueryException;
@@ -178,6 +179,18 @@ class EmployeeSalaryEntryCtrl extends Controller
         if ($validator->fails()) {
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
+
+        $history_data = (object) [
+            'program_name' => 'HRv2 Salary Entry',
+            'action_type' => 'Edited Salary of '. $EmpID,
+            'UserID' => $request?->UserID,
+            'employee' => $EmpID,
+            'transaction_date' => date('Y-m-d'),
+        ];
+
+        $helper = new HelpersCtrl();
+
+        $helper->saveTransactionHistory($history_data);
 
         try {
             $ktf_investors = EmployeeInformation::find($EmpID);

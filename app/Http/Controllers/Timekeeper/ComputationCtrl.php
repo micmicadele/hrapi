@@ -1191,6 +1191,7 @@ class ComputationCtrl extends Controller
             //samdogs
             $ot_date1 = new DateTime($overtime[0]->tFrom);
             $ot_date2 = new DateTime($overtime[0]->tTo);
+            //basically this is early nd
             $endND = new DateTime($startND->format('Y-m-d H:i'));
 
             $endND->setTime(06, 00);
@@ -1206,22 +1207,11 @@ class ComputationCtrl extends Controller
                 }
             }
 
-            if ((int) $rendered_logs['min_and_max_logs']['max']->format('H') > 22) {
-                $date1 = $startND;
-                $date2 = $renderedMaxLog;
-
-                if ($renderedMaxLog >= $ot_date2) {
-                    $date2 = $ot_date2;
-                }
-
-                $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
-            }
-
             // created new function for holiday ND -kerbs
             // kapag less 10pm nag start
-            if (
-                (int) $rendered_logs['min_and_max_logs']['min']->format('H') < 22
-            ) {
+            //merged the 2 conditions, same function inside if
+            if (((int) $rendered_logs['min_and_max_logs']['max']->format('H') > 22 && $this->isBetweenNightDiff($rendered_logs['min_and_max_logs']['max']->format('Y-m-d H:i')))  ||
+            ((int) $rendered_logs['min_and_max_logs']['min']->format('H') < 22) && (((int) $rendered_logs['min_and_max_logs']['max']->format('H') > 6) || $this->isBetweenNightDiff($rendered_logs['min_and_max_logs']['max']->format('Y-m-d H:i')))) {
                 $date1 = $startND;
                 $date2 = $renderedMaxLog;
 

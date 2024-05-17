@@ -281,7 +281,7 @@
                     @php
                         $total_rows = $count != 0 ? ($total_rows += $count) : $total_rows + 1;
                     @endphp
-                    @if ($total_rows > 30)
+                    @if ($total_rows > 29)
                         @php
                             $total_rows = 1;
                         @endphp

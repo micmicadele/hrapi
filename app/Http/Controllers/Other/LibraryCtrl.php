@@ -28,6 +28,14 @@ class LibraryCtrl extends Controller
         }
     }
 
+    public function getBranch($brcode)
+    {
+        $branches = BranchLibrary::where('brcode', '=', $brcode)
+            ->first();
+
+        return $branches;
+    }
+
     public function getActiveEmployees()
     {
         $employees = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID', (DB::raw('RTRIM(PinCde) as PinCde')))

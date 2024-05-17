@@ -13,7 +13,26 @@ class EmployeeViolations extends Model
     protected $primaryKey = "UniqueId";
 
     protected $fillable = [
-        'susdates'
+        'empid',
+        'violationtype',
+        'description',
+        'vid',
+        'ordinal',
+        'vdate',
+        'penalty',
+        'datefiled',
+        'susdates',
+        'memoserved',
+        'done',
+        'remarks',
+        'MemoFrom',
+        'PrevVio',
+        'detail',
+        'cancel',
+        'cancelby',
+        'reason',
+        'suspenfiled',
+        'editedby',
     ];
 
     public $timestamps = false;

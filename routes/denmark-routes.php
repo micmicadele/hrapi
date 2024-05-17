@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Employee\COECtrl;
+use App\Http\Controllers\Employee\DisciplinaryActionCtrl;
 use App\Http\Controllers\Employee\EmployeeInformationCtrl;
 use App\Http\Controllers\Employee\EmployeeSalaryEntryCtrl;
 use App\Http\Controllers\Employee\EmployeeStatusCtrl;
@@ -24,6 +25,7 @@ use App\Http\Controllers\Other\PHGeoCode\PhilGeoCodeCtrl;
 use App\Http\Controllers\Payroll\AttendanceSummaryCtrl;
 use App\Http\Controllers\Payroll\ThirteenthMonthAttendance;
 use App\Http\Controllers\Reports\AdvancesLedgerCtrl;
+use App\Http\Controllers\Reports\AwardsCtrl;
 use App\Http\Controllers\Reports\EmployeeInformationExtractorCtrl;
 use App\Http\Controllers\Reports\LoanLedgerCtrl;
 use App\Http\Controllers\Tasks\AcknowledgementLetterCtrl;
@@ -112,25 +114,22 @@ Route::group(
     }
 );
 
-//status and salary entry
+//DA
 Route::group(
-    ['prefix' => 'employee'],
+    ['prefix' => 'employee/disciplinary-action'],
     function () {
-        Route::get('/', [EmployeeStatusCtrl::class, 'index']);
-        Route::get('/status/{empid}', [EmployeeStatusCtrl::class, 'show']);
-        Route::get('/salary-information', [EmployeeSalaryEntryCtrl::class, 'index']);
-        Route::get('/salary-information/{EmpID}', [EmployeeSalaryEntryCtrl::class, 'viewInfo']);
-        Route::get('/edit-salary-information/{EmpID}', [EmployeeSalaryEntryCtrl::class, 'show']);
-        Route::patch('/edit-salary-information/{EmpID}', [EmployeeSalaryEntryCtrl::class, 'update']);
+        Route::get('/details/{vid}/{vdate}/{empid}', [DisciplinaryActionCtrl::class, 'getPreviousViolations']);
+        Route::get('/print/{id}/{UserID}', [DisciplinaryActionCtrl::class, 'printViolation']);
+        Route::resource('/', DisciplinaryActionCtrl::class);
     }
 );
 
-//position
+//branch assignment
 Route::group(
-    ['prefix' => 'employee'],
+    ['prefix' => 'employee/temporary-branch-assignment'],
     function () {
-        Route::resource('/temporary-branch-assignment', TemporaryBranchAssignmentCtrl::class);
-        Route::patch('/temporary-branch-assignment/tag-data/{id}', [TemporaryBranchAssignmentCtrl::class, 'tagAsDone']);
+        Route::resource('/', TemporaryBranchAssignmentCtrl::class);
+        Route::patch('/tag-data/{id}', [TemporaryBranchAssignmentCtrl::class, 'tagAsDone']);
     }
 );
 
@@ -177,6 +176,16 @@ Route::group(
     function () {
         Route::get('/get-cutoff/{empid}', [TimeLogsCtrl::class, 'getCutOff']);
         Route::get('/print/{empid}/{month}/{year}', [TimeLogsCtrl::class, 'printLogs']);
+    }
+);
+
+// awards
+Route::group(
+    ['prefix' => 'reports/awards'],
+    function () {
+        Route::get('/best-in-attendance/{quarter}/{year}/{brcode}/{UserID}', [AwardsCtrl::class, 'extractBestInAttendance']);
+        Route::get('/service-year-awardees/{year}/{UserID}', [AwardsCtrl::class, 'getServiceYearAwardees']);
+        Route::get('/birthday-celebrants/{month}/{UserID}', [AwardsCtrl::class, 'getBirthdayCelebrants']);
     }
 );
 

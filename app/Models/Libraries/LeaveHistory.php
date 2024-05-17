@@ -16,5 +16,5 @@ class LeaveHistory extends Model
         'remarks',
     ];
 
-    protected $timestamps = false;
+    public $timestamps = false;
 }
