@@ -353,6 +353,11 @@ class ComputationCtrl extends Controller
                 // VL
                 if ($vacation_leave > 0 && $total_vacation_leave <= 0 && !$holiday['is_holiday']) {
                     $noVL = 1;
+                    // pass the value to absent and minus it to wfh -kerbs
+                    // basically, kapag nag vl sila tas walang credit
+                    // dapat may absent and bawas yung wfh kung meron man.
+                    $absent = $vacation_leave;
+                    $work_from_home -= $vacation_leave;
                 }
 
                 if ($total_vacation_leave <= 0 || $emergency_leave > 0) {
@@ -468,7 +473,8 @@ class ComputationCtrl extends Controller
                     }
 
                     // Handle WFH
-                    if ($work_from_home > 0) {
+                    // check if merong wfh and no vl -kerbs
+                    if ($work_from_home > 0 && $noVL != 1) {
                         $late = 0;
                         $undertime = 0;
                         $absent = 0;
@@ -574,7 +580,8 @@ class ComputationCtrl extends Controller
                 }
 
                 // Reset values for WFH
-                if ($work_from_home >= 0.5) {
+                // check if merong wfh and no vl -kerbs
+                if ($work_from_home >= 0.5  && $noVL != 1) {
                     $late = 0;
                     $undertime = 0;
                     $absent = 0;
