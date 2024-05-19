@@ -544,7 +544,6 @@ class AttendanceSummaryCtrl extends Controller
                 ->orderBy('uid', 'desc')
                 ->first();
 
-
             tEmployee::where('empid', '=', $emp->empid)
                 ->update(['PayrollCutoff' => $status->in_payroll == 1 ? $status->payrollcutoff : null, 'payrollinclusion' => $status->in_payroll]);
 

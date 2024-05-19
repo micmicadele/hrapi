@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Other;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Timekeeper\UtilityCtrl;
+use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\BranchLibrary;
 use App\Models\Libraries\Department;
 use App\Models\Libraries\JobDescription;
@@ -220,5 +223,27 @@ class LibraryCtrl extends Controller
         $approvers = LBUsers::find($EmpID);
 
         return response()->json([$approvers]);
+    }
+
+    public function getHolidays($brcode)
+    {
+    }
+
+    public function getSignatoriesForScheletalSched($brcode, $UserID)
+    {
+        $helper = new HelpersCtrl();
+
+        $curr_emp_details = $helper->getEmployeeDetails($UserID);
+        $branch_details = $this->getBranch($brcode);
+
+        $employees = EmployeeInformation::where('erem', 'Active')
+            ->where('Division', $branch_details->BrLoc)
+            ->where(function ($query) {
+                $query->where('positn', 'like', '%MANAGER%')
+                    ->orWhere('positn', 'like', '%Supervisor%')
+                    ->orWhere('positn', 'like', '%OFFICER - IN - CHARGE%');
+            })
+            ->orderBy('Wname')
+            ->get();
     }
 }

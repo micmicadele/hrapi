@@ -29,23 +29,23 @@ class HelpersCtrl extends Controller
 
         switch ($quarter) {
             case 1: // First quarter (January to March)
-                $dates->start_period = date('Y-m-d', strtotime('January 1 '.$pay_year));
-                $dates->end_period = date('Y-m-d', strtotime('March 31 '.$pay_year));
+                $dates->start_period = date('Y-m-d', strtotime('January 1 ' . $pay_year));
+                $dates->end_period = date('Y-m-d', strtotime('March 31 ' . $pay_year));
                 break;
             case 2: // Second quarter (April to June)
-                $dates->start_period = date('Y-m-d', strtotime('April 1 '.$pay_year));
-                $dates->end_period = date('Y-m-d', strtotime('June 30 '.$pay_year));
+                $dates->start_period = date('Y-m-d', strtotime('April 1 ' . $pay_year));
+                $dates->end_period = date('Y-m-d', strtotime('June 30 ' . $pay_year));
                 break;
             case 3: // Third quarter (July to September)
-                $dates->start_period = date('Y-m-d', strtotime('July 1 '.$pay_year));
-                $dates->end_period = date('Y-m-d', strtotime('September 30 '.$pay_year));
+                $dates->start_period = date('Y-m-d', strtotime('July 1 ' . $pay_year));
+                $dates->end_period = date('Y-m-d', strtotime('September 30 ' . $pay_year));
                 break;
             case 4: // Fourth quarter (October to December)
-                $dates->start_period = date('Y-m-d', strtotime('October 1 '.$pay_year));
-                $dates->end_period = date('Y-m-d', strtotime('December 31 '.$pay_year));
+                $dates->start_period = date('Y-m-d', strtotime('October 1 ' . $pay_year));
+                $dates->end_period = date('Y-m-d', strtotime('December 31 ' . $pay_year));
                 break;
             default:
-                return response()->json(['message'=>'Invalid Quarter']);
+                return response()->json(['message' => 'Invalid Quarter']);
         }
         //return object
         return $dates;
@@ -135,9 +135,13 @@ class HelpersCtrl extends Controller
 
     public function getEmployeeDetails($EmpID)
     {
-        $data = tEmployee::select(DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"), 'Positn')
-        ->where('EmpID', $EmpID)
-        ->first();
+        $data = tEmployee::select(
+            DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),
+            'Positn',
+            'Division',
+        )
+            ->where('EmpID', $EmpID)
+            ->first();
 
         return $data;
     }
