@@ -91,8 +91,6 @@ class OrganizationalChartCtrl extends Controller
 
         try {
 
-
-
             $history_data = (object) [
                 'program_name' => 'HRv2',
                 'action_type' => 'ENTRY OF ORG CHART',
@@ -131,8 +129,6 @@ class OrganizationalChartCtrl extends Controller
         ];
 
         try {
-
-
 
             $history_data = (object) [
                 'program_name' => 'HRv2',

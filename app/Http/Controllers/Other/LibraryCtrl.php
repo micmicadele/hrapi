@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Other;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Timekeeper\UtilityCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\BranchLibrary;
@@ -12,7 +11,6 @@ use App\Models\Libraries\JobDescription;
 use App\Models\Libraries\LBUsers;
 use App\Models\Libraries\Position;
 use App\Models\PayrollExtraction\AttendanceSummary;
-use App\Models\PayrollExtraction\ManagerAttendanceSummary;
 use App\Models\PayrollExtraction\tEmployee;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
@@ -29,6 +27,15 @@ class LibraryCtrl extends Controller
         if ($branches) {
             return response()->json($branches);
         }
+    }
+
+    public function getDepartments()
+    {
+        $dept = Department::where('EGType', 1)
+        ->orderBy('DeptID')
+        ->get();
+
+        return response()->json($dept);
     }
 
     public function getBranch($brcode)
@@ -96,15 +103,6 @@ class LibraryCtrl extends Controller
 
         if ($cutoff) {
             return response()->json($cutoff);
-        }
-    }
-
-    public function getDepartments()
-    {
-        $depts = Department::orderBy('DeptName', 'ASC')->get();
-
-        if ($depts) {
-            return response()->json($depts);
         }
     }
 
