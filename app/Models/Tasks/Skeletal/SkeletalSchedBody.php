@@ -17,6 +17,8 @@ class SkeletalSchedBody extends Model
         "Position",
         "Holdate",
         "Empid",
+        'startot',
+        'endot',
     ];
 
     public $timestamps = false;

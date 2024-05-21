@@ -3,9 +3,14 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Other\LibraryCtrl;
+use App\Http\Controllers\Timekeeper\UtilityCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Libraries\OTHist;
+use App\Models\Tasks\Skeletal\SkeletalApprover;
 use App\Models\Tasks\Skeletal\SkeletalSchedBody;
 use App\Models\Tasks\Skeletal\SkeletalSchedule;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -14,36 +19,85 @@ class SkeletalScheduleCtrl extends Controller
 {
     //
     protected $rules = [
-        'empid' => ['required'],
-        'violationtype' => ['required'],
-        'description' => ['required'],
-        'vid' => ['required'],
-        'vdate' => ['required'],
-        'penalty' => ['required'],
-        'detail' => ['required'],
-        'reason' => ['required'],
+        'BrCode' => ['required'],
+        'Holiday' => ['required'],
+        'Notedid' => ['required'],
     ];
 
     protected $messages = [
-        'empid.required' => 'Please indicate Employee.',
-        'violationtype.required' => 'Please indicate Violation Type.',
-        'description.required' => 'Please indicate description.',
-        'vid.required' => 'Please indicate Violation.',
-        'vdate.required' => 'Please indicate offense date.',
-        'penalty.required' => 'Please indicate penalty.',
-        'detail.required' => 'Please indicate details.',
-        'reason.required' => 'Please indicate reason.',
+        'BrCode.required' => 'Please indicate Branch.',
+        'Holiday.required' => 'Please indicate Holiday.',
+        'Notedid.required' => 'Please indicate noted by signatory!',
     ];
 
+    protected $data_to_save = [
+        'BrCode',
+        'headuid',
+        'Approveid',
+        'Posted',
+        'Prepby',
+        'Special',
+        'Percentduty',
+        'Notedid',
+        'Norent',
+        'Nointermentnxt',
+        'Nointerment',
+        'Noemp',
+        'Noduty',
+        'Nocremate',
+        'Holtype',
+        'Holiday',
+        'Holdate',
+    ];
     /**
      * Display a listing of the resource.
      */
-    public function index($year)
+    public function index($year, $UserID)
     {
-        $violations = SkeletalSchedule::orderBy('headuid')
+        $helpers = new HelpersCtrl();
+        $libraries = new LibraryCtrl();
+
+        $ee_data = $helpers->getEmployeeDetails($UserID);
+        $branch = $libraries->getBranchByDivName($ee_data->Division);
+
+        $params = (array)
+        [
+            '001' => [],
+            'Branch' => ['BrCode', '=', $branch->BrCode]
+        ];
+
+        $schedules = SkeletalSchedule::select('lbBranch.BrLoc', 'tSkeletalHead.*')
+            ->leftJoin('lbBranch', 'lbBranch.BrCode', '=', 'tSkeletalHead.BrCode')
+            ->whereYear('Holdate', $year)
+            ->where($params[$branch->BrCode != '001' ? 'Branch' : '001'])
+            ->orderBy('Prepdate', 'desc')
             ->get();
 
-        return response()->json($violations);
+        return response()->json($schedules);
+    }
+
+    public function formData($UserID)
+    {
+        $libraries = new LibraryCtrl();
+        $helper = new HelpersCtrl();
+
+        $curr_emp_details = $helper->getEmployeeDetails($UserID);
+        $branch_details = $libraries->getBranchByDivName($curr_emp_details->Division);
+
+        $signatories = $libraries->getSignatoriesForScheletalSched($curr_emp_details->Department, $branch_details);
+
+        $holidays = $libraries->getHolidays($curr_emp_details->Division);
+
+        $employees = $libraries->getAllEmployeesOfBranch($curr_emp_details->Division);
+
+        return response()->json(['signatories' => $signatories, 'holidays' => $holidays, 'employees' => $employees, 'form_no' => $this->getMaxFormNo(), 'branch_details' => $branch_details]);
+    }
+
+    public function getMaxFormNo()
+    {
+        $get_max_num = SkeletalSchedule::max('headuid');
+
+        return $get_max_num + 1;
     }
 
     /**
@@ -51,10 +105,19 @@ class SkeletalScheduleCtrl extends Controller
      */
     public function store(Request $request)
     {
+        $history_data = (object) [
+            'program_name' => 'HRv2 Skeletal Schedule',
+            'action_type' => 'Add Skeletal Schedule ',
+            'UserID' => $request?->Prepby,
+            'transaction_date' => date('Y-m-d'),
+        ];
+
+        $helper = new HelpersCtrl();
+
         $validator = Validator::make(
             $request->all(),
-            $this->rules(),
-            $this->message()
+            $this->rules,
+            $this->messages,
         );
 
         if ($validator->fails()) {
@@ -69,33 +132,54 @@ class SkeletalScheduleCtrl extends Controller
 
         try {
             DB::transaction(function () use ($request) {
-                $sched = SkeletalSchedule::updateOrCreate(
-                    ['headuid' => $request->headuid],
-                    $request->all()
+                $sched = SkeletalSchedule::create(
+                    $request->only($this->data_to_save) +
+                        [
+                            'Prepdate' => date('Y-m-d'),
+                            'Forwardto' => $request->Notedid,
+                        ]
                 );
 
                 if ($sched) {
+                    $libraries = new LibraryCtrl();
+                    //save approver
+                    $branch_details = $libraries->getBranch($request->BrCode);
 
-                    foreach ($request->body as $ee) {
-                        SkeletalSchedBody::create($ee);
+                    SkeletalApprover::create(
+                        [
+                            'brcode' => $request->BrCode,
+                            'Approver' => $request->Notedid,
+                            'Trdate' =>  date('Y-m-d'),
+                            'Branch' => trim($branch_details->BrLoc),
+                            'HeadId' => $request?->headuid,
+                            'ApprLevel' => 0,
+                        ]
+                    );
+
+                    //save ee
+                    foreach ($request->selectedEmployees as $ee) {
+
+                        $ee_data = (array) [
+                            'BrCode' => $request->BrCode,
+                            'Head' => $request?->headuid,
+                            'Name' => $ee['Wname'],
+                            'Position' => $ee['Positn'],
+                            'Holdate' => $request->Holdate,
+                            'Empid' => $ee['EmpID'],
+                        ];
+
+                        SkeletalSchedBody::create($ee_data);
                     }
                 }
             });
 
-            $history_data = (object) [
-                'program_name' => 'HRv2 Skeletal Schedule',
-                'action_type' => 'Skeletal Schedule',
-                'UserID' => $request?->UserID,
-                'employee' => $request->empid,
-                'transaction_date' => date('Y-m-d'),
-            ];
 
-            $helper = new HelpersCtrl();
-
+            DB::commit();
             $helper->saveTransactionHistory($history_data);
 
             return response()->json(['message' => "Skeletal Schedule details has been saved!"]);
         } catch (\Exception $e) {
+            DB::rollBack();
             return response()->json(['message' => $e->getMessage()], 400);
         }
     }
@@ -103,46 +187,58 @@ class SkeletalScheduleCtrl extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
-    {
-        $manpower = SkeletalSchedule::find($id);
+    public function print(string $headuid)
+    {   
+        $helper = new HelpersCtrl();
+        $libraries = new LibraryCtrl();
 
-        $body = SkeletalSchedBody::where('Head', $id)
+        $head = SkeletalSchedule::find($headuid);
+        $head->branch = $libraries->getBranch($head->BrCode);
+
+        $body = SkeletalSchedBody::select('tSkeletalbody.*','tEmployee.Department', DB::raw('RTRIM(lbTimeSched.descript) as descript'))
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSkeletalbody.Empid')
+            ->leftJoin('lbTimeSched', 'lbTimeSched.timeid', '=', 'tEmployee.TimeID')
+            ->where('Head', $headuid)
             ->get();
 
-        return response()->json(['head' => $manpower, 'body' => $body]);
-    }
+        foreach($body as $ee)
+        {
+            $ot_details = OTHist::select('starttime', 'endtime')
+            ->whereDate('otdate', '=', $head->Holdate)
+            ->first();
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        try {
+            $ee->ot_details = $ot_details;
 
-            DB::transaction(function () use ($request, $id) {
-
-                $manpower = SkeletalSchedule::find($id);
-
-                $manpower->update(['cancel' => $request->cancel, 'cancelby' => $request->UserID]);
-            });
-
-            return response()->json(['message' => "Skeletal Schedule has been cancelled!"]);
-        } catch (\Exception $e) {
-            return response()->json(['message' => $e->getMessage()], 400);
+            if(!empty($ot_details)){
+                SkeletalSchedBody::where('Head', '=', $headuid)
+                ->where('Empid', '=', $ee->Empid)
+                ->update([
+                    'startot' => $ot_details->starttime,
+                    'endot' => $ot_details->endtime,
+                ]);
+            }
+            
         }
+
+            $signatories = (object) [
+                'prepared' => $helper->getEmployeeDetails($head->Prepby),
+                'noted'=>$helper->getEmployeeDetails($head->Notedid),
+                'approved' => $helper->getEmployeeDetails(350),
+            ];
+
+        $pdf = Pdf::loadView('SkeletalSchedule.print_skeletal_schedule', ['head' => $head, 'body' => $body, 'signatories' => $signatories])->setPaper('letter', 'portrait');
+        return $pdf->stream("Skeletal_Schedule_" . $head->BrCode . "_" . $head->Holiday . ".pdf"); // ->download
     }
 
-    public function checkIfDuplicate(object $violation, $id)
+    public function checkIfDuplicate(object $skeletal, $id)
     {
-        $is_existing = SkeletalSchedule::select('UniqueId')
+        $is_existing = SkeletalSchedule::select('headuid')
             ->where([
-                ['empid', '=', $violation->empid],
-                ['violationtype', '=', $violation->violationtype],
-                ['vdate', '=', $violation->vdate],
-                ['penalty', '=', $violation->penalty],
+                ['BrCode', '=', $skeletal->BrCode],
+                ['Holiday', '=', $skeletal->Holiday],
+                ['Holdate', '=', $skeletal->Holdate],
             ])
-            ->where('UniqueId', '!=', $id)
+            ->where('headuid', '!=', $id)
             ->get();
 
         if (count($is_existing) > 0) {

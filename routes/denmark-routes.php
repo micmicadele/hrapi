@@ -34,6 +34,7 @@ use App\Http\Controllers\Tasks\BoxToolsCtrl;
 use App\Http\Controllers\Tasks\CalamityFundCtrl;
 use App\Http\Controllers\Tasks\ManpowerRequestCtrl;
 use App\Http\Controllers\Tasks\OrganizationalChartCtrl;
+use App\Http\Controllers\Tasks\SkeletalScheduleCtrl;
 use App\Http\Controllers\Tasks\SkipLevelCtrl;
 use App\Http\Controllers\Tasks\StaffToSupCtrl;
 use App\Http\Controllers\Tasks\TrainingAndEvaluation;
@@ -334,6 +335,17 @@ Route::group(
         Route::post('/set-attendees', [TrainingAndEvaluation::class, 'setAttendees']);
         Route::patch('/post/{event_id}', [TrainingAndEvaluation::class, 'postAssessment']);
         Route::patch('/update/{event_id}', [TrainingAndEvaluation::class, 'update']);
+    }
+);
+
+//skeletal schedule
+Route::group(
+    ['prefix' => 'tasks/skeletal-schedule'],
+    function () {
+        Route::get('/get-details/{year}/{UserID}', [SkeletalScheduleCtrl::class, 'index']);
+        Route::get('/get-form-details/{UserID}', [SkeletalScheduleCtrl::class, 'formData']);
+        Route::get('/print-schedule/{headuid}',  [SkeletalScheduleCtrl::class, 'print']);
+        Route::post('/save-skeletal-details', [SkeletalScheduleCtrl::class, 'store']);
     }
 );
 
