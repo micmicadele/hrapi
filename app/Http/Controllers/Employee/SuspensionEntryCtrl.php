@@ -135,11 +135,12 @@ class SuspensionEntryCtrl extends Controller
     {
         $violators = EmployeeViolations::select('tViolation.empid', DB::raw('RTRIM(tEmployee.wname) as name'))
             ->leftJoin('tEmployee', 'tViolation.empid', '=', 'tEmployee.EmpID')
-            ->where('penalty', 'like', '%SUSPENSION%')
+            ->where('penalty', 'like', '%CALENDAR DAY SUSPENSION%')
             ->where('susdates', '=', '')
             ->where('tEmployee.eRem', '=', 'Active')
+            ->where('tViolation.cancel', '!=', 1)
             ->distinct('tViolation.empid')
-            ->orderBy('tViolation.empid', 'desc')
+            ->orderBy('name', 'asc')
             ->get();
 
         return response()->json($violators, 200);
@@ -147,16 +148,34 @@ class SuspensionEntryCtrl extends Controller
 
     public function getViolationOfEmployee(string $EmpID)
     {
+        $final_array = array();
+
         $violations = EmployeeViolations::select('UniqueId', 'penalty', 'violationtype', 'description', 'vdate')
             ->leftJoin('tEmployee', 'tViolation.empid', '=', 'tEmployee.EmpID')
             ->where('tViolation.empid', '=', $EmpID)
-            ->where('susdates', '=', '')
-            ->where('penalty', 'like', '%SUSPENSION%')
+            ->where('penalty', 'like', '%CALENDAR DAY SUSPENSION%')
             ->whereDate('memoserved', '<', date('Y-m-d'))
+            ->where('cancel', '!=', 1)
             ->orderBy('vdate', 'desc')
             ->get();
 
-        return response()->json($violations, 200);
+        foreach($violations as $viol)
+        {
+            $filed_suspensions = EmployeeSuspensions::select(DB::raw('CAST(dFrom as date) as date'), 'uid as id', 'done')
+            ->where('headuid', '=', $viol->UniqueId)
+            ->orderBy('dFrom', 'asc')
+            ->get();
+
+            $penalty = explode(' ', $viol->penalty);
+
+            if(((int) $penalty[0] < count($filed_suspensions)) || count($filed_suspensions) == 0) {
+                $viol->SuspensionDates = $filed_suspensions;
+
+                array_push($final_array, $viol);
+            }
+        }
+
+        return response()->json($final_array, 200);
     }
 
     public function getSuspensionDates(string $headuid)

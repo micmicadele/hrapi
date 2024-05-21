@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Other\LibraryCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeSuspensions;
 use App\Models\Employee\EmployeeViolations;
 use App\Models\Libraries\ViolationPenalty;
 use App\Models\Libraries\ViolationSubTypes;
 use App\Models\Libraries\ViolationTypes;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -43,7 +45,10 @@ class DisciplinaryActionCtrl extends Controller
      */
     public function index($year)
     {
-        $violations = EmployeeViolations::orderBy('UniqueId')
+        $violations = EmployeeViolations::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), 'tViolation.*')
+        ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tViolation.empid')
+        ->whereYear('vdate', $year)
+        ->orderBy('UniqueId')
         ->get();
 
         return response()->json($violations);
@@ -271,6 +276,23 @@ class DisciplinaryActionCtrl extends Controller
         ->first();
 
         return (array) ['type' => $violation_type, 'sub_type' => $sub_type];
+    }
+
+    public function printViolation($id, $UserID)
+    {
+        set_time_limit(0);
+        date_default_timezone_set("Asia/Hong_Kong");
+        $helper = new HelpersCtrl();
+
+        $signatories = (object) [
+            'prepared' => $helper->getEmployeeDetails($UserID),
+            'noted'=>$helper->getEmployeeDetails(350),
+            'approved' => $helper->getEmployeeDetails(5),
+            'received' =>$helper->getEmployeeDetails(1348),
+        ];
+
+        $pdf = Pdf::loadView('DisciplinaryAction.print_disciplinary_action', ['signatories' => $signatories])->setPaper('legal', 'portrait');
+        return $pdf->stream("DISCIPLINARY_ACTION_REPORT_".$UserID."_".$id.".pdf");
     }
 
 }

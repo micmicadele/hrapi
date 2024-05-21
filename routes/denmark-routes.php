@@ -119,9 +119,11 @@ Route::group(
 Route::group(
     ['prefix' => 'employee/disciplinary-action'],
     function () {
+        Route::get('/{year}', [DisciplinaryActionCtrl::class, 'index']);
         Route::get('/details/{vid}/{vdate}/{empid}', [DisciplinaryActionCtrl::class, 'getPreviousViolations']);
         Route::get('/print/{id}/{UserID}', [DisciplinaryActionCtrl::class, 'printViolation']);
-        Route::resource('/', DisciplinaryActionCtrl::class);
+        Route::patch('/update/{id}', [DisciplinaryActionCtrl::class, 'update']);
+
     }
 );
 
