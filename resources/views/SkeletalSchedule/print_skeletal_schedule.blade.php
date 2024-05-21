@@ -233,7 +233,7 @@ if ($head->branch['Company'] == 'VENTURES') {
                
                 <div
                     style='text-align:left; position:absolute; width:200mm; height:8mm; left:0mm; top:37mm; border:solid 0px; font-size:13px;'>
-                    <table style='border:1px solid #7e7e7e; font-size:11px; margin-top:5mm;' width="100%">
+                    <table style=' font-size:11px; margin-top:5mm;' width="100%">
                         <tr>
                             <td width="45mm" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
                                 <b>Name</b>
@@ -258,7 +258,7 @@ if ($head->branch['Company'] == 'VENTURES') {
         </header>
 
         <div id="table-container" style="position: relative; top:72mm; bottom:0mm; width:200mm; ">
-            <table width="100%" style='font-size:11px; position:relative; '>
+            <table width="100%" style='font-size:10px; position:relative; '>
                 @php
                     $total_rows = 1;
                     $count = 0;
@@ -278,22 +278,22 @@ if ($head->branch['Company'] == 'VENTURES') {
                             {{$row->descript}}
                         </td>
                         <td width="40mm" style="height:6mm; text-align:center; color:#222222;">
-                          {{empty($row->ot_details) ? 'No Filed OT' : date('m/d/Y H:i A',strtotime($row->ot_details['starttime'])) . ' - ' . date('m/d/Y H:i A',strtotime($row->ot_details['endtime']))}}
+                          {{empty($row->ot_details) ? 'No Filed OT' : date('g:i A',strtotime($row->ot_details['starttime'])) . ' - ' . date('g:i A',strtotime($row->ot_details['endtime']))}}
                         </td>
                     </tr>
                     @php
 
-                        $total_rows = $count != 0 ? ($total_rows += $count) : $total_rows + 1;
+                        $total_rows += 1;
                     @endphp
 
-                    @if ($total_rows >= 17)
+                    @if ($total_rows >= 19)
                         @php
                             $total_rows = 1;
                         @endphp
 
             </table>
-
-            <div style="position: fixed; bottom: 10px; left: 0px; right: 0px; height: 50px;">
+        
+            <div style="position: absolute; left: 0px; right: 0px; height: 30px;">
                 <table class='page_footer' style='width: 100%; font-size:12px;'>
                     <tr>
                         <td colspan="1" style='text-align: left; width: 33%; font-size:9px;'><b>Run
