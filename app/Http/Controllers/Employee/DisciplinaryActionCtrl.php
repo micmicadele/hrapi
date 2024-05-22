@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Employee;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Other\LibraryCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EmployeeSuspensions;
 use App\Models\Employee\EmployeeViolations;
+use App\Models\Libraries\ExecutivePositions;
 use App\Models\Libraries\ViolationPenalty;
 use App\Models\Libraries\ViolationSubTypes;
 use App\Models\Libraries\ViolationTypes;
@@ -283,16 +285,54 @@ class DisciplinaryActionCtrl extends Controller
         set_time_limit(0);
         date_default_timezone_set("Asia/Hong_Kong");
         $helper = new HelpersCtrl();
+        $libraries = new LibraryCtrl();
+
+        $head = EmployeeInformation::select(
+            DB::raw("CONCAT(RTRIM(tEmployee.Lname), ', ',RTRIM(tEmployee.Fname), ' ',LEFT(tEmployee.Mname,1), '.') as Wname"),
+            'tEmployee.Positn',
+            'tEmployee.Division',
+            'tViolation.*'
+        )
+        ->leftJoin('tViolation', 'tViolation.empid', '=', 'tEmployee.EmpID')
+        ->where('UniqueId', $id)
+        ->first();
+
+        $second_violation = null;
+
+        if($head->PrevVio > 0)
+        {
+            $second_violation = EmployeeViolations::where('UniqueId', $head->PrevVio)
+            ->first();
+        }
+
+        $head->branch = $libraries->getBranchByDivName($head->Division);
+
+        $approver_signatory = (array) [
+            'EGMPC' => '5',
+            'KIA' => '276',
+            'VENTURES' => '5',
+        ];
+
+        $company = $head->branch['BrLoc'] == 'KIA' || $head->branch['BrLoc'] == 'VENTURES' ? $head->branch : 'EGMPC';
 
         $signatories = (object) [
             'prepared' => $helper->getEmployeeDetails($UserID),
             'noted'=>$helper->getEmployeeDetails(350),
-            'approved' => $helper->getEmployeeDetails(5),
-            'received' =>$helper->getEmployeeDetails(1348),
+            'approved' => $this->getCompanyApprover($company, $approver_signatory[$company]),
+            'received' =>$helper->getEmployeeDetails($head->empid),
         ];
 
-        $pdf = Pdf::loadView('DisciplinaryAction.print_disciplinary_action', ['signatories' => $signatories])->setPaper('legal', 'portrait');
+        $pdf = Pdf::loadView('DisciplinaryAction.print_disciplinary_action', ['head' => $head , 'second_violation' => $second_violation,'signatories' => $signatories])->setPaper('legal', 'portrait');
         return $pdf->stream("DISCIPLINARY_ACTION_REPORT_".$UserID."_".$id.".pdf");
+    }
+
+    public function getCompanyApprover($company, $empid)
+    {
+        $approver = ExecutivePositions::where('company', $company)
+        ->where('EmpID', $empid)
+        ->first();
+
+        return (array) ['Positn' => $approver->position, 'Wname' => $approver->name];
     }
 
 }
