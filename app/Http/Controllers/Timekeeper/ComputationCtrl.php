@@ -1087,11 +1087,13 @@ class ComputationCtrl extends Controller
                     $lateNd += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
                 }
 
+                $total += $earlyNd + $lateNd;
+
                 if ($total >= 480) {
                     $total = 480;
                 }
 
-                return $total + $earlyNd + $lateNd;
+                return $total;
             }
         }
 
