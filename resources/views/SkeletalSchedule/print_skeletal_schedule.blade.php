@@ -297,7 +297,7 @@ if ($head->branch['Company'] == 'VENTURES') {
                 <table class='page_footer' style='width: 100%; font-size:12px;'>
                     <tr>
                         <td colspan="1" style='text-align: left; width: 33%; font-size:9px;'><b>Run
-                            date:<?php echo date('j-F Y h:i a'); ?></b></td>
+                            date:<?php echo date('j-F Y'); ?></b></td>
                     <td colspan="1" style='text-align: left; width: 33%; font-size:9px;'>&nbsp;</td>
                     <td colspan="1" style='text-align: right; width: 33%; font-size:9px;'><strong
                             class="page-number"></strong></td>
@@ -372,7 +372,7 @@ if ($head->branch['Company'] == 'VENTURES') {
 
                 <tr>
                     <td colspan="1" style='text-align: left; width: 33%; font-size:9px;'><b>Run
-                            date:<?php echo date('j-F Y h:i a'); ?></b></td>
+                            date:<?php echo date('j-F Y'); ?></b></td>
                     <td colspan="1" style='text-align: left; width: 33%; font-size:9px;'>&nbsp;</td>
                     <td colspan="1" style='text-align: right; width: 33%; font-size:9px;'><strong
                             class="page-number"></strong></td>

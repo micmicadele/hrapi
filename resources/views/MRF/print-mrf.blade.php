@@ -391,7 +391,7 @@
 
                 <tr>
                     <td colspan="2" style='text-align: left; width: 50%; font-size:9px;'><b>Run
-                            date:<?php echo date('j-F Y h:i a'); ?></b></td>
+                            date:<?php echo date('j-F Y'); ?></b></td>
                     <td colspan="1" style='text-align: right; width: 50%; font-size:9px;'><strong
                             class="page-number"></strong></td>
                 </tr>
