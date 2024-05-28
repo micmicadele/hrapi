@@ -1229,11 +1229,13 @@ class ComputationCtrl extends Controller
 
             $total += $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
 
+            $total += $early_nd + $late_nd;
+
             if ($total >= 480) {
                 $total = 480;
             }
 
-            return $total + $early_nd + $late_nd;
+            return $total;
         }
 
         // LAGATA, ARTEMIO - 915
@@ -1724,7 +1726,6 @@ class ComputationCtrl extends Controller
                     return $earlyOt + $lateOt;
                 }
 
-
                 if ($ob_date2 <= $ot_date2) {
                     $ot1 = $ot_date1;
                     $ot2 = $ob_time2;
@@ -1765,7 +1766,15 @@ class ComputationCtrl extends Controller
                     }
                 }
                 if ($current_date >= $ob_date1 && $current_date <= $ob_date2) {
-                    $totalOt += $this->computeFullOT($ot_date1, $ot_date2, null, $required_logs, $isHoliday);
+                    if (!$isAbsent) {
+                        $maxRenderedLogs = $rendered_logs['min_and_max_logs']['max'];
+
+                        $temp_date2 = $temp_date2 <= $maxRenderedLogs ?
+                            $temp_date2 : $maxRenderedLogs;
+                    }
+
+                    $totalOt += $this->computeFullOT($temp_date1, $temp_date2, null, $required_logs, $isHoliday);
+
                     return $totalOt;
                 }
             }
@@ -1969,6 +1978,7 @@ class ComputationCtrl extends Controller
                 if ($temp_date1 <= $requiredIn) {
                     $date1 = $temp_date1;
                     $date2 = $requiredIn > $temp_date2 ? $temp_date2 : $requiredIn;
+
                     $earlyOt = $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
                 }
 
@@ -1977,6 +1987,7 @@ class ComputationCtrl extends Controller
                     $date1 = $requiredOut == $temp_date1 && $isNextDayLogOut ?
                         $temp_date1 : $requiredOut;
                     $date2 = $temp_date2;
+
                     $lateOt = $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
                 }
 
