@@ -409,16 +409,6 @@ function gradingSystem($grade)
                         </td>
                     </tr>
 
-                    <tr style="font-size: 13px!important;   border: 1px solid black;">
-
-                        <td style="border: 1px solid black; text-align:left!important; padding:2px;">
-                            Results:
-                        </td>
-                        <td style="border: 1px solid black; font-weight:bold;">
-                            {{ $G1 == 1 ? 'YES' : 'NO' }}
-                        </td>
-                    </tr>
-
                     <tr style="font-size: 12px!important;   border: 1px solid black; font-weight:bold;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding:2px;">
