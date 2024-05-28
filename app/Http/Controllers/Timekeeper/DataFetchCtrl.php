@@ -347,7 +347,8 @@ class DataFetchCtrl extends Controller
             $overtime = ApprovedOvertime::select('tFrom', 'tTo', DB::raw('OvPurpose'))
                 ->where('EmpID', '=', $employee_id)
                 ->whereBetween('trdate', [$date->format('Y-m-d'), $next_day->modify('+1 day')->format('Y-m-d')])
-                ->orderBy('tTo', 'desc')
+                // change to tFrom, asc -kerbs
+                ->orderBy('tFrom', 'asc')
                 ->get();
 
             return $overtime;
@@ -355,7 +356,8 @@ class DataFetchCtrl extends Controller
             $overtime = ApprovedOvertime::select('tFrom', 'tTo', DB::raw('OvPurpose'))
                 ->where('EmpID', '=', $employee_id)
                 ->whereRaw('? between CAST(tFrom AS DATE)  AND CAST(tTo AS DATE)', [$date->format('Y-m-d')])
-                ->orderBy('tTo', 'desc')
+                // change to tFrom, asc -kerbs
+                ->orderBy('tFrom', 'asc')
                 ->get();
 
             return $overtime;
