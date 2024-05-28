@@ -84,6 +84,17 @@ Route::group(
     }
 );
 
+//Employee Info Sheet
+Route::group(
+    ['prefix' => 'employee/salary-information'],
+    function () {
+        Route::get('/', [EmployeeSalaryEntryCtrl::class, 'index']);
+        Route::get('/view/{EmpID}', [EmployeeSalaryEntryCtrl::class, 'viewInfo']);
+        Route::get('/edit/{EmpID}', [EmployeeSalaryEntryCtrl::class, 'show']);
+        Route::patch('/update/{EmpID}', [EmployeeSalaryEntryCtrl::class, 'update']);
+    }
+);
+
 //Entry Interview
 Route::group(
     ['prefix' => 'employee/entry-interview'],
@@ -140,8 +151,12 @@ Route::group(
 Route::group(
     ['prefix' => 'employee/temporary-branch-assignment'],
     function () {
-        Route::resource('/', TemporaryBranchAssignmentCtrl::class);
-        Route::patch('/tag-data/{id}', [TemporaryBranchAssignmentCtrl::class, 'tagAsDone']);
+        Route::get('/', [TemporaryBranchAssignmentCtrl::class, 'index']);
+        Route::get('/show/{id}', [TemporaryBranchAssignmentCtrl::class, 'show']);
+        Route::post('/save', [TemporaryBranchAssignmentCtrl::class, 'store']);
+        Route::patch('/update/{id}', [TemporaryBranchAssignmentCtrl::class, 'update']);
+        Route::patch('/tag-data/{id}/{end_date}', [TemporaryBranchAssignmentCtrl::class, 'tagAsDone']);
+        Route::delete('/delete/{id}', [TemporaryBranchAssignmentCtrl::class, 'destroy']);
     }
 );
 

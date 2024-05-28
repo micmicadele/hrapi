@@ -16,14 +16,12 @@ class TemporaryBranchAssignmentCtrl extends Controller
     protected $rules = [
         'EmpID' => ['required'],
         'From' => ['required', 'date'],
-        'To' => ['required', 'date'],
         'Division' => ['required', 'string'],
     ];
 
     protected $messages = [
         'EmpID.required' => 'Please select an Employee!',
         'From.required' => 'Please indicate date!',
-        'To.required' => 'Please indicate date!',
         'Division.required' => 'Please indicate Division!',
     ];
 
@@ -44,7 +42,7 @@ class TemporaryBranchAssignmentCtrl extends Controller
     {
         $history_data = (object) [
             'program_name' => 'Temporary Branch Assignment',
-            'action_type' => 'Save Temporary Branch Assignment of employee # ' . $request->EmpID . ' on ' . $request->From .' to '. $request->To . ' at ' . $request->Division,
+            'action_type' => 'Save Temporary Branch Assignment of employee # ' . $request->EmpID . ' on ' . $request->From . ' to ' . $request->To . ' at ' . $request->Division,
             'UserID' => $request->UserID,
             'employee' => $request->EmpID,
         ];
@@ -101,7 +99,7 @@ class TemporaryBranchAssignmentCtrl extends Controller
     {
         $history_data = (object) [
             'program_name' => 'Temporary Branch Assignment',
-            'action_type' => 'Update Temporary Branch Assignment of employee # ' . $request->EmpID . ' on ' . $request->From .' to '. $request->To . ' at ' . $request->Division,
+            'action_type' => 'Update Temporary Branch Assignment of employee # ' . $request->EmpID . ' on ' . $request->From . ' to ' . $request->To . ' at ' . $request->Division,
             'UserID' => $request->UserID,
             'employee' => $request->EmpID,
         ];
@@ -175,20 +173,26 @@ class TemporaryBranchAssignmentCtrl extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function tagAsDone(string $id)
+    public function tagAsDone(string $id, string $end_date)
     {
 
         $data = TemporaryBranchAssignment::find($id);
 
         try {
             if (!empty($data)) {
+                $From = date('Y-m-d', strtotime($data->From));
+                $To = date('Y-m-d', strtotime($end_date));
 
-                $data->update(['status' => 1]);
+                if ($From > $To) {
+                    return response()->json(['message' => 'Invalid Date, return date is less than assignment start.'], 400);
+                }
+
+                $data->update(['status' => 1, 'To' => $To]);
 
                 DB::commit();
-                return response()->json(['message' => 'Data has been tagged as Done.']);
+                return response()->json(['message' => 'Branch assignment has been tagged as Done.']);
             } else {
-                return response()->json(['message' => 'No Data Found, Action has been cancelled.']);
+                return response()->json(['message' => 'No Data Found, Action has been cancelled.'], 400);
             }
         } catch (QueryException $e) {
             DB::rollback();
