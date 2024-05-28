@@ -75,6 +75,15 @@ Route::group(
     }
 );
 
+//Employee Info Sheet
+Route::group(
+    ['prefix' => 'employee/status'],
+    function () {
+        Route::get('/', [EmployeeStatusCtrl::class, 'index']);
+        Route::get('/show/{EmpID}', [EmployeeStatusCtrl::class, 'show']);
+    }
+);
+
 //Entry Interview
 Route::group(
     ['prefix' => 'employee/entry-interview'],
