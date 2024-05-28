@@ -34,28 +34,29 @@
     </style>
 </head>
 @php
- $logo = 'eg_logo';
+    $logo = 'eg_logo.png';
 
-if ($head->branch['Company'] == 'VENTURES') {
-    $logo = "primelegacy.png";
-} elseif ($head->branch['Company'] == 'CREMATORY') {
-    $logo = "batven.png";
-} elseif ($head->branch['Company'] == 'MORTUARY') {
-    $logo = "chapels.png";
-}  elseif ($head->branch['Company'] == 'KIA') {
-    $logo = "ecc_logo.png";
-} else {
-    $logo = "eg_logo.png";
-}
-   
+    if ($head->branch['Company'] == 'VENTURES') {
+        $logo = 'batven.png';
+    } elseif ($head->branch['Company'] == 'CREMATORY') {
+        $logo = 'ecc_logo.png';
+    } elseif ($head->branch['Company'] == 'MORTUARY') {
+        $logo = 'chapels.png';
+    } elseif ($head->branch['Company'] == 'KIA') {
+        $logo = 'primelegacy.png';
+    } else {
+        $logo = 'eg_logo.png';
+    }
+
 @endphp
+
 <body>
     <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
 
         <header>
             <div
                 style='text-align:left; position:absolute; width:200mm; height:10mm; left:0mm; top:0mm; border:solid 0px; font-size:22px;'>
-                <img style="margin: 5px;" src={{$logo}} height=70 />
+                <img style="margin: 5px;" src={{ $logo }} height=70 />
             </div>
 
             <div
@@ -67,10 +68,10 @@ if ($head->branch['Company'] == 'VENTURES') {
 
             {{-- vdate --}}
             <div
-            style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:26mm; border:solid 0px; font-size:12px;'>
-            <b>{{date('F Y', strtotime($head->vdate))}}</b>
-        </div>
-        {{-- header --}}
+                style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:26mm; border:solid 0px; font-size:12px;'>
+                <b>{{ date('F Y', strtotime($head->vdate)) }}</b>
+            </div>
+            {{-- header --}}
             <div style='position:absolute; width:200mm; height:5mm; left:5mm; top:30mm;'>
                 <table style='font-size:11px;' width="100%">
                     <tr>
@@ -81,7 +82,7 @@ if ($head->branch['Company'] == 'VENTURES') {
                                         Name
                                     </td>
                                     <td width="75mm" style="text-align:left; font-weight:bold;">
-                                        {{$head->Wname}}
+                                        {{ $head->Wname }}
                                     </td>
                                 </tr>
                                 <tr>
@@ -89,7 +90,7 @@ if ($head->branch['Company'] == 'VENTURES') {
                                         Position
                                     </td>
                                     <td width="75mm" style="text-align:left; font-weight:bold;">
-                                        {{$head->Positn}}
+                                        {{ $head->Positn }}
                                     </td>
                                 </tr>
                             </table>
@@ -101,7 +102,7 @@ if ($head->branch['Company'] == 'VENTURES') {
                                         Date Serve
                                     </td>
                                     <td width="75mm" style="text-align:left; font-weight:bold;">
-                                        {{$head->memoserved ? date('F d, Y', strtotime($head->memoserved)) : 'Pending'}}
+                                        {{ $head->memoserved ? date('F d, Y', strtotime($head->memoserved)) : 'Pending' }}
                                     </td>
                                 </tr>
                                 <tr>
@@ -109,7 +110,7 @@ if ($head->branch['Company'] == 'VENTURES') {
                                         Division
                                     </td>
                                     <td width="75mm" style="text-align:left; font-weight:bold;">
-                                        {{strtoupper($head->branch['BrLoc'])}}
+                                        {{ strtoupper($head->branch['BrLoc']) }}
                                     </td>
                                 </tr>
                             </table>
@@ -119,87 +120,125 @@ if ($head->branch['Company'] == 'VENTURES') {
         </header>
 
         <div id="table-container" style="position: relative; top:30mm; bottom:0mm; width:200mm; ">
-            
-            <div style="width: 40mm; border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
-               <label style='color:#000000'>DETAILS</label>
+
+            <div
+                style="width: 40mm; border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
+                <label style='color:#000000'>DETAILS</label>
             </div>
-            <table width="100%"  style="border: 1px dotted black;">
-          
+            <table width="100%" style="border: 1px dotted black;">
+
                 <tr>
-                    <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">Violation</th>
-                    <td width='15mm' height='15' style="text-align:center; font-size:11px;" >:</td>
-                    <td width='145mm' height='15' style="text-align:justify; font-size:11px; font-weight:bold;">{{$head->violationtype}}</td>
+                    <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">
+                        Violation</th>
+                    <td width='15mm' height='15' style="text-align:center; font-size:11px;">:</td>
+                    <td width='145mm' height='15' style="text-align:justify; font-size:11px; font-weight:bold;">
+                        {{ $head->violationtype }}</td>
                 </tr>
-                <tr >
-                    <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">Date Filed</th>
-                    <td width='15' height='15' style="text-align:center; font-size:11px; " >:</td>
-                    <td width='145mm' height='15' style="text-align:justify; font-size:11px;font-weight:bold; ">{{$head->datefiled}}</td>
+                <tr>
+                    <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">Date
+                        Filed</th>
+                    <td width='15' height='15' style="text-align:center; font-size:11px; ">:</td>
+                    <td width='145mm' height='15' style="text-align:justify; font-size:11px;font-weight:bold; ">
+                        {{ $head->datefiled }}</td>
                 </tr>
-                <tr >
-                    <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">Particulars</th>
-                    <td width='15mm' height='15' style="text-align:center; font-size:11px; " >:</td>
-                    <td width='145mm' height='15' style="text-align:justify; font-size:11px;font-weight:bold;">{{$head->detail}} <br/> {{$head->description}}</td>
+                <tr>
+                    <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">
+                        Particulars</th>
+                    <td width='15mm' height='15' style="text-align:center; font-size:11px; ">:</td>
+                    <td width='145mm' height='15' style="text-align:justify; font-size:11px;font-weight:bold;">
+                        {{ $head->detail }} <br /> {{ $head->description }}</td>
                 </tr>
-                <tr >
-                    <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">Penalty</th>
-                    <td width='15mm' height='15' style="text-align:center; font-size:11px; " >:</td>
-                    <td width='145mm' height='15' style="text-align:justify; font-size:11px;font-weight:bold; "  >{{$head->penalty}}</td>
+                <tr>
+                    <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">Penalty
+                        </th>
+                    <td width='15mm' height='15' style="text-align:center; font-size:11px; ">:</td>
+                    <td width='145mm' height='15' style="text-align:justify; font-size:11px;font-weight:bold; ">
+                        {{ $head->penalty }}</td>
                 </tr>
-                <tr >
-                    <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">Date(s) of Suspension</th>
-                    <td width='15mm' height='15' style="text-align:center; font-size:11px; " >:</td>
-                    <td width='145mm' height='15' style="text-align:justify; font-size:11px;font-weight:bold; "  >{{$head->susdates}}</td>
+                <tr>
+                    <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">Date(s)
+                        of Suspension</th>
+                    <td width='15mm' height='15' style="text-align:center; font-size:11px; ">:</td>
+                    <td width='145mm' height='15' style="text-align:justify; font-size:11px;font-weight:bold; ">
+                        {{ $head->susdates }}</td>
                 </tr>
-                <tr >
-                    <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">Remarks</th>
-                    <td width='15mm' height='15' style="text-align:center; font-size:11px; " >:</td>
-                    <td width='145mm' height='15' style="text-align:justify; font-size:11px; font-weight:bold;"  >{{$head->remarks}}</td>
+                <tr>
+                    <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">Remarks
+                        </th>
+                    <td width='15mm' height='15' style="text-align:center; font-size:11px; ">:</td>
+                    <td width='145mm' height='15' style="text-align:justify; font-size:11px; font-weight:bold;">
+                        {{ $head->remarks }}</td>
                 </tr>
             </table>
 
-            @if(!empty($second_violation))
-            <div style="width: 40mm;margin-top:5mm;  border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
-                <label style='color:#000000'>PREVIOUS</label>
-             </div>
-            <table width="100%" style="border: 1px dotted black;">
-         
-                <tr >
-                    <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">Violation</th>
-                    <td width='15mm' height='15' style="text-align:center; font-size:11px;" >:</td>
-                    <td width='145mm' height='15' style="text-align:justify; font-size:11px; font-weight:bold;">{{$second_violation->violationtype}}</td>
-                </tr>
-                <tr >
-                    <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">Date Filed</th>
-                    <td width='15' height='15' style="text-align:center; font-size:11px; " >:</td>
-                    <td width='145mm' height='15' style="text-align:justify; font-size:11px;font-weight:bold; ">{{$second_violation->datefiled}}</td>
-                </tr>
-                <tr >
-                    <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">Particulars</th>
-                    <td width='15mm' height='15' style="text-align:center; font-size:11px; " >:</td>
-                    <td width='145mm' height='15' style="text-align:justify; font-size:11px;font-weight:bold;">{{$second_violation->detail}} <br/> {{$second_violation->description}}</td>
-                </tr>
-                <tr >
-                    <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">Penalty</th>
-                    <td width='15mm' height='15' style="text-align:center; font-size:11px; " >:</td>
-                    <td width='145mm' height='15' style="text-align:justify; font-size:11px;font-weight:bold; "  >{{$second_violation->penalty}}</td>
-                </tr>
-                <tr >
-                    <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">Date(s) of Suspension</th>
-                    <td width='15mm' height='15' style="text-align:center; font-size:11px; " >:</td>
-                    <td width='145mm' height='15' style="text-align:justify; font-size:11px;font-weight:bold; "  >{{$second_violation->susdates}}</td>
-                </tr>
-                <tr >
-                    <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">Remarks</th>
-                    <td width='15mm' height='15' style="text-align:center; font-size:11px; " >:</td>
-                    <td width='145mm' height='15' style="text-align:justify; font-size:11px; font-weight:bold;"  >{{$second_violation->remarks}}</td>
-                </tr>
-            </table>
+            @if (!empty($second_violation))
+                <div
+                    style="width: 40mm;margin-top:5mm;  border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
+                    <label style='color:#000000'>PREVIOUS</label>
+                </div>
+                <table width="100%" style="border: 1px dotted black;">
+
+                    <tr>
+                        <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">
+                            Violation</th>
+                        <td width='15mm' height='15' style="text-align:center; font-size:11px;">:</td>
+                        <td width='145mm' height='15'
+                            style="text-align:justify; font-size:11px; font-weight:bold;">
+                            {{ $second_violation->violationtype }}</td>
+                    </tr>
+                    <tr>
+                        <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">
+                            Date Filed</th>
+                        <td width='15' height='15' style="text-align:center; font-size:11px; ">:</td>
+                        <td width='145mm' height='15'
+                            style="text-align:justify; font-size:11px;font-weight:bold; ">
+                            {{ $second_violation->datefiled }}</td>
+                    </tr>
+                    <tr>
+                        <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">
+                            Particulars</th>
+                        <td width='15mm' height='15' style="text-align:center; font-size:11px; ">:</td>
+                        <td width='145mm' height='15'
+                            style="text-align:justify; font-size:11px;font-weight:bold;">
+                            {{ $second_violation->detail }} <br /> {{ $second_violation->description }}</td>
+                    </tr>
+                    <tr>
+                        <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">
+                            Penalty</th>
+                        <td width='15mm' height='15' style="text-align:center; font-size:11px; ">:</td>
+                        <td width='145mm' height='15'
+                            style="text-align:justify; font-size:11px;font-weight:bold; ">
+                            {{ $second_violation->penalty }}</td>
+                    </tr>
+                    <tr>
+                        <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">
+                            Date(s) of Suspension</th>
+                        <td width='15mm' height='15' style="text-align:center; font-size:11px; ">:</td>
+                        <td width='145mm' height='15'
+                            style="text-align:justify; font-size:11px;font-weight:bold; ">
+                            {{ $second_violation->susdates }}</td>
+                    </tr>
+                    <tr>
+                        <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">
+                            Remarks</th>
+                        <td width='15mm' height='15' style="text-align:center; font-size:11px; ">:</td>
+                        <td width='145mm' height='15'
+                            style="text-align:justify; font-size:11px; font-weight:bold;">
+                            {{ $second_violation->remarks }}</td>
+                    </tr>
+                </table>
             @endif
         </div>
 
         <footer>
             <table class='page_footer' style='width: 100%; font-size:12px; '>
-                <tr><td><font style='font-size:12px; font-weight:bolder;'>CC: {{ucwords(strtolower(str_replace('Ñ', 'ñ', $head->Wname) ))}}<br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;201 File<br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Supervisor/BM</font></td></tr>
+                <tr>
+                    <td>
+                        <font style='font-size:12px; font-weight:bolder;'>CC:
+                            {{ ucwords(strtolower(str_replace('Ñ', 'ñ', $head->Wname))) }}<br />&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;201
+                            File<br />&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Supervisor/BM</font>
+                    </td>
+                </tr>
                 <tr style="border: 1px solid #7e7e7e">
                     <td colspan="1" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
                         <b>PREPARED BY</b>
@@ -227,10 +266,10 @@ if ($head->branch['Company'] == 'VENTURES') {
                         <p style="font-size:8px!important;">{{ $signatories->noted['Positn'] }}</p>
                     </td>
                     <td colspan="1"
-                    style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
-                    <b>{{ $signatories->approved['Wname'] }}</b> <br />
-                    <p style="font-size:8px!important;">{{ $signatories->approved['Positn'] }}</p>
-                </td>
+                        style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                        <b>{{ $signatories->approved['Wname'] }}</b> <br />
+                        <p style="font-size:8px!important;">{{ $signatories->approved['Positn'] }}</p>
+                    </td>
                     <td colspan="1"
                         style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->received['Wname'] }}</b> <br />

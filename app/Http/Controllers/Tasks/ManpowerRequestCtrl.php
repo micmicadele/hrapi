@@ -9,6 +9,7 @@ use App\Models\Other\PersonToNotify;
 use App\Models\PayrollExtraction\tEmployee;
 use App\Models\Tasks\ApplicantMonitoring;
 use App\Models\Tasks\ManpowerRequest;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -215,34 +216,35 @@ class ManpowerRequestCtrl extends Controller
 
     public function printManpowerRequest($id)
     {
-        $mrfID = str_pad($id, 8, '0', STR_PAD_LEFT);
-        $manpower = ManpowerRequest::select('tmrf.*', 'lbBranch.BrAddress')
+        $mrfID = str_pad((int) $id, 8, '0', STR_PAD_LEFT);
+        $manpower = ManpowerRequest::select('tmrf.*', 'lbBranch.BrAddress', 'lbBranch.Company')
             ->join('lbBranch', 'lbBranch.BrLoc', '=', 'tmrf.branch')
             ->where('rsno', $mrfID)->first();
+   
 
         if (!empty($manpower)) {
-            $req_by = $manpower?->requestby ? $this->getEEDetails($manpower->requestby) : '';
-            $check_by = $manpower?->chkby ? $this->getEEDetails($manpower->chkby) : '';
-            $check_by1 = $manpower?->chkby1 ? $this->getEEDetails($manpower->chkby1) : '';
-            $recapp = $manpower?->recapp ? $this->getEEDetails($manpower->recapp) : '';
-            $noted_by = $this->getEEDetails('MOJICA, EVAN ROJALES');
+            $signatories = (object) [
+                'requested_by' => $manpower?->requestby ? $this->getEEDetails($manpower->requestby) : '',
+                'check_by' => $manpower?->chkby ? $this->getEEDetails($manpower->chkby) : '',
+                'check_by_1' => $manpower?->chkby1 ? $this->getEEDetails($manpower->chkby1) : '',
+                'recommending' =>$manpower?->recapp ? $this->getEEDetails($manpower->recapp) : '',
+                'noted_by' => $this->getEEDetails('MOJICA, EVAN ROJALES'),
+            ];
 
-            $manpower->noted_by = 'MOJICA, EVAN ROJALES';
-            $manpower->noted_by_pos = $noted_by != '' ? trim($noted_by->Positn) : '';
-            $manpower->req_by_pos = $req_by != '' ? trim($req_by->Positn) : '';
-            $manpower->check_by_pos = $check_by != '' ? trim($check_by->Positn) : '';
-            $manpower->check_by1_pos = $check_by1 != '' ? trim($check_by1->Positn) : '';
-            $manpower->recapp_pos = $recapp != '' ? trim($recapp->Positn) : '';
-
-
-            return response()->json(['message' => 'MRF has been found', 'data' => $manpower]);
+            $pdf = Pdf::loadView('MRF.print-mrf', ['head' => $manpower, 'signatories' => $signatories])->setPaper('letter', 'portrait');
+            return $pdf->stream('MRF#_.' . $mrfID . ".pdf"); // ->download
         }
         return response()->json(['message' => 'MRF was not found'], 400);
     }
 
     public function getEEDetails(string $wname)
     {
-        $data = tEmployee::where('wname', 'LIKE', '%' . $wname . '%')->first();
+        $data = tEmployee::select(
+            DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),
+            'Positn',
+        )
+        ->where('wname', 'LIKE', '%' . $wname . '%')
+        ->first();
 
         return $data;
     }

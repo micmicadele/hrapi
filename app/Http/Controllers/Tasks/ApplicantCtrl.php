@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tasks;
 use App\Http\Controllers\Controller;
 use App\Models\Tasks\ApplicantMonitoring;
 use App\Models\Tasks\ManpowerRequest;
+use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
 use Exception;
 use Illuminate\Database\QueryException;
@@ -56,9 +57,9 @@ class ApplicantCtrl extends Controller
                 $mrf->update(['status' => $request->status]);
             } else {
                 $hired = ApplicantMonitoring::selectRaw('COUNT(id) as count')
-                ->where('mrfID', '=', $request->mrfID)
-                ->where('applicationStatus', '=', 'Hired')
-                ->first();
+                    ->where('mrfID', '=', $request->mrfID)
+                    ->where('applicationStatus', '=', 'Hired')
+                    ->first();
 
                 if ($hired->count + 1 == $mrf->noofpersonnel) {
                     $mrf->update(['status' => $request->status]);
@@ -83,12 +84,15 @@ class ApplicantCtrl extends Controller
         $data = ApplicantMonitoring::where('id', $id)->first();
 
         if (!empty($data)) {
-            $mrf_details = ManpowerRequest::select('rsdate', 'position', 'branch')
-            ->where('rsno', '=', str_pad($data->mrfID, 8, '0', STR_PAD_LEFT))
-            ->first();
+            $mrf_details = ManpowerRequest::select('rsdate', 'position', 'branch', 'lbBranch.BrAddress', 'lbBranch.Company')
+                ->join('lbBranch', 'lbBranch.BrLoc', '=', 'tmrf.branch')
+                ->where('rsno', '=', str_pad($data->mrfID, 8, '0', STR_PAD_LEFT))
+                ->first();
 
             $data->position = $mrf_details->position;
             $data->branch = $mrf_details->branch;
+            $data->Company = $mrf_details->Company;
+            $data->BrAddress = $mrf_details->BrAddress;
 
             if ($data->dateHired !== '' && $data->dateHired !== null) {
                 $datetime1 = new DateTime($mrf_details?->rsdate);
@@ -99,10 +103,10 @@ class ApplicantCtrl extends Controller
                 $data->no_of_days = $elapsed;
             }
 
-            return response($data, 200);
+            $pdf = Pdf::loadView('ApplicantMonitoring.print-applicant-monitoring', ['head' => $data])->setPaper('letter', 'portrait');
+            return $pdf->stream('MRF#_.' . $data->mrfID . '_Applicant#_' . $id . ".pdf"); // ->download
         }
-
-        return [];
+        return response()->json(['message' => 'MRF was not found'], 400);
     }
 
     /**
@@ -125,12 +129,12 @@ class ApplicantCtrl extends Controller
 
         try {
             ManpowerRequest::where('rsno', '=', str_pad($applicant->mrfID, 8, '0', STR_PAD_LEFT))
-            ->update(['status' => $request->status]);
+                ->update(['status' => $request->status]);
 
             $applicant->update($request->all() + ['modifiedDate' => date('Y-m-d')]);
 
 
-            return response()->json([  'message' => 'Applicant has been updated successfully'], 200);
+            return response()->json(['message' => 'Applicant has been updated successfully'], 200);
         } catch (Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
