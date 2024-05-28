@@ -329,7 +329,8 @@ class DataFetchCtrl extends Controller
         } else {
             $overtime = ApprovedOvertime::select('tFrom', 'tTo', DB::raw('OvPurpose'))
                 ->where('EmpID', '=', $employee_id)
-                ->whereRaw('? between CAST(tFrom AS DATE)  AND CAST(tTo AS DATE)', [$date->format('Y-m-d')])
+                ->whereDate('tFrom', $date->format('Y-m-d'))
+                // ->whereRaw('? between CAST(tFrom AS DATE)  AND CAST(tTo AS DATE)', [$date->format('Y-m-d')])
                 ->orderBy('tFrom', 'asc')
                 ->get();
 
@@ -347,17 +348,16 @@ class DataFetchCtrl extends Controller
             $overtime = ApprovedOvertime::select('tFrom', 'tTo', DB::raw('OvPurpose'))
                 ->where('EmpID', '=', $employee_id)
                 ->whereBetween('trdate', [$date->format('Y-m-d'), $next_day->modify('+1 day')->format('Y-m-d')])
-                // change to tFrom, asc -kerbs
-                ->orderBy('tFrom', 'asc')
+                ->orderBy('tTo', 'desc')
                 ->get();
 
             return $overtime;
         } else {
             $overtime = ApprovedOvertime::select('tFrom', 'tTo', DB::raw('OvPurpose'))
                 ->where('EmpID', '=', $employee_id)
-                ->whereRaw('? between CAST(tFrom AS DATE)  AND CAST(tTo AS DATE)', [$date->format('Y-m-d')])
-                // change to tFrom, asc -kerbs
-                ->orderBy('tFrom', 'asc')
+                ->whereDate('tFrom', $date->format('Y-m-d'))
+                // ->whereRaw('? between CAST(tFrom AS DATE)  AND CAST(tTo AS DATE)', [$date->format('Y-m-d')])
+                ->orderBy('tTo', 'desc')
                 ->get();
 
             return $overtime;
@@ -463,7 +463,8 @@ class DataFetchCtrl extends Controller
         } else {
             $ob = ApprovedOB::select('EstNumDays', 'dDepDate', 'dDepTime', 'dArvDate', 'dArvTime', 'Description')
                 ->where('EmpID', '=', $employee_id)
-                ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(dArvDate AS DATE)', [$date->format('Y-m-d')])
+                ->whereDate('dDepDate', '=', $date->format('Y-m-d'))
+                // ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(dArvDate AS DATE)', [$date->format('Y-m-d')])
                 ->whereYear('dArvDate', '>', 2000)
                 ->whereYear('ArvDateEdit', '>', 2000)
                 ->first();
