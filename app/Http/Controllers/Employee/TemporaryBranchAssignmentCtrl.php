@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\TemporaryBranchAssignment;
 
 use Illuminate\Database\QueryException;
@@ -24,11 +25,28 @@ class TemporaryBranchAssignmentCtrl extends Controller
         'From.required' => 'Please indicate date!',
         'Division.required' => 'Please indicate Division!',
     ];
-
-    public function index()
+    
+    public function getDataHR($year)
     {
         $data = TemporaryBranchAssignment::select('tbl_temporary_branch.id', 'tEmployee.EmpID', 'tEmployee.Wname', 'tbl_temporary_branch.Division', 'From', 'To', 'Remarks', 'status')
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tbl_temporary_branch.EmpID')
+            ->whereYear('From', $year)
+            ->orderBy('id', 'desc')
+            ->get();
+
+        return response()->json($data);
+    }
+
+    public function getDataNonHR($year, $UserID)
+    {
+        $Requestor = EmployeeInformation::select('Department')
+        ->where('EmpID', $UserID)
+        ->first();
+
+        $data = TemporaryBranchAssignment::select('tbl_temporary_branch.id', 'tEmployee.EmpID', 'tEmployee.Wname', 'tbl_temporary_branch.Division', 'From', 'To', 'Remarks', 'status')
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tbl_temporary_branch.EmpID')
+            ->where('tEmployee.Department', trim($Requestor->Department))
+            ->whereYear('From', $year)
             ->orderBy('id', 'desc')
             ->get();
 

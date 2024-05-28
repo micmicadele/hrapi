@@ -151,7 +151,8 @@ Route::group(
 Route::group(
     ['prefix' => 'employee/temporary-branch-assignment'],
     function () {
-        Route::get('/', [TemporaryBranchAssignmentCtrl::class, 'index']);
+        Route::get('/hr/{year}', [TemporaryBranchAssignmentCtrl::class, 'getDataHR']);
+        Route::get('/non-hr/{year}/{UserID}', [TemporaryBranchAssignmentCtrl::class, 'getDataNonHR']);
         Route::get('/show/{id}', [TemporaryBranchAssignmentCtrl::class, 'show']);
         Route::post('/save', [TemporaryBranchAssignmentCtrl::class, 'store']);
         Route::patch('/update/{id}', [TemporaryBranchAssignmentCtrl::class, 'update']);

@@ -41,7 +41,7 @@ class ManagersAttendanceCtrl extends Controller
         $executive = (array) [
             '1516' => ['5,413,276'],
             '739' => ['158,720'],
-            '1167' =>[ '290'],
+            '1167' => ['290'],
             '1460' => ['5'],
             '307' => ['1068'],
             '522' => ['718'],
@@ -51,14 +51,14 @@ class ManagersAttendanceCtrl extends Controller
             '1455' => ['158, 720'],
         ];
 
-        $empid = isset($executive[$EmpID]) ? $executive[$EmpID] : ['1113','67','57','173','718','176'];
+        $empid = isset($executive[$EmpID]) ? $executive[$EmpID] : ['1113', '67', '57', '173', '718', '176'];
 
         $exec = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Lname),', ', RTRIM(Fname), ' ', RTRIM(Mname)) as Wname"), 'tEmployee.EmpID')
-        ->where('eRem', '=', 'Active')
-        ->whereIn('EmpID', $empid)
-        ->where('LevelID', '<=', 2)
-        ->orderBy('Wname')
-        ->get();
+            ->where('eRem', '=', 'Active')
+            ->whereIn('EmpID', $empid)
+            ->where('LevelID', '<=', 2)
+            ->orderBy('Wname')
+            ->get();
 
         return response()->json($exec);
     }
@@ -80,17 +80,17 @@ class ManagersAttendanceCtrl extends Controller
         );
 
         $ee_data = EmployeeInformation::select('TimeID')
-        ->where('EmpID', '=', $EmpID)
-        ->first();
+            ->where('EmpID', '=', $EmpID)
+            ->first();
 
         foreach ($days as $key => $value) {
             $tr_date = $value->format('Y-m-d');
 
             $check_log = TDTRBranch::select('empid')
-            ->where('empid', '=', $EmpID)
-            ->whereDate('trdate', '=', $tr_date)
-            ->orderBy('trdate')
-            ->first();
+                ->where('empid', '=', $EmpID)
+                ->whereDate('trdate', '=', $tr_date)
+                ->orderBy('trdate')
+                ->first();
 
             if (empty($check_log)) {
                 TDTRBranch::where('empid', '=', $EmpID)
@@ -108,9 +108,9 @@ class ManagersAttendanceCtrl extends Controller
         }
 
         $dtr_data = TDTRBranch::select('empid', 'trdate', 'timeid', 'in1', 'out1', 'in2', 'out2')
-        ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
-        ->where('empid', '=', $EmpID)
-        ->get();
+            ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->where('empid', '=', $EmpID)
+            ->get();
 
         return response()->json($dtr_data);
     }
