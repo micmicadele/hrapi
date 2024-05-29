@@ -188,7 +188,7 @@ class CalamityFundCtrl extends Controller
         $helper = new HelpersCtrl();
 
         $head = CalamityFund::select('status')
-            ->whereIn('status', $type == 0 ? [0, 1, 2, 3] : [$type])
+            ->whereIn('status', $type == 4 ? [0, 1, 2, 3] : [$type])
             ->whereYear('effectivityDate', $year)
             ->distinct('status')
             ->get();

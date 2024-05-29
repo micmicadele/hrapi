@@ -159,16 +159,15 @@ class SuspensionEntryCtrl extends Controller
             ->orderBy('vdate', 'desc')
             ->get();
 
-        foreach($violations as $viol)
-        {
+        foreach ($violations as $viol) {
             $filed_suspensions = EmployeeSuspensions::select(DB::raw('CAST(dFrom as date) as date'), 'uid as id', 'done')
-            ->where('headuid', '=', $viol->UniqueId)
-            ->orderBy('dFrom', 'asc')
-            ->get();
+                ->where('headuid', '=', $viol->UniqueId)
+                ->orderBy('dFrom', 'asc')
+                ->get();
 
             $penalty = explode(' ', $viol->penalty);
 
-            if(((int) $penalty[0] < count($filed_suspensions)) || count($filed_suspensions) == 0) {
+            if (((int) $penalty[0] < count($filed_suspensions)) || count($filed_suspensions) == 0) {
                 $viol->SuspensionDates = $filed_suspensions;
 
                 array_push($final_array, $viol);
@@ -189,7 +188,12 @@ class SuspensionEntryCtrl extends Controller
 
     public function getSuspensionDetails(string $headuid)
     {
-        $data = SuspensionEntry::select(DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_SuspensionHist.EmpId) as Employee'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_SuspensionHist.forwardto) as Approver'), 'tLBT_SuspensionHist.*')
+        $data = SuspensionEntry::select(
+            DB::raw('(SELECT RTRIM(lbBranch.Company) from tEmployee left join lbBranch on tEmployee.Division = lbBranch.BrLoc where tEmployee.EmpID = tLBT_SuspensionHist.EmpId) as Company'),
+            DB::raw('(SELECT RTRIM(Wname) from tEmployee where tEmployee.EmpID = tLBT_SuspensionHist.EmpId) as Employee'),
+            DB::raw('(SELECT RTRIM(Wname) from tEmployee where tEmployee.EmpID = tLBT_SuspensionHist.forwardto) as Approver'),
+            'tLBT_SuspensionHist.*'
+        )
             ->where('RecordNo', '=', $headuid)
             ->first();
 

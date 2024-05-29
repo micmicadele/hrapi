@@ -103,10 +103,10 @@
                             <td width="25mm" align="center" style="padding:1px 0 1px 0 ; font-size:11px;">
                                 {{ $row['effectivityDate'] }}
                             </td>
-                            <td width="90mm" align="left" style="padding:1px 0 1px 0 ; font-size:11px;">
+                            <td width="90mm" align="center" style="padding:1px 0 1px 0 ; font-size:11px;">
                                 {{ $row['reason'] }}
                             </td>
-                            <td width="25mm" align="center" style="padding:1px 0 1px 0 ; font-size:11px;">
+                            <td width="25mm" align="left" style="padding:1px 0 1px 0 ; font-size:11px;">
                                 <b>{{ $status[$row['status']] }} </b>
                             </td>
                         </tr>
