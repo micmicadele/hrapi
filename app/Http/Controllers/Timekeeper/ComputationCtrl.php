@@ -1670,8 +1670,10 @@ class ComputationCtrl extends Controller
         }
 
         // Initialize variables for required minimum and maximum logs
-        $requiredMinLog = '';
-        $requiredMaxLog = '';
+        $requiredMinLog = $required_logs['min_and_max_logs']['min'];
+        $requiredMaxLog = $required_logs['min_and_max_logs']['max'];
+        $minRenderedLogs = $rendered_logs['min_and_max_logs']['min'];
+        $maxRenderedLogs = $rendered_logs['min_and_max_logs']['max'];
 
         if ($required_logs['no_of_logs'] == 4) {
             $requiredMinLog = $required_logs['requiredLogs']['LOG1'];
@@ -1894,7 +1896,6 @@ class ComputationCtrl extends Controller
         elseif ($ob && count($overtime) > 0 && !$isRestDay && !$isAbsent) {
             $earlyOt = 0;
             $lateOt = 0;
-            $totalOt = 0;
 
             $ob_date1 = new DateTime($ob->dDepDate);
             $ob_date2 = new DateTime($ob->dArvDate);
@@ -1906,8 +1907,12 @@ class ComputationCtrl extends Controller
             $ot_date2 = new DateTime($overtime[0]->tTo);
 
             // CHECK WHICH TO USE AS MIN AND MAX OT DATE
-            $temp_date1 = $ob_time1 >= $ot_date1 ?  $ob_time1 : $ot_date1;
-            $temp_date2 = $ob_time2 <= $ot_date2 ? $ob_time2 : $ot_date2;
+            $temp_date1 = $ob_time1 >= $ot_date1 &&
+                !$this->isBetweenRequiredLogs($ob_date1->format('Y-m-d H:h'), $rendered_logs) ?
+                $ob_time1 : $ot_date1;
+            $temp_date2 = $ob_time2 <= $ot_date2 &&
+                !$this->isBetweenRequiredLogs($ob_date1->format('Y-m-d H:h'), $rendered_logs) ?
+                $ob_time2 : $ot_date2;
 
             // EARLY OT
             if ($temp_date1 <= $requiredMinLog) {
@@ -1916,10 +1921,10 @@ class ComputationCtrl extends Controller
                 $earlyOt = $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
             }
             // LATE OT
-            if ($requiredMaxLog >= $temp_date2) {
+            if ($temp_date2 >= $requiredMaxLog) {
                 $date1 = $requiredMaxLog == $temp_date1 && $isNextDayLogOut ?
                     $temp_date1 : $requiredMaxLog;
-                $date2 = $temp_date2;
+                $date2 = $temp_date2 < $maxRenderedLogs ? $temp_date2 : $maxRenderedLogs;
                 $lateOt = $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
             }
 

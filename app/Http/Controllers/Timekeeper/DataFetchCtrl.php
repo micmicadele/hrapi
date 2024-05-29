@@ -463,8 +463,7 @@ class DataFetchCtrl extends Controller
         } else {
             $ob = ApprovedOB::select('EstNumDays', 'dDepDate', 'dDepTime', 'dArvDate', 'dArvTime', 'Description')
                 ->where('EmpID', '=', $employee_id)
-                ->whereDate('dDepDate', '=', $date->format('Y-m-d'))
-                // ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(dArvDate AS DATE)', [$date->format('Y-m-d')])
+                ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(dArvDate AS DATE)', [$date->format('Y-m-d')])
                 ->whereYear('dArvDate', '>', 2000)
                 ->whereYear('ArvDateEdit', '>', 2000)
                 ->first();
