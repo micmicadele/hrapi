@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\Route;
 Route::group(
     ['prefix' => 'reports/weekly-accomp-report'],
     function () {
-        Route::get('/', [WeeklyAccompReportCtrl::class, 'index']);
         Route::post('/save', [WeeklyAccompReportCtrl::class, 'store']);
 
 

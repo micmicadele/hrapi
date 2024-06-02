@@ -29,18 +29,6 @@ class WeeklyAccompReportCtrl extends Controller
         'accomplishment.required' => 'Please indicate accomplishment',
     ];
 
-    public function index()
-    {
-        $data = WeeklyAccomplishmentReport::select(
-            '*',
-        )
-            ->distinct('Division')
-            ->orderBy('Division')
-            ->get();
-
-        return response()->json($data);
-    }
-
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
