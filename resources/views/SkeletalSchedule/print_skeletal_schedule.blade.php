@@ -36,19 +36,19 @@
 
 @php
 
-$logo = 'eg_logo';
+    $logo = 'eg_logo';
 
-if ($head->branch['Company'] == 'VENTURES') {
-    $logo = "primelegacy.png";
-} elseif ($head->branch['Company'] == 'CREMATORY') {
-    $logo = "batven.png";
-} elseif ($head->branch['Company'] == 'MORTUARY') {
-    $logo = "chapels.png";
-}  elseif ($head->branch['Company'] == 'KIA') {
-    $logo = "ecc_logo.png";
-} else {
-    $logo = "eg_logo.png";
-}
+    if ($head->branch['Company'] == 'VENTURES') {
+        $logo = 'primelegacy.png';
+    } elseif ($head->branch['Company'] == 'CREMATORY') {
+        $logo = 'batven.png';
+    } elseif ($head->branch['Company'] == 'MORTUARY') {
+        $logo = 'chapels.png';
+    } elseif ($head->branch['Company'] == 'KIA') {
+        $logo = 'ecc_logo.png';
+    } else {
+        $logo = 'eg_logo.png';
+    }
 
 @endphp
 
@@ -58,7 +58,7 @@ if ($head->branch['Company'] == 'VENTURES') {
         <header>
             <div
                 style='text-align:left; position:absolute; width:200mm; height:10mm; left:0mm; top:0mm; border:solid 0px; font-size:22px;'>
-                <img style="margin: 5px;" src={{$logo}} height=70 />
+                <img style="margin: 5px;" src={{ $logo }} height=70 />
             </div>
 
             <div
@@ -66,18 +66,18 @@ if ($head->branch['Company'] == 'VENTURES') {
                 <b>SKELETAL SCHEDULE FORM</b>
             </div>
             <div
-            style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:24mm; border:solid 0px;font-size:18px; text-decoration:underline'>
-            <b>{{strtoupper($head->branch['BrLoc'])}}</b>
-        </div>
-        <div
-        style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:30mm; border:solid 0px;font-size:18px;'>
-        <hr
-        style="
+                style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:24mm; border:solid 0px;font-size:18px; text-decoration:underline'>
+                <b>{{ strtoupper($head->branch['BrLoc']) }}</b>
+            </div>
+            <div
+                style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:30mm; border:solid 0px;font-size:18px;'>
+                <hr
+                    style="
                 border: none;
                 height: 2px;
                 background-color: gray;
             " />
-    </div>
+            </div>
             <div style='position:absolute; width:10mm; height:5mm; left:0mm; top:36mm; '>
                 <table style='font-size:11px;' width="100%">
                     <tr>
@@ -92,7 +92,7 @@ if ($head->branch['Company'] == 'VENTURES') {
                                         <b>:</b>
                                     </td>
                                     <td width="50mm" style="text-align:left;">
-                                        {{date('m/d/Y', strtotime($head->Holdate))}}
+                                        {{ date('m/d/Y', strtotime($head->Holdate)) }}
                                     </td>
                                 </tr>
                                 <tr>
@@ -103,10 +103,10 @@ if ($head->branch['Company'] == 'VENTURES') {
                                         <b>:</b>
                                     </td>
                                     <td width="50mm" style="text-align:left;'">
-                                      {{$head->Holiday}}
+                                        {{ $head->Holiday }}
                                     </td>
                                 </tr>
-            
+
                                 <tr>
                                     <td width="45mm" style="text-align:left;'">
                                         TYPE OF HOLIDAY
@@ -115,10 +115,10 @@ if ($head->branch['Company'] == 'VENTURES') {
                                         <b>:</b>
                                     </td>
                                     <td width="50mm" style="text-align:left;'">
-                                        {{$head->Holtype}}
+                                        {{ $head->Holtype }}
                                     </td>
                                 </tr>
-            
+
                                 <tr>
                                     <td width="45mm" style="text-align:left;'">
                                         SPECIAL EVENT
@@ -127,12 +127,12 @@ if ($head->branch['Company'] == 'VENTURES') {
                                         <b>:</b>
                                     </td>
                                     <td width="50mm" style="text-align:left;'">
-                                      
+
                                     </td>
                                 </tr>
                             </table>
                         </td>
-                        
+
                         <!-- Right Table -->
                         <td>
                             <table style='font-size:11px;'>
@@ -144,7 +144,7 @@ if ($head->branch['Company'] == 'VENTURES') {
                                         <b>:</b>
                                     </td>
                                     <td width="50mm" style="text-align:left;">
-                                        {{date('m/d/Y', strtotime($head->Prepdate))}}
+                                        {{ date('m/d/Y', strtotime($head->Prepdate)) }}
                                     </td>
                                 </tr>
                                 <tr>
@@ -155,10 +155,10 @@ if ($head->branch['Company'] == 'VENTURES') {
                                         <b>:</b>
                                     </td>
                                     <td width="50mm" style="text-align:left;'">
-                                      {{$head->Nointerment}}
+                                        {{ $head->Nointerment }}
                                     </td>
                                 </tr>
-            
+
                                 <tr>
                                     <td width="45mm" style="text-align:left;'">
                                         No. of Interment (Next Day)
@@ -167,10 +167,10 @@ if ($head->branch['Company'] == 'VENTURES') {
                                         <b>:</b>
                                     </td>
                                     <td width="50mm" style="text-align:left;'">
-                                        {{$head->Nointermentnxt}}
+                                        {{ $head->Nointermentnxt }}
                                     </td>
                                 </tr>
-            
+
                                 <tr>
                                     <td width="45mm" style="text-align:left;'">
                                         No. of Cremation
@@ -179,10 +179,10 @@ if ($head->branch['Company'] == 'VENTURES') {
                                         <b>:</b>
                                     </td>
                                     <td width="50mm" style="text-align:left;'">
-                                        {{$head->Nocremate}}
+                                        {{ $head->Nocremate }}
                                     </td>
                                 </tr>
-        
+
                                 <tr>
                                     <td width="45mm" style="text-align:left;'">
                                         No. of Chapel Rental
@@ -191,7 +191,7 @@ if ($head->branch['Company'] == 'VENTURES') {
                                         <b>:</b>
                                     </td>
                                     <td width="50mm" style="text-align:left;'">
-                                        {{$head->Norent}}
+                                        {{ $head->Norent }}
                                     </td>
                                 </tr>
                             </table>
@@ -201,36 +201,38 @@ if ($head->branch['Company'] == 'VENTURES') {
 
                 {{-- no of emp --}}
                 <div
-                style='color:#222222; text-align:left; position:absolute; width:200mm; height:8mm; left:0mm; top:29mm; border:solid 0px;font-size:11px; font-weight:bold; '>
-             <span> Total numbers of Employee: {{$head->Noemp}} </span> &nbsp; <span> Total numbers of Duty: {{$head->Noduty}} </span> &nbsp; <span> Total Percentage of Duty: {{$head->Percentduty}}% </span> &nbsp;
-            </div>
+                    style='color:#222222; text-align:left; position:absolute; width:200mm; height:8mm; left:0mm; top:29mm; border:solid 0px;font-size:11px; font-weight:bold; '>
+                    <span> Total numbers of Employee: {{ $head->Noemp }} </span> &nbsp; <span> Total numbers of Duty:
+                        {{ $head->Noduty }} </span> &nbsp; <span> Total Percentage of Duty: {{ $head->Percentduty }}%
+                    </span> &nbsp;
+                </div>
                 {{-- start of table --}}
                 <div
-                style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:30mm; border:solid 0px;font-size:18px;'>
-                <hr
-                style="
+                    style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:30mm; border:solid 0px;font-size:18px;'>
+                    <hr
+                        style="
                         border: none;
                         height: 2px;
                         background-color: gray;
                     " />
-            </div>
+                </div>
 
-            <div
-            style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:34mm; border:solid 0px;font-size:13px; font-weight:bold; text-decoration:underline;'>
-         EMPLOYEE'S ON DUTY
-        </div>
+                <div
+                    style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:34mm; border:solid 0px;font-size:13px; font-weight:bold; text-decoration:underline;'>
+                    EMPLOYEE'S ON DUTY
+                </div>
 
-            <div
-            style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:36mm; border:solid 0px;font-size:18px;'>
-            <hr
-            style="
+                <div
+                    style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:36mm; border:solid 0px;font-size:18px;'>
+                    <hr
+                        style="
                     border: none;
                     height: 2px;
                     background-color: gray;
                 " />
-        </div>
+                </div>
 
-               
+
                 <div
                     style='text-align:left; position:absolute; width:200mm; height:8mm; left:0mm; top:37mm; border:solid 0px; font-size:13px;'>
                     <table style=' font-size:11px; margin-top:5mm;' width="100%">
@@ -254,7 +256,7 @@ if ($head->branch['Company'] == 'VENTURES') {
                     </table>
                 </div>
 
-                
+
         </header>
 
         <div id="table-container" style="position: relative; top:72mm; bottom:0mm; width:200mm; ">
@@ -266,19 +268,19 @@ if ($head->branch['Company'] == 'VENTURES') {
                 @foreach ($body as $row)
                     <tr>
                         <td width="45mm" style="height:6mm; text-align:left; color:#222222;">
-                            {{$row->Name}}
+                            {{ $row->Name }}
                         </td>
                         <td width="35mm" style="height:6mm; text-align:left; color:#222222;">
-                            {{$row->Position}}
+                            {{ $row->Position }}
                         </td>
                         <td width="30mm" style="height:6mm; text-align:left; color:#222222;">
-                            {{$row->Department}}
+                            {{ $row->Department }}
                         </td>
                         <td width="50mm" style="height:6mm; text-align:left; color:#222222;">
-                            {{$row->descript}}
+                            {{ $row->descript }}
                         </td>
                         <td width="40mm" style="height:6mm; text-align:center; color:#222222;">
-                          {{empty($row->ot_details) ? 'No Filed OT' : date('g:i A',strtotime($row->ot_details['starttime'])) . ' - ' . date('g:i A',strtotime($row->ot_details['endtime']))}}
+                            {{ empty($row->ot_details) ? 'No Filed OT' : date('g:i A', strtotime($row->ot_details['starttime'])) . ' - ' . date('g:i A', strtotime($row->ot_details['endtime'])) }}
                         </td>
                     </tr>
                     @php
@@ -292,15 +294,15 @@ if ($head->branch['Company'] == 'VENTURES') {
                         @endphp
 
             </table>
-        
+
             <div style="position: absolute; left: 0px; right: 0px; height: 30px;">
                 <table class='page_footer' style='width: 100%; font-size:12px;'>
                     <tr>
                         <td colspan="1" style='text-align: left; width: 33%; font-size:9px;'><b>Run
-                            date:<?php echo date('j-F Y'); ?></b></td>
-                    <td colspan="1" style='text-align: left; width: 33%; font-size:9px;'>&nbsp;</td>
-                    <td colspan="1" style='text-align: right; width: 33%; font-size:9px;'><strong
-                            class="page-number"></strong></td>
+                                date:<?php echo date('j-F Y'); ?></b></td>
+                        <td colspan="1" style='text-align: left; width: 33%; font-size:9px;'>&nbsp;</td>
+                        <td colspan="1" style='text-align: right; width: 33%; font-size:9px;'><strong
+                                class="page-number"></strong></td>
                     </tr>
                 </table>
             </div>
@@ -309,25 +311,29 @@ if ($head->branch['Company'] == 'VENTURES') {
 
             <div
                 style='text-align:left; position:absolute; width:200mm; height:10mm; left:0mm; top:-83mm; border:solid 0px; font-size:22px;'>
-                <img style="margin: 5px;" src={{$logo}} height=70 />
+                <img style="margin: 5px;" src={{ $logo }} height=70 />
             </div>
 
-            <table width="100%"
-                style='font-size:16px; position:relative; font-size:11px; top:-65mm;'>
+            <table width="100%" style='font-size:16px; position:relative; font-size:11px; top:-65mm;'>
                 <tr>
-                    <td width="45mm" style="height:6mm; text-align:center;font-weight:bold;   color:#222222;" bgcolor='E3E3E3'>
+                    <td width="45mm" style="height:6mm; text-align:center;font-weight:bold;   color:#222222;"
+                        bgcolor='E3E3E3'>
                         <b>Name</b>
                     </td>
-                    <td width="35mm" style="height:6mm; text-align:center; font-weight:bold;   color:#222222;" bgcolor='E3E3E3'>
+                    <td width="35mm" style="height:6mm; text-align:center; font-weight:bold;   color:#222222;"
+                        bgcolor='E3E3E3'>
                         <b>Position</b>
                     </td>
-                    <td width="30mm" style="height:6mm; text-align:center; font-weight:bold;   color:#222222;" bgcolor='E3E3E3'>
+                    <td width="30mm" style="height:6mm; text-align:center; font-weight:bold;   color:#222222;"
+                        bgcolor='E3E3E3'>
                         <b>Department</b>
                     </td>
-                    <td width="50mm" style="height:6mm; text-align:center; font-weight:bold;   color:#222222;" bgcolor='E3E3E3'>
+                    <td width="50mm" style="height:6mm; text-align:center; font-weight:bold;   color:#222222;"
+                        bgcolor='E3E3E3'>
                         <b>Time Schedule</b>
                     </td>
-                    <td width="40mm" style="height:6mm; text-align:center; font-weight:bold;   color:#222222;" bgcolor='E3E3E3'>
+                    <td width="40mm" style="height:6mm; text-align:center; font-weight:bold;   color:#222222;"
+                        bgcolor='E3E3E3'>
                         <b>Overtime</b>
                     </td>
                 </tr>
@@ -342,7 +348,7 @@ if ($head->branch['Company'] == 'VENTURES') {
                     <td colspan="1" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
                         <b>PREPARED BY</b>
                     </td>
-             
+
                     <td colspan="1" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
                         <b>NOTED BY</b>
                     </td>
@@ -357,7 +363,7 @@ if ($head->branch['Company'] == 'VENTURES') {
                         <b>{{ $signatories->prepared['Wname'] }}</b> <br />
                         <p style="font-size:8px!important;">{{ $signatories->prepared['Positn'] }}</p>
                     </td>
-            
+
                     <td colspan="1"
                         style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->noted['Wname'] }}</b> <br />
