@@ -1,15 +1,15 @@
 <?php
-function toHoursAndMinutes($totalMinutes) {
-  $hours = floor($totalMinutes / 60);
-  $minutes = $totalMinutes % 60;
+function toHoursAndMinutes($totalMinutes)
+{
+    $hours = floor($totalMinutes / 60);
+    $minutes = $totalMinutes % 60;
 
-  if ($hours > 0 && $minutes > 0) {
-    return "$hours" . "h " . "$minutes" . "m";
-  } elseif ($hours > 0 && $minutes === 0) {
-    return "$hours" . "h";
-  } elseif ($hours === 0 && $minutes > 0) {
-    return "$minutes" . "m";
-  }
+    // show only hour - hr's request, minutes if only minutes-kerbs
+    if ($hours > 0) {
+        return "$hours" . 'h';
+    } elseif ($hours === 0 && $minutes > 0) {
+        return "$minutes" . 'm';
+    }
 }
 ?>
 <!doctype html>
@@ -55,7 +55,7 @@ function toHoursAndMinutes($totalMinutes) {
         @php
             // initialize
             date_default_timezone_set('Asia/Hong_Kong');
-       
+
         @endphp
 
         <!-- Define header and footer blocks before your content -->
@@ -75,7 +75,8 @@ function toHoursAndMinutes($totalMinutes) {
                 <strong>{{ strtoupper($summary['Division']) }}</strong>
             </div>
             <div style='position:absolute; left:2mm; top:20mm; font-size:10px'>
-                <strong>MONTH - YEAR: {{ strtoupper(date('F', strtotime($summary['period']))) . ' - ' . $summary['pay_year'] }}</strong>
+                <strong>MONTH - YEAR:
+                    {{ strtoupper(date('F', strtotime($summary['period']))) . ' - ' . $summary['pay_year'] }}</strong>
             </div>
 
             {{-- right side --}}
@@ -99,8 +100,8 @@ function toHoursAndMinutes($totalMinutes) {
                         <tr align="center" style="border: 1px solid black;">
                             <td>{{ toHoursAndMinutes($summary['required_rendered_hours']) }}</td>
                             <td>{{ toHoursAndMinutes($summary['total_rendered_hours']) }}</td>
-                            <td>{{ toHoursAndMinutes($summary['excess_hours']) }}</td>
-                            <td>{{ toHoursAndMinutes($summary['lost_hours']) }}</td>
+                            <td>{{ toHoursAndMinutes($summary['excess_hours']) ?? '-' }}</td>
+                            <td>{{ toHoursAndMinutes($summary['lost_hours']) ?? '-' }}</td>
                             <td>{{ $summary['total_days_of_month'] }}</td>
                             <td>{{ $summary['ob'] }}</td>
                             <td>{{ $summary['wfh'] }}</td>
@@ -111,7 +112,7 @@ function toHoursAndMinutes($totalMinutes) {
                             <td>{{ $summary['rd'] }}</td>
                         </tr>
                     </table>
-                    
+
                 </div>
             </div>
 
@@ -188,7 +189,8 @@ function toHoursAndMinutes($totalMinutes) {
         <footer>
             <table class='page_footer' style='width: 100%; font-size:15px; '>
                 <tr style="border-top: solid 1px #A7A7A7;">
-                    <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php  date_default_timezone_set("Asia/Hong_Kong"); echo date('j-F Y'); ?></b></td>
+                    <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php date_default_timezone_set('Asia/Hong_Kong');
+                    echo date('j-F Y'); ?></b></td>
                     <td colspan="2" style='text-align: right; width: 50%; font-size:9px;'><strong
                             class="page-number"></strong>
                     </td>

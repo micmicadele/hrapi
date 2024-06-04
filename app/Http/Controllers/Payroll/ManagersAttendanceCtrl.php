@@ -381,6 +381,12 @@ class ManagersAttendanceCtrl extends Controller
                 array_push($final_array, $data);
             }
 
+            // added this for excess and lost hours -kerbs
+            $difference = $total_array['required_rendered_hours'] - $total_array['total_rendered_hours'];
+
+            $total_array['lost_hours'] = $difference > 0 ? $difference : 0;
+            $total_array['excess_hours'] = $difference < 0 ? $difference * -1 : 0;
+
             $pdf = Pdf::loadView('TimeKeeper.print_managers_attendance', ['raw' => $final_array, 'summary' => $total_array])->setPaper('a4', 'landscape');
             return $pdf->stream('managers_attendance-.' . $EmpID . '-' . $pay_month_name . '-' . $pay_year . ".pdf"); // ->download
 
