@@ -1708,7 +1708,7 @@ class ComputationCtrl extends Controller
             $temp_date2 = $ob_time2 <= $ot_date2 ? $ob_time2 : $ot_date2;
 
             //OB SAME DAY
-            if ($ob_date1->format('m-d-y') === $ob_date2->format('m-d-y')) {
+            if ($ob_date1->format('m-d-y') === $ob_date2->format('m-d-y') && !$isRestDay) {
                 // check early and late ot, no early and late ot checker in the rd & holi
                 if ($temp_date1 < $requiredMinLog && $temp_date2 > $requiredMaxLog) {
                     // EARLY OT
