@@ -68,7 +68,7 @@ class CalamityFundCtrl extends Controller
         $ee_details = tEmployee::find($empid);
         $is_member = true;
 
-        if ($ee_details->Bsalary == 0) {
+        if ((int) $ee_details->Bsalary == 0) {
             $is_member = false;
         }
 
