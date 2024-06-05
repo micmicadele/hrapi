@@ -2226,6 +2226,10 @@ class ComputationCtrl extends Controller
             // if timeid logs == 2 but rendered logs is > 2
             if ($time_id_details['no_of_logs'] == 2 && $rendered_logs['no_of_logs'] > 2) {
                 $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['min_and_max_logs']['max'], 2);
+            }
+            // this will check also if morning leave occur. -kerbs
+            elseif (!$rendered_logs['renderedLogs']['LOG1'] && !$rendered_logs['renderedLogs']['LOG2']) {
+                $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['renderedLogs']['LOG4'], 2);
             } else {
                 $totalUnderTime += $this->computeMinutes($time_id_details['requiredLogs']['LOG2'], $rendered_logs['renderedLogs']['LOG2'], 2);
             }
