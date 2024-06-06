@@ -246,7 +246,7 @@ class ComputationCtrl extends Controller
                 $undertime = $this->computeUnderTime($employee_details, $required_logs, $holiday, $rendered_logs, $filed_wfh, $filed_time_adjustment, $filed_business_lunch, $filed_ot);
 
                 $flexi_time = $this->computeFlexiTime($required_logs, $rendered_logs, $filed_ob, $isFlexi, $holiday['is_holiday']);
-                $overtime = $this->computeOverTime($tr_date, $required_logs, $rendered_logs, $filed_ob, $holiday['is_holiday'], $filed_ot, $filed_wfh);
+                $overtime = $this->computeOverTime($tr_date, $required_logs, $rendered_logs, $filed_ob, $holiday['is_holiday'], $filed_ot, $filed_wfh, $employee_details);
                 $overtime_code = ($overtime > 0) ? $data_fetch->getOTCodes($required_logs, $holiday) : 0;
 
                 $night_differential = $this->computeNightDiff($tr_date, $employee_details, $rendered_logs, $required_logs, $filed_ob, $filed_ot_desc_nd, $holiday['is_holiday'], $isFlexi);
@@ -330,7 +330,7 @@ class ComputationCtrl extends Controller
                 }
 
                 if ($total_emergency_leave > 5) {
-                    $absent = $emergency_leave;
+                    $absent += $emergency_leave;
                 }
 
                 // SL
@@ -1640,7 +1640,7 @@ class ComputationCtrl extends Controller
         return $total;
     }
 
-    public function computeOverTime(string $tr_date, $required_logs, $rendered_logs, $ob, $isHoliday, $overtime, $isWFH)
+    public function computeOverTime(string $tr_date, $required_logs, $rendered_logs, $ob, $isHoliday, $overtime, $isWFH, $ee_info)
     {
         $current_date = new DateTime($tr_date);
 
@@ -1658,6 +1658,11 @@ class ComputationCtrl extends Controller
             $checkOt = $this->computeFullOT($ot_date1_new, $ot_date2_new, null, $required_logs, $isHoliday);
 
             if ($checkOt < 60) {
+                return 0;
+            }
+
+            // if supervisor ot is less than 3 hrs -kerbs
+            if ($ee_info->LevelID <= 3  && $checkOt < 180) {
                 return 0;
             }
         } else {
@@ -1705,7 +1710,9 @@ class ComputationCtrl extends Controller
             $ot_date2 = new DateTime($overtime[0]->tTo);
 
             $temp_date1 = $ob_time1 >= $ot_date1 ?  $ob_date1 : $ot_date1;
-            $temp_date2 = $ob_time2 <= $ot_date2 ? $ob_time2 : $ot_date2;
+            // for example '8am' <= '5pm' && 8am > 1pm
+            // check ob2 is not below ot1 -kerbs
+            $temp_date2 = $ob_time2 <= $ot_date2 && $ob_time2 > $ot_date1 ? $ob_time2 : $ot_date2;
 
             //OB SAME DAY
             if ($ob_date1->format('m-d-y') === $ob_date2->format('m-d-y') && !$isRestDay) {
