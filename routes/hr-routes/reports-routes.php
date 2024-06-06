@@ -7,8 +7,8 @@ use Illuminate\Support\Facades\Route;
 Route::group(
     ['prefix' => 'reports/weekly-accomp-report'],
     function () {
+        Route::get('/show/{EmpID}/{tr_date}', [WeeklyAccompReportCtrl::class, 'show']);
         Route::post('/save', [WeeklyAccompReportCtrl::class, 'store']);
-
 
         //printing
         Route::group(

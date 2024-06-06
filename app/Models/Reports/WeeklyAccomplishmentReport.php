@@ -10,6 +10,7 @@ class WeeklyAccomplishmentReport extends Model
     use HasFactory;
 
     protected $table = 'tbl_war';
+    protected $primaryKey = 'id';
 
     protected $fillable = [
         'EmpID',

@@ -3,9 +3,13 @@
 namespace App\Http\Controllers\Reports;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Timekeeper\DataFetchCtrl;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Employee\EmployeeSuspensions;
 use App\Models\Libraries\ApprovedLeave;
 use App\Models\Libraries\ApprovedOB;
+use App\Models\Libraries\Holiday;
+use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\Reports\WeeklyAccomplishmentReport;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DateInterval;
@@ -37,7 +41,7 @@ class WeeklyAccompReportCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $is_existing = $this->checkIfDuplicate($request->tr_date, $request->EmpID);
+        $is_existing = $this->checkIfDuplicate($request->tr_date, $request->EmpID, $request?->id);
 
         if ($is_existing) {
             return response()->json(['message' => 'Accomplishment report for ' . date('F d, Y', strtotime($request->tr_date))  . ' has already been set.'], 400);
@@ -55,7 +59,16 @@ class WeeklyAccompReportCtrl extends Controller
             $request['Division'] = trim($Employee_Details->Division);
             $request['Department'] = trim($Employee_Details->Department);
 
-            WeeklyAccomplishmentReport::create($request->all());
+            WeeklyAccomplishmentReport::updateOrCreate(
+                ['id' => $request->id],
+                [
+                    'EmpID' => $request->EmpID,
+                    'Division' => $request->Division,
+                    'Department' => $request->Department,
+                    'tr_date' => $request->tr_date,
+                    'accomplishment' => $request->accomplishment,
+                ]
+            );
 
             DB::commit();
             return response()->json(['message' => 'Success!, Report has been saved.']);
@@ -69,13 +82,23 @@ class WeeklyAccompReportCtrl extends Controller
         }
     }
 
-    public function checkIfDuplicate(string $tr_date, string $EmpID)
+    public function show($EmpID, $tr_date)
+    {
+        $war_data = WeeklyAccomplishmentReport::where('empid', $EmpID)
+            ->whereDate('tr_date', $tr_date)
+            ->first();
+
+        return response()->json($war_data);
+    }
+
+    public function checkIfDuplicate(string $tr_date, string $EmpID,  $id = 0)
     {
         $is_existing = WeeklyAccomplishmentReport::select(
             'EmpID',
         )
             ->whereDate('tr_date', '=', $tr_date)
             ->where('EmpID', '=', $EmpID)
+            ->where('id', '!=', $id)
             ->get();
 
         if (count($is_existing) > 0) {
@@ -123,6 +146,7 @@ class WeeklyAccompReportCtrl extends Controller
                 ->where('EmpID', $EmpID)
                 ->orderBy('tr_date')
                 ->first();
+
             if (!empty($data)) {
                 $row_data->accomplishment = $data->accomplishment;
             }
@@ -150,6 +174,7 @@ class WeeklyAccompReportCtrl extends Controller
 
         if (!empty($leave_details)) {
             $row_data->accomplishment = ($row_data->accomplishment != '' ? $row_data->accomplishment : 'ON LEAVE') . ' - ' . $leave_details->LvType . ' | ' . $leave_details->Description;
+            return;
         }
 
         //ob
@@ -161,7 +186,101 @@ class WeeklyAccompReportCtrl extends Controller
 
         if (!empty($ob_details)) {
             $row_data->accomplishment = ($row_data->accomplishment != '' ? $row_data->accomplishment : 'ON OFFICIAL BUSINESS') . ' - ' . $ob_details->DestLoc . ' | ' . $ob_details->Description . ' - Accomplishment: ' . $ob_details->accomplishment;
+            return;
         }
+
+        //suspension
+        $sus_details = EmployeeSuspensions::where('empid', $EmpID)
+            ->whereRaw('? between CAST(dFrom AS DATE) AND CAST(dTo AS DATE)', [$tr_date])
+            ->first();
+
+        if (!empty($sus_details)) {
+            $row_data->accomplishment = ('ON SUSPENSION');
+            return;
+        }
+
+        //rest day
+        $is_rest_day = $this->getRequiredLogs($tr_date, $EmpID);
+
+        if ($is_rest_day['no_of_logs'] == 0) {
+            $row_data->accomplishment = ('REST DAY');
+            return;
+        }
+
+        //holiday
+        $is_holiday = $this->getHoliday($tr_date, $EmpID);
+
+        if ($is_holiday['is_holiday']) {
+            $row_data->accomplishment = ($is_holiday['details']->CalDesc);
+            return;
+        }
+    }
+
+    public function getHoliday(string $tr_date, $EmpID)
+    {
+        $is_holiday = false;
+        $holiday_date = new DateTime($tr_date);
+
+        $ee_info = EmployeeInformation::select('Division')
+            ->where('EmpID', $EmpID)
+            ->first();
+
+        $Division = $ee_info->Division;
+
+        $holiday = Holiday::where('CalDate', '=', $holiday_date)
+            ->where(function ($query) use ($Division) {
+                $query->where('Branch', '=', null)
+                    ->orWhere('Branch', '=', $Division);
+            })
+            ->first();
+
+        if (!empty($holiday)) {
+            $is_holiday = true;
+        }
+
+        return (array) ['details' => $holiday, 'is_holiday' => $is_holiday];
+    }
+
+    public function getRequiredLogs(string $tr_date, string $EmpID)
+    {
+        $tk_util = new DataFetchCtrl();
+
+        $ee_info = EmployeeInformation::select('TimeID')
+            ->where('EmpID', $EmpID)
+            ->first();
+
+        $dtr_info = TDTRBranch::select('*')
+            ->whereDate('trdate', $tr_date)
+            ->where('empid', $EmpID)
+            ->first();
+
+        $date = new DateTime($tr_date);
+
+        $no_of_logs = 0;
+
+        $requiredLogs = (array) [
+            'LOG1' => null,
+            'LOG2' => null,
+            'LOG3' => null,
+            'LOG4' => null,
+        ];
+
+        $schedule = $tk_util->getSchedule((int) $dtr_info->timeid, $date->format('Y-m-d'));
+
+        if (empty($schedule)) {
+            $schedule = $tk_util->getSchedule((int) $ee_info->TimeID, $date->format('Y-m-d'));
+        }
+
+        $requiredLogs['LOG1'] = (is_null($schedule->in1) || empty($schedule->in1)) ? null : new DateTime($schedule->in1);
+        $requiredLogs['LOG2'] = (is_null($schedule->out1) || empty($schedule->out1)) ? null : new DateTime($schedule->out1);
+        $requiredLogs['LOG3'] = (is_null($schedule->in2) || empty($schedule->in2)) ? null : new DateTime($schedule->in2);
+        $requiredLogs['LOG4'] = (is_null($schedule->out2) || empty($schedule->out2)) ? null : new DateTime($schedule->out2);
+
+        foreach ($requiredLogs as $key => $value) {
+            $no_of_logs += (is_null($value)) ? 0 : 1;
+        }
+
+        return (array) ['is_required' => true, 'no_of_logs' => $no_of_logs];
     }
 
     public function printDepartmentReport($date_from, $date_to, $department, $division, $UserID)
