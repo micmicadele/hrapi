@@ -249,7 +249,7 @@ class WeeklyAccompReportCtrl extends Controller
             ->where('EmpID', $EmpID)
             ->first();
 
-        $dtr_info = TDTRBranch::select('*')
+        $dtr_info = TDTRBranch::select('timeid')
             ->whereDate('trdate', $tr_date)
             ->where('empid', $EmpID)
             ->first();
@@ -265,7 +265,7 @@ class WeeklyAccompReportCtrl extends Controller
             'LOG4' => null,
         ];
 
-        $schedule = $tk_util->getSchedule((int) $dtr_info->timeid, $date->format('Y-m-d'));
+        $schedule = $tk_util->getSchedule((int) $dtr_info?->timeid, $date->format('Y-m-d'));
 
         if (empty($schedule)) {
             $schedule = $tk_util->getSchedule((int) $ee_info->TimeID, $date->format('Y-m-d'));
