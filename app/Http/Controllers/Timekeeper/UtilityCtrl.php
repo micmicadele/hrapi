@@ -46,12 +46,12 @@ class UtilityCtrl extends Controller
         date_default_timezone_set("Asia/Hong_Kong");
 
         $logs = TDTRBranch::select('tdtrbranch.empid', 'in1', 'out1', 'in2', 'out2', 'trdate', 'tdtrbranch.uniqueid')
-        ->leftJoin('tEmployee', 'tdtrbranch.empid', '=', 'tEmployee.EmpID')
-        ->where('tEmployee.Division', '=', 'Eternal Gardens - Head Office')
-        ->where('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
-        ->get();
+            ->leftJoin('tEmployee', 'tdtrbranch.empid', '=', 'tEmployee.EmpID')
+            ->where('tEmployee.Division', '=', 'Eternal Gardens - Head Office')
+            ->where('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
+            ->get();
 
-        foreach($logs as $value) {
+        foreach ($logs as $value) {
             $logs_to_sort = (array)
             [
                 $value['in1'],
@@ -61,10 +61,10 @@ class UtilityCtrl extends Controller
             ];
 
             $new_array = [
-                'in1' =>null,
-                'out1' =>null,
-                'in2' =>null,
-                'out2' =>null,
+                'in1' => null,
+                'out1' => null,
+                'in2' => null,
+                'out2' => null,
             ];
 
             $filtered_logs = array_filter($logs_to_sort);
@@ -72,7 +72,7 @@ class UtilityCtrl extends Controller
             sort($filtered_logs);
 
             //sorted logs
-            foreach($filtered_logs as $key => $corrected_logs) {
+            foreach ($filtered_logs as $key => $corrected_logs) {
 
                 switch ($key) {
                     case 0:
@@ -91,14 +91,12 @@ class UtilityCtrl extends Controller
             }
 
             TDTRBranch::where('uniqueid', '=', $value['uniqueid'])
-            ->where('empid', '=', $value['empid'])
-            ->where('trdate', '=', $value['trdate'])
-            ->update($new_array);
-
+                ->where('empid', '=', $value['empid'])
+                ->where('trdate', '=', $value['trdate'])
+                ->update($new_array);
         }
 
         return response()->json(['message' => 'Sorting Success']);
-
     }
 
     public function updateLogs(Request $request)
@@ -362,14 +360,25 @@ class UtilityCtrl extends Controller
 
         $helper = new HelpersCtrl();
         $monthName = date('F', strtotime($year . '-' . $month . '-01'));
+        $past_month = date('F', strtotime($year . '-' . ($month - 1) . '-01'));
 
-        $date_periods = $helper->dateRangeHandler($year, $month -1);
+        $date_periods = $helper->dateRangeHandler($year, $month - 1);
         // set date period
         $period = $date_periods->start_period . ' - ' . $date_periods->end_period;
 
         $actual_date_period =  $helper->dateRangeHandler($year, $month);
         $end_period = $actual_date_period->end_period;
 
+        //get last month
+        $total_attendance_last_month = AttendanceSummary::select('tSummOfAttendance.EmpID')
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSummOfAttendance.empid')
+            ->where('tSummOfAttendance.pmonth', '=', $past_month)
+            ->where('tSummOfAttendance.pyear', '=', $year)
+            ->where('tSummOfAttendance.division', '=', trim($division))
+            ->where('tSummOfAttendance.pay_freq', '=', $pay_freq)
+            ->count();
+
+        //get month now
         $attendance = AttendanceSummary::select('tSummOfAttendance.*')
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSummOfAttendance.empid')
             ->where('tSummOfAttendance.pmonth', '=', $monthName)
@@ -403,6 +412,7 @@ class UtilityCtrl extends Controller
             'pay_freq' => $pay_freq,
             'division' => trim($division),
             'total_ee' => count($final_array),
+            'total_attendance_last_month' => $total_attendance_last_month,
         ];
 
         $pdf = Pdf::loadView('TimeKeeper.print_attendance', ['head' => $head, 'data' => $final_array])->setPaper('legal', 'landscape');
