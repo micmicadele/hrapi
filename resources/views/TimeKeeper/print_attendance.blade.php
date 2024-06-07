@@ -257,7 +257,8 @@
                             <b>Total Employees: {{ $head['total_ee'] }}</b>
                         </td>
                         <td style='text-align: center; width: 50%; font-size:9px;'><b>Run date:<?php date_default_timezone_set("Asia/Hong_Kong");
-                                                                                                echo date('j-F Y'); ?></b>
+                                                                                                date_default_timezone_set("Asia/Hong_Kong");
+                                                                                                echo date('j-F Y h:i a'); ?></b>
                         </td>
                         <td colspan="2" style='text-align: right; width: 25%; font-size:9px;'><strong class="page-number"></strong>
                         </td>
@@ -363,7 +364,7 @@
                     </td>
 
                     <td style='text-align: center; width: 25%; font-size:9px;'><b>Run date:<?php date_default_timezone_set("Asia/Hong_Kong");
-                                                                                            echo date('j-F Y'); ?></b></td>
+                                                                                            echo date('j-F Y h:i a'); ?></b></td>
                     <td colspan="2" style='text-align: right; width: 25%; font-size:9px;'><strong class="page-number"></strong>
                     </td>
                 </tr>

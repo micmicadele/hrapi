@@ -37,8 +37,7 @@
 <body>
     <page backtop="35mm" backbottom="5mm" backleft="1mm" backright="1mm">
         <header>
-            <div
-                style="
+            <div style="
                         text-align: left;
                         position: absolute;
                         width: 200mm;
@@ -51,8 +50,7 @@
                 <img style="margin: 5px" src="eg_logo.png" height="70" />
             </div>
 
-            <div
-                style="
+            <div style="
                         color: #222222;
                         text-align: center;
                         position: absolute;
@@ -66,8 +64,7 @@
                     ">
                 <b>HUMAN RESOURCES MANAGEMENT</b>
             </div>
-            <div
-                style="
+            <div style="
                         position: absolute;
                         width: 18mm;
                         height: 8mm;
@@ -76,8 +73,7 @@
                         background: #7e7e7e;
                     ">
             </div>
-            <div
-                style="
+            <div style="
                         position: absolute;
                         width: 18mm;
                         height: 8mm;
@@ -86,8 +82,7 @@
                         background: #7e7e7e;
                     ">
             </div>
-            <div
-                style="
+            <div style="
                         text-align: left;
                         position: absolute;
                         width: 200mm;
@@ -101,8 +96,7 @@
                 Below are employees who, according to our records, have demonstrated dedication and hard work. They are
                 long-serving employees who have been with the company for a considerable amount of time and deserve
                 recognition.
-                <hr
-                    style="
+                <hr style="
                             border: none;
                             height: 2px;
                             background-color: black;
@@ -111,117 +105,107 @@
         </header>
 
         <div id="table-container" style="position: relative; top: 35mm; bottom: 0mm; width: 200mm">
-            <table width="100%"
-                style="font-size: 16px; position: relative; font-weight: bold; border-collapse: collapse;">
+            <table width="100%" style="font-size: 16px; position: relative; font-weight: bold; border-collapse: collapse;">
                 @php
-                    $total_rows = 0;
+                $total_rows = 0;
 
                 @endphp
                 @foreach ($awardees as $index => $row)
-                    <tr>
-                        <td width="40mm" align="left" style="font-size: 13px;">
-                            {{ $row['division'] }}
-                        </td>
-                        <td width="160mm" align="left" style="padding: 1px 0 1px 0; font-size: 11px;">
-                            <table width="100%"
-                                style="font-size: 9px!important; position: relative; font-weight: bold; border-collapse: collapse; ">
-                                <tr style="font-weight:bold; ">
-                                    <th width="35%" align="left">
-                                        NAME
-                                    </th>
-                                    <th width="35%" align="left">
-                                        POSITION
-                                    </th>
-                                    <th width="15%" align="left">
-                                        YEARS
-                                    </th>
-                                    <th width="15%" align="left">
-                                        HIRE DATE
-                                    </th>
-                                </tr>
-                                @foreach ($row['awardees'] as $employee)
-                                    <tr>
-                                        <td width="35%" align="left">
-                                            {{ $employee['Wname'] }}
-                                        </td>
-                                        <td width="35%" align="left">
-                                            {{ $employee['Positn'] }}
-                                        </td>
-                                        <td width="15%" align="left">
-                                            {{ $employee['yrs_in_service'] }}
-                                        </td>
-                                        <td width="15%" align="left">
-                                            {{ date('F, d Y', strtotime($employee['dHired'])) }}
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </table>
-                        </td>
+                <tr>
+                    <td width="40mm" align="left" style="font-size: 13px;">
+                        {{ $row['division'] }}
+                    </td>
+                    <td width="160mm" align="left" style="padding: 1px 0 1px 0; font-size: 11px;">
+                        <table width="100%" style="font-size: 9px!important; position: relative; font-weight: bold; border-collapse: collapse; ">
+                            <tr style="font-weight:bold; ">
+                                <th width="35%" align="left">
+                                    NAME
+                                </th>
+                                <th width="35%" align="left">
+                                    POSITION
+                                </th>
+                                <th width="15%" align="left">
+                                    YEARS
+                                </th>
+                                <th width="15%" align="left">
+                                    HIRE DATE
+                                </th>
+                            </tr>
+                            @foreach ($row['awardees'] as $employee)
+                            <tr>
+                                <td width="35%" align="left">
+                                    {{ $employee['Wname'] }}
+                                </td>
+                                <td width="35%" align="left">
+                                    {{ $employee['Positn'] }}
+                                </td>
+                                <td width="15%" align="left">
+                                    {{ $employee['yrs_in_service'] }}
+                                </td>
+                                <td width="15%" align="left">
+                                    {{ date('F, d Y', strtotime($employee['dHired'])) }}
+                                </td>
+                            </tr>
+                            @endforeach
+                        </table>
+                    </td>
+                </tr>
+                @php
+                $total_rows += count($row['awardees']);
+                @endphp
+                @if ($total_rows < 25) <tr style="height: 5px;">
+                    <td colspan="2" style="border-bottom: 1px solid #000;"></td>
                     </tr>
-                    @php
-                        $total_rows += count($row['awardees']);
-                    @endphp
-                    @if ($total_rows < 25)
-                        <tr style="height: 5px;">
-                            <td colspan="2" style="border-bottom: 1px solid #000;"></td>
-                        </tr>
                     @endif
 
                     @if ($total_rows > 25)
-                        @php
-                            $total_rows = 1;
-                        @endphp
+                    @php
+                    $total_rows = 1;
+                    @endphp
 
-                        <div style="position: fixed; bottom: 10px; left: 0px; right: 0px; height: 50px;">
-                            <table class='page_footer' style='width: 100%; font-size:12px;'>
-                                <tr>
-                                    <td style='text-align: left; width: 50%; font-size:9px;'><b>Run
-                                            date:<?php echo date('j-F Y'); ?></b></td>
-                                    <td style='text-align: right; width: 50%; font-size:9px;'><strong
-                                            class="page-number"></strong>
-                                    </td>
-                                </tr>
-                            </table>
-                        </div>
-                        <div
-                            style="
+                    <div style="position: fixed; bottom: 10px; left: 0px; right: 0px; height: 50px;">
+                        <table class='page_footer' style='width: 100%; font-size:12px;'>
+                            <tr>
+                                <td style='text-align: left; width: 50%; font-size:9px;'><b>Run
+                                        date:<?php date_default_timezone_set("Asia/Hong_Kong");
+                                                echo date('j-F Y h:i a'); ?></b></td>
+                                <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"></strong>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div style="
                                 text-align: left;
                                 position: absolute;
                                 width: 200mm;
                                 height: 0mm;
                                 left: 0mm;
-                 
+
                                 border: solid 0px;
                                 font-size: 14px;
                                 font-weight: bold;
                             ">
 
-                            <hr
-                                style="
+                        <hr style="
                                     border: none;
                                     height: 2px;
                                     background-color: black;
                                 " />
-                        </div>
-                        <div style="page-break-after: always;"></div>
+                    </div>
+                    <div style="page-break-after: always;"></div>
 
-                        <div
-                            style='text-align:left; position:absolute; width:200mm; height:10mm; left:0mm; top:-50mm; border:solid 0px; font-size:22px;'>
-                            <img style="margin: 5px;" src="eg_logo.png" height=70 />
-                        </div>
+                    <div style='text-align:left; position:absolute; width:200mm; height:10mm; left:0mm; top:-50mm; border:solid 0px; font-size:22px;'>
+                        <img style="margin: 5px;" src="eg_logo.png" height=70 />
+                    </div>
 
-                        <div
-                            style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:-33mm; border:solid 0px; background:#e0dede; font-size:18px;'>
-                            <b>HUMAN RESOURCES MANAGEMENT</b>
-                        </div>
-                        <div
-                            style='position:absolute; width:18mm; height:8mm; left:0mm; top:-33mm;; background:#7e7e7e; '>
-                        </div>
-                        <div
-                            style='position:absolute; width:18mm; height:8mm; right:0mm; top:-33mm;; background:#7e7e7e; '>
-                        </div>
-                        <div
-                            style="
+                    <div style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:-33mm; border:solid 0px; background:#e0dede; font-size:18px;'>
+                        <b>HUMAN RESOURCES MANAGEMENT</b>
+                    </div>
+                    <div style='position:absolute; width:18mm; height:8mm; left:0mm; top:-33mm;; background:#7e7e7e; '>
+                    </div>
+                    <div style='position:absolute; width:18mm; height:8mm; right:0mm; top:-33mm;; background:#7e7e7e; '>
+                    </div>
+                    <div style="
         text-align: left;
         position: absolute;
         width: 200mm;
@@ -232,18 +216,17 @@
         font-size: 14px;
         font-weight: bold;
     ">
-                            Below are employees who, according to our records, have demonstrated dedication and hard
-                            work. They are long-serving employees who have been with the company for a considerable
-                            amount of time and deserve recognition.
-                            <hr
-                                style="
+                        Below are employees who, according to our records, have demonstrated dedication and hard
+                        work. They are long-serving employees who have been with the company for a considerable
+                        amount of time and deserve recognition.
+                        <hr style="
             border: none;
             height: 2px;
             background-color: black;
         " />
-                        </div>
+                    </div>
                     @endif
-                @endforeach
+                    @endforeach
             </table>
 
         </div>
@@ -257,8 +240,7 @@
                     </td>
                 </tr>
                 <tr style="border: 1px solid #7e7e7e">
-                    <td colspan="2"
-                        style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                    <td colspan="2" style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->prepared['Wname'] }}</b> <br />
                         <p style="font-size:8px!important;">{{ $signatories->prepared['Positn'] }}</p>
                     </td>
@@ -266,7 +248,8 @@
                 <tr>
 
                     <td style='text-align: left; width: 50%; font-size:9px;'><b>Run
-                            date:<?php echo date('j-F Y'); ?></b></td>
+                            date:<?php date_default_timezone_set("Asia/Hong_Kong");
+                                    echo date('j-F Y h:i a'); ?></b></td>
                     <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"></strong>
                     </td>
                 </tr>
