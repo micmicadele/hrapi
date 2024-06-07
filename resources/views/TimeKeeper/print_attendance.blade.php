@@ -256,7 +256,10 @@
                         <td style='text-align: left; width: 25%; font-size:9px;'>
                             <b>Total Employees: {{ $head['total_ee'] }}</b>
                         </td>
-                        <td style='text-align: center; width: 50%; font-size:9px;'><b>Run date:<?php date_default_timezone_set("Asia/Hong_Kong");
+                        <td style='text-align: left; width: 25%; font-size:9px;'>
+                            <b>Total Employees on last month's attendance: {{ $head['total_attendance_last_month'] }}</b>
+                        </td>
+                        <td style='text-align: center; width: 25%; font-size:9px;'><b>Run date:<?php date_default_timezone_set("Asia/Hong_Kong");
                                                                                                 date_default_timezone_set("Asia/Hong_Kong");
                                                                                                 echo date('j-F Y h:i a'); ?></b>
                         </td>
