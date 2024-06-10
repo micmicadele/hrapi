@@ -15,8 +15,8 @@ use Illuminate\Support\Facades\Validator;
 class ApplicantCtrl extends Controller
 {
     protected $rules = [
-        'firstname' => ['required', 'string', 'max:55'],
-        'lastname' => ['required', 'string', 'max:55'],
+        'firstName' => ['required', 'string', 'max:55'],
+        'lastName' => ['required', 'string', 'max:55'],
         'statusOfEmployment' => ['required', 'string', 'max:255'],
     ];
 
