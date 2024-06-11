@@ -69,8 +69,10 @@ Route::group(
     ['prefix' => 'employee/information-sheet'],
     function () {
         Route::get('/', [EmployeeInformationCtrl::class, 'index']);
+        Route::get('/last-emp-id', [EmployeeInformationCtrl::class, 'getLatestEmployeeID']);
         Route::get('/show/{EmpID}', [EmployeeInformationCtrl::class, 'show']);
         Route::get('/fetch-non-hr-data/{EmpID}', [EmployeeInformationCtrl::class, 'dataForNonHR']);
+        Route::post('/save', [EmployeeInformationCtrl::class, 'store']);
         Route::patch('/update/{EmpID}', [EmployeeInformationCtrl::class, 'update']);
     }
 );
@@ -143,7 +145,6 @@ Route::group(
         Route::get('/details/{vid}/{vdate}/{empid}', [DisciplinaryActionCtrl::class, 'getPreviousViolations']);
         Route::get('/print/{id}/{UserID}', [DisciplinaryActionCtrl::class, 'printViolation']);
         Route::patch('/update/{id}', [DisciplinaryActionCtrl::class, 'update']);
-
     }
 );
 
@@ -447,8 +448,12 @@ Route::group(
         Route::get('/cutoffs', [LibraryCtrl::class, 'getCutoffs']);
         //department
         Route::get('/departments', [LibraryCtrl::class, 'getDepartments']);
-        //position
+        //posit
         Route::get('/positions', [LibraryCtrl::class, 'getPositions']);
+        //payco
+        Route::get('/paying-company', [LibraryCtrl::class, 'getPayCo']);
+        //time id
+        Route::get('/time-schedules',  [LibraryCtrl::class, 'getTimeSched']);
         //executives
         Route::get('/executives', [LibraryCtrl::class, 'getExecutives']);
         //managers and up

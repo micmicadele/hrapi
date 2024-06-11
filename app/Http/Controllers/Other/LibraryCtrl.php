@@ -9,7 +9,9 @@ use App\Models\Libraries\BranchLibrary;
 use App\Models\Libraries\Department;
 use App\Models\Libraries\JobDescription;
 use App\Models\Libraries\LBUsers;
+use App\Models\Libraries\PayingCompany;
 use App\Models\Libraries\Position;
+use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\tEmployee;
 use Illuminate\Support\Facades\DB;
@@ -112,6 +114,20 @@ class LibraryCtrl extends Controller
         if ($cutoff) {
             return response()->json($cutoff);
         }
+    }
+
+    public function getPayCo()
+    {
+        $data = PayingCompany::orderBy('PayCo', 'asc')->get();
+
+        return response()->json($data);
+    }
+
+    public function getTimeSched()
+    {
+        $data = TimeSchedLibrary::orderBy('timeid', 'asc')->get();
+
+        return response()->json($data);
     }
 
     public function getPositions()
@@ -239,7 +255,7 @@ class LibraryCtrl extends Controller
         $end = date('Y-m-d', strtotime('last day of +1 month'));
 
         $query = DB::table('lbHolCal')
-            ->select('CalDesc', 'HCalID','Caldate', 'holcode1', 'lbHoliday.HolType')
+            ->select('CalDesc', 'HCalID', 'Caldate', 'holcode1', 'lbHoliday.HolType')
             ->leftJoin('lbHoliday', 'lbHolCal.holcode1', '=', 'lbHoliday.HolID')
             ->whereBetween('caldate', [$start, $end]);
 
