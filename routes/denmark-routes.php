@@ -270,7 +270,7 @@ Route::group(
     function () {
         Route::get('/{mrfID}', [ApplicantCtrl::class, 'index']);
         Route::get('/applicant/{id}', [ApplicantCtrl::class, 'show']);
-        Route::get('/print/{id}', [ApplicantCtrl::class, 'show']);
+        Route::get('/print/{id}', [ApplicantCtrl::class, 'print']);
         Route::post('/save', [ApplicantCtrl::class, 'store']);
         Route::patch('/update/{id}', [ApplicantCtrl::class, 'update']);
         Route::delete('/deleteApplicant/{id}', [ApplicantCtrl::class, 'delete']);

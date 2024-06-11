@@ -103,6 +103,35 @@ class ApplicantCtrl extends Controller
                 $data->no_of_days = $elapsed;
             }
 
+            return response()->json($data);
+        }
+        return response()->json(['message' => 'MRF was not found'], 400);
+    }
+
+    public function print($id)
+    {
+        $data = ApplicantMonitoring::where('id', $id)->first();
+
+        if (!empty($data)) {
+            $mrf_details = ManpowerRequest::select('rsdate', 'position', 'branch', 'lbBranch.BrAddress', 'lbBranch.Company')
+                ->join('lbBranch', 'lbBranch.BrLoc', '=', 'tmrf.branch')
+                ->where('rsno', '=', str_pad($data->mrfID, 8, '0', STR_PAD_LEFT))
+                ->first();
+
+            $data->position = $mrf_details->position;
+            $data->branch = $mrf_details->branch;
+            $data->Company = $mrf_details->Company;
+            $data->BrAddress = $mrf_details->BrAddress;
+
+            if ($data->dateHired !== '' && $data->dateHired !== null) {
+                $datetime1 = new DateTime($mrf_details?->rsdate);
+                $datetime2 = new DateTime($data->dateHired);
+                $interval = $datetime1->diff($datetime2);
+                $elapsed = $interval->format('%a');
+
+                $data->no_of_days = $elapsed;
+            }
+
             $pdf = Pdf::loadView('ApplicantMonitoring.print-applicant-monitoring', ['head' => $data])->setPaper('letter', 'portrait');
             return $pdf->stream('MRF#_.' . $data->mrfID . '_Applicant#_' . $id . ".pdf"); // ->download
         }
