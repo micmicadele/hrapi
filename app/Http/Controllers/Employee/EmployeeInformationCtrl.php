@@ -7,32 +7,168 @@ use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeDependents;
 use App\Models\Employee\EmployeeEducation;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Employee\PreviousEmployeeRecord;
 use App\Models\Employee\TemporaryBranchAssignment;
 use App\Models\PayrollExtraction\ZXBSAmt;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class EmployeeInformationCtrl extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-
-    protected $rules = [
+    protected $tEmployee_rules = [
         'EmpID' => ['required', 'unique:tEmployee'],
-        'atmAcctNum' => ['unique:tEmployee'],
+        'Fname' => ['required'],
+        'Lname'  => ['required'],
+        'DOB' => ['required'],
+        'POB' => ['required'],
+        'dHired' => ['required'],
+        'Department' => ['required'],
+        'Division' => ['required'],
+        'Positn' => ['required'],
     ];
 
-    protected $update_rules = [
-        'atmAcctNum' => ['unique:tEmployee'],
-    ];
-
-    protected $messages = [
+    protected $tEmployee_messages = [
         'EmpID.required' => 'Please indicate Employee ID!',
+        'Fname.required' => 'Please indicate first name',
+        'Lname.required' => 'Please indicate last name',
+        'DOB.required' => 'Please indicate date of birth',
+        'POB.required' => 'Please indicate place of birth',
+        'dHired.required' => 'Please indicate hire date!',
+        'Department' => 'Please indicate Department',
+        'Division' => 'Please indicate Division',
+        'Positn' => 'Please indicate Position',
         'EmpID.unique' => 'Employee ID already exists, please check and try again.',
-        'atmAcctNum.unique' => 'ATM account number already exists, please check and try again.'
+        'atmAcctNum.unique' => 'ATM account number already exists, please check and try again.',
+        'SSSNo.unique' => 'SSS number already exists, please check and try again.',
+        'TIN.unique' => 'TIN number already exists, please check and try again.',
+        'PAGNo.unique' => 'PAG-IBIG number already exists, please check and try again.',
+        'pagIBIGMP2acctno.unique' => 'PAG-IBIG MP2 number already exists, please check and try again.',
+        'PhilHealthID.unique' => 'Philhealth number already exists, please check and try again.',
+    ];
+
+    protected $tEmployee = [
+        'Lname',
+        'Fname',
+        'Mname',
+        'SSSNo',
+        'TIN',
+        'PAGNo',
+        'NickN',
+        'DOB',
+        'POB',
+        'HAddr',
+        'HTelno',
+        'PAddr',
+        'PTelno',
+        'Email',
+        'Sex',
+        'Height',
+        'Weight',
+        'Religion',
+        'Citizen',
+        'ConPer',
+        'ConNum',
+        'CStatus',
+        'Wname',
+        'Division',
+        'DivID',
+        'Department',
+        'DeptID',
+        'Positn',
+        'eStatus',
+        'eRem',
+        'dHired',
+        'PinCde',
+        'LevelID',
+        'TimeID',
+        'BSalary',
+        'CoType',
+        'PayFreq',
+        'PayCo',
+        'ECOLA1',
+        'GPtodate',
+        'TExempt',
+        'NoDep',
+        'PAGCON',
+        'Suffix',
+        'SL',
+        'VL',
+        'eSSSstat',
+        'PhilHealthID',
+        'atmAcctNum',
+        'eReason',
+        'Mother',
+        'Father',
+        'dateMe',
+        'CompanyType',
+        'Spouse',
+        'JOB',
+        'permanency',
+        'separatedate',
+        'separatereason',
+        'EMailAddress',
+        'pagIBIGMP2acctno',
+        'PagIBIGMP2',
+        'payslippin',
+        'leveltype',
+        "hunit",
+        "hlot",
+        "hstreet",
+        "hbuilding",
+        "hsubd",
+        "hregion",
+        "hprovince",
+        "hcity",
+        "hbrgy",
+        "punit",
+        "plot",
+        "pstreet",
+        "pbuilding",
+        "psubd",
+        "pregion",
+        "pprovince",
+        "pcity",
+        "pbrgy",
+    ];
+
+    protected $tEducation = [
+        'ESchool',
+        'EFrom',
+        'Eto',
+        'ERemarks',
+        'HSchool',
+        'HFrom',
+        'HTo',
+        'HRemarks',
+        'VSchool',
+        'VCourse',
+        'VFrom',
+        'VTo',
+        'VRemarks',
+        'CSchool',
+        'CCourse',
+        'CFrom',
+        'CTo',
+        'CRemarks',
+        'GradSchool1',
+        'GradCourse1',
+        'GradFrom1',
+        'GradTo1',
+        'GradRemarks1',
+        'GradSchool2',
+        'GradCourse2',
+        'GradFrom2',
+        'GradTo2',
+        'GradRemarks2',
+        'PRCLicense',
+        'Remarks',
     ];
 
     public function index()
@@ -55,12 +191,119 @@ class EmployeeInformationCtrl extends Controller
         return response()->json($all_employees, 200);
     }
 
+    public function saveImage(Request $request)
+    {
+        if ($request->hasFile('image')) {
+            // Generate a unique file name with the original extension
+            $file = $request->file('image');
+            $extension = $file->getClientOriginalExtension();
+            $filename = $request->EmpID . '.' . $extension;
+
+            // Store the file with the new name in the public disk
+            $file->storeAs('public', $filename);
+
+            return response()->json(['message' => 'Image has been uploaded']);
+        }
+
+        return response()->json(['message' => 'no file'], 400);
+    }
+
     /**
      * Store a newly created resource in storage.
      */
     public function store(Request $request)
     {
-        //
+        $history_data = (object) [
+            'program_name' => 'HRv2',
+            'action_type' => 'NEW Employee Information with ID # ' . $request->EmpID,
+            'UserID' => $request->UserID,
+        ];
+
+        $validator = Validator::make($request->all(), $this->tEmployee_rules + [
+            'atmAcctNum' => [
+                'nullable',
+                Rule::unique('tEmployee', 'atmAcctNum'),
+            ],
+            'SSSNo' => [
+                'nullable',
+                Rule::unique('tEmployee', 'SSSNo'),
+            ],
+            'TIN' => [
+                'nullable',
+                Rule::unique('tEmployee', 'TIN'),
+            ],
+            'PAGNo' => [
+                'nullable',
+                Rule::unique('tEmployee', 'PAGNo'),
+            ],
+            'pagIBIGMP2acctno' => [
+                'nullable',
+                Rule::unique('tEmployee', 'pagIBIGMP2acctno'),
+            ],
+            'PhilHealthID' => [
+                'nullable',
+                Rule::unique('tEmployee', 'PhilHealthID'),
+            ],
+        ], $this->tEmployee_messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        try {
+
+            $data = EmployeeInformation::updateOrCreate(
+                ['EmpID' => $request->EmpID],
+                $request->only($this->tEmployee)
+            );
+
+            EmployeeEducation::updateOrCreate(
+                ['EmpId' => $request->EmpID],
+                $request->only($this->tEducation)
+            );
+
+            foreach ($request->Dependents as $value) {
+                $data = (array) [
+                    'EmpId' => $request->EmpID,
+                    'DepName' => $value['DepName'],
+                    'DepRelation' => $value['DepRelation'],
+                    'DepDOB' => $value['DepDOB'],
+                    'remarks' => $value['remarks'],
+                ];
+
+                EmployeeDependents::create($data);
+            }
+
+            //create zxbsamt
+            ZXBSAmt::updateOrCreate(
+                ['EmpID' => $request->EmpID],
+                [
+                    'EmpID' => $request->EmpID,
+                    'UserID' => $request->UserID,
+                    'UserDate' => date('Y-m-d h:i'),
+                ]
+            );
+
+            //update last emp num
+            DB::connection('sqlsrv')
+                ->table('tLastNum')
+                ->update(['lastempnum' => $request->EmpID]);
+
+            $helper = new HelpersCtrl();
+
+            $helper->saveTransactionHistory($history_data);
+
+            DB::commit();
+            return response()
+                ->json(['message' => "You have successfully saved the employee details!"]);
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+            ]);
+        }
     }
 
     /**
@@ -71,7 +314,13 @@ class EmployeeInformationCtrl extends Controller
         date_default_timezone_set("Asia/Hong_Kong");
         $utilities = new HelpersCtrl();
 
-        $primary_data = EmployeeInformation::leftJoin('tEducation', 'tEducation.EmpId', '=', 'tEmployee.EmpID')
+        $primary_data = EmployeeInformation::select(
+            'tEmployee.*',
+            'tEducation.*',
+            DB::raw("CAST(ZXBSAmt.BSAmt as numeric(10,2)) as BSAmt"),
+        )
+            ->leftJoin('tEducation', 'tEducation.EmpId', '=', 'tEmployee.EmpID')
+            ->leftJoin('ZXBSAmt', 'ZXBSAmt.EmpID', '=', 'tEmployee.EmpID')
             ->where('tEmployee.EmpID', $EmpID)
             ->first();
 
@@ -91,10 +340,6 @@ class EmployeeInformationCtrl extends Controller
         $primary_data->YearsInService = $service_data->y > 0 ? ($service_data->y . ' year(s) and ' . $service_data->m . ' month(s)') : $service_data->m . ' month(s)';
 
         $primary_data->TempBranch = !is_null($temporaryBranch) ? $temporaryBranch->Division : 'Not Assigned';
-
-        $salary = ZXBSAmt::find($EmpID);
-
-        $primary_data->BSAmt = '₱ ' . number_format($salary->BSAmt, 2);
 
         return response()->json(['primary' => $primary_data], 200);
     }
@@ -117,10 +362,36 @@ class EmployeeInformationCtrl extends Controller
         $history_data = (object) [
             'program_name' => 'HRv2',
             'action_type' => 'UPDATING Employee Information with ID # ' . $EmpID,
-            'UserID' => $EmpID,
+            'UserID' => $request->UserID,
         ];
 
-        $validator = Validator::make($request->all(), $this->update_rules, $this->messages);
+        $validator = Validator::make($request->all(), [
+            'atmAcctNum' => [
+                'nullable',
+                Rule::unique('tEmployee', 'atmAcctNum')->ignore($request->EmpID, 'EmpID'),
+            ],
+            'SSSNo' => [
+                'nullable',
+                Rule::unique('tEmployee', 'SSSNo')->ignore($request->EmpID, 'EmpID'),
+            ],
+            'TIN' => [
+                'nullable',
+                Rule::unique('tEmployee', 'TIN')->ignore($request->EmpID, 'EmpID'),
+            ],
+            'PAGNo' => [
+                'nullable',
+                Rule::unique('tEmployee', 'PAGNo')->ignore($request->EmpID, 'EmpID'),
+            ],
+            'pagIBIGMP2acctno' => [
+                'nullable',
+                Rule::unique('tEmployee', 'pagIBIGMP2acctno')->ignore($request->EmpID, 'EmpID'),
+            ],
+            'PhilHealthID' => [
+                'nullable',
+                Rule::unique('tEmployee', 'PhilHealthID')->ignore($request->EmpID, 'EmpID'),
+            ],
+        ], $this->tEmployee_messages);
+
 
         if ($validator->fails()) {
             return response()->json(['message' => $validator->errors()->first()], 400);
@@ -130,7 +401,33 @@ class EmployeeInformationCtrl extends Controller
 
             $employee_primary_data = EmployeeInformation::find($EmpID);
 
-            $employee_primary_data->update($request->all());
+            if ($employee_primary_data) {
+                PreviousEmployeeRecord::create($employee_primary_data->toArray());
+            } else {
+                return response()->json(['message' => 'Employee does not exist!'], 400);
+            }
+
+            $employee_primary_data->update($request->only($this->tEmployee));
+
+            EmployeeEducation::updateOrCreate(
+                ['EmpId' => $EmpID],
+                $request->only($this->tEducation)
+            );
+
+            EmployeeDependents::where('EmpId', '=', $EmpID)
+                ->delete();
+
+            foreach ($request->Dependents as $value) {
+                $data = (array) [
+                    'EmpId' => $EmpID,
+                    'DepName' => $value['DepName'],
+                    'DepRelation' => $value['DepRelation'],
+                    'DepDOB' => $value['DepDOB'],
+                    'remarks' => $value['remarks'],
+                ];
+
+                EmployeeDependents::create($data);
+            }
 
             $helper = new HelpersCtrl();
 

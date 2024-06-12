@@ -11,9 +11,11 @@ use App\Http\Controllers\Employee\SuspensionEntryCtrl;
 use App\Http\Controllers\Employee\TemporaryBranchAssignmentCtrl;
 use App\Http\Controllers\Employee\TimeLogsCtrl;
 use App\Http\Controllers\Library\DepartmentCtrl;
+use App\Http\Controllers\Library\DivisionCtrl;
 use App\Http\Controllers\Tasks\ApplicantCtrl;
 use App\Http\Controllers\Library\HolidayCtrl;
 use App\Http\Controllers\Library\LeaveLedgerCtrl;
+use App\Http\Controllers\Library\PayingCompanyCtrl;
 use App\Http\Controllers\Library\PositionCtrl;
 use App\Http\Controllers\Library\TimeSchedCtrl;
 use App\Http\Controllers\Library\TrainingDirectoryCtrl;
@@ -72,7 +74,8 @@ Route::group(
         Route::get('/last-emp-id', [EmployeeInformationCtrl::class, 'getLatestEmployeeID']);
         Route::get('/show/{EmpID}', [EmployeeInformationCtrl::class, 'show']);
         Route::get('/fetch-non-hr-data/{EmpID}', [EmployeeInformationCtrl::class, 'dataForNonHR']);
-        Route::post('/save', [EmployeeInformationCtrl::class, 'store']);
+        Route::post('/store', [EmployeeInformationCtrl::class, 'store']);
+        Route::post('/upload-image', [EmployeeInformationCtrl::class, 'saveImage']);
         Route::patch('/update/{EmpID}', [EmployeeInformationCtrl::class, 'update']);
     }
 );
@@ -410,6 +413,12 @@ Route::resource('libraries/trainors', TrainingDirectoryCtrl::class);
 
 //position
 Route::resource('libraries/position', PositionCtrl::class);
+
+//division
+Route::resource('libraries/division', DivisionCtrl::class);
+
+//payco
+Route::resource('libraries/paying-company', PayingCompanyCtrl::class);
 
 //department
 Route::resource('libraries/department', DepartmentCtrl::class);

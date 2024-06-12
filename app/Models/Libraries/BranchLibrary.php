@@ -10,4 +10,21 @@ class BranchLibrary extends Model
     use HasFactory;
 
     protected $table = 'lbBranch';
+    protected $primaryKey = 'BrCode';
+
+    protected $fillable = [
+        'BranchID',
+        'BrCode',
+        'BrLoc',
+        'Add1',
+        'BusName',
+        'Company',
+        'Email',
+        'TIN',
+        'CellNum',
+        'Landline',
+        'BrAddress',
+    ];
+
+    public $timestamps = true;
 }

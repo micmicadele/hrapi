@@ -159,7 +159,12 @@ class WeeklyAccompReportCtrl extends Controller
         $Emp_info->date_from = $date_from;
         $Emp_info->date_to = $date_to;
 
-        $pdf = Pdf::loadView('Reports.WAR.print-indiv-war', ['head' => $Emp_info, 'body' => $final_array])->setPaper('letter', 'landscape');
+        $pdf = Pdf::loadView(
+            'Reports.WAR.print-indiv-war',
+            ['head' => $Emp_info, 'body' => $final_array]
+        )
+            ->setPaper('letter', 'landscape');
+
         return $pdf->stream('Accomplishment_Report_Of_.' . $Emp_info->Wname . "_" . $date_from . "_" . $date_to . "_.pdf"); // ->download
     }
 

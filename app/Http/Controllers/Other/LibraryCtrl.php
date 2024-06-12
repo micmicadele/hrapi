@@ -125,7 +125,8 @@ class LibraryCtrl extends Controller
 
     public function getTimeSched()
     {
-        $data = TimeSchedLibrary::orderBy('timeid', 'asc')->get();
+        $data = TimeSchedLibrary::where('time_status', '=', 0)
+            ->orderBy('timeid', 'asc')->get();
 
         return response()->json($data);
     }
