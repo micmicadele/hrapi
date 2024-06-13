@@ -108,6 +108,7 @@ class StaffToSupCtrl extends Controller
         'G5Q4',
         'G5Q5',
         'G5Q6',
+        'language',
     ];
 
     protected $posting_messages = [
