@@ -35,30 +35,24 @@ class EmployeeStatusCtrl extends Controller
         return response()->json($final);
     }
 
+
+
+
+
     public function show(string $empid)
     {
-        $final_data = array();
-
-        $data = tEmployeeStatus::where('empid', '=', $empid)
+        $data = tEmployeeStatus::select(
+            'remarks',
+            'payrollcutoff',
+            'include',
+            'exclude',
+            'reason',
+            'in_payroll',
+        )
+            ->where('empid', '=', $empid)
             ->orderBy('uid', 'desc')
             ->get();
 
-        if (count($data) >= 1) {
-            foreach ($data as $value) {
-
-                $status = (array) [
-                    'remarks' => trim($value['remarks']),
-                    'payrollcutoff' => $value['payrollcutoff'],
-                    'include' => $value['include'],
-                    'exclude' => $value['exclude'],
-                    'reason' => trim($value['reason']),
-                    'in_payroll' => $value['in_payroll'],
-                ];
-
-                array_push($final_data, $status);
-            }
-        }
-
-        return response()->json($final_data);
+        return response()->json($data);
     }
 }

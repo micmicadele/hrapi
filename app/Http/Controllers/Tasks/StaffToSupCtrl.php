@@ -108,6 +108,7 @@ class StaffToSupCtrl extends Controller
         'G5Q4',
         'G5Q5',
         'G5Q6',
+        'language',
     ];
 
     protected $posting_messages = [
@@ -243,7 +244,6 @@ class StaffToSupCtrl extends Controller
         return response()->json(['message' => "You're not Suposed to be here."], 400);
     }
 
-
     public function update(Request $request, string $headid)
     {
         date_default_timezone_set("Asia/Hong_Kong");
@@ -336,7 +336,7 @@ class StaffToSupCtrl extends Controller
             return response()->json(['message' => 'No Data for this Staff to Supervisor assessment.'], 400);
         }
 
-        $pdf = Pdf::loadView('StaffToSupervisor.print_staff_to_supervisor_indiv', ['head' => $head])->setPaper('letter', 'portrait');
+        $pdf = Pdf::loadView('StaffToSupervisor.print_staff_to_supervisor_indiv', ['head' => $head, 'questions' => $this->question[$head?->language ? $head->language : 'English']])->setPaper('letter', 'portrait');
         return $pdf->stream('Staff_to_supervisor_scores_of_.' . $head->evaluator_name . ".pdf"); // ->download
     }
 
@@ -348,6 +348,7 @@ class StaffToSupCtrl extends Controller
             'tStaffToSup.updated_at',
             'tStaffToSup.year',
             'tStaffToSup.period',
+            'language',
             // g1
             DB::raw("AVG(CAST(G1Q1 as FLOAT)) as G1Q1"),
             DB::raw("AVG(CAST(G1Q2 as FLOAT)) as G1Q2"),
@@ -389,7 +390,7 @@ class StaffToSupCtrl extends Controller
             return response()->json(['message' => 'No Data for this Staff to Supervisor assessment.'], 400);
         }
 
-        $pdf = Pdf::loadView('StaffToSupervisor.print_staff_to_supervisor_all', ['head' => $data])->setPaper('legal', 'portrait');
+        $pdf = Pdf::loadView('StaffToSupervisor.print_staff_to_supervisor_all', ['head' => $data, 'questions' => $this->question['English']])->setPaper('legal', 'portrait');
         return $pdf->stream('Staff_to_supervisor_overall_results.' . $data->evaluee_name . ".pdf"); // ->download
     }
 
@@ -417,4 +418,61 @@ class StaffToSupCtrl extends Controller
             return response()->json(['error' => $e->getMessage()], 500);
         }
     }
+
+    protected $question = array(
+        'English' => array(
+            1 => "Promotes teamwork and good working relationships.",
+            2 => "Recognizes and addresses concerns in a timely manner.",
+            3 => "Delegates authority appropriately.",
+            4 => "Encourages and supports my involvement in training and development.",
+            5 => "Provides a clear sense of purpose and direction, roles, and responsibilities for me individually and for our department.",
+            6 => "Seeks input and new ideas from all team members.",
+            7 => "Keeps me informed on the status of my work and updates in the organization.",
+            8 => "Communicates openly and honestly with peers, staff, and administration.",
+            9 => "Provides open and constructive feedback.",
+            10 => "Recognizes and rewards team-supportive actions and behaviors.",
+            11 => "Positively motivates employees.",
+            12 => "Provides a comfortable yet efficient work atmosphere.",
+            13 => "Supports me and helps me achieve results.",
+            14 => "Encourages initiative and innovation.",
+            15 => "Effectively deals with conflict.",
+            16 => "Understands employee workload.",
+            17 => "Is alert to potential problems within the department.",
+            18 => "Ensures that department activities are inclusive.",
+            19 => "Is a role model for continuous improvement.",
+            20 => "Acknowledges own limitations and mistakes.",
+            21 => "Uses actions and behaviors that are consistent with his or her words.",
+            22 => "Is tactful and considerate.",
+            23 => "Maintains a positive work attitude.",
+            24 => "Uses time efficiently and effectively.",
+            25 => "Demonstrates good work ethic."
+        ),
+        'Tagalog' => array(
+            1 => "Itinataguyod ang pagtutulungan at mabuting pakikipag-ugnayan sa trabaho.",
+            2 => "Kinikilala at tinutugunan ang mga alalahanin sa tamang oras.",
+            3 => "Nagtalaga ng maayos na awtoridad.",
+            4 => "Hinihikayat at sinusuportahan ang aking paglahok sa pagsasanay at pag-unlad.",
+            5 => "Nagbibigay ng malinaw na kahulugan ng layunin at direksyon, mga tungkulin, at responsibilidad para sa akin at para sa aming departamento.",
+            6 => "Nagtatanong at tumatanggap ng mga bagong ideya mula sa lahat ng miyembro ng team.",
+            7 => "Pinapanatili akong may alam sa katayuan ng aking trabaho at sa mga update sa loob ng organisasyon.",
+            8 => "Nakikipag usap nang hayagan at tapat sa mga kasamahan, kawani, at administrasyon.",
+            9 => "Nagbibigay ng bukas at makatutulong na puna.",
+            10 => "Kinikilala at ginagantimpalaan ang mga aksyon at mabuting gawi ng team.",
+            11 => "Nagbibigay ng positibong motibasyon.",
+            12 => "Nagbibigay ng komportable ngunit mahusay na kapaligiran sa trabaho.",
+            13 => "Sinsusportahan ako at tinutulungan akong makamit ang mga resulta.",
+            14 => "Hinihikayat ang inisyatib at pagbabago.",
+            15 => "Epektibong nakikitungo sa salungatan o hindi pagkakaintindihan.",
+            16 => "Nauunawaan ang bigat ng trabaho ng empleyado.",
+            17 => "Alerto sa mga potensyal na problema sa loob ng departamento.",
+            18 => "Tinitiyak na kasama ako sa mga aktibidad ng departamento.",
+            19 => "Isang huwaran para sa patuloy na pagpapabuti.",
+            20 => "Kinikilala ang sariling limitasyon at pagkakamali.",
+            21 => "Gumagamit ng mabuting kilos at pag-uugali na naaayon sa kanyang mga salita.",
+            22 => "Mataktika at maalalahanin.",
+            23 => "Nagpapanatili ng positibong ugali sa trabaho.",
+            24 => "Ginagamit ang oras nang tama at epektibo.",
+            25 => "Nagpapakita ng disiplina sa trabaho."
+        )
+    );
 }

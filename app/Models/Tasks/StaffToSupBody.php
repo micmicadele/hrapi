@@ -40,7 +40,8 @@ class StaffToSupBody extends Model
         'G5Q5',
         'G5Q6',
         'empid',
-        'created_by'
+        'created_by',
+        'language',
     ];
 
     public $timestamps = true;

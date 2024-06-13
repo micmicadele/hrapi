@@ -132,7 +132,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black; ">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Promotes teamwork and good working relationships.
+                            {{$questions['1']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G1Q1 }}
@@ -141,7 +141,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Recognizes and addresses concerns in a timely manner.
+                            {{$questions['2']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G1Q2 }}
@@ -150,7 +150,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Delegates authority appropriately.
+                            {{$questions['3']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G1Q3 }}
@@ -159,7 +159,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Encourages and supports my involvement in training and development.
+                            {{$questions['4']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G1Q4 }}
@@ -168,8 +168,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Provides a clear sense of purpose and direction, roles and responsibilities, for me
-                            individually and for our department.
+                            {{$questions['5']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G1Q5 }}
@@ -189,7 +188,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Seeks input and new ideas from all team members.
+                            {{$questions['6']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G2Q1 }}
@@ -198,7 +197,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Keeps me informed on the status of my work and updates in the organization.
+                            {{$questions['7']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G2Q2 }}
@@ -207,7 +206,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Communicates openly and honestly with peers, staff, and administration.
+                            {{$questions['8']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G2Q3 }}
@@ -216,7 +215,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Provides open and constructive feedback.
+                            {{$questions['9']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G2Q4 }}
@@ -235,7 +234,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Recognizes and rewards team-supportive actions and behaviors.
+                            {{$questions['10']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G3Q1 }}
@@ -244,7 +243,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Positively motivates employees.
+                            {{$questions['11']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G3Q2 }}
@@ -253,7 +252,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Provides a comfortable yet efficient work atmosphere.
+                            {{$questions['12']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G3Q3 }}
@@ -262,7 +261,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Supports me and helps me achieve results.
+                            {{$questions['13']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G3Q4 }}
@@ -271,7 +270,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Encourage initiative and innovation.
+                            {{$questions['14']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G3Q5 }}
@@ -280,7 +279,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Effectively deals with conflict.
+                            {{$questions['15']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G3Q6 }}
@@ -299,7 +298,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Understands employee workload.
+                            {{$questions['16']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G4Q1 }}
@@ -308,7 +307,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Is alert to potential problems within the department.
+                            {{$questions['17']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G4Q2 }}
@@ -317,7 +316,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Ensures that department activities are inclusive.
+                            {{$questions['18']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G4Q3 }}
@@ -326,7 +325,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Is a role model for continuous improvement.
+                            {{$questions['19']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G4Q4 }}
@@ -346,7 +345,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Acknowledges own limitations and mistakes.
+                            {{$questions['20']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G5Q1 }}
@@ -355,7 +354,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Uses actions and behaviors that are consistent with his or her words.
+                            {{$questions['21']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G5Q2 }}
@@ -364,7 +363,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Is tactful and considerate.
+                            {{$questions['22']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G5Q3 }}
@@ -373,7 +372,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Maintains a positive work attitude.
+                            {{$questions['23']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G5Q4 }}
@@ -382,7 +381,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Uses time efficiently and effectively.
+                            {{$questions['24']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G5Q5 }}
@@ -391,7 +390,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            Demonstrates good work ethic.
+                            {{$questions['25']}}
                         </td>
                         <td style="border: 1px solid black;">
                             {{ $head->G5Q6 }}

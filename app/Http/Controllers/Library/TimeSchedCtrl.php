@@ -16,17 +16,19 @@ class TimeSchedCtrl extends Controller
      */
 
     protected $rules = [
-       'descript' => ['required', 'string'],
+        'descript' => ['required', 'string'],
     ];
 
     protected $messages = [
-       'descript.required' => 'Please indicate description!',
+        'descript.required' => 'Please indicate description!',
     ];
 
 
     public function index()
     {
-        $data = TimeSchedLibrary::orderBy('timeid', 'desc')->get();
+        $data = TimeSchedLibrary::where('time_status', '=', 0)
+            ->orderBy('timeid', 'desc')
+            ->get();
 
         return response()->json($data);
     }
@@ -66,8 +68,8 @@ class TimeSchedCtrl extends Controller
     }
 
     /**
-      * Display the specified resource.
-      */
+     * Display the specified resource.
+     */
     public function show(string $id)
     {
         try {
@@ -98,15 +100,14 @@ class TimeSchedCtrl extends Controller
 
             DB::commit();
             return response()
-               ->json(['message' => "You have successfully updated the time schedule!"]);
+                ->json(['message' => "You have successfully updated the time schedule!"]);
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();
             return response()->json([
-               'success' => false,
-               'message' => 'Error: ' . $e->getMessage()
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
             ]);
         }
     }
-
 }
