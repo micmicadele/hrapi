@@ -51,8 +51,8 @@ class DivisionCtrl extends Controller
 
         try {
             BranchLibrary::updateOrCreate(
-                ['ID' => $request->ID],
-                $request->PayCo
+                ['BrCode' => $request->BrCode],
+                $request->all(),
             );
 
             DB::commit();

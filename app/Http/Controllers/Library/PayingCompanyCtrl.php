@@ -42,16 +42,15 @@ class PayingCompanyCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $is_existing = $this->checkIfDuplicate($request->PayCo, $request?->ID);
+        $is_existing = $this->checkIfDuplicate($request->PayCo, 0);
 
         if ($is_existing) {
             return response()->json(['message' => 'Paying company has already been profiled.'], 400);
         }
 
         try {
-            PayingCompany::updateOrCreate(
-                ['ID' => $request->ID],
-                $request->PayCo
+            PayingCompany::create(
+                $request->all(),
             );
 
             DB::commit();
@@ -78,6 +77,38 @@ class PayingCompanyCtrl extends Controller
         } catch (\Illuminate\Database\QueryException $ex) {
             return response()->json(['message' => $ex->getMessage()], 400);
             // Note any method of class PDOException can be called on $ex.
+        }
+    }
+
+    public function update(Request $request, string $id)
+    {
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $is_existing = $this->checkIfDuplicate($request->PayCo, $id);
+
+        if ($is_existing) {
+            return response()->json(['message' => 'Paying company has already been profiled.'], 400);
+        }
+
+        try {
+            $payco = PayingCompany::find($id);
+
+            $payco->update($request->all());
+
+            DB::commit();
+            return response()
+                ->json(['message' => "You have successfully updated the paying company!"]);
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+            ]);
         }
     }
 
