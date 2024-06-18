@@ -31,6 +31,15 @@ class PayingCompanyCtrl extends Controller
         return response()->json($payco);
     }
 
+    public function getLatestID()
+    {
+        $last_num = DB::connection('sqlsrv')
+            ->table('lbPayCo')
+            ->max(DB::raw('CAST(ID as int)'));
+
+        return $last_num + 1;
+    }
+
     /**
      * Store a newly created resource in storage.
      */
@@ -49,8 +58,11 @@ class PayingCompanyCtrl extends Controller
         }
 
         try {
+            $id = $this->getLatestID();
+
             PayingCompany::create(
-                $request->all(),
+                ['ID' => $id] +
+                    $request->all(),
             );
 
             DB::commit();

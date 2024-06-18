@@ -53,6 +53,7 @@ class TimeSchedCtrl extends Controller
             $request['NextDayLogOut'] =  $request['NextDayLogOut'] == true ? 1 : 0;
             $request['isFlexi'] =  $request['isFlexi'] == true ? 1 : 0;
 
+
             TimeSchedLibrary::create($request->all());
 
             DB::commit();

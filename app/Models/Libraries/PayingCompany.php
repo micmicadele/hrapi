@@ -12,6 +12,7 @@ class PayingCompany extends Model
     protected $table = 'lbPayCo';
     protected $primaryKey = 'ID';
     protected $fillable = [
+        'ID',
         'PayCo',
     ];
 

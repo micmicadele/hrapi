@@ -26,5 +26,5 @@ class BranchLibrary extends Model
         'BrAddress',
     ];
 
-    public $timestamps = true;
+    public $timestamps = false;
 }
