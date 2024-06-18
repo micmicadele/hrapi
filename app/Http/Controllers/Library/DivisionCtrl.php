@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Validator;
 class DivisionCtrl extends Controller
 {
     protected $rules = [
-        'BrCode' => ['required', 'string'],
+        'BrCode' => ['required'],
         'BrLoc' => ['required', 'string'],
     ];
 
@@ -26,10 +26,11 @@ class DivisionCtrl extends Controller
      */
     public function index()
     {
-        $payco = BranchLibrary::orderBy('PayCo')
+        $branches = BranchLibrary::select('BrCode', 'BrLoc', 'Email', 'BrAddress')
+            ->orderBy('BrLoc')
             ->get();
 
-        return response()->json($payco);
+        return response()->json($branches);
     }
 
     /**
@@ -43,7 +44,7 @@ class DivisionCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $is_existing = $this->checkIfDuplicate($request->PayCo, 0);
+        $is_existing = $this->checkIfDuplicate($request->BrLoc, $request?->BrCode);
 
         if ($is_existing) {
             return response()->json(['message' => 'Division has already been profiled.'], 400);
@@ -51,12 +52,12 @@ class DivisionCtrl extends Controller
 
         try {
             BranchLibrary::updateOrCreate(
-                ['ID' => $request->ID],
-                $request->PayCo
+                ['BrCode' => $request->BrCode],
+                $request->all(),
             );
 
             DB::commit();
-            return response()->json(['message' => 'You have successfully added a new division!']);
+            return response()->json(['message' => 'Saving successful!']);
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();
@@ -73,7 +74,9 @@ class DivisionCtrl extends Controller
     public function show(string $id)
     {
         try {
-            $data = BranchLibrary::find($id);
+            $data = BranchLibrary::select('BrCode', 'BrLoc', 'Add1', 'BusName', 'Company', 'Email', 'TIN', 'CellNum', 'Landline', 'BrAddress', 'BranchID')
+                ->where('BrCode', $id)
+                ->first();
 
             return response()->json($data);
         } catch (\Illuminate\Database\QueryException $ex) {
