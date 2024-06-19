@@ -323,6 +323,7 @@ class DataFetchCtrl extends Controller
                 ->where('EmpID', '=', $employee_id)
                 ->whereBetween('trdate', [$date->format('Y-m-d'), $next_day->modify('+1 day')->format('Y-m-d')])
                 ->orderBy('tFrom', 'asc')
+                ->distinct()
                 ->get();
 
             return $overtime;
@@ -332,6 +333,7 @@ class DataFetchCtrl extends Controller
                 ->whereDate('tFrom', $date->format('Y-m-d'))
                 // ->whereRaw('? between CAST(tFrom AS DATE)  AND CAST(tTo AS DATE)', [$date->format('Y-m-d')])
                 ->orderBy('tFrom', 'asc')
+                ->distinct()
                 ->get();
 
             return $overtime;
