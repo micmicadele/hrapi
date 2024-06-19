@@ -101,6 +101,33 @@ class OrganizationalChartCtrl extends Controller
 
             $helper->saveTransactionHistory($history_data);
 
+            $head = OrgChartHead::create([
+                'division' => $request->Branches,
+                'org_name' => $request->Branches . ' - ' . $request->Department,
+                'Department' => $request->Department,
+            ]);
+
+            if ($head) {
+                foreach ($request->rows as $row) {
+                    OrgChartRow::create(
+                        [
+                            'head_uid' => $head->head_uid,
+                            'row' => $row['row'],
+                            'title' => $row['title'],
+                        ]
+                    );
+
+                    foreach ($row['employees'] as $employee) {
+                        OrgChartCol::create([
+                            'head_uid' => $head->head_uid,
+                            'row' => $row['row'],
+                            'col' => 'no_col_yet',
+                            'employee_id' => $employee,
+                        ]);
+                    }
+                }
+            }
+
             DB::commit();
             return response()->json(['message' => 'You have successfully profiled an Organization!']);
         } catch (QueryException $e) {
@@ -140,8 +167,46 @@ class OrganizationalChartCtrl extends Controller
 
             $helper->saveTransactionHistory($history_data);
 
+            $head = OrgChartHead::find($head_uid);
+
+            $head->update([
+                'division' => $request->Branches,
+                'org_name' => $request->Branches . ' - ' . $request->Department,
+                'Department' => $request->Department,
+            ]);
+
+            if ($head) {
+
+                //delete
+                OrgChartCol::where('head_uid', $head_uid)
+                    ->delete();
+
+                OrgChartRow::where('head_uid', $head_uid)
+                    ->delete();
+
+                //delete before re-inserting
+                foreach ($request->rows as $row) {
+                    OrgChartRow::create(
+                        [
+                            'head_uid' => $head_uid,
+                            'row' => $row->row,
+                            'title' => $row->title,
+                        ]
+                    );
+
+                    foreach ($row->employees as $employee) {
+                        OrgChartCol::create([
+                            'head_uid' => $head_uid,
+                            'row' => $row->row,
+                            'col' => 'no_col_yet',
+                            'employee_id' => $employee,
+                        ]);
+                    }
+                }
+            }
+
             DB::commit();
-            return response()->json(['message' => 'You have successfully profiled an Organization!']);
+            return response()->json(['message' => 'You have successfully edited the organizational chart!']);
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();
