@@ -13,6 +13,8 @@ class TrainingAndEval extends Model
     protected $fillable = [
         'event_name',
         'event_date_time',
+        'Trainor',
+        'Branches',
         'speaker',
         'speaker_designation',
         'type_of_event',

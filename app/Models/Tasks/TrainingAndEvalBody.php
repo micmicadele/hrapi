@@ -13,6 +13,7 @@ class TrainingAndEvalBody extends Model
     protected $fillable = [
         'event_id',
         'empid',
+        'BrCode',
         'q1',
         'q2',
         'q3',

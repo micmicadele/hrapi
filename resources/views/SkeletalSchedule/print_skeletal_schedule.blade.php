@@ -91,37 +91,37 @@ $logo = 'eg_logo.png';
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td width="45mm" style="text-align:left;'">
+                                    <td width="45mm" style="text-align:left;">
                                         NAME OF HOLIDAY
                                     </td>
-                                    <td width="5mm" style="text-align:left;'">
+                                    <td width="5mm" style="text-align:left;">
                                         <b>:</b>
                                     </td>
-                                    <td width="50mm" style="text-align:left;'">
+                                    <td width="50mm" style="text-align:left;">
                                         {{ $head->Holiday }}
                                     </td>
                                 </tr>
 
                                 <tr>
-                                    <td width="45mm" style="text-align:left;'">
+                                    <td width="45mm" style="text-align:left;">
                                         TYPE OF HOLIDAY
                                     </td>
-                                    <td width="5mm" style="text-align:left;'">
+                                    <td width="5mm" style="text-align:left;">
                                         <b>:</b>
                                     </td>
-                                    <td width="50mm" style="text-align:left;'">
+                                    <td width="50mm" style="text-align:left;">
                                         {{ $head->Holtype }}
                                     </td>
                                 </tr>
 
                                 <tr>
-                                    <td width="45mm" style="text-align:left;'">
+                                    <td width="45mm" style="text-align:left;">
                                         SPECIAL EVENT
                                     </td>
-                                    <td width="5mm" style="text-align:left;'">
+                                    <td width="5mm" style="text-align:left;">
                                         <b>:</b>
                                     </td>
-                                    <td width="50mm" style="text-align:left;'">
+                                    <td width="50mm" style="text-align:left;">
 
                                     </td>
                                 </tr>
@@ -143,49 +143,49 @@ $logo = 'eg_logo.png';
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td width="45mm" style="text-align:left;'">
+                                    <td width="45mm" style="text-align:left;">
                                         No. of Interment
                                     </td>
-                                    <td width="5mm" style="text-align:left;'">
+                                    <td width="5mm" style="text-align:left;">
                                         <b>:</b>
                                     </td>
-                                    <td width="50mm" style="text-align:left;'">
+                                    <td width="50mm" style="text-align:left;">
                                         {{ $head->Nointerment }}
                                     </td>
                                 </tr>
 
                                 <tr>
-                                    <td width="45mm" style="text-align:left;'">
+                                    <td width="45mm" style="text-align:left;">
                                         No. of Interment (Next Day)
                                     </td>
-                                    <td width="5mm" style="text-align:left;'">
+                                    <td width="5mm" style="text-align:left;">
                                         <b>:</b>
                                     </td>
-                                    <td width="50mm" style="text-align:left;'">
+                                    <td width="50mm" style="text-align:left;">
                                         {{ $head->Nointermentnxt }}
                                     </td>
                                 </tr>
 
                                 <tr>
-                                    <td width="45mm" style="text-align:left;'">
+                                    <td width="45mm" style="text-align:left;">
                                         No. of Cremation
                                     </td>
-                                    <td width="5mm" style="text-align:left;'">
+                                    <td width="5mm" style="text-align:left;">
                                         <b>:</b>
                                     </td>
-                                    <td width="50mm" style="text-align:left;'">
+                                    <td width="50mm" style="text-align:left;">
                                         {{ $head->Nocremate }}
                                     </td>
                                 </tr>
 
                                 <tr>
-                                    <td width="45mm" style="text-align:left;'">
+                                    <td width="45mm" style="text-align:left;">
                                         No. of Chapel Rental
                                     </td>
-                                    <td width="5mm" style="text-align:left;'">
+                                    <td width="5mm" style="text-align:left;">
                                         <b>:</b>
                                     </td>
-                                    <td width="50mm" style="text-align:left;'">
+                                    <td width="50mm" style="text-align:left;">
                                         {{ $head->Norent }}
                                     </td>
                                 </tr>
@@ -276,7 +276,7 @@ $logo = 'eg_logo.png';
                 $total_rows += 1;
                 @endphp
 
-                @if ($total_rows >= 19)
+                @if ($total_rows >= 19 && count($body) > 21)
                 @php
                 $total_rows = 1;
                 @endphp

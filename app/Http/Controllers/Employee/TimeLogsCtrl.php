@@ -37,9 +37,9 @@ class TimeLogsCtrl extends Controller
         $helper = new HelpersCtrl();
         $ee = new DataFetchCtrl();
 
-        $month_name = DateTime::createFromFormat('!m', intval($month))->format('F');
+        $month_int = date("m", strtotime($month));
 
-        $date_periods = $helper->dateRangeHandler($year, $month);
+        $date_periods = $helper->dateRangeHandler($year, $month_int - 1);
 
         $time_id = DTRFinal::select('DtrFinal.timeid', 'lbTimeSched.descript')
             ->leftJoin('lbTimeSched', 'lbTimeSched.timeid', '=', 'DtrFinal.timeid')
@@ -51,7 +51,7 @@ class TimeLogsCtrl extends Controller
 
         $head = $ee->getEmployeeInformation($employee_id)->getData();
 
-        $head->month = $month_name;
+        $head->month = $month;
         $head->period = $date_periods->start_period . ' - ' . $date_periods->end_period;
         $head->time_schedules = $time_id;
 

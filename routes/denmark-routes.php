@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Employee\CertificatesCtrl;
 use App\Http\Controllers\Employee\COECtrl;
 use App\Http\Controllers\Employee\DisciplinaryActionCtrl;
 use App\Http\Controllers\Employee\EmployeeInformationCtrl;
@@ -63,6 +64,15 @@ Route::group(
         Route::post('/save', [COECtrl::class, 'store']);
         Route::patch('/update/{id}', [COECtrl::class, 'update']);
         Route::patch('/approval', [COECtrl::class, 'updateApproval']);
+    }
+);
+
+//Certificate
+Route::group(
+    ['prefix' => 'employee/certificate'],
+    function () {
+        Route::get('/{year}/{empid}', [CertificatesCtrl::class, 'index']);
+        Route::get('/print/{event_id}/{empid}', [CertificatesCtrl::class, 'print']);
     }
 );
 
@@ -162,6 +172,15 @@ Route::group(
         Route::patch('/update/{id}', [TemporaryBranchAssignmentCtrl::class, 'update']);
         Route::patch('/tag-data/{id}/{end_date}', [TemporaryBranchAssignmentCtrl::class, 'tagAsDone']);
         Route::delete('/delete/{id}', [TemporaryBranchAssignmentCtrl::class, 'destroy']);
+    }
+);
+
+//branch assignment
+Route::group(
+    ['prefix' => 'employee/training-certificates'],
+    function () {
+        Route::get('/{year}/{empid}', [CertificatesCtrl::class, 'index']);
+        Route::get('/print/{id}', [CertificatesCtrl::class, 'print']);
     }
 );
 
@@ -356,14 +375,14 @@ Route::group(
 Route::group(
     ['prefix' => 'tasks/training-and-evaluation'],
     function () {
-        Route::get('/', [TrainingAndEvaluation::class, 'index']);
+        Route::get('/{year}', [TrainingAndEvaluation::class, 'index']);
         Route::get('/show/{event_id}/{empid}', [TrainingAndEvaluation::class, 'show']);
         Route::get('/get-event-info/{event_id}', [TrainingAndEvaluation::class, 'getEvent']);
         Route::get('/print/individual/{id}', [TrainingAndEvaluation::class, 'printIndividualResult']);
         Route::get('/print/overall/{event_id}', [TrainingAndEvaluation::class, 'printAllResult']);
-        Route::get('/evaluators/{event_id}', [TrainingAndEvaluation::class, 'showEvaluators']);
+        Route::get('/get-branches-included/{event_id}', [TrainingAndEvaluation::class, 'getBranches']);
+        Route::get('/evaluators/{event_id}/{br_code}', [TrainingAndEvaluation::class, 'showEvaluators']);
         Route::post('/save', [TrainingAndEvaluation::class, 'store']);
-        Route::post('/set-attendees', [TrainingAndEvaluation::class, 'setAttendees']);
         Route::patch('/post/{event_id}', [TrainingAndEvaluation::class, 'postAssessment']);
         Route::patch('/update/{event_id}', [TrainingAndEvaluation::class, 'update']);
     }
@@ -470,7 +489,8 @@ Route::group(
         //supervisors
         Route::get('/supervisors', [LibraryCtrl::class, 'getSupervisoryEmployees']);
         Route::get('/staff/{empid}/{level_id}', [LibraryCtrl::class, 'getStaff']);
-
+        //trainors
+        Route::get('/trainors', [TrainingDirectoryCtrl::class, 'index']);
         //notif
         Route::get('/notifications/{empid}', [NotificationsCtrl::class, 'index']);
         //notif db

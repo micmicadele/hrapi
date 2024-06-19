@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
+use App\Models\Employee\EmployeeInformation;
+use App\Models\Libraries\TrainingDirectory;
 use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
 use App\Models\Tasks\TrainingAndEval;
@@ -18,20 +20,20 @@ class TrainingAndEvaluation extends Controller
     protected $rules = [
         'event_name' => ['required', 'string'],
         'event_date_time' => ['required'],
-        'speaker' => ['required', 'string'],
-        'speaker_designation' => ['required', 'string'],
         'type_of_event' => ['required', 'numeric'],
         'location' => ['required', 'string'],
+        'Branch' => ['required'],
+        'Trainor' => ['required'],
     ];
 
     protected $messages = [
         'event_name.required' => 'Please indicate event name!',
         'event_date_time.required' => 'Please indicate date and time of event!',
-        'speaker.required' => 'Please indicate speaker!',
         'type_of_event.required' => 'Please indicate event type!',
         'location.required' => 'Please indicate event location!',
-        'event_date_time.datetime' => 'Event Date and Time is invalid!'
-
+        'event_date_time.datetime' => 'Event Date and Time is invalid!',
+        'Branch.required' => 'Please indicate branch!',
+        'Trainor.required' => 'Please indicate trainor!',
     ];
 
     protected $posting_rules = [
@@ -59,17 +61,26 @@ class TrainingAndEvaluation extends Controller
         'max' => 'Please enter a valid score/comment on the feedback form, kindly check your scores/comments.'
     ];
 
-    public function index()
+    public function index($year)
     {
         $data = TrainingAndEval::orderBy('event_id', 'desc')
+            ->whereYear('event_date_time', $year)
             ->get();
 
         if (count($data) > 0) {
             foreach ($data as $value) {
-                $attendees = TrainingAndEvalBody::where('event_id', '=', $value['event_id'])
+                $attendees = TrainingAndEvalBody::select(
+                    'lbBranch.BrCode',
+                    'lbBranch.BrLoc',
+                    DB::raw('COUNT(table_training_and_eval_body.event_id) as total_attendees'),
+                )
+                    ->leftJoin('lbBranch', 'lbBranch.BrCode', '=', 'table_training_and_eval_body.BrCode')
+                    ->where('table_training_and_eval_body.event_id', $value['event_id'])
+                    ->orderBy('lbBranch.BrLoc')
+                    ->groupBy('lbBranch.BrCode', 'lbBranch.BrLoc')
                     ->get();
 
-                $value['attendees'] = $attendees;
+                $value['attending_branches'] = $attendees;
             }
         }
 
@@ -102,12 +113,50 @@ class TrainingAndEvaluation extends Controller
         }
 
         try {
-            TrainingAndEval::updateOrCreate(
-                [
-                    'event_id' => $request?->event_id
-                ],
+            $trainor = TrainingDirectory::find($request->Trainor);
+
+            if (empty($trainor)) {
+                return response()->json(['message' => 'Speaker/Host is not registered in our directory.'], 400);
+            }
+            $request['Branches'] = join(',', $request->Branch);
+            $request['speaker'] = $trainor->trainor_name;
+            $request['speaker_designation'] = $trainor->specialization;
+
+            $head = TrainingAndEval::create(
                 $request->all()
             );
+
+
+            if (!empty($head)) {
+
+                $event_date = date('Y-m-d', strtotime($request->event_date_time));
+
+                foreach ($request->Branch as $branch) {
+
+                    $attendees = EmployeeInformation::select('EmpID')
+                        ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
+                        ->where('EmpID', '<', 4000)
+                        ->where('eRem', 'Active')
+                        ->where(function ($query) use ($event_date) {
+                            $query->where('tEmployee.separatedate', '=', null)
+                                ->orWhereDate('tEmployee.separatedate', '>', $event_date);
+                        })
+                        ->where('lbBranch.BrCode', $branch)
+                        ->get();
+
+                    if (count($attendees) > 0) {
+                        foreach ($attendees as $ee) {
+                            $req = [
+                                'event_id' => $head->event_id,
+                                'empid' => $ee->EmpID,
+                                'BrCode' => $branch,
+                            ];
+
+                            TrainingAndEvalBody::create($req);
+                        }
+                    }
+                }
+            }
 
             return response()->json(['message' => 'Feedback Form has been saved.']);
         } catch (QueryException $e) {
@@ -115,33 +164,6 @@ class TrainingAndEvaluation extends Controller
         }
     }
 
-    public function setAttendees(Request $request)
-    {
-        date_default_timezone_set("Asia/Hong_Kong");
-
-        try {
-            $head = TrainingAndEval::find($request->event_id);
-            if (!empty($head)) {
-                $attendees = explode(',', $request->attendees);
-
-                if (count($attendees)) {
-                    foreach ($attendees as $value) {
-                        $req = [
-                            'event_id' => $head->event_id,
-                            'empid' => $value,
-                        ];
-
-                        TrainingAndEvalBody::create($req);
-                    }
-                }
-            }
-            DB::commit();
-            return response()->json(['message' => 'Attendees has been saved, they are now notified in our WebConsole for the feedback form.']);
-        } catch (QueryException $e) {
-            DB::rollBack();
-            return response()->json(['error' => $e->getMessage()], 500);
-        }
-    }
 
     public function checkForDuplicate(object $data)
     {
@@ -225,10 +247,22 @@ class TrainingAndEvaluation extends Controller
         }
     }
 
+    public function getBranches(string $event_id)
+    {
+        $branches = TrainingAndEvalBody::select('lbBranch.BrCode', 'lbBranch.BrLoc')
+            ->leftJoin('lbBranch', 'lbBranch.BrCode', 'table_training_and_eval_body.BrCode')
+            ->where('table_training_and_eval_body.event_id', $event_id)
+            ->distinct('table_training_and_eval_body.BrCode')
+            ->orderBy('lbBranch.BrLoc')
+            ->get();
+
+        return response()->json($branches);
+    }
+
     /**
      * Remove the specified resource from storage.
      */
-    public function showEvaluators(string $event_id)
+    public function showEvaluators(string $event_id, string $br_code)
     {
         $data = TrainingAndEvalBody::select(
             'tEmployee.wname',
@@ -238,7 +272,8 @@ class TrainingAndEvaluation extends Controller
             'table_training_and_eval_body.id'
         )
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'table_training_and_eval_body.empid')
-            ->where('event_id', '=', $event_id)
+            ->where('event_id', $event_id)
+            ->where('BrCode', $br_code)
             ->orderBy('tEmployee.Wname', 'asc')
             ->get();
 
@@ -297,12 +332,12 @@ class TrainingAndEvaluation extends Controller
             )
             ->first();
 
-            if (empty($data)) {
-                return response()->json(['message' => 'No Data.'], 400);
-            }
-    
-            $pdf = Pdf::loadView('Training.print_training_overall', ['head' => $data])->setPaper('letter', 'portrait');
-            return $pdf->stream('training_feedback_results_overall.pdf'); // ->download
+        if (empty($data)) {
+            return response()->json(['message' => 'No Data.'], 400);
+        }
+
+        $pdf = Pdf::loadView('Training.print_training_overall', ['head' => $data])->setPaper('letter', 'portrait');
+        return $pdf->stream('training_feedback_results_overall.pdf'); // ->download
     }
 
     public function postAssessment(string $event_id)

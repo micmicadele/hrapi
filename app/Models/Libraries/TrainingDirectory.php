@@ -17,5 +17,5 @@ class TrainingDirectory extends Model
         'specialization',
     ];
 
-    public $timestamps = false;
+    public $timestamps = true;
 }
