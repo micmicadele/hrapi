@@ -180,7 +180,7 @@ Route::group(
     ['prefix' => 'employee/training-certificates'],
     function () {
         Route::get('/{year}/{empid}', [CertificatesCtrl::class, 'index']);
-        Route::get('/print/{id}', [CertificatesCtrl::class, 'print']);
+        Route::get('/print/{event_id}/{empid}', [CertificatesCtrl::class, 'print']);
     }
 );
 

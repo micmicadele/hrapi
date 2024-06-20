@@ -30,9 +30,10 @@ class OrganizationalChartCtrl extends Controller
 
     public function getJobDescription($employee_id)
     {
-        $head = EvaluatorHead::select('HeadID')
-            ->where('EmpID', '=', $employee_id)
-            ->orderBy('HeadID', 'desc')
+        $head = EvaluatorHead::select('tEvaluatorhead.HeadID', DB::raw("CONCAT(RTRIM(Fname),' ', RTRIM(LEFT(Mname,1)), '. ', RTRIM(Lname)) as Wname"), 'tEmployee.Positn', 'tEmployee.LevelID')
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tEvaluatorhead.EmpID')
+            ->where('tEvaluatorhead.EmpID', '=', $employee_id)
+            ->orderBy('tEvaluatorhead.HeadID', 'desc')
             ->first();
 
         if (!empty($head)) {
@@ -42,7 +43,7 @@ class OrganizationalChartCtrl extends Controller
                 ->orderBy('uid', 'asc')
                 ->get();
 
-            return response()->json($jd);
+            return response()->json(['jd' => $jd, 'ee_details' => $head]);
         }
 
         return response()->json(['messsage' => 'No data.'], 400);
@@ -55,19 +56,19 @@ class OrganizationalChartCtrl extends Controller
 
         if (!empty($head)) {
             $rows = OrgChartRow::where('head_uid', '=', $head_uid)
-                ->orderBy('row', 'asc')
+                ->orderBy('id', 'asc')
                 ->get();
 
-            $cols = OrgChartCol::select('row', 'col', 'table_org_chart_cols.employee_id as empid', 'position', DB::raw("CONCAT(RTRIM(Fname),' ', RTRIM(LEFT(Mname,1)), '. ', RTRIM(Lname)) as name"))
+            $cols = OrgChartCol::select('row', 'col', 'table_org_chart_cols.employee_id as empid', 'Positn as position', DB::raw("CONCAT(RTRIM(Fname),' ', RTRIM(LEFT(Mname,1)), '. ', RTRIM(Lname)) as name"))
                 ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'table_org_chart_cols.employee_id')
                 ->where('head_uid', '=', $head_uid)
-                ->orderBy('row', 'asc')
+                ->orderBy('id', 'asc')
                 ->get();
 
             $head['rows'] = $rows;
             $head['cols'] = $cols;
 
-            return response()->json([$head]);
+            return response()->json($head);
         }
 
         return response()->json(['messsage' => 'No data.'], 400);
@@ -118,12 +119,15 @@ class OrganizationalChartCtrl extends Controller
                     );
 
                     foreach ($row['employees'] as $employee) {
-                        OrgChartCol::create([
-                            'head_uid' => $head->head_uid,
-                            'row' => $row['row'],
-                            'col' => 'no_col_yet',
-                            'employee_id' => $employee,
-                        ]);
+
+                        if (!empty($employee['Employee'])) {
+                            OrgChartCol::create([
+                                'head_uid' => $head->head_uid,
+                                'row' => $row['row'],
+                                'col' => 'no_col_yet',
+                                'employee_id' => $employee['Employee'],
+                            ]);
+                        }
                     }
                 }
             }

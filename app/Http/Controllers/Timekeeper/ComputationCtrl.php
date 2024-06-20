@@ -41,10 +41,10 @@ class ComputationCtrl extends Controller
             $is_extracted = TDTRBranch::select('empid')
                 ->whereBetween('trdate', [$data->start_period, $data->end_period])
                 ->where('empid', '=', $value['EmpID'])
-                ->where('modified', '=', 1)
-                ->first();
+                ->where('modified', '=', 0)
+                ->get();
 
-            if (empty($is_extracted)) {
+            if (count($is_extracted) > 0) {
                 $dt = [
                     'EmpID' => $value['EmpID'],
                     'Wname' => $value['Wname'],
