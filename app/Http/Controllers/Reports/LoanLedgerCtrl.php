@@ -48,8 +48,14 @@ class LoanLedgerCtrl extends Controller
 
         $loans = tLoan::select(
             "tLoan.*",
-            DB::raw("(SELECT SUM($column) FROM $table WHERE $table.LoanID = tLoan.LoanID) AS Deducted"),
-            DB::raw("(SELECT COUNT(*) FROM $table WHERE $table.LoanID = tLoan.LoanID) AS no_of_times_deducted")
+            DB::raw("
+        (SELECT SUM(LoanAmt) FROM tLoanHist WHERE tLoanHist.LoanID = tLoan.LoanID) +
+        (SELECT SUM(LoanDue) FROM tSMLoanHist WHERE tSMLoanHist.LoanID = tLoan.LoanID) AS Deducted
+    "),
+            DB::raw("
+        (SELECT COUNT(*) FROM tLoanHist WHERE tLoanHist.LoanID = tLoan.LoanID) +
+        (SELECT COUNT(*) FROM tSMLoanHist WHERE tSMLoanHist.LoanID = tLoan.LoanID) AS no_of_times_deducted
+    ")
         )
             ->where('EmpID', '=', $employee_id)
             ->orderBy('LDate', 'desc')

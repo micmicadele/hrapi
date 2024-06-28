@@ -26,8 +26,14 @@ class AdvancesLedgerCtrl extends Controller
 
         $adv = Advances::select(
             "tAdvances.*",
-            DB::raw("(SELECT SUM(advdue) FROM $table WHERE $table.AdvId = tAdvances.AdvNumber) AS Deducted"),
-            DB::raw("(SELECT COUNT(*) FROM $table WHERE $table.AdvId = tAdvances.AdvNumber) AS no_of_times_deducted")
+            DB::raw("
+        (SELECT SUM(advdue) FROM tAdvancesHist WHERE tAdvancesHist.AdvId = tAdvances.AdvNumber) +
+        (SELECT SUM(advdue) FROM tSMAdvanceHist WHERE tSMAdvanceHist.AdvId = tAdvances.AdvNumber) AS Deducted
+    "),
+            DB::raw("
+        (SELECT COUNT(*) FROM tAdvancesHist WHERE tAdvancesHist.AdvId = tAdvances.AdvNumber) +
+        (SELECT COUNT(*) FROM tSMAdvanceHist WHERE tSMAdvanceHist.AdvId = tAdvances.AdvNumber) AS no_of_times_deducted
+    ")
         )
             ->where('tAdvances.empid', '=', $employee_id)
             ->orderBy('tAdvances.advdate', 'desc')
