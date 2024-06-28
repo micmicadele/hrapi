@@ -3,23 +3,45 @@
 namespace App\Http\Controllers\Reports;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\PayrollExtraction\SMLoanHist;
 use App\Models\PayrollExtraction\tLoan;
 use App\Models\PayrollExtraction\tLoanHist;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class LoanLedgerCtrl extends Controller
 {
+    protected $rules = [
+        'EmpID' => ['required'],
+        'LTypeID' => ['required'],
+        'LSubID' => ['required'],
+        'LoanDue' => ['required'],
+        'LDate' => ['required'],
+        'LoanAmt' => ['required'],
+        'Terms' => ['required'],
+    ];
+
+    protected $messages = [
+        'EmpID.required' => 'Please indicate employee!',
+        'LTypeID.required' => 'Please indicate loan type!',
+        'LSubID.required' => 'Please indicate loan sub type!',
+        'LoanDue.required' => 'Please indicate loan due!',
+        'LoanAmt.required' => 'Please indicate loan amount!',
+        'Terms.required' => 'Please indicate loan terms!',
+    ];
     //
     public function getLoans(string $EmpID)
     {
         $employee_id = $EmpID;
 
         $pay_freq = EmployeeInformation::select('PayFreq')
-        ->where('EmpID', '=', $employee_id)
-        ->first();
+            ->where('EmpID', '=', $employee_id)
+            ->first();
 
         $table = trim($pay_freq->PayFreq) == 'Monthly' ? 'tLoanHist' : 'tSMLoanHist';
         $column = trim($pay_freq->PayFreq) == 'Monthly' ? 'LoanAmt' : 'LoanDue';
@@ -40,34 +62,101 @@ class LoanLedgerCtrl extends Controller
         }
     }
 
-    public function printLoan(Request $request)
+    public function printLoan($loan_id, $employee_id, $user_id)
     {
-        $employee_id = $request->employee_id;
-        $loan_id = $request->loan_id;
-
-        $emp_data = EmployeeInformation::select('tEmployee.PayFreq', 'tEmployee.wname', 'tEmployee.EmpID', 'tLoan.LoanAmt', 'tLoan.LDate', 'tLoan.LoanDue', 'tLoan.RefNo', 'tLoan.AdvNumber', 'tLoan.Descript', 'tLoan.Terms', 'tLoan.IntBal', 'tLoan.Done', 'lbBranch.BrAddress', 'lbBranch.BusName')
+        $emp_data = EmployeeInformation::select('tEmployee.PayFreq', 'tEmployee.wname', 'tEmployee.EmpID', 'tLoan.LoanAmt', 'tLoan.LDate', 'tLoan.LoanDue', 'tLoan.RefNo', 'tLoan.LoanID', 'tLoan.Descript', 'tLoan.Terms', 'tLoan.IntBal', 'tLoan.Done', 'lbBranch.BrAddress', 'lbBranch.BusName')
             ->join('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.division')
             ->join('tLoan', 'tLoan.EmpID', '=', 'tEmployee.EmpID')
             ->where('tEmployee.EmpID', '=', $employee_id)
             ->where('tLoan.LoanID', '=', $loan_id)
             ->first();
 
-        if ($emp_data->PayFreq == 'Monthly') {
-            $loan_details = tLoanHist::where('EmpID', '=', $employee_id)
-                ->where('LoanID', '=', $loan_id)
-                ->orderBy('LHistID', 'asc')
-                ->get();
-        } else {
-            $loan_details = SMLoanHist::where('EmpID', '=', $employee_id)
-                ->where('LoanID', '=', $loan_id)
-                ->orderBy('endperiod', 'asc')
-                ->get();
+        if (empty($emp_data)) {
+            return response()->json(['message' => 'Invalid Loan ID, no loan data found.']);
         }
 
-        if (!empty($loan_details)) {
-            return response()->json(['data' =>  array_merge($loan_details, ['Employee Data' => $emp_data])], 200);
-        } else {
-            return response()->json(['data' => ['Employee Data' => $emp_data], 'message' =>  "No Loan Remittance Yet!"], 400);
+        $semi_data = SMLoanHist::select(
+            'tSMLoanHist.LTypeId',
+            'tSMLoanHist.LoanID',
+            'tSMLoanHist.LoanPay as LoanAmt',
+            'tSMLoanHist.LTypeID',
+            'tSMLoanHist.principal as Principal',
+            'tSMLoanHist.RefDate',
+            'tSMLoanHist.Remarks',
+            'tSMLoanHist.LoanBal',
+            'tSMLoanHist.endperiod as Date',
+        )
+            ->where('EmpID', '=', $employee_id)
+            ->where('LoanID', '=', $loan_id)
+            ->orderBy('endperiod', 'asc')
+            ->get()
+            ->toArray();
+
+        $monthly_data = tLoanHist::select(
+            'tLoanHist.LTypeId',
+            'tLoanHist.LoanID',
+            'tLoanHist.LoanAmt',
+            'tLoanHist.LTypeID',
+            'tLoanHist.Principal',
+            'tLoanHist.RefDate',
+            'tLoanHist.Remarks',
+            'tLoanHist.LoanBal',
+            DB::raw("CONCAT(RTRIM(PMonth), ' 15,', PYear) as Date")
+        )
+            ->where('EmpID', '=', $employee_id)
+            ->where('LoanID', '=', $loan_id)
+            ->orderBy('LHistID', 'asc')
+            ->get()
+            ->toArray();
+
+        //add interest
+        $interest = (float) $emp_data->IntBal - (float) $emp_data->LoanAmt;
+
+        $emp_data->Interest = $interest < 0 ? 0 : $interest;
+
+        $all_loans = array_merge($semi_data, $monthly_data);
+
+        $pdf = Pdf::loadView('Reports.LoanLedger.print-loan-ledger', ['head' => $emp_data, 'body' => $all_loans])->setPaper('legal', 'portrait');
+        return $pdf->stream('loan_' . $loan_id . '_empid_' . $employee_id . ".pdf"); // ->download
+    }
+
+    public function store(Request $request)
+    {
+        date_default_timezone_set("Asia/Hong_Kong");
+
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
         }
+
+        try {
+            $loan = tLoan::create($request->all());
+
+            //add loan hist
+            $helper = new HelpersCtrl();
+
+            $history_data = (object) [
+                'program_name' => 'HRv2',
+                'action_type' => 'NEW Loan with ID # ' . $loan->LoanID,
+                'UserID' => $request->UserID,
+            ];
+
+            $helper->saveTransactionHistory($history_data);
+
+            DB::commit();
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    public function checkDuplicate(object $data, $loan_id)
+    {
+        //check
     }
 }

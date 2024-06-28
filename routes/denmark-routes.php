@@ -201,6 +201,7 @@ Route::group(
     ['prefix' => 'reports/advances'],
     function () {
         Route::get('get-advances/{EmpID}', [AdvancesLedgerCtrl::class, 'getAdvances']);
+        Route::get('print-advances/{advances_id}/{employee_id}/{user_id}', [AdvancesLedgerCtrl::class, 'printAdvances']);
     }
 );
 
@@ -209,6 +210,7 @@ Route::group(
     ['prefix' => 'reports/loans'],
     function () {
         Route::get('get-loans/{EmpID}', [LoanLedgerCtrl::class, 'getLoans']);
+        Route::get('print-loan/{loan_id}/{employee_id}/{user_id}', [LoanLedgerCtrl::class, 'printLoan']);
     }
 );
 

@@ -194,12 +194,11 @@ class EmployeeInformationCtrl extends Controller
     public function saveImage(Request $request)
     {
         if ($request->hasFile('image')) {
-            // Generate a unique file name with the original extension
+
             $file = $request->file('image');
             $extension = $file->getClientOriginalExtension();
             $filename = $request->EmpID . '.' . $extension;
 
-            // Store the file with the new name in the public disk
             $file->storeAs('public', $filename);
 
             return response()->json(['message' => 'Image has been uploaded']);

@@ -9,6 +9,8 @@ class tLoan extends Model
 {
     use HasFactory;
     protected $table = 'tLoan';
+    protected $primaryKey = 'LoanID';
+
     protected $fillable =
     [
         'EmpID',
