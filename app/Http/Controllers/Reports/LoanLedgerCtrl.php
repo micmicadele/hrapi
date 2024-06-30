@@ -136,6 +136,12 @@ class LoanLedgerCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
+        $is_existing = $this->checkDuplicate($request, 0);
+
+        if ($is_existing) {
+            return response()->json(['message' => 'Loan has already been profiled, please double check and try again!'], 400);
+        }
+
         try {
             $loan = tLoan::create($request->all());
 
@@ -161,8 +167,104 @@ class LoanLedgerCtrl extends Controller
         }
     }
 
+    public function update(Request $request, $loan_id)
+    {
+        date_default_timezone_set("Asia/Hong_Kong");
+
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $is_existing = $this->checkDuplicate($request, $loan_id);
+
+        if ($is_existing) {
+            return response()->json(['message' => 'Loan has already been profiled, please double check and try again!'], 400);
+        }
+
+        try {
+            $loan = tLoan::find($loan_id);
+
+            $loan->update($request->all());
+
+            //add loan hist
+            $helper = new HelpersCtrl();
+
+            $history_data = (object) [
+                'program_name' => 'HRv2',
+                'action_type' => 'Updated Loan with ID # ' . $loan->LoanID,
+                'UserID' => $request->UserID,
+            ];
+
+            $helper->saveTransactionHistory($history_data);
+
+            DB::commit();
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    public function delete($loan_id)
+    {
+        $with_deductions = $this->checkIfWithDeductions($loan_id);
+
+        if ($with_deductions) {
+            return response()->json(['message' => "This loan can't be removed, deductions are already posted."], 400);
+        }
+
+        try {
+
+            $loan = tLoan::find($loan_id);
+
+            $loan->delete();
+
+            DB::commit();
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    public function checkIfWithDeductions($loan_id)
+    {
+        $semi_ledger = SMLoanHist::where('LoanID', '=', $loan_id)->get();
+
+        $monthlies_ledger = tLoanHist::where('LoanID', '=', $loan_id)->get();
+
+        if (count($semi_ledger) > 0 || count($monthlies_ledger) > 0) {
+            return true;
+        }
+
+        return false;
+    }
+
     public function checkDuplicate(object $data, $loan_id)
     {
         //check
+        $data = tLoan::select('EmpID')
+            ->where('LTypeID', $data->LTypeID)
+            ->where('LSubID', $data->LSubID)
+            ->where('LoanDue', $data->LoanDue)
+            ->where('LoanAmt', $data->LoanAmt)
+            ->where('LPeriod', $data->LPeriod)
+            ->where('Descript', $data->Descript)
+            ->where('LoanID', '!=', $loan_id)
+            ->first();
+
+        if (!empty($data)) {
+            return true;
+        }
+
+        return false;
     }
 }
