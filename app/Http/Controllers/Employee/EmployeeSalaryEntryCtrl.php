@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Employee;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Employee\SalaryHistory;
 use App\Models\PayrollExtraction\ZXBSAmt;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -182,7 +183,7 @@ class EmployeeSalaryEntryCtrl extends Controller
 
         $history_data = (object) [
             'program_name' => 'HRv2 Salary Entry',
-            'action_type' => 'Edited Salary of '. $EmpID,
+            'action_type' => 'Edited Salary of ' . $EmpID,
             'UserID' => $request?->UserID,
             'employee' => $EmpID,
             'transaction_date' => date('Y-m-d'),
@@ -195,6 +196,18 @@ class EmployeeSalaryEntryCtrl extends Controller
         try {
             $ktf_investors = EmployeeInformation::find($EmpID);
             $bs_amt = ZXBSAmt::find($EmpID);
+
+            //save history of updating
+            SalaryHistory::create([
+                'EmpID' => $bs_amt->EmpID,
+                'BSAmt' => $bs_amt->BSAmt,
+                'ECOLA' => $bs_amt->ECOLA,
+                'AllowT' => $bs_amt->AllowT,
+                'TShield' => $bs_amt->TShield,
+                'GPTD' => $bs_amt->GPTD,
+                'GROSS' => $bs_amt->GROSS,
+                'WTTD' => $bs_amt->WTTD,
+            ]);
 
             $ktf_investors->update($request->only($this->ktf));
             $bs_amt->update($request->only($this->bsamt));
