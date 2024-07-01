@@ -11,6 +11,8 @@ class LeaveHistory extends Model
 
     protected $table = 'hr_tbl_leavehist';
     protected $fillable = [
+        'slbalance',
+        'vlbalance',
         'vlearned',
         'slearned',
         'remarks',

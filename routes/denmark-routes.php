@@ -41,6 +41,8 @@ use App\Http\Controllers\Tasks\SkeletalScheduleCtrl;
 use App\Http\Controllers\Tasks\SkipLevelCtrl;
 use App\Http\Controllers\Tasks\StaffToSupCtrl;
 use App\Http\Controllers\Tasks\TrainingAndEvaluation;
+use App\Http\Controllers\Timekeeper\UtilityCtrl;
+use App\Http\Controllers\Utilities\HelpersCtrl;
 use Illuminate\Support\Facades\Route;
 
 // Get Menu
@@ -193,6 +195,7 @@ Route::group(
         Route::patch('/edit-leave-credits/{EmpID}', [LeaveLedgerCtrl::class, 'update']);
         Route::post('/generate-new-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOnDateRange']);
         Route::post('/generate-all-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOfAllEmployees']);
+        // Route::post('/load-ledger', [HelpersCtrl::class, 'loadLeaveLedger']);
     }
 );
 
