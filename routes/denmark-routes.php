@@ -417,6 +417,7 @@ Route::group(
     function () {
         Route::get('/{EmpID}', [PayrollAdjustmentCtrl::class, 'getAdjustments']);
         Route::get('/get-employee-details/{EmpID}', [PayrollAdjustmentCtrl::class, 'getEmployeeDetails']);
+        Route::get('/save-request', [PayrollAdjustmentCtrl::class, 'saveAdjustmentRequest']);
     }
 );
 

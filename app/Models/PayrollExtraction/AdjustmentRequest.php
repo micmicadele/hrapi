@@ -9,7 +9,7 @@ class AdjustmentRequest extends Model
 {
     use HasFactory;
     protected $table = 'tAdjRequest';
-    protected $fillable = 
+    protected $fillable =
     [
         'adjid',
         'empid',
@@ -43,5 +43,5 @@ class AdjustmentRequest extends Model
         'loanid',
     ];
 
-    protected $timestamps = false;
+    public $timestamps = false;
 }
