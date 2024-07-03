@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Reports;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Libraries\LoanSubType;
+use App\Models\Libraries\LoanType;
 use App\Models\PayrollExtraction\SMLoanHist;
 use App\Models\PayrollExtraction\tLoan;
 use App\Models\PayrollExtraction\tLoanHist;
@@ -24,6 +26,7 @@ class LoanLedgerCtrl extends Controller
         'LDate' => ['required'],
         'LoanAmt' => ['required'],
         'Terms' => ['required'],
+        'LoanBal' => ['required']
     ];
 
     protected $messages = [
@@ -33,24 +36,18 @@ class LoanLedgerCtrl extends Controller
         'LoanDue.required' => 'Please indicate loan due!',
         'LoanAmt.required' => 'Please indicate loan amount!',
         'Terms.required' => 'Please indicate loan terms!',
+        'LoanBal.required' => 'Please indicate loan balance!',
     ];
     //
     public function getLoans(string $EmpID)
     {
         $employee_id = $EmpID;
 
-        $pay_freq = EmployeeInformation::select('PayFreq')
-            ->where('EmpID', '=', $employee_id)
-            ->first();
-
-        $table = trim($pay_freq->PayFreq) == 'Monthly' ? 'tLoanHist' : 'tSMLoanHist';
-        $column = trim($pay_freq->PayFreq) == 'Monthly' ? 'LoanAmt' : 'LoanDue';
-
         $loans = tLoan::select(
             "tLoan.*",
             DB::raw("
-        (SELECT SUM(LoanAmt) FROM tLoanHist WHERE tLoanHist.LoanID = tLoan.LoanID) +
-        (SELECT SUM(LoanDue) FROM tSMLoanHist WHERE tSMLoanHist.LoanID = tLoan.LoanID) AS Deducted
+        COALESCE((SELECT SUM(LoanAmt) FROM tLoanHist WHERE tLoanHist.LoanID = tLoan.LoanID) ,0) +
+        COALESCE((SELECT SUM(LoanDue) FROM tSMLoanHist WHERE tSMLoanHist.LoanID = tLoan.LoanID) ,0) AS Deducted
     "),
             DB::raw("
         (SELECT COUNT(*) FROM tLoanHist WHERE tLoanHist.LoanID = tLoan.LoanID) +
@@ -61,11 +58,8 @@ class LoanLedgerCtrl extends Controller
             ->orderBy('LDate', 'desc')
             ->get();
 
-        if (count($loans) > 0) {
-            return response()->json($loans, 200);
-        } else {
-            return response()->json([], 200);
-        }
+
+        return response()->json($loans);
     }
 
     public function printLoan($loan_id, $employee_id, $user_id)
@@ -130,6 +124,7 @@ class LoanLedgerCtrl extends Controller
     {
         date_default_timezone_set("Asia/Hong_Kong");
 
+
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
         if ($validator->fails()) {
@@ -143,7 +138,18 @@ class LoanLedgerCtrl extends Controller
         }
 
         try {
-            $loan = tLoan::create($request->all());
+
+            $loan = tLoan::create(
+                $request->all() +
+                    [
+                        'IntBal' => $request->LoanBal,
+                        'Descript' => $this->fetchLoanDescription($request->LTypeID, $request->LSubID),
+                        'lastupdateby' => $request->UserID,
+                        'Done' => 0,
+                        'lastupdatedon' => date('Y-m-d H:i'),
+                        'dateencode' => date('Y-m-d H:i'),
+                    ]
+            );
 
             //add loan hist
             $helper = new HelpersCtrl();
@@ -156,6 +162,8 @@ class LoanLedgerCtrl extends Controller
 
             $helper->saveTransactionHistory($history_data);
 
+            return response()->json(['message' => 'New Loan with ID# ' . $loan->LoanID . ' has been created!']);
+
             DB::commit();
         } catch (QueryException $e) {
             // Something went wrong with the query
@@ -165,6 +173,19 @@ class LoanLedgerCtrl extends Controller
                 'message' => 'Error: ' . $e->getMessage()
             ]);
         }
+    }
+
+    public function show($loan_id, $employee_id)
+    {
+        $loan_data = tLoan::where('LoanID', $loan_id)
+            ->where('EmpID', $employee_id)
+            ->first();
+
+        if (empty($loan_data)) {
+            return response()->json(['message' => 'Loan does not exist!'], 400);
+        }
+
+        return response()->json($loan_data);
     }
 
     public function update(Request $request, $loan_id)
@@ -186,18 +207,28 @@ class LoanLedgerCtrl extends Controller
         try {
             $loan = tLoan::find($loan_id);
 
-            $loan->update($request->all());
+            $loan->update(
+                $request->all() +
+                    [
+                        'IntBal' => $request->LoanBal,
+                        'Descript' => $this->fetchLoanDescription($request->LTypeID, $request->LSubID),
+                        'lastupdateby' => $request->UserID,
+                        'lastupdatedon' => date('Y-m-d H:i'),
+                    ]
+            );
 
             //add loan hist
             $helper = new HelpersCtrl();
 
             $history_data = (object) [
                 'program_name' => 'HRv2',
-                'action_type' => 'Updated Loan with ID # ' . $loan->LoanID,
+                'action_type' => 'Updated Loan with ID # ' . $loan_id,
                 'UserID' => $request->UserID,
             ];
 
             $helper->saveTransactionHistory($history_data);
+
+            return response()->json(['message' => 'Updated Loan with ID# ' . $loan_id . ' has been created!']);
 
             DB::commit();
         } catch (QueryException $e) {
@@ -224,6 +255,7 @@ class LoanLedgerCtrl extends Controller
 
             $loan->delete();
 
+            return response()->json(['message' => 'Loan has been successfully removed!']);
             DB::commit();
         } catch (QueryException $e) {
             // Something went wrong with the query
@@ -266,5 +298,43 @@ class LoanLedgerCtrl extends Controller
         }
 
         return false;
+    }
+
+    public function getLoanTypes()
+    {
+        $loan_type = LoanType::orderBy('LTypeID')
+            ->get();
+
+        return response()->json($loan_type);
+    }
+
+    public function getLoanSubTypes($type)
+    {
+        $sub_type = LoanSubType::select('SubID', 'SubType')
+            ->where('LoanID', $type)
+            ->orderBy('Ordinal')
+            ->get();
+
+        return response()->json($sub_type);
+    }
+
+    public function fetchLoanDescription($loan_id, $sub_id)
+    {
+
+        $loan_type = LoanType::select('LoanType')
+            ->where('LTypeID', $loan_id)
+            ->first();
+
+        $sub_type = LoanSubType::select('SubType')
+            ->where('LoanID', $loan_id)
+            ->where('SubID', $sub_id)
+            ->orderBy('Ordinal')
+            ->first();
+
+
+        $loan_type_main = strtoupper(trim($loan_type->LoanType));
+        $sub_type_main = strtoupper(trim($sub_type->SubType));
+
+        return $loan_type_main . ' - ' . $sub_type_main;
     }
 }

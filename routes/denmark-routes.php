@@ -212,8 +212,12 @@ Route::group(
 Route::group(
     ['prefix' => 'reports/loans'],
     function () {
-        Route::get('get-loans/{EmpID}', [LoanLedgerCtrl::class, 'getLoans']);
-        Route::get('print-loan/{loan_id}/{employee_id}/{user_id}', [LoanLedgerCtrl::class, 'printLoan']);
+        Route::get('/get-loans/{EmpID}', [LoanLedgerCtrl::class, 'getLoans']);
+        Route::get('/print-loan/{loan_id}/{employee_id}/{user_id}', [LoanLedgerCtrl::class, 'printLoan']);
+        Route::get('/fetch-loan/{loan_id}/{employee_id}', [LoanLedgerCtrl::class, 'show']);
+        Route::post('/save-loan', [LoanLedgerCtrl::class, 'store']);
+        Route::patch('/update-loan/{loan_id}', [LoanLedgerCtrl::class, 'update']);
+        Route::delete('/delete-loan/{loan_id}', [LoanLedgerCtrl::class, 'delete']);
     }
 );
 
@@ -466,6 +470,10 @@ Route::group(
 Route::group(
     ['prefix' => 'utility/libraries'],
     function () {
+        //loans
+        Route::get('/loan-types', [LoanLedgerCtrl::class, 'getLoanTypes']);
+        Route::get('/loan-sub-types/{type}', [LoanLedgerCtrl::class, 'getLoanSubTypes']);
+
         //employee
         Route::get('/branch/list', [EmployeeDataTransferCtrl::class, 'branch']);
         Route::get('/employees/list', [EmployeeDataTransferCtrl::class, 'index']);

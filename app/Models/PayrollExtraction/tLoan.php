@@ -32,9 +32,11 @@ class tLoan extends Model
         'PYear',
         'lastupated',
         'lastupdatedon',
-        'lastupdatedby',
+        'lastupdateby',
         'dateencode',
         'ktfLoanID',
         'IntBal',
     ];
+
+    public $timestamps = false;
 }

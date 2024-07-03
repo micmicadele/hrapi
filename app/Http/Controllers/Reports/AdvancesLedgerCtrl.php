@@ -18,17 +18,11 @@ class AdvancesLedgerCtrl extends Controller
     {
         $employee_id = $EmpID;
 
-        $pay_freq = EmployeeInformation::select('PayFreq')
-            ->where('EmpID', '=', $employee_id)
-            ->first();
-
-        $table = trim($pay_freq->PayFreq) == 'Monthly' ? 'tAdvancesHist' : 'tSMAdvanceHist';
-
         $adv = Advances::select(
             "tAdvances.*",
             DB::raw("
-        (SELECT SUM(advdue) FROM tAdvancesHist WHERE tAdvancesHist.AdvId = tAdvances.AdvNumber) +
-        (SELECT SUM(advdue) FROM tSMAdvanceHist WHERE tSMAdvanceHist.AdvId = tAdvances.AdvNumber) AS Deducted
+        COALESCE((SELECT SUM(advdue) FROM tAdvancesHist WHERE tAdvancesHist.AdvId = tAdvances.AdvNumber),0) +
+        COALESCE((SELECT SUM(advdue) FROM tSMAdvanceHist WHERE tSMAdvanceHist.AdvId = tAdvances.AdvNumber),0) AS Deducted
     "),
             DB::raw("
         (SELECT COUNT(*) FROM tAdvancesHist WHERE tAdvancesHist.AdvId = tAdvances.AdvNumber) +
