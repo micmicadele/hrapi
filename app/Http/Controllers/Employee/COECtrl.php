@@ -54,11 +54,28 @@ class COECtrl extends Controller
     public function store(Request $request)
     {
         //
-
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
         if ($validator->fails()) {
             return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $invalid_words = (array) [
+            'Employment',
+            'employment',
+            'Work',
+            'work',
+        ];
+
+        foreach ($invalid_words as $value) {
+            if (str_contains($request->reason, $value)) {
+                return response()->json(['message' => "Your reason is invalid, please try again!"], 400);
+                break;
+            }
+        }
+
+        if (str_contains($request->reason, 'Employment') || str_contains($request->reason, 'Work')) {
+            return response()->json(['message' => "Your reason is invalid, please try again!"], 400);
         }
 
         $isCreated = CertificateOfEmployment::create($request->all());
@@ -98,7 +115,6 @@ class COECtrl extends Controller
      */
     public function show($id)
     {
-
         $response = CertificateOfEmployment::find($id);
 
         if (!empty($response)) {
