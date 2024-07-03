@@ -37,6 +37,7 @@ use App\Http\Controllers\Tasks\BoxToolsCtrl;
 use App\Http\Controllers\Tasks\CalamityFundCtrl;
 use App\Http\Controllers\Tasks\ManpowerRequestCtrl;
 use App\Http\Controllers\Tasks\OrganizationalChartCtrl;
+use App\Http\Controllers\Tasks\PayrollAdjustmentCtrl;
 use App\Http\Controllers\Tasks\SkeletalScheduleCtrl;
 use App\Http\Controllers\Tasks\SkipLevelCtrl;
 use App\Http\Controllers\Tasks\StaffToSupCtrl;
@@ -212,6 +213,8 @@ Route::group(
 Route::group(
     ['prefix' => 'reports/loans'],
     function () {
+        Route::get('/find-loans', [LoanLedgerCtrl::class, 'fixLoanDiscrepancies']);
+        //
         Route::get('/get-loans/{EmpID}', [LoanLedgerCtrl::class, 'getLoans']);
         Route::get('/print-loan/{loan_id}/{employee_id}/{user_id}', [LoanLedgerCtrl::class, 'printLoan']);
         Route::get('/fetch-loan/{loan_id}/{employee_id}', [LoanLedgerCtrl::class, 'show']);
@@ -408,6 +411,15 @@ Route::group(
     }
 );
 
+//Payroll Adjustment
+Route::group(
+    ['prefix' => 'tasks/payroll-adjustment'],
+    function () {
+        Route::get('/{EmpID}', [PayrollAdjustmentCtrl::class, 'getAdjustments']);
+        Route::get('/get-employee-details/{EmpID}', [PayrollAdjustmentCtrl::class, 'getEmployeeDetails']);
+    }
+);
+
 
 //payroll processing
 Route::group(
@@ -470,6 +482,10 @@ Route::group(
 Route::group(
     ['prefix' => 'utility/libraries'],
     function () {
+        //payrolladj
+        Route::get('/adjustment-types', [PayrollAdjustmentCtrl::class, 'getAdjustmentTypes']);
+        Route::get('/overtime-types', [PayrollAdjustmentCtrl::class, 'getOvertimeTypes']);
+
         //loans
         Route::get('/loan-types', [LoanLedgerCtrl::class, 'getLoanTypes']);
         Route::get('/loan-sub-types/{type}', [LoanLedgerCtrl::class, 'getLoanSubTypes']);

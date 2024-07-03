@@ -337,4 +337,46 @@ class LoanLedgerCtrl extends Controller
 
         return $loan_type_main . ' - ' . $sub_type_main;
     }
+
+    public function fixLoanDiscrepancies()
+    {
+        $loans_affected = array();
+
+        $all_loans = tLoan::select(
+            'LoanID',
+            DB::raw('COALESCE((SELECT SUM(LoanAmt) FROM tLoanHist WHERE tLoanHist.LoanID = tLoan.LoanID) ,0) +
+        COALESCE((SELECT SUM(LoanDue) FROM tSMLoanHist WHERE tSMLoanHist.LoanID = tLoan.LoanID) ,0) as deducted'),
+            'LoanBal',
+            'Done',
+            'LoanDue',
+            'LoanAmt'
+        )
+            ->whereRaw(
+                'COALESCE((SELECT SUM(LoanAmt) FROM tLoanHist WHERE tLoanHist.LoanID = tLoan.LoanID) ,0) +
+        COALESCE((SELECT SUM(LoanDue) FROM tSMLoanHist WHERE tSMLoanHist.LoanID = tLoan.LoanID) ,0) < tLoan.LoanAmt'
+            )
+            ->where(function ($query) {
+                $query->whereRaw('(COALESCE((SELECT SUM(LoanAmt) FROM tLoanHist WHERE tLoanHist.LoanID = tLoan.LoanID) ,0) +
+                COALESCE((SELECT SUM(LoanDue) FROM tSMLoanHist WHERE tSMLoanHist.LoanID = tLoan.LoanID) ,0)) - tLoan.LoanAmt < tLoan.LoanBal AND tLoan.Done = 1')
+                    ->orWhere('tLoan.Done', '=', '1');
+            })
+            ->orderBy('LoanID', 'desc')
+            ->get();
+
+        foreach ($all_loans as $value) {
+
+            $correct_balance = (float) $value['LoanAmt'] - (float) $value['deducted'];
+
+            $loan = tLoan::find($value['LoanID']);
+
+            $loan->update([
+                'LoanBal' => $correct_balance,
+                'Done' => 0,
+            ]);
+
+            array_push($loans_affected, $value['LoanID']);
+        }
+
+        return $all_loans;
+    }
 }

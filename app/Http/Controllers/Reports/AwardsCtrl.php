@@ -64,7 +64,7 @@ class AwardsCtrl extends Controller
             if (count($with_leave) == 0) {
                 //then check attendance
                 $dtr = DTRFinal::select(
-                    DB::raw('SUM(late+absent+sus) as total_discreps'),
+                    DB::raw('SUM(late+absent+sus+ut) as total_discreps'),
                     'late',
                     'sl',
                     'sus',
