@@ -150,7 +150,7 @@ class HelpersCtrl extends Controller
 
     public function loadLeaveLedger()
     {
-        date_default_timezone_set('Asia/Hong-Kong');
+        date_default_timezone_set('Asia/Hong_Kong');
 
         $data = [
             //empty arr
