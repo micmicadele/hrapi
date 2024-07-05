@@ -297,7 +297,7 @@ class DisciplinaryActionCtrl extends Controller
 
         $second_violation = null;
 
-        if ($head->PrevVio > 0) {
+        if ($head?->PrevVio > 0) {
             $second_violation = EmployeeViolations::where('UniqueId', $head->PrevVio)
                 ->first();
         }

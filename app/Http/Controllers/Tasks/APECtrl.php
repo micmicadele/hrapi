@@ -64,12 +64,32 @@ class APECtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
+        $is_duplicate = $this->checkIfDuplicate($request);
+
+        if ($is_duplicate) {
+            return response()->json(['message' => "This employee's APE for the year has already been encoded, please double check and try again."], 400);
+        }
+
         try {
             AnnualPhysicalExam::create($request->all());
             return response()->json(['message' => 'New APE has been encoded.']);
         } catch (Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
+    }
+
+    public function checkIfDuplicate($data)
+    {
+        $data = AnnualPhysicalExam::select('empId')
+            ->where('empId', $data->empId)
+            ->where('year', $data->year)
+            ->first();
+
+        if (!empty($data)) {
+            return true;
+        }
+
+        return false;
     }
 
     public function show(string $id)
@@ -130,7 +150,7 @@ class APECtrl extends Controller
             $data = $this->excelPerClass($data);
         } elseif ($request->type == 'DivClass') {
             $data = $this->excelDivisionClass($data);
-        } elseif($request->type == 'ALL') {
+        } elseif ($request->type == 'ALL') {
             $data = $this->extractAll();
         }
 
@@ -144,10 +164,10 @@ class APECtrl extends Controller
     public function extractAll()
     {
         $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tEmployee.division', 'tApe.*')
-        ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
-        ->orderByRaw('CAST(tApe.medical AS VARCHAR(MAX))', 'asc')
-        ->orderBy('tEmployee.wname', 'asc')
-        ->get();
+            ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
+            ->orderByRaw('CAST(tApe.medical AS VARCHAR(MAX))', 'asc')
+            ->orderBy('tEmployee.wname', 'asc')
+            ->get();
 
         return $info;
     }
@@ -157,7 +177,7 @@ class APECtrl extends Controller
         $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tEmployee.division', 'tApe.*')
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
             ->where('tApe.empId', '=', $data->empid)
-            ->whereBetween('tApe.year', [ $data->yearFrom, $data->yearTo])
+            ->whereBetween('tApe.year', [$data->yearFrom, $data->yearTo])
             ->where('tEmployee.eRem', '=', 'Active')
             ->orderByRaw('CAST(tApe.medical AS VARCHAR(MAX))', 'asc')
             ->orderBy('tEmployee.wname', 'asc')
@@ -169,13 +189,13 @@ class APECtrl extends Controller
     public function excelPerDivision(object $data)
     {
         $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tEmployee.division', 'tApe.*')
-        ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
-        ->where('tEmployee.division', '=', $data->division)
-        ->whereBetween('tApe.year', [ $data->yearFrom, $data->yearTo])
-        ->where('tEmployee.eRem', '=', 'Active')
-        ->orderByRaw('CAST(tApe.medical AS VARCHAR(MAX))', 'asc')
-        ->orderBy('tEmployee.wname', 'asc')
-        ->get();
+            ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
+            ->where('tEmployee.division', '=', $data->division)
+            ->whereBetween('tApe.year', [$data->yearFrom, $data->yearTo])
+            ->where('tEmployee.eRem', '=', 'Active')
+            ->orderByRaw('CAST(tApe.medical AS VARCHAR(MAX))', 'asc')
+            ->orderBy('tEmployee.wname', 'asc')
+            ->get();
 
         return $info;
     }
@@ -183,13 +203,13 @@ class APECtrl extends Controller
     public function excelPerClass(object $data)
     {
         $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tEmployee.division', 'tApe.*')
-        ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
-        ->whereRaw('CAST(tApe.medical AS VARCHAR(MAX)) = ?', [$data->class])
-        ->whereBetween('tApe.year', [ $data->yearFrom, $data->yearTo])
-        ->where('tEmployee.eRem', '=', 'Active')
-        ->orderByRaw('CAST(tApe.medical AS VARCHAR(MAX))', 'asc')
-        ->orderBy('tEmployee.wname', 'asc')
-        ->get();
+            ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
+            ->whereRaw('CAST(tApe.medical AS VARCHAR(MAX)) = ?', [$data->class])
+            ->whereBetween('tApe.year', [$data->yearFrom, $data->yearTo])
+            ->where('tEmployee.eRem', '=', 'Active')
+            ->orderByRaw('CAST(tApe.medical AS VARCHAR(MAX))', 'asc')
+            ->orderBy('tEmployee.wname', 'asc')
+            ->get();
 
         return $info;
     }
@@ -197,14 +217,14 @@ class APECtrl extends Controller
     public function excelDivisionClass(object $data)
     {
         $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tEmployee.division', 'tApe.*')
-        ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
-        ->where('tEmployee.division', '=', $data->division)
-        ->whereRaw('CAST(tApe.medical AS VARCHAR(MAX)) = ?', [$data->class])
-        ->whereBetween('tApe.year', [ $data->yearFrom, $data->yearTo])
-        ->where('tEmployee.eRem', '=', 'Active')
-        ->orderByRaw('CAST(tApe.medical AS VARCHAR(MAX))', 'asc')
-        ->orderBy('tEmployee.wname', 'asc')
-        ->get();
+            ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
+            ->where('tEmployee.division', '=', $data->division)
+            ->whereRaw('CAST(tApe.medical AS VARCHAR(MAX)) = ?', [$data->class])
+            ->whereBetween('tApe.year', [$data->yearFrom, $data->yearTo])
+            ->where('tEmployee.eRem', '=', 'Active')
+            ->orderByRaw('CAST(tApe.medical AS VARCHAR(MAX))', 'asc')
+            ->orderBy('tEmployee.wname', 'asc')
+            ->get();
 
         return $info;
     }
