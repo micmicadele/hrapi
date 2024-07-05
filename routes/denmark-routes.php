@@ -417,10 +417,11 @@ Route::group(
     function () {
         Route::get('/{EmpID}', [PayrollAdjustmentCtrl::class, 'getAdjustments']);
         Route::get('/get-employee-details/{EmpID}', [PayrollAdjustmentCtrl::class, 'getEmployeeDetails']);
-        Route::get('/save-request', [PayrollAdjustmentCtrl::class, 'saveAdjustmentRequest']);
+        Route::get('/get-adjustment-details/{adjid}', [PayrollAdjustmentCtrl::class, 'showAdjustmentRequest']);
+        Route::post('/save-request', [PayrollAdjustmentCtrl::class, 'saveAdjustmentRequest']);
+        Route::patch('/update-request', [PayrollAdjustmentCtrl::class, 'editAdjustmentRequest']);
     }
 );
-
 
 //payroll processing
 Route::group(

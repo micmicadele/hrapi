@@ -9,6 +9,8 @@ class AdjustmentRequest extends Model
 {
     use HasFactory;
     protected $table = 'tAdjRequest';
+    protected $primaryKey = 'adjid';
+
     protected $fillable =
     [
         'adjid',

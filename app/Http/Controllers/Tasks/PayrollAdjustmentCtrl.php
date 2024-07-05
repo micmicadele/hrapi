@@ -10,6 +10,7 @@ use App\Models\Libraries\OVType;
 use App\Models\PayrollExtraction\Adjustment;
 use App\Models\PayrollExtraction\AdjustmentRequest;
 use App\Models\PayrollExtraction\PayMaster;
+use App\Models\Tasks\AdjustmentDetails;
 use DateTime;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -129,26 +130,59 @@ class PayrollAdjustmentCtrl extends Controller
         return $pay_periods;
     }
 
+    public function showAdjustmentRequest($adjid)
+    {
+        $data = AdjustmentRequest::find($adjid);
+
+        return response()->json($data);
+    }
+
     public function saveAdjustmentRequest(Request $request)
     {
+        date_default_timezone_set("Asia/Hong_Kong");
+
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
         if ($validator->fails()) {
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        try {
+        $is_duplicate = $this->checkIfDuplicate($request, 0);
 
-            $adjustment = AdjustmentRequest::updateOrCreate(
-                ['adjid', '=', $request->adjid],
-                $request->all(),
+        if ($is_duplicate) {
+            return response()->json(['message' => 'Payroll Adjustment request was already filed, please check and try again!']);
+        }
+
+        try {
+            //date period
+            $date_periods = explode('-', $request->pay_period);
+
+            $adjustment = AdjustmentRequest::create(
+                [
+                    'dateencode' => date('Y-m-d H:i:s'),
+                    'encodedby' => $request->UserID . ' | ' . date('H:i:s'),
+                    'startperiod' => date('Y-m-d H:i:s', strtotime($date_periods[0])),
+                    'endperiod' => date('Y-m-d H:i:s', strtotime($date_periods[1])),
+                ] +
+                    $request->all(),
             );
 
-
+            //insert into adjdetails
+            AdjustmentDetails::create(
+                [
+                    'AdjID' => $adjustment->adjid,
+                    'EmpID' => $request->empid,
+                    'Approver' => $request->forwardto,
+                    'ApprLevel' => 2,
+                    'Trdate' => $request->adjdate,
+                    'noted' => $request->remarks,
+                    'HrId' => $request->UserID,
+                ]
+            );
 
             $history_data = (object) [
                 'program_name' => 'HRv2',
-                'action_type' => 'Adjustment Request ' . $adjustment->adjid,
+                'action_type' => 'Adjustment Request Entry with ADJ#:' . $adjustment->adjid,
                 'UserID' => $request->UserID,
             ];
 
@@ -157,9 +191,96 @@ class PayrollAdjustmentCtrl extends Controller
             $helper->saveTransactionHistory($history_data);
 
             DB::commit();
+
+            return response()->json(['message' => 'New Adjustment request has been saved and forwarded to approver!']);
         } catch (QueryException $e) {
             DB::rollBack();
             return response()->json(['error' => $e->getMessage()], 500);
         }
+    }
+
+    public function editAdjustmentRequest(Request $request, $adjid)
+    {
+        date_default_timezone_set("Asia/Hong_Kong");
+
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $is_duplicate = $this->checkIfDuplicate($request, $adjid);
+
+        if ($is_duplicate) {
+            return response()->json(['message' => 'Payroll Adjustment request was already filed, please check and try again!']);
+        }
+
+        try {
+            //date period
+            $date_periods = explode('-', $request->pay_period);
+
+            $adjustment = AdjustmentRequest::find($adjid);
+
+            $adjustment->update(
+                [
+                    'dateencode' => date('Y-m-d H:i:s'),
+                    'encodedby' => $request->UserID . ' | ' . date('H:i:s'),
+                    'startperiod' => date('Y-m-d H:i:s', strtotime($date_periods[0])),
+                    'endperiod' => date('Y-m-d H:i:s', strtotime($date_periods[1])),
+                ] +
+                    $request->all(),
+            );
+
+            //insert into adjdetails
+            AdjustmentDetails::updateOrCreate(
+                ['AdjID' => $adjid],
+                [
+                    'EmpID' => $request->empid,
+                    'Approver' => $request->forwardto,
+                    'ApprLevel' => 2,
+                    'Trdate' => $request->adjdate,
+                    'noted' => $request->remarks,
+                    'HrId' => $request->UserID,
+                ]
+            );
+
+            $history_data = (object) [
+                'program_name' => 'HRv2',
+                'action_type' => 'Adjustment Request Editing with ADJ#:' . $adjid,
+                'UserID' => $request->UserID,
+            ];
+
+            $helper = new HelpersCtrl();
+
+            $helper->saveTransactionHistory($history_data);
+
+            DB::commit();
+
+            return response()->json(['message' => 'New Adjustment request has been edited!']);
+        } catch (QueryException $e) {
+            DB::rollBack();
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function checkIfDuplicate($data, $id)
+    {
+        $data = AdjustmentRequest::select('adjid')
+            ->where('remarks', '=', $data->remarks)
+            ->where('month', '=', $data->month)
+            ->where('year', '=', $data->year)
+            ->where('payfreq', '=', $data->payfreq)
+            ->where('empid', '=', $data->empid)
+            ->where('adjustment', '=', $data->adjustment)
+            ->where('otno', '=', $data->otno)
+            ->whereDate('adjdate', '=', $data->adjdate)
+            ->where('adjid', '!=', $id)
+            ->first();
+
+        if (!empty($data)) {
+            return true;
+        }
+
+        return false;
     }
 }

@@ -13,6 +13,7 @@ use DatePeriod;
 use DateTime;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ComputationCtrl extends Controller
 {
@@ -92,8 +93,8 @@ class ComputationCtrl extends Controller
 
         $is_finalized = DTRFinal::select('DtrFinal.empid')
             ->leftJoin('tEmployee', 'DtrFinal.empid', '=', 'tEmployee.EmpID')
-            ->where('tEmployee.Division', '=', $request->division)
-            ->where('tEmployee.PayFreq', '=', $request->PayFreq)
+            ->where('tEmployee.Division', '=', trim($request->division))
+            ->where('tEmployee.PayFreq', '=', trim($request->PayFreq))
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->orderBy('trdate', 'asc')
             ->first();
@@ -105,8 +106,8 @@ class ComputationCtrl extends Controller
         //if not yet finalized then continue
         $data = TDTRBranch::select('tDtrBranch.*')
             ->leftJoin('tEmployee', 'tDtrBranch.empid', '=', 'tEmployee.EmpID')
-            ->where('tEmployee.Division', '=', $request->division)
-            ->where('tEmployee.PayFreq', '=', $request->PayFreq)
+            ->where('tEmployee.Division', '=', trim($request->division))
+            ->where('tEmployee.PayFreq', '=', trim($request->PayFreq))
             ->whereBetween('tDtrBranch.trdate', [$date_periods->start_period, $date_periods->end_period])
             ->orderBy('tDtrBranch.empid', 'asc')
             ->orderBy('tDtrBranch.trdate', 'asc')
@@ -152,8 +153,10 @@ class ComputationCtrl extends Controller
                     DTRFinal::create($dtr);
                 }
 
+                DB::commit();
                 return response()->json(['message' => 'DTR for this Division has been Finalized']);
             } catch (Exception $e) {
+                DB::rollback();
                 return response()->json($e, 400);
             }
         } else {
