@@ -36,13 +36,13 @@
 @php
 $logo = 'eg_logo.png';
 
-if ($head->branch['Company'] == 'VENTURES') {
+if (trim($head->branch['Company']) == 'VENTURES') {
 $logo = 'batven.png';
-} elseif ($head->branch['Company'] == 'CREMATORY') {
+} elseif (trim($head->branch['Company']) == 'CREMATORY') {
 $logo = 'ecc_logo.png';
-} elseif ($head->branch['Company'] == 'MORTUARY') {
+} elseif (trim($head->branch['Company']) == 'MORTUARY') {
 $logo = 'chapels.png';
-} elseif ($head->branch['Company'] == 'KIA') {
+} elseif (trim($head->branch['Company']) == 'KIA') {
 $logo = 'primelegacy.png';
 } else {
 $logo = 'eg_logo.png';
@@ -58,24 +58,24 @@ $logo = 'eg_logo.png';
                 <img style="margin: 5px;" src={{ $logo }} height=70 />
             </div>
 
-            <div style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:18mm; border:solid 0px; background:#e0dede; font-size:18px;'>
+            <div style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:22mm; border:solid 0px; background:#e0dede; font-size:18px;'>
                 <b>DISCIPLINARY ACTION REPORT</b>
             </div>
-            <div style='position:absolute; width:18mm; height:8mm; left:0mm; top:18mm; background:#7e7e7e; '></div>
-            <div style='position:absolute; width:18mm; height:8mm; right:0mm; top:18mm; background:#7e7e7e; '></div>
+            <div style='position:absolute; width:18mm; height:8mm; left:0mm; top:22mm; background:#7e7e7e; '></div>
+            <div style='position:absolute; width:18mm; height:8mm; right:0mm; top:22mm; background:#7e7e7e; '></div>
 
             {{-- vdate --}}
-            <div style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:26mm; border:solid 0px; font-size:12px;'>
+            <div style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:30mm; border:solid 0px; font-size:12px;'>
                 <b>{{ date('F Y', strtotime($head->vdate)) }}</b>
             </div>
             {{-- header --}}
-            <div style='position:absolute; width:200mm; height:5mm; left:5mm; top:30mm;'>
+            <div style='position:absolute; width:200mm; height:5mm; left:5mm; top:34mm;'>
                 <table style='font-size:11px;' width="100%">
                     <tr>
-                        <td width="100mm" style="text-align:left;'">
+                        <td width="100mm" style="text-align:left;">
                             <table>
                                 <tr>
-                                    <td width="25mm" style="text-align:left;'">
+                                    <td width="25mm" style="text-align:left;">
                                         Name
                                     </td>
                                     <td width="75mm" style="text-align:left; font-weight:bold;">
@@ -83,7 +83,7 @@ $logo = 'eg_logo.png';
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td width="25mm" style="text-align:left;'">
+                                    <td width="25mm" style="text-align:left;">
                                         Position
                                     </td>
                                     <td width="75mm" style="text-align:left; font-weight:bold;">
@@ -92,10 +92,10 @@ $logo = 'eg_logo.png';
                                 </tr>
                             </table>
                         </td>
-                        <td width="100mm" style="text-align:left;'">
+                        <td width="100mm" style="text-align:left;">
                             <table>
                                 <tr>
-                                    <td width="25mm" style="text-align:left;'">
+                                    <td width="25mm" style="text-align:left;">
                                         Date Serve
                                     </td>
                                     <td width="75mm" style="text-align:left; font-weight:bold;">
@@ -103,7 +103,7 @@ $logo = 'eg_logo.png';
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td width="25mm" style="text-align:left;'">
+                                    <td width="25mm" style="text-align:left;">
                                         Division
                                     </td>
                                     <td width="75mm" style="text-align:left; font-weight:bold;">
@@ -116,7 +116,7 @@ $logo = 'eg_logo.png';
                 </table>
         </header>
 
-        <div id="table-container" style="position: relative; top:30mm; bottom:0mm; width:200mm; ">
+        <div id="table-container" style="position: relative; top:34mm; bottom:0mm; width:200mm; ">
 
             <div style="width: 40mm; border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
                 <label style='color:#000000'>DETAILS</label>
