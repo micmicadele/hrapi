@@ -3,18 +3,74 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\LeaveHistory;
+use App\Models\PayrollExtraction\DTRFinal;
+use App\Models\PayrollExtraction\PayMaster;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 
 class LVOBOTWFHCtrl extends Controller
 {
 
+    public function getEmployees($userID)
+    {
+        $user_details = EmployeeInformation::select('Department', 'LevelID', 'Division', 'Department')
+            ->where('EmpID', $userID)
+            ->first();
+
+        $query = EmployeeInformation::select('EmpID', 'Wname')
+            ->where('eRem', '=', 'Active')
+            ->where('EmpID', '<', 4000);
+
+        if ($user_details->Department == 'HRMD') {
+            $employees = $query->get();
+        } elseif ($user_details->LevelID <= 2) {
+            if ($user_details->Division != 'Eternal Gardens - Head Office') {
+                $Division = explode('-', $user_details->Division);
+                $employees = $query
+                    ->where('Division', 'like', '%' . trim($Division[1]) . '%')
+                    ->get();
+            } else {
+                $employees = $query
+                    ->where('Department', '=', $user_details->Department)
+                    ->get();
+            }
+        } else {
+            $employees = $query
+                ->where('EmpID', '=', $userID)
+                ->where('Department', '=', $user_details->Department)
+                ->get();
+        }
+
+
+        return response()->json($employees);
+    }
+
     public function delete(Request $request)
     {
-        //check if with finalized dtr
 
         //check if payroll is posted
+        $is_posted = PayMaster::select('empid')
+            ->where('pmonth', '=', '')
+            ->where('pyear', '=', '')
+            ->first();
+
+        if (!empty($is_posted)) {
+            return response()->json(['message' => 'Action is cancelled, Payroll is already posted!']);
+        }
+
+        //check if with finalized dtr
+        $is_finalized = DTRFinal::select('empid')
+            ->where('pmonth', '=', '')
+            ->where('pyear', '=', '')
+            ->first();
+
+        if (!empty($is_finalized)) {
+            return response()->json(['message' => 'Action is cancelled, DTR is already finalized!']);
+        }
+
+
         //check all necessary.
         //add history
         //remove from lvmgt and lvhistory

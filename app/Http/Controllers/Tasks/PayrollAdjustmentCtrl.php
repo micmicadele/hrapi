@@ -153,6 +153,10 @@ class PayrollAdjustmentCtrl extends Controller
             return response()->json(['message' => 'Payroll Adjustment request was already filed, please check and try again!']);
         }
 
+        if (($request->min > 1 && $request->min < 60 && !is_null($request->otno)) || ($request->day > 0.1 && ($request->datefmt_get_timetype < 0.5 || $request->day > 1))) {
+            return response()->json(['message' => 'Invalid min/day, please check and try again!']);
+        }
+
         try {
             //date period
             $date_periods = explode('-', $request->pay_period);

@@ -220,14 +220,14 @@ class ManpowerRequestCtrl extends Controller
         $manpower = ManpowerRequest::select('tmrf.*', 'lbBranch.BrAddress', 'lbBranch.Company')
             ->join('lbBranch', 'lbBranch.BrLoc', '=', 'tmrf.branch')
             ->where('rsno', $mrfID)->first();
-   
+
 
         if (!empty($manpower)) {
             $signatories = (object) [
                 'requested_by' => $manpower?->requestby ? $this->getEEDetails($manpower->requestby) : '',
                 'check_by' => $manpower?->chkby ? $this->getEEDetails($manpower->chkby) : '',
                 'check_by_1' => $manpower?->chkby1 ? $this->getEEDetails($manpower->chkby1) : '',
-                'recommending' =>$manpower?->recapp ? $this->getEEDetails($manpower->recapp) : '',
+                'recommending' => $manpower?->recapp ? $this->getEEDetails($manpower->recapp) : '',
                 'noted_by' => $this->getEEDetails('MOJICA, EVAN ROJALES'),
             ];
 
@@ -243,8 +243,8 @@ class ManpowerRequestCtrl extends Controller
             DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),
             'Positn',
         )
-        ->where('wname', 'LIKE', '%' . $wname . '%')
-        ->first();
+            ->where('wname', 'LIKE', '%' . $wname . '%')
+            ->first();
 
         return $data;
     }

@@ -35,6 +35,7 @@ use App\Http\Controllers\Tasks\AcknowledgementLetterCtrl;
 use App\Http\Controllers\Tasks\APECtrl;
 use App\Http\Controllers\Tasks\BoxToolsCtrl;
 use App\Http\Controllers\Tasks\CalamityFundCtrl;
+use App\Http\Controllers\Tasks\EmployeeEnrollmentCtrl;
 use App\Http\Controllers\Tasks\ManpowerRequestCtrl;
 use App\Http\Controllers\Tasks\OrganizationalChartCtrl;
 use App\Http\Controllers\Tasks\PayrollAdjustmentCtrl;
@@ -420,6 +421,15 @@ Route::group(
         Route::get('/get-adjustment-details/{adjid}', [PayrollAdjustmentCtrl::class, 'showAdjustmentRequest']);
         Route::post('/save-request', [PayrollAdjustmentCtrl::class, 'saveAdjustmentRequest']);
         Route::patch('/update-request', [PayrollAdjustmentCtrl::class, 'editAdjustmentRequest']);
+    }
+);
+
+//approver enrollment
+Route::group(
+    ['prefix' => 'tasks/approver-enrollment'],
+    function () {
+        Route::get('/get/{EmpID}/{UserID}', [EmployeeEnrollmentCtrl::class, 'showApprovers']);
+        Route::post('/save/{EmpID}', [EmployeeEnrollmentCtrl::class, 'updateEEApprovers']);
     }
 );
 

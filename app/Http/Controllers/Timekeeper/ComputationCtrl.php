@@ -191,6 +191,8 @@ class ComputationCtrl extends Controller
             $end_period->modify('+1 day'),
         );
 
+        $current_date = new DateTime();
+
         ////commented momentarily the date period because it does not work for me
         $final_array = array();
 
@@ -628,6 +630,12 @@ class ComputationCtrl extends Controller
 
                 $pay_month_and_year = $value;
 
+                //modified
+                $modified = 1;
+
+                if ($current_date <= $value) {
+                    $modified = 0;
+                }
                 //added some data to throw to ui
                 $data = (array) [
                     "empid" => $employee_id,
@@ -670,7 +678,7 @@ class ComputationCtrl extends Controller
                     'is_rest_day' => $required_logs['no_of_logs'] === 0 ? 1 : 0,
                     'is_work_sus' => is_null($work_suspension) ? 0 : 1,
                     'is_business_lunch' => $business_lunch,
-                    'modified' => 1,
+                    'modified' => $modified,
                 ];
 
                 TDTRBranch::updateOrCreate(
