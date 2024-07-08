@@ -15,9 +15,13 @@ use Illuminate\Support\Facades\Validator;
 class EmployeeEnrollmentCtrl extends Controller
 {
     //
-    protected $rules = [];
+    protected $rules = [
+        'EmpId' => 'required'
+    ];
 
-    protected $messages = [];
+    protected $messages = [
+        'EmpId.required' => 'Please indicate employee!',
+    ];
 
     public function showApprovers($EmpID, $UserID)
     {

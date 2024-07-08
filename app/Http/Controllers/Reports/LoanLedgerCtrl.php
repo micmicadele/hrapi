@@ -198,6 +198,12 @@ class LoanLedgerCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
+        $with_deductions = $this->checkIfWithDeductions($loan_id);
+
+        if ($with_deductions) {
+            return response()->json(['message' => "This loan can't be edited, deductions are already posted."], 400);
+        }
+
         $is_existing = $this->checkDuplicate($request, $loan_id);
 
         if ($is_existing) {
