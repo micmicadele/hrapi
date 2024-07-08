@@ -108,13 +108,12 @@ class PayrollAdjustmentCtrl extends Controller
         $month = date('F');
         $year = date('Y');
 
-
-        $posted_month = PayMaster::select('stat')
+        $processed_month = PayMaster::select('stat')
             ->where('pmonth', $month)
             ->where('pyear', $year)
             ->first();
 
-        if (!empty($posted_month)) {
+        if (!empty($processed_month)) {
             $date = new DateTime();
             $date->modify('first day of next month');
             $month = $date->format('F');
@@ -212,11 +211,20 @@ class PayrollAdjustmentCtrl extends Controller
         if ($validator->fails()) {
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
+        $is_processed = $this->checkIfPayrollIsProcessed($adjid);
+
+        if ($is_processed) {
+            return response()->json(['message' => "Payroll Adjustment can't be edited because payroll is already processed, please check and try again!"]);
+        }
 
         $is_duplicate = $this->checkIfDuplicate($request, $adjid);
 
         if ($is_duplicate) {
             return response()->json(['message' => 'Payroll Adjustment request was already filed, please check and try again!']);
+        }
+
+        if (($request->min > 1 && $request->min < 60 && !is_null($request->otno)) || ($request->day > 0.1 && ($request->datefmt_get_timetype < 0.5 || $request->day > 1))) {
+            return response()->json(['message' => 'Invalid min/day, please check and try again!']);
         }
 
         try {
@@ -260,11 +268,32 @@ class PayrollAdjustmentCtrl extends Controller
 
             DB::commit();
 
-            return response()->json(['message' => 'New Adjustment request has been edited!']);
+            return response()->json(['message' => 'Adjustment request has been edited!']);
         } catch (QueryException $e) {
             DB::rollBack();
             return response()->json(['error' => $e->getMessage()], 500);
         }
+    }
+
+    public function checkIfPayrollIsProcessed($adjid)
+    {
+        $data = AdjustmentRequest::select('month', 'year')
+            ->where('adjid', '=', $adjid)
+            ->first();
+
+        if (!empty($data)) {
+
+            $payroll = PayMaster::select('empid')
+                ->where('pmonth', '=', $data->month)
+                ->where('year', '=', $data->year)
+                ->first();
+
+            if (!empty($payroll)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function checkIfDuplicate($data, $id)
@@ -286,5 +315,36 @@ class PayrollAdjustmentCtrl extends Controller
         }
 
         return false;
+    }
+
+    public function deleteAdjustment($adjid, $UserID)
+    {
+        $is_processed = $this->checkIfPayrollIsProcessed($adjid);
+
+        if ($is_processed) {
+            return response()->json(['message' => "Payroll Adjustment can't be deleted because payroll is already processed, please check and try again!"]);
+        }
+
+        try {
+            $history_data = (object) [
+                'program_name' => 'HRv2',
+                'action_type' => 'Adjustment Request Deletion with ADJ#:' . $adjid,
+                'UserID' => $UserID,
+            ];
+
+            $helper = new HelpersCtrl();
+
+            $helper->saveTransactionHistory($history_data);
+
+            //remove
+            AdjustmentRequest::where('adjid', '=', $adjid)
+                ->delete();
+
+            DB::commit();
+            return response()->json(['message' => 'Adjustment request has been deleted!']);
+        } catch (QueryException $e) {
+            DB::rollBack();
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
     }
 }
