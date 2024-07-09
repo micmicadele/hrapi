@@ -164,7 +164,7 @@ class ComputationCtrl extends Controller
         }
     }
 
-    public function processDTR(string $employee_id, $month, $year)
+    public function processDTR(string $employee_id, $month, $year, $UserID)
     {
         set_time_limit(0);
         date_default_timezone_set("Asia/Hong_Kong");
@@ -195,6 +195,15 @@ class ComputationCtrl extends Controller
 
         ////commented momentarily the date period because it does not work for me
         $final_array = array();
+
+        $history_data = (object) [
+            'program_name' => 'HRv2 Time Keeper',
+            'action_type' => 'Extract Data of Employee #' . $employee_id,
+            'UserID' => $UserID,
+            'employee' => $employee_id,
+        ];
+
+        $helper->saveTransactionHistory($history_data);
 
         try {
             $employee_details = $data_fetch->getEmployeeInformation($employee_id)->getData();

@@ -11,6 +11,7 @@ use App\Http\Controllers\Employee\ExitInterviewCtrl;
 use App\Http\Controllers\Employee\SuspensionEntryCtrl;
 use App\Http\Controllers\Employee\TemporaryBranchAssignmentCtrl;
 use App\Http\Controllers\Employee\TimeLogsCtrl;
+use App\Http\Controllers\Employee\TrainingBondCtrl;
 use App\Http\Controllers\Library\DepartmentCtrl;
 use App\Http\Controllers\Library\DivisionCtrl;
 use App\Http\Controllers\Tasks\ApplicantCtrl;
@@ -401,6 +402,20 @@ Route::group(
     }
 );
 
+//training bond
+Route::group(
+    ['prefix' => 'tasks/training-bond'],
+    function () {
+        Route::get('/get-all/{year}', [TrainingBondCtrl::class, 'getAll']);
+        Route::get('/get-details/{year}/{EmpID}', [TrainingBondCtrl::class, 'index']);
+        Route::get('/get-bond-details/{uid}', [TrainingBondCtrl::class, 'show']);
+        Route::get('/print-bond/{uid}',  [TrainingBondCtrl::class, 'print']);
+        Route::post('/save-details', [TrainingBondCtrl::class, 'store']);
+        Route::delete('/remove-details/{uid}/{UserID}', [TrainingBondCtrl::class, 'destroy']);
+    }
+);
+
+
 //skeletal schedule
 Route::group(
     ['prefix' => 'tasks/skeletal-schedule'],
@@ -495,6 +510,9 @@ Route::group(
 Route::group(
     ['prefix' => 'utility/libraries'],
     function () {
+        //training and eval
+        Route::post('/get-branch-employees', [LibraryCtrl::class, 'getEmployeesOfMultiBranch']);
+
         //payrolladj
         Route::get('/adjustment-types', [PayrollAdjustmentCtrl::class, 'getAdjustmentTypes']);
         Route::get('/overtime-types', [PayrollAdjustmentCtrl::class, 'getOvertimeTypes']);

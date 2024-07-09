@@ -82,6 +82,19 @@ class LibraryCtrl extends Controller
         }
     }
 
+    public function getEmployeesOfMultiBranch(Request $request)
+    {
+        $employees = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
+            ->where('eRem', '=', 'Active')
+            ->whereIn('Division', [$request->Branch])
+            ->where('EmpID', '<', 4000)
+            ->orderBy('wname')
+            ->get();
+
+        return response()->json($employees);
+    }
+
     public function getEmployeesOfBranch(Request $request)
     {
         $year = $request->year;

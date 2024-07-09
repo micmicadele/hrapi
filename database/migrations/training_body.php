@@ -28,6 +28,7 @@ return new class extends Migration
             $table->string('q6')->nullable();
             $table->string('q7')->nullable();
             $table->integer('status')->default(0);
+            $table->boolean('with_bond')->default(false);
             $table->timestamps();
         });
     }

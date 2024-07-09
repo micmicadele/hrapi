@@ -14,6 +14,7 @@ class HistoryTracker extends Model
     protected $fillable =
     [
         'empid',
+        'employee',
         'program_name',
         'action_type',
         'dateandtime',

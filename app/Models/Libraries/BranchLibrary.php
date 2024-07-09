@@ -12,6 +12,10 @@ class BranchLibrary extends Model
     protected $table = 'lbBranch';
     protected $primaryKey = 'BrCode';
 
+    protected $casts = [
+        'BrCode' => 'string',
+    ];
+
     protected $fillable = [
         'BranchID',
         'BrCode',

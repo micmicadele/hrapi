@@ -76,11 +76,9 @@ class LVOBOTWFHCtrl extends Controller
         //remove from lvmgt and lvhistory
     }
 
-
     public function show(Request $request)
     {
         try {
-
             $data = $this->getDetails($request);
 
             return response()->json($data);
@@ -88,7 +86,6 @@ class LVOBOTWFHCtrl extends Controller
             return response()->json(['error' => $e->getMessage()], 500);
         }
     }
-
 
     public function print(string $empid, $date_from, $date_to, $type)
     {
@@ -105,7 +102,6 @@ class LVOBOTWFHCtrl extends Controller
         //view
         return $data;
     }
-
 
     public function getDetails($data)
     {

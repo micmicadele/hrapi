@@ -108,6 +108,7 @@ class HelpersCtrl extends Controller
             'action_type' => $data->action_type,
             'dateandtime' => date('Y-m-d h:i:s'),
             'empid' => $data->UserID,
+            // 'employee' => !is_null($data?->employee) ? $data?->employee : null,
         ]);
     }
 
