@@ -125,9 +125,9 @@ class AttendanceSummaryCtrl extends Controller
 
             try {
                 //add
+                DB::beginTransaction();
                 AttendanceSummary::create($final_data);
                 //add ot details
-
                 DB::commit();
             } catch (\Illuminate\Database\QueryException $ex) {
                 return response()->json(['message' => $ex->getMessage()], 400);
