@@ -351,6 +351,7 @@ class DataFetchCtrl extends Controller
                 ->where('EmpID', '=', $employee_id)
                 ->whereBetween('trdate', [$date->format('Y-m-d'), $next_day->modify('+1 day')->format('Y-m-d')])
                 ->orderBy('tTo', 'desc')
+                ->distinct()
                 ->get();
 
             return $overtime;
@@ -360,6 +361,7 @@ class DataFetchCtrl extends Controller
                 ->whereDate('tFrom', $date->format('Y-m-d'))
                 // ->whereRaw('? between CAST(tFrom AS DATE)  AND CAST(tTo AS DATE)', [$date->format('Y-m-d')])
                 ->orderBy('tTo', 'desc')
+                ->distinct()
                 ->get();
 
             return $overtime;
@@ -775,7 +777,7 @@ class DataFetchCtrl extends Controller
 
         $isRestDay = $time_id_details['no_of_logs'] == 0;
 
-        if (count($result) == 0 || $isRestDay) {
+        if (count($result) == 0 && $isRestDay) {
             return 0;
         }
 
