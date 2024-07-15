@@ -991,9 +991,6 @@ class ComputationCtrl extends Controller
                 $inBetweenND = false;
                 $isNextDayOTND = false;
 
-                $date1 = $minRenderedLogs;
-                $date2 = $maxRenderedLogs;
-
                 $temp_endND = new DateTime($endND->format('Y-m-d H:i'));
                 $temp_endND->modify('+1 day');
 
@@ -1012,6 +1009,9 @@ class ComputationCtrl extends Controller
                     }
 
                     if ($inBetweenND) {
+                        $date1 = $minRenderedLogs;
+                        $date2 = $maxRenderedLogs;
+
                         if ($rendered_logs['no_of_logs'] > 1) {
 
                             if ($ot_from > $date1) {
@@ -1027,6 +1027,9 @@ class ComputationCtrl extends Controller
                     }
 
                     if ($isEarlyOTND && $ot_from->format('H') < 6 && !$inBetweenND) {
+                        $date1 = $minRenderedLogs;
+                        $date2 = $maxRenderedLogs;
+
                         if ($rendered_logs['no_of_logs'] > 1) {
 
                             if ($ot_from >= $date1) {
@@ -1076,6 +1079,8 @@ class ComputationCtrl extends Controller
                     }
 
                     if ($isLateOTND && !$inBetweenND) {
+                        $date1 = $minRenderedLogs;
+                        $date2 = $maxRenderedLogs;
 
                         if ($rendered_logs['no_of_logs'] > 1) {
 
@@ -1115,6 +1120,9 @@ class ComputationCtrl extends Controller
                     }
 
                     if ($isNextDayOTND) {
+                        $date1 = $minRenderedLogs;
+                        $date2 = $maxRenderedLogs;
+
                         if ($rendered_logs['no_of_logs'] > 1) {
 
                             if ($computed_nd_in_regular_day && !empty($maxRequiredLogs) && $this->isBetweenNightDiff($maxRequiredLogs->format('Y-m-d H:i'))) {
@@ -1994,7 +2002,7 @@ class ComputationCtrl extends Controller
         }
 
         // no ob, and is absent / no rendered logs
-        if ($isAbsent && !$ob) {
+        if ($isAbsent && !$ob && !$isWFH) {
             return 0;
         }
 
@@ -2100,13 +2108,18 @@ class ComputationCtrl extends Controller
                     }
                     // no ob, just a regular ot
                     else {
-                        $date1 = $ot_date1 > $minRenderedLogs ? $ot_date1 : $minRenderedLogs;
-                        $date2 = $ot_date2 <= $maxRenderedLogs ? $ot_date2 : $maxRenderedLogs;
 
                         // also check wfh
                         if (count($isWFH) >= 1) {
                             $date1 = $ot_date1;
                             $date2 = $ot_date2;
+                        } else {
+                            if ($isAbsent) {
+                                return 0;
+                            }
+
+                            $date1 = $ot_date1 > $minRenderedLogs ? $ot_date1 : $minRenderedLogs;
+                            $date2 = $ot_date2 <= $maxRenderedLogs ? $ot_date2 : $maxRenderedLogs;
                         }
 
                         if ($isRestDay || $isHoliday) {
@@ -2190,13 +2203,17 @@ class ComputationCtrl extends Controller
                     }
                     // no ob, just a regular ot
                     else {
-                        $date1 = $ot_date1 > $minRenderedLogs ? $ot_date1 : $minRenderedLogs;
-                        $date2 = $ot_date2 <= $maxRenderedLogs ? $ot_date2 : $maxRenderedLogs;
-
                         // also check wfh
                         if (count($isWFH) >= 1) {
                             $date1 = $ot_date1;
                             $date2 = $ot_date2;
+                        } else {
+                            if ($isAbsent) {
+                                return 0;
+                            }
+
+                            $date1 = $ot_date1 > $minRenderedLogs ? $ot_date1 : $minRenderedLogs;
+                            $date2 = $ot_date2 <= $maxRenderedLogs ? $ot_date2 : $maxRenderedLogs;
                         }
 
                         if ($isRestDay || $isHoliday) {
