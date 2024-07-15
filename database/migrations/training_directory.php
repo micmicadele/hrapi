@@ -16,6 +16,8 @@ return new class extends Migration
             $table->string('trainor_name');
             $table->string('contact_number');
             $table->string('specialization');
+            $table->string('id_presented');
+            $table->string('id_number');
             $table->timestamps();
         });
     }

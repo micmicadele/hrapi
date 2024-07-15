@@ -15,6 +15,8 @@ class TrainingDirectory extends Model
         'trainor_name',
         'contact_number',
         'specialization',
+        'id_presented',
+        'id_number',
     ];
 
     public $timestamps = true;

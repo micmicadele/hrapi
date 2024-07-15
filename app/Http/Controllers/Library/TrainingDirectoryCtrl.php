@@ -10,17 +10,21 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class TrainingDirectoryCtrl extends Controller
-{   
+{
     protected $rules = [
         'trainor_name' => ['required', 'string'],
         'contact_number' => ['required', 'string'],
         'specialization' => ['required', 'string'],
+        'id_presented' => ['required'],
+        'id_number' => ['required'],
     ];
 
     protected $messages = [
         'specialization.required' => 'Please indicate specialization!',
         'trainor_name.required' => 'Please indicate trainor name!',
         'contact_number.required' => 'Please indicate contact number!',
+        'id_presented.required' => 'Please indicate identification of trainor/speaker.',
+        'id_number.required' => 'Please indicate identification number.',
     ];
     /**
      * Display a listing of the resource.
@@ -28,7 +32,7 @@ class TrainingDirectoryCtrl extends Controller
     public function index()
     {
         $data = TrainingDirectory::orderBy('trainor_name', 'asc')
-        ->get();
+            ->get();
 
         return response()->json($data);
     }
@@ -67,7 +71,7 @@ class TrainingDirectoryCtrl extends Controller
         }
     }
 
-     /**
+    /**
      * Display the specified resource.
      */
     public function show(string $id)
@@ -120,8 +124,8 @@ class TrainingDirectoryCtrl extends Controller
     public function checkIfDuplicate(string $trainor, string $id)
     {
         $is_existing = TrainingDirectory::where('trainor_name', '=', $trainor)
-        ->where('id', '!=', $id)
-        ->get();
+            ->where('id', '!=', $id)
+            ->get();
 
         if (count($is_existing) > 0) {
             return true;

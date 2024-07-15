@@ -7,6 +7,7 @@ use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TDTRBranch;
+use App\Models\PayrollExtraction\TempDTRFinal;
 use Carbon\Carbon;
 use DateInterval;
 use DatePeriod;
@@ -34,7 +35,7 @@ class ComputationCtrl extends Controller
             ->where('eRem', '=', 'Active')
             ->where('PayFreq', '=', $data->PayFreq)
             ->where('Division', '=', $data->Division)
-            ->where('EmpID', '<', 3000)
+            ->where('EmpID', '<', 4000)
             ->orderBy('Wname', 'asc')
             ->get();
 
@@ -99,7 +100,15 @@ class ComputationCtrl extends Controller
             ->orderBy('trdate', 'asc')
             ->first();
 
-        if (!empty($is_finalized)) {
+        $temp_is_finalized = TempDTRFinal::select('tempDtrFinal.empid')
+            ->leftJoin('tEmployee', 'tempDtrFinal.empid', '=', 'tEmployee.EmpID')
+            ->where('tEmployee.Division', '=', trim($request->division))
+            ->where('tEmployee.PayFreq', '=', trim($request->PayFreq))
+            ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->orderBy('trdate', 'asc')
+            ->first();
+
+        if (!empty($is_finalized) || !empty($temp_is_finalized)) {
             return response()->json(['message' => 'Division is already finalized for this pay period.']);
         }
 
@@ -118,7 +127,6 @@ class ComputationCtrl extends Controller
                 foreach ($data as $value) {
 
                     $curr_row = TDTRBranch::find($value['uniqueid']);
-                    $curr_row->update(['posted' => 1]);
 
                     $dtr = (array) [
                         "empid" => $value['empid'],
@@ -150,17 +158,19 @@ class ComputationCtrl extends Controller
                         "Remarks" => trim($data_fetch->getTKRemarks($value['empid'], $value['trdate'])?->remarks),
                     ];
 
-                    DTRFinal::create($dtr);
+                    DB::beginTransaction();
+                    TempDTRFinal::create($dtr);
+                    $curr_row->update(['posted' => 1]);
+                    DB::commit();
                 }
 
-                DB::commit();
-                return response()->json(['message' => 'DTR for this Division has been Finalized']);
+                return response()->json(['message' => 'The DTR for ' . trim($request->division) . ' has been Finalized']);
             } catch (Exception $e) {
                 DB::rollback();
                 return response()->json($e, 400);
             }
         } else {
-            return response()->json("No DTR Data existing for this branch.", 400);
+            return response()->json("No existing DTR data for this branch.", 400);
         }
     }
 
@@ -718,14 +728,21 @@ class ComputationCtrl extends Controller
         $final_array = array();
         $data_fetch = new DataFetchCtrl();
 
+        $temp_dtr_final = TempDTRFinal::where('empid', '=', $employee_id)
+            ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->orderBy('trdate', 'asc')
+            ->get();
+
         $data = DTRFinal::where('empid', '=', $employee_id)
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->orderBy('trdate', 'asc')
             ->get();
 
-        if (count($data) > 0) {
+        if ($temp_dtr_final->isNotEmpty() || $data->isNotEmpty()) {
 
-            foreach ($data as $value) {
+            $dtr_details = $temp_dtr_final->isNotEmpty() ? $temp_dtr_final : $data;
+
+            foreach ($dtr_details as $value) {
                 $employee_details = $data_fetch->getEmployeeInformation($employee_id)->getData();
                 $rendered_logs = $data_fetch->getRenderedLogs($value['trdate'], $employee_details);
                 $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, $rendered_logs['dtr_info']);

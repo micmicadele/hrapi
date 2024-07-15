@@ -38,13 +38,13 @@ class AttendanceSummaryCtrl extends Controller
             ->where('pyear', '=', $request->pay_year)
             ->first();
 
-        if (!empty($is_processed)) {
-            //start of process (check if already extracted);
-            $processed_summarized_dtr = $this->fetchExtractedData($request, $pay_month_name);
+        // if (!empty($is_processed)) {
+        //     //start of process (check if already extracted);
+        //     $processed_summarized_dtr = $this->fetchExtractedData($request, $pay_month_name);
 
-            //end process, return already finalized dtr to avoid re extracting which takes awfully long
-            return response()->json(['message' => 'Data has already been processed!', 'data' => $processed_summarized_dtr, 'status' => 200], 200);
-        }
+        //     //end process, return already finalized dtr to avoid re extracting which takes awfully long
+        //     return response()->json(['message' => 'Data has already been processed!', 'data' => $processed_summarized_dtr, 'status' => 200], 200);
+        // }
 
         $details = (object) [
             'pmonth' => $pay_month_name,
@@ -54,13 +54,19 @@ class AttendanceSummaryCtrl extends Controller
 
         $this->reFinalizeDTR($details);
 
-        $this->updatePayrollStatus($request);
+        // $this->updatePayrollStatus($request);
 
         //fetch finalized data from tk to extract attendance summary
-        $emp_included = DTRFinal::select('DtrFinal.empid', 'tEmployee.wname', 'tEmployee.PayFreq')
+        $emp_included = DTRFinal::select('DtrFinal.empid', 'tEmployee.wname', 'tEmployee.PayFreq', 'tEmployee.Division')
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'DtrFinal.empid')
             ->where('tEmployee.eRem', 'Active')
-            ->where('tEmployee.division', '=', trim($request->division))
+            // ->where('tEmployee.division', '=', trim($request->division))
+            ->whereIn('tEmployee.EmpID', [
+                1561,
+                1480,
+                1253,
+                1360
+            ])
             ->where('tEmployee.payrollinclusion', '=', 1)
             ->whereBetween('DtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
             ->distinct('DtrFinal.empid')
@@ -85,6 +91,7 @@ class AttendanceSummaryCtrl extends Controller
 
         //if dtr final has entries then loop through each individual employee
         foreach ($emp_included as $emp) {
+            $division = trim($emp->Division);
             $employee_name = trim($emp->wname);
             $employee_payfreq = trim($emp->PayFreq);
             $employee_id = trim($emp->empid);
@@ -109,7 +116,7 @@ class AttendanceSummaryCtrl extends Controller
                 ->first();
 
             //cut off and employee details
-            $employee_details = (object) ['empid' => $employee_id, 'wname' => $employee_name, 'pay_freq' => trim($employee_payfreq), 'pyear' => trim($request->pay_year), 'pmonth' => trim($pay_month_name), 'total_days' => $total_days_of_month, 'division' => trim($request->division), 'month_number' => $request->pay_month, 'date_periods' => $date_periods];
+            $employee_details = (object) ['empid' => $employee_id, 'wname' => $employee_name, 'pay_freq' => trim($employee_payfreq), 'pyear' => trim($request->pay_year), 'pmonth' => trim($pay_month_name), 'total_days' => $total_days_of_month, 'division' => trim($division), 'month_number' => $request->pay_month, 'date_periods' => $date_periods];
 
             //Review all sum val and adjust according to rd/hol/ob/wfh/abs/sus
             $this->getOvertimeDetails($employee_id, $date_periods, $request->pay_year, $pay_month_name, $request->division);
@@ -578,7 +585,17 @@ class AttendanceSummaryCtrl extends Controller
 
     public function reFinalizeDTR(object $details)
     {
-        AttendanceSummary::where('pmonth', '=', $details->pmonth)->where('pyear', '=', $details->pyear)->where('division', '=', $details->division)->delete();
-        OTDetails::where('pmonth', '=', $details->pmonth)->where('pyear', '=', $details->pyear)->where('division', '=', $details->division)->delete();
+        AttendanceSummary::where('pmonth', '=', $details->pmonth)->where('pyear', '=', $details->pyear)->whereIn('empid', [
+            1561,
+            1480,
+            1253,
+            1360
+        ])->delete();
+        OTDetails::where('pmonth', '=', $details->pmonth)->where('pyear', '=', $details->pyear)->whereIn('empid', [
+            1561,
+            1480,
+            1253,
+            1360
+        ])->delete();
     }
 }
