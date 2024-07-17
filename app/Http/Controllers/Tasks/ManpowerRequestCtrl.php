@@ -219,21 +219,23 @@ class ManpowerRequestCtrl extends Controller
         $mrfID = str_pad((int) $id, 8, '0', STR_PAD_LEFT);
         $manpower = ManpowerRequest::select('tmrf.*', 'lbBranch.BrAddress', 'lbBranch.Company')
             ->join('lbBranch', 'lbBranch.BrLoc', '=', 'tmrf.branch')
-            ->where('rsno', $mrfID)->first();
-
+            ->where('rsno', '=', $mrfID)
+            ->first();
 
         if (!empty($manpower)) {
             $signatories = (object) [
-                'requested_by' => $manpower?->requestby ? $this->getEEDetails($manpower->requestby) : '',
-                'check_by' => $manpower?->chkby ? $this->getEEDetails($manpower->chkby) : '',
-                'check_by_1' => $manpower?->chkby1 ? $this->getEEDetails($manpower->chkby1) : '',
-                'recommending' => $manpower?->recapp ? $this->getEEDetails($manpower->recapp) : '',
+                'requested_by' => $manpower?->requestby ? $this->getEEDetails($manpower->requestby) : (array) ['Wname' => '', 'Positn' => ''],
+                'check_by' => $manpower?->chkby ? $this->getEEDetails($manpower->chkby) : (array) ['Wname' => '', 'Positn' => ''],
+                'check_by_1' => $manpower?->chkby1 ? $this->getEEDetails($manpower->chkby1) : (array) ['Wname' => '', 'Positn' => ''],
+                'recommending' => $manpower?->recapp ? $this->getEEDetails($manpower->recapp) : (array) ['Wname' => '', 'Positn' => ''],
                 'noted_by' => $this->getEEDetails('MOJICA, EVAN ROJALES'),
             ];
 
             $pdf = Pdf::loadView('MRF.print-mrf', ['head' => $manpower, 'signatories' => $signatories])->setPaper('letter', 'portrait');
             return $pdf->stream('MRF#_.' . $mrfID . ".pdf"); // ->download
         }
+
+
         return response()->json(['message' => 'MRF was not found'], 400);
     }
 
