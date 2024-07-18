@@ -43,7 +43,20 @@ class AdvancesLedgerCtrl extends Controller
 
     public function printAdvances($advances_id, $employee_id, $user_id)
     {
-        $emp_data = EmployeeInformation::select('tEmployee.PayFreq', 'tEmployee.wname', 'tEmployee.EmpID', 'tAdvances.advamount', 'tAdvances.advdate', 'tAdvances.advdue', 'tAdvances.done', 'tAdvances.refno', 'tAdvances.AdvNumber', 'tAdvances.advdesc', 'lbBranch.BrAddress', 'lbBranch.BusName')
+        $emp_data = EmployeeInformation::select(
+            'tEmployee.PayFreq',
+            'tEmployee.wname',
+            'tEmployee.EmpID',
+            'tAdvances.advamount',
+            'tAdvances.advdate',
+            'tAdvances.advdue',
+            'tAdvances.done',
+            'tAdvances.refno',
+            'tAdvances.AdvNumber',
+            'tAdvances.advdesc',
+            'lbBranch.BrAddress',
+            'lbBranch.BusName'
+        )
             ->join('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.division')
             ->join('tAdvances', 'tAdvances.empid', '=', 'tEmployee.EmpID')
             ->where('tEmployee.empid', '=', $employee_id)

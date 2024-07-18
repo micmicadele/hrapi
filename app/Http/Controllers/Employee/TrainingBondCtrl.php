@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Tasks\TrainingAndEval;
 use App\Models\Tasks\TrainingBond;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -66,8 +68,17 @@ class TrainingBondCtrl extends Controller
     /**
      * Store a newly created resource in storage.
      */
+    public function getMaxID()
+    {
+        $last_num = TrainingBond::max(DB::raw('COALESCE(CAST(uid as int),0)'));
+
+        return $last_num + 1;
+    }
+
     public function store(Request $request)
     {
+        date_default_timezone_set('Asia/Hong_Kong');
+
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
         if ($validator->fails()) {
@@ -80,13 +91,21 @@ class TrainingBondCtrl extends Controller
             return response()->json(['message' => 'Duplicate entries has been detected, Please double check and try again!'], 400);
         }
 
+        if (is_null($request?->uid)) {
+            $request['uid'] = $this->getMaxID();
+        }
         //
         try {
             $bond = TrainingBond::updateOrCreate(
                 [
                     'uid' => $request?->uid,
                 ],
-                $request->all(),
+                $request->all() +
+                    [
+                        'lastupdated' => $request->UserID,
+                        'lastupdatedon' => date('Y-m-d H:i'),
+                    ]
+
             );
 
             $history_data = (object) [
@@ -194,8 +213,47 @@ class TrainingBondCtrl extends Controller
         return false;
     }
 
-    public function print($uid)
+    public function printNotice($uid)
     {
-        return 'test ';
+        $details = TrainingBond::select(
+            DB::raw("CONCAT(RTRIM(Fname), ' ',LEFT(Mname,1), '. ',RTRIM(Lname)) as WholeName"),
+            DB::raw('RTRIM(CAST(tEmployee.HAddr as varchar(max))) as HomeAddress'),
+            DB::raw('RTRIM(tEmployee.Positn) as Position'),
+            DB::raw('RTRIM(tEmployee.Division) as Division'),
+            'tSemAttend.*',
+            DB::raw('convert(varchar, CAST(tSemAttend.StartBond as date), 23) as BondStart'),
+            DB::raw('convert(varchar, CAST(tSemAttend.EndBond as date), 23) as BondEnd'),
+        )
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSemAttend.EmpID')
+            ->where('tSemAttend.uid', $uid)
+            ->first();
+
+        if (empty($details)) {
+            return response()->json(['message' => 'Training bond does not exist, please double check and try again!'], 400);
+        }
+
+        $pdf = Pdf::loadView('TrainingBond.print_training_bond_notice', ['details' => $details])->setPaper('letter', 'portrait');
+        return $pdf->stream("TRAINING_CONTRACT_" . $details->EmpID . ".pdf");
+    }
+
+    public function printContract($uid)
+    {
+        $details = TrainingBond::select(
+            DB::raw("CONCAT(RTRIM(Fname), ' ',LEFT(Mname,1), '. ',RTRIM(Lname)) as WholeName"),
+            DB::raw('RTRIM(CAST(tEmployee.HAddr as varchar(max))) as HomeAddress'),
+            'tSemAttend.*',
+            DB::raw('convert(varchar, CAST(tSemAttend.StartBond as date), 23) as BondStart'),
+            DB::raw('convert(varchar, CAST(tSemAttend.EndBond as date), 23) as BondEnd'),
+        )
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSemAttend.EmpID')
+            ->where('tSemAttend.uid', $uid)
+            ->first();
+
+        if (empty($details)) {
+            return response()->json(['message' => 'Training bond does not exist, please double check and try again!'], 400);
+        }
+
+        $pdf = Pdf::loadView('TrainingBond.print_training_bond_contract', ['details' => $details])->setPaper('legal', 'portrait');
+        return $pdf->stream("TRAINING_CONTRACT_" . $details->EmpID . ".pdf");
     }
 }

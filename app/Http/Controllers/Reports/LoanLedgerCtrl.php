@@ -124,7 +124,6 @@ class LoanLedgerCtrl extends Controller
     {
         date_default_timezone_set("Asia/Hong_Kong");
 
-
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
         if ($validator->fails()) {
@@ -138,7 +137,6 @@ class LoanLedgerCtrl extends Controller
         }
 
         try {
-
             $loan = tLoan::create(
                 $request->all() +
                     [

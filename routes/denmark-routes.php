@@ -409,9 +409,10 @@ Route::group(
         Route::get('/get-all/{year}', [TrainingBondCtrl::class, 'getAll']);
         Route::get('/get-details/{year}/{EmpID}', [TrainingBondCtrl::class, 'index']);
         Route::get('/get-bond-details/{uid}', [TrainingBondCtrl::class, 'show']);
-        Route::get('/print-bond/{uid}',  [TrainingBondCtrl::class, 'print']);
+        Route::get('/print-notice/{uid}',  [TrainingBondCtrl::class, 'printNotice']);
+        Route::get('/print-contract/{uid}',  [TrainingBondCtrl::class, 'printContract']);
         Route::post('/save-details', [TrainingBondCtrl::class, 'store']);
-        Route::delete('/remove-details/{uid}/{UserID}', [TrainingBondCtrl::class, 'destroy']);
+        Route::delete('/remove-details/`{uid}/{UserID}', [TrainingBondCtrl::class, 'destroy']);
     }
 );
 

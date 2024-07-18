@@ -74,7 +74,7 @@ $level = (array) [
             <div style='text-align:left; position:absolute; width:110mm; height:10mm; right:0mm; top:15mm; border:solid 0px;'>
                 <table style='font-size:13px;' width="100%">
                     <tr>
-                        <td width="110mm" style="text-align:left;'">
+                        <td width="110mm" style="text-align:left;">
                             <table>
                                 <tr>
                                     <td width="110mm" style="text-align:left; font-weight:bold;">
@@ -96,13 +96,13 @@ $level = (array) [
             <div style='position:absolute; width:130mm; height:5mm; left:5mm; top:35mm;'>
                 <table style='font-size:13px;' width="100%">
                     <tr>
-                        <td width="130mm" style="text-align:left;'">
+                        <td width="130mm" style="text-align:left;">
                             <table>
                                 <tr>
-                                    <td width="35mm" style="text-align:left;'">
+                                    <td width="35mm" style="text-align:left;">
                                         Position
                                     </td>
-                                    <td width="5mm" style="text-align:left;'">
+                                    <td width="5mm" style="text-align:left;">
                                         :
                                     </td>
                                     <td width="90mm" style="text-align:left; font-weight:bold;">
@@ -111,10 +111,10 @@ $level = (array) [
                                 </tr>
 
                                 <tr>
-                                    <td width="35mm" style="text-align:left;'">
+                                    <td width="35mm" style="text-align:left;">
                                         Department
                                     </td>
-                                    <td width="5mm" style="text-align:left;'">
+                                    <td width="5mm" style="text-align:left;">
                                         :
                                     </td>
                                     <td width="90mm" style="text-align:left; font-weight:bold;">
@@ -123,10 +123,10 @@ $level = (array) [
                                 </tr>
 
                                 <tr>
-                                    <td width="35mm" style="text-align:left;'">
+                                    <td width="35mm" style="text-align:left;">
                                         Request for
                                     </td>
-                                    <td width="5mm" style="text-align:left;'">
+                                    <td width="5mm" style="text-align:left;">
                                         :
                                     </td>
                                     <td width="90mm" style="text-align:left; font-weight:bold;">
@@ -135,10 +135,10 @@ $level = (array) [
                                 </tr>
 
                                 <tr>
-                                    <td width="35mm" style="text-align:left;'">
+                                    <td width="35mm" style="text-align:left;">
                                         Purpose
                                     </td>
-                                    <td width="5mm" style="text-align:left;'">
+                                    <td width="5mm" style="text-align:left;">
                                         :
                                     </td>
                                     <td width="90mm" style="text-align:left; font-weight:bold;">
@@ -147,10 +147,10 @@ $level = (array) [
                                 </tr>
 
                                 <tr>
-                                    <td width="35mm" style="text-align:left;'">
+                                    <td width="35mm" style="text-align:left;">
                                         Nature
                                     </td>
-                                    <td width="5mm" style="text-align:left;'">
+                                    <td width="5mm" style="text-align:left;">
                                         :
                                     </td>
                                     <td width="90mm" style="text-align:left; font-weight:bold;">
@@ -159,10 +159,10 @@ $level = (array) [
                                 </tr>
 
                                 <tr>
-                                    <td width="35mm" style="text-align:left;'">
+                                    <td width="35mm" style="text-align:left;">
                                         Level of Position
                                     </td>
-                                    <td width="5mm" style="text-align:left;'">
+                                    <td width="5mm" style="text-align:left;">
                                         :
                                     </td>
                                     <td width="90mm" style="text-align:left; font-weight:bold;">
@@ -179,7 +179,7 @@ $level = (array) [
             <div style='position:absolute; width:50mm; height:5mm; right:5mm; top:30mm;'>
                 <table style='font-size:13px;' width="100%">
                     <tr>
-                        <td width="50mm" style="text-align:left;'">
+                        <td width="50mm" style="text-align:left;">
                             <table style="border: 1px solid black;">
                                 <tr>
                                     <td width="20mm" style="text-align:center; background-color:black; color:white; ">
