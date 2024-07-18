@@ -148,7 +148,7 @@ $logo = 'eg_logo.png';
                         Particulars</th>
                     <td width='15mm' height='15' style="text-align:center; font-size:11px; ">:</td>
                     <td width='145mm' height='15' style="text-align:justify; font-size:11px;font-weight:bold;">
-                        {{ $head->detail }} <br /> {{ str_replace("â€œ", "'", str_replace("â€“", "-", str_replace("â€•","'",str_replace("â€™","'",$head->description)))) }}
+                        {{ $head->detail }} <br /> {{ str_replace("â€•", "'", str_replace("â€“", "-", str_replace("â€œ","'",str_replace("â€™","'",$head->description)))) }}
 
                     </td>
                 </tr>
@@ -205,7 +205,7 @@ $logo = 'eg_logo.png';
                         Particulars</th>
                     <td width='15mm' height='15' style="text-align:center; font-size:11px; ">:</td>
                     <td width='145mm' height='15' style="text-align:justify; font-size:11px;font-weight:bold;">
-                        {{ $second_violation->detail }} <br /> {{ str_replace("â€œ", "'", str_replace("â€“", "-", str_replace("â€•","'",str_replace("â€™","'",$second_violation->description)))) }}
+                        {{ $second_violation->detail }} <br /> {{ str_replace("â€•", "'", str_replace("â€“", "-", str_replace("â€œ","'",str_replace("â€™","'",$second_violation->description)))) }}
 
                     </td>
                 </tr>
