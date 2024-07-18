@@ -1,7 +1,11 @@
 <!doctype html>
-
+<?php
+/*Just for your server-side code*/
+header('Content-Type: text/html; charset=ISO-8859-1');
+?>
 <html lang="en">
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Disciplinary Action Report</title>
 
 <head>
@@ -144,7 +148,8 @@ $logo = 'eg_logo.png';
                         Particulars</th>
                     <td width='15mm' height='15' style="text-align:center; font-size:11px; ">:</td>
                     <td width='145mm' height='15' style="text-align:justify; font-size:11px;font-weight:bold;">
-                        {{ $head->detail }} <br /> {{ $head->description }}
+                        {{ $head->detail }} <br /> {{ str_replace("â€œ", "'", str_replace("â€“", "-", str_replace("â€•","'",str_replace("â€™","'",$head->description)))) }}
+
                     </td>
                 </tr>
                 <tr>
@@ -200,7 +205,8 @@ $logo = 'eg_logo.png';
                         Particulars</th>
                     <td width='15mm' height='15' style="text-align:center; font-size:11px; ">:</td>
                     <td width='145mm' height='15' style="text-align:justify; font-size:11px;font-weight:bold;">
-                        {{ $second_violation->detail }} <br /> {{ $second_violation->description }}
+                        {{ $second_violation->detail }} <br /> {{ str_replace("â€œ", "'", str_replace("â€“", "-", str_replace("â€•","'",str_replace("â€™","'",$second_violation->description)))) }}
+
                     </td>
                 </tr>
                 <tr>
