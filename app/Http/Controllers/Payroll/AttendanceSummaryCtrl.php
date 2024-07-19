@@ -112,7 +112,8 @@ class AttendanceSummaryCtrl extends Controller
                 DB::raw("SUM(pl) as sum_pl"),
                 DB::raw("SUM(ml) as sum_ml"),
                 DB::raw("SUM(wfh) as sum_wfh"),
-            )->where('empid', '=', $employee_id)
+            )
+                ->where('empid', '=', $employee_id)
                 ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
                 ->first();
 
@@ -317,7 +318,6 @@ class AttendanceSummaryCtrl extends Controller
                     $rest_days = 6;
                     $total_rest_days++;
                 }
-
 
                 //HOLIDAY WORK
                 //if inside holiday, deduct ob,wfh,rd count
