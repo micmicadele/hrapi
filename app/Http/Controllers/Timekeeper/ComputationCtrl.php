@@ -697,6 +697,7 @@ class ComputationCtrl extends Controller
                     'is_rest_day' => $required_logs['no_of_logs'] === 0 ? 1 : 0,
                     'is_work_sus' => is_null($work_suspension) ? 0 : 1,
                     'is_business_lunch' => $business_lunch,
+                    "next_day_out" => $required_logs['schedule']->NextDayLogOut,
                     'modified' => $modified,
                 ];
 
@@ -794,6 +795,7 @@ class ComputationCtrl extends Controller
                     'is_rest_day' => $required_logs['no_of_logs'] === 0 ? 1 : 0,
                     'is_work_sus' => is_null($work_suspension) ? 0 : 1,
                     'is_business_lunch' => is_null($filed_business_lunch) ? 0 : 1,
+                    "next_day_out" => $required_logs['schedule']->NextDayLogOut,
                 ];
 
                 array_push($final_array, $data);
@@ -1416,7 +1418,7 @@ class ComputationCtrl extends Controller
             }
         }
 
-        // ESPINA, ZOILO - 1492  
+        // ESPINA, ZOILO - 1492
         if (!$isRestDay && !$isAbsent && (count($overtime) == 0 || $isEarlyOT)) {
 
             if ($requiredMaxLog->format('H') > 22) {
@@ -1495,7 +1497,7 @@ class ComputationCtrl extends Controller
             }
         }
 
-        // LAURON, GEORGE - 669  
+        // LAURON, GEORGE - 669
         if (!$isRestDay && !empty($ob) && count($overtime) > 0 && !$isAbsent) {
 
             $temp_date1 = 0;
