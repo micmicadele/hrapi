@@ -283,8 +283,8 @@ class ComputationCtrl extends Controller
                     $total_vacation_leave = 0;
                     $total_sick_leave = 0;
                 } elseif ((int) $year->y >= 1) {
-                    $total_vacation_leave = $placeholder_for_total_VL;
-                    $total_sick_leave = $placeholder_for_total_SL;
+                    $total_vacation_leave = $total_vacation_leave;
+                    $total_sick_leave = $total_sick_leave;
                 }
 
                 //OBT SL VL EL
@@ -362,7 +362,7 @@ class ComputationCtrl extends Controller
                     $noSL = 1;
                 }
 
-                if ($total_sick_leave <= 0) {
+                if ($total_sick_leave < 0.5) {
                     if ($obt > 0 && $sick_leave > 0) {
                         $absent = $sick_leave;
                         $obt -= $sick_leave;
@@ -370,7 +370,7 @@ class ComputationCtrl extends Controller
                     } else {
                         $sick_leave = 0;
                     }
-                } elseif ($total_sick_leave == 0.5 && $sick_leave > 0) {
+                } elseif ($total_sick_leave < 1  && $sick_leave > 0) {
                     $sick_leave = 0.5;
                 }
 
@@ -561,15 +561,18 @@ class ComputationCtrl extends Controller
                     'emergency_leave' => $emergency_leave,
                 ];
                 //Jp's Changes , Made it so when the employee has any type of leave it will return absent as zero
-                foreach ($lv_types as $leave_type => $leave) {
-                    if ($$leave_type === 1 || $$leave_type == 0.5) {
-                        $absent = 0;
-                        $undertime = 0;
-                        $late = 0;
-                    }
+                // added condition, if rendered logs or ob is existing si ee, tas may leave na .5. this is not a awop-kerbs
+                if ($rendered_logs['no_of_logs'] > 0 || !empty($filed_ob)) {
+                    foreach ($lv_types as $leave_type => $leave) {
+                        if ($$leave_type === 1 || $$leave_type == 0.5) {
+                            $absent = 0;
+                            $undertime = 0;
+                            $late = 0;
+                        }
 
-                    if ($$leave_type == 0.5 && $absent == 0.5) {
-                        $absent -= 0.5;
+                        if ($$leave_type == 0.5 && $absent == 0.5) {
+                            $absent -= 0.5;
+                        }
                     }
                 }
 
@@ -1142,12 +1145,12 @@ class ComputationCtrl extends Controller
                         } else if ($rendered_logs['no_of_logs'] == 0 || $rendered_logs['no_of_logs'] == 1) {
                             //if there are no rendered logs
 
-                            $ob_from = new DateTime($ob->dDepTime);
-                            $ob_to = new DateTime($ob->dArvTime);
-
                             if (empty($ob)) {
                                 return $total;
                             }
+
+                            $ob_from = new DateTime($ob->dDepTime);
+                            $ob_to = new DateTime($ob->dArvTime);
 
                             $date1 = $ot_from >= $ob_from ? $ot_from : $ob_from;
                             $date1 = $startND >= $date1 ? $startND : $date1;
@@ -1179,16 +1182,16 @@ class ComputationCtrl extends Controller
                             //if there are rendered logs
                             $total += $this->computeFullOT($date1, $date2, 'ND', $required_logs, $isHoliday);
                         } else if ($rendered_logs['no_of_logs'] == 0) {
+                            if (empty($ob)) {
+                                return $total;
+                            }
+
                             //if there are no rendered logs
                             $date1 = $ot_from;
                             $date2 = $ot_to;
 
                             $ob_from = new DateTime($ob->dDepTime);
                             $ob_to = new DateTime($ob->dArvTime);
-
-                            if (empty($ob)) {
-                                return $total;
-                            }
 
                             $date1 = $ot->tFrom >= $ob_from ?  $ob_from : $ot->tFrom;
                             $date1 = $startND >= $date1 ? $startND : $date1;
