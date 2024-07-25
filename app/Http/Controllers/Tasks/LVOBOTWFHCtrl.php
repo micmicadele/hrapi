@@ -3,46 +3,56 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\LeaveHistory;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\PayMaster;
+use App\Models\Tasks\EmployeeEnrollment;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class LVOBOTWFHCtrl extends Controller
 {
-
-    public function getEmployees($userID)
+    public function getEmployees($UserID)
     {
         $user_details = EmployeeInformation::select('Department', 'LevelID', 'Division', 'Department')
-            ->where('EmpID', $userID)
+            ->where('EmpID', $UserID)
+            ->where('eRem', 'Active')
             ->first();
 
+        if (empty($user_details)) {
+            return response()->json(['message' => 'You are un-authorized, employee list has been hidden.']);
+        }
+
         $query = EmployeeInformation::select('EmpID', 'Wname')
-            ->where('eRem', '=', 'Active')
             ->where('EmpID', '<', 4000);
 
-        if ($user_details->Department == 'HRMD') {
-            $employees = $query->get();
+        if (trim($user_details->Department) == 'HRMD') {
+            $employees = $query
+                ->orderBy('Wname', 'asc')
+                ->get();
         } elseif ($user_details->LevelID <= 2) {
             if ($user_details->Division != 'Eternal Gardens - Head Office') {
                 $Division = explode('-', $user_details->Division);
                 $employees = $query
+                    ->where('eRem', '=', 'Active')
                     ->where('Division', 'like', '%' . trim($Division[1]) . '%')
                     ->get();
             } else {
                 $employees = $query
+                    ->where('eRem', '=', 'Active')
                     ->where('Department', '=', $user_details->Department)
                     ->get();
             }
         } else {
             $employees = $query
-                ->where('EmpID', '=', $userID)
+                ->where('eRem', '=', 'Active')
+                ->where('EmpID', '=', $UserID)
                 ->where('Department', '=', $user_details->Department)
                 ->get();
         }
-
 
         return response()->json($employees);
     }
@@ -79,17 +89,60 @@ class LVOBOTWFHCtrl extends Controller
     public function show(Request $request)
     {
         try {
-            $data = $this->getDetails($request);
+            $data = $this->getFiledApplication($request);
+            $signatories = $this->getSignatories($request?->Employee);
 
-            return response()->json($data);
+            return response()->json(['filed_applications' => $data, 'signatories' => $signatories]);
         } catch (QueryException $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
+            return response()->json(['error' => $e->getMessage()], 400);
         }
+    }
+
+    public function getFiledApplication($data)
+    {
+        $tables = (array) [
+            'LV' => "tLBT_LvHist",
+            'OBT' => "tLBT_ObHist",
+            'OT' => "tLBT_OtHist",
+            'UT' => "tLBT_UtHist",
+            'CRD' => "tLBT_CdrHist",
+            'OBL' => "tLBT_ObLunch",
+            'WFH' => "tLBT_WfhHist",
+        ];
+
+        $col_names = (array) [
+            'LV' => "EmpId, CAST(StartDate as DATE) as first_date, CAST(EndDate as DATE) as second_date, CONCAT(LeaveType, ' ', NoOfDays, ' | ', Reason) as particulars",
+            'OBT' => "EmpId, CAST(DepDate as DATETIME) as first_date, CAST(ArvDate as DATETIME) as second_date, CONCAT('OB ', EstNoDays, ' | ', Purpose) as particulars",
+            'OT' => "EmpId, CAST(StartTime as DATETIME) as first_date, CAST(EndTime as DATETIME) as second_date, Purpose as particulars",
+            'UT' => "EmpId, CAST(UtDate as DATE) as first_date, CAST(UtTime as DATETIME) as second_date, Reason as particulars",
+            'CRD' => "EmpId, CAST(Date1 as DATE) as first_date, CAST(Date2 as DATE) as second_date, Reason as particulars",
+            'OBL' => "EmpId, CAST(OBDate as DATE) as first_date, CAST(OBDate as DATE) as second_date, Purpose as particulars",
+            'WFH' => "EmpId, CAST(StartTime as DATE) as first_date, CAST(EndTime as DATE) as second_date, Reason as particulars",
+        ];
+
+        $where_param = (array) [
+            'LV' => "StartDate",
+            'OBT' => "DepDate",
+            'OT' => "StartTime",
+            'UT' => "UtDate",
+            'CRD' => "Date1",
+            'OBL' => "OBDate",
+            'WFH' => "StartTime",
+        ];
+
+        $data = DB::connection('sqlsrv')
+            ->table($tables[$data?->Type])
+            ->selectRaw("RecordNo, CAST(DateFiled as DATE) as date_filed," . $col_names[$data?->Type] . ",CONCAT(Approved1, ' | ', CAST(appr1date as DATE)) as first_approver, CONCAT(Approved2, ' | ', CAST(appr2date as DATE)) as second_approver, CONCAT(Approved3, ' | ', CAST(appr3date as DATE)) as third_approver, CONCAT(Approved4, ' | ', CAST(appr4date as DATE)) as fourth_approver, CONCAT(Approved5, ' | ', CAST(appr5date as DATE)) as fifth_approver, FinalStatus as status")
+            ->where('EmpId', '=', $data?->Employee)
+            ->whereBetween(DB::raw('CAST(' . $where_param[$data?->Type] . ' as DATE)'), [date('Y-m-d', strtotime($data?->start_date)), date('Y-m-d', strtotime($data?->end_date))])
+            ->orderBy('DateFiled', 'asc')
+            ->get();
+
+        return $data;
     }
 
     public function print(string $empid, $date_from, $date_to, $type)
     {
-        //
         $params = (object) [
             'empid' => $empid,
             'date_from' => $date_from,
@@ -103,13 +156,46 @@ class LVOBOTWFHCtrl extends Controller
         return $data;
     }
 
-    public function getDetails($data)
+    public function getSignatories($EmpID)
     {
-        $data =  LeaveHistory::where('empid', $data->empid)
-            ->where('LvType', $data->type)
-            ->orderBy('dFrom')
-            ->get();
+        $helper = new HelpersCtrl();
 
-        return $data;
+        $signatories = array();
+        $approvers = EmployeeEnrollment::find($EmpID);
+
+        if (!empty($approvers)) {
+
+            $sign_arr = (array) [
+                $approvers->Supervisor > 0 ? $helper->getEmployeeDetails($approvers->Supervisor) : '',
+                $approvers->Manager > 0 ? $helper->getEmployeeDetails($approvers->Manager) : '',
+                $approvers->Executive1 > 0 ? $helper->getEmployeeDetails($approvers->Executive1) : '',
+                $approvers->Executive2 > 0 ? $helper->getEmployeeDetails($approvers->Executive2) : '',
+                $approvers->Executive3 > 0 ? $helper->getEmployeeDetails($approvers->Executive3) : '',
+            ];
+
+            $approver_level = 1;
+
+            foreach ($sign_arr as $value) {
+
+                $data_to_insert = (object) [
+                    'Order' => $approver_level,
+                    'EmpID' => '',
+                    'Name' => '',
+                    'Position' => '',
+                ];
+
+                if ($value != '') {
+                    $data_to_insert->EmpID = $value->EmpID;
+                    $data_to_insert->Name = $value->Wname;
+                    $data_to_insert->Position = trim($value->Positn);
+                }
+
+                array_push($signatories, $data_to_insert);
+
+                $approver_level += 1;
+            }
+        }
+
+        return $signatories;
     }
 }

@@ -164,6 +164,16 @@ class ComputationCtrl extends Controller
                     DB::commit();
                 }
 
+                $history_data = (object) [
+                    'program_name' => 'HRv2 Time Keeper',
+                    'action_type' => 'Finalize DTR of ' . $request?->division,
+                    'UserID' => $request?->UserID,
+                    'employee' => null,
+                ];
+
+                $helper->saveTransactionHistory($history_data);
+
+
                 return response()->json(['message' => 'The DTR for ' . trim($request->division) . ' has been Finalized']);
             } catch (Exception $e) {
                 DB::rollback();
@@ -737,14 +747,14 @@ class ComputationCtrl extends Controller
             ->orderBy('trdate', 'asc')
             ->get();
 
-        $data = DTRFinal::where('empid', '=', $employee_id)
+        $dtr_final = DTRFinal::where('empid', '=', $employee_id)
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->orderBy('trdate', 'asc')
             ->get();
 
-        if ($temp_dtr_final->isNotEmpty() || $data->isNotEmpty()) {
+        if ($temp_dtr_final->isNotEmpty() || $dtr_final->isNotEmpty()) {
 
-            $dtr_details = $temp_dtr_final->isNotEmpty() ? $temp_dtr_final : $data;
+            $dtr_details = $temp_dtr_final->isNotEmpty() ? $temp_dtr_final : $dtr_final;
 
             foreach ($dtr_details as $value) {
                 $employee_details = $data_fetch->getEmployeeInformation($employee_id)->getData();

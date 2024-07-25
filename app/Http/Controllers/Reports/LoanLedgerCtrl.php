@@ -50,9 +50,13 @@ class LoanLedgerCtrl extends Controller
         COALESCE((SELECT SUM(LoanDue) FROM tSMLoanHist WHERE tSMLoanHist.LoanID = tLoan.LoanID) ,0) AS Deducted
     "),
             DB::raw("
-        (SELECT COUNT(*) FROM tLoanHist WHERE tLoanHist.LoanID = tLoan.LoanID) +
-        (SELECT COUNT(*) FROM tSMLoanHist WHERE tSMLoanHist.LoanID = tLoan.LoanID) AS no_of_times_deducted
-    ")
+        (SELECT COUNT(EmpID) FROM tLoanHist WHERE tLoanHist.LoanID = tLoan.LoanID) +
+        (SELECT COUNT(EmpID) FROM tSMLoanHist WHERE tSMLoanHist.LoanID = tLoan.LoanID) AS no_of_times_deducted
+    "),
+            DB::raw("COALESCE(tLoan.IntBal,0) - (
+    COALESCE((SELECT SUM(LoanAmt) FROM tLoanHist WHERE tLoanHist.LoanID = tLoan.LoanID) ,0) +
+    COALESCE((SELECT SUM(LoanDue) FROM tSMLoanHist WHERE tSMLoanHist.LoanID = tLoan.LoanID) ,0)) AS Correct_Balance
+")
         )
             ->where('EmpID', '=', $employee_id)
             ->orderBy('LDate', 'desc')
@@ -76,7 +80,6 @@ class LoanLedgerCtrl extends Controller
         }
 
         $semi_data = SMLoanHist::select(
-            'tSMLoanHist.LTypeId',
             'tSMLoanHist.LoanID',
             'tSMLoanHist.LoanPay as LoanAmt',
             'tSMLoanHist.LTypeID',
@@ -85,15 +88,15 @@ class LoanLedgerCtrl extends Controller
             'tSMLoanHist.Remarks',
             'tSMLoanHist.LoanBal',
             'tSMLoanHist.endperiod as Date',
+            'tSMLoanHist.from_payroll',
         )
             ->where('EmpID', '=', $employee_id)
             ->where('LoanID', '=', $loan_id)
-            ->orderBy('endperiod', 'asc')
+            ->orderBy('tSMLoanHist.endperiod', 'asc')
             ->get()
             ->toArray();
 
         $monthly_data = tLoanHist::select(
-            'tLoanHist.LTypeId',
             'tLoanHist.LoanID',
             'tLoanHist.LoanAmt',
             'tLoanHist.LTypeID',
@@ -101,11 +104,12 @@ class LoanLedgerCtrl extends Controller
             'tLoanHist.RefDate',
             'tLoanHist.Remarks',
             'tLoanHist.LoanBal',
-            DB::raw("CONCAT(RTRIM(PMonth), ' 15,', PYear) as Date")
+            DB::raw("CONCAT(RTRIM(PMonth), ' 15,', PYear) as Date"),
+            'tLoanHist.from_payroll',
         )
             ->where('EmpID', '=', $employee_id)
             ->where('LoanID', '=', $loan_id)
-            ->orderBy('LHistID', 'asc')
+            ->orderBy('tLoanHist.LHistID', 'asc')
             ->get()
             ->toArray();
 
