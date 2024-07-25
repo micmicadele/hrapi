@@ -139,7 +139,8 @@ class HelpersCtrl extends Controller
     public function getEmployeeDetails($EmpID)
     {
         $data = tEmployee::select(
-            DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),
+            'EmpID',
+            DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),
             'Positn',
             'Division',
         )

@@ -37,6 +37,7 @@ use App\Http\Controllers\Tasks\APECtrl;
 use App\Http\Controllers\Tasks\BoxToolsCtrl;
 use App\Http\Controllers\Tasks\CalamityFundCtrl;
 use App\Http\Controllers\Tasks\EmployeeEnrollmentCtrl;
+use App\Http\Controllers\Tasks\LVOBOTWFHCtrl;
 use App\Http\Controllers\Tasks\ManpowerRequestCtrl;
 use App\Http\Controllers\Tasks\OrganizationalChartCtrl;
 use App\Http\Controllers\Tasks\PayrollAdjustmentCtrl;
@@ -215,7 +216,7 @@ Route::group(
 Route::group(
     ['prefix' => 'reports/loans'],
     function () {
-        Route::get('/find-loans', [LoanLedgerCtrl::class, 'fixLoanDiscrepancies']);
+        // Route::get('/find-loans', [LoanLedgerCtrl::class, 'fixLoanDiscrepancies']);
         //
         Route::get('/get-loans/{EmpID}', [LoanLedgerCtrl::class, 'getLoans']);
         Route::get('/print-loan/{loan_id}/{employee_id}/{user_id}', [LoanLedgerCtrl::class, 'printLoan']);
@@ -251,6 +252,15 @@ Route::group(
         Route::get('/best-in-attendance/{quarter}/{year}/{brcode}/{UserID}', [AwardsCtrl::class, 'extractBestInAttendance']);
         Route::get('/service-year-awardees/{year}/{UserID}', [AwardsCtrl::class, 'getServiceYearAwardees']);
         Route::get('/birthday-celebrants/{month}/{UserID}', [AwardsCtrl::class, 'getBirthdayCelebrants']);
+    }
+);
+
+//lvobotwfh monitoring
+Route::group(
+    ['prefix' => 'reports/lvobotwfh-monitoring'],
+    function () {
+        Route::get('/get-employee-list/{UserID}', [LVOBOTWFHCtrl::class, 'getEmployees']);
+        Route::post('/get-filed-lvobotwfh', [LVOBOTWFHCtrl::class, 'show']);
     }
 );
 

@@ -268,6 +268,9 @@
                     </td>
                 </tr>
 
+                @php
+                $Loan_Amount_Start = $head->LoanAmt + $head->Interest;
+                @endphp
                 <!-- w -->
                 @foreach($body as $val)
 
@@ -279,8 +282,9 @@
                 $RefDate = $date;
                 }
 
-                $Proper_Ending_Bal = $val['LoanBal'] - $val['LoanAmt'];
+                $Loan_Amount_Start -= $val['LoanAmt'];
 
+                $Proper_Ending_Bal = $Loan_Amount_Start;
                 @endphp
 
                 <tr>

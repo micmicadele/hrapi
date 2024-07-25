@@ -164,6 +164,16 @@ class ComputationCtrl extends Controller
                     DB::commit();
                 }
 
+                $history_data = (object) [
+                    'program_name' => 'HRv2 Time Keeper',
+                    'action_type' => 'Finalize DTR of ' . $request?->division,
+                    'UserID' => $request?->UserID,
+                    'employee' => null,
+                ];
+
+                $helper->saveTransactionHistory($history_data);
+
+
                 return response()->json(['message' => 'The DTR for ' . trim($request->division) . ' has been Finalized']);
             } catch (Exception $e) {
                 DB::rollback();
@@ -283,8 +293,8 @@ class ComputationCtrl extends Controller
                     $total_vacation_leave = 0;
                     $total_sick_leave = 0;
                 } elseif ((int) $year->y >= 1) {
-                    $total_vacation_leave = $placeholder_for_total_VL;
-                    $total_sick_leave = $placeholder_for_total_SL;
+                    $total_vacation_leave = $total_vacation_leave;
+                    $total_sick_leave = $total_sick_leave;
                 }
 
                 //OBT SL VL EL
@@ -362,7 +372,7 @@ class ComputationCtrl extends Controller
                     $noSL = 1;
                 }
 
-                if ($total_sick_leave <= 0) {
+                if ($total_sick_leave < 0.5) {
                     if ($obt > 0 && $sick_leave > 0) {
                         $absent = $sick_leave;
                         $obt -= $sick_leave;
@@ -370,7 +380,7 @@ class ComputationCtrl extends Controller
                     } else {
                         $sick_leave = 0;
                     }
-                } elseif ($total_sick_leave == 0.5 && $sick_leave > 0) {
+                } elseif ($total_sick_leave < 1  && $sick_leave > 0) {
                     $sick_leave = 0.5;
                 }
 
@@ -561,15 +571,18 @@ class ComputationCtrl extends Controller
                     'emergency_leave' => $emergency_leave,
                 ];
                 //Jp's Changes , Made it so when the employee has any type of leave it will return absent as zero
-                foreach ($lv_types as $leave_type => $leave) {
-                    if ($$leave_type === 1 || $$leave_type == 0.5) {
-                        $absent = 0;
-                        $undertime = 0;
-                        $late = 0;
-                    }
+                // added condition, if rendered logs or ob is existing si ee, tas may leave na .5. this is not a awop-kerbs
+                if ($rendered_logs['no_of_logs'] > 0 || !empty($filed_ob)) {
+                    foreach ($lv_types as $leave_type => $leave) {
+                        if ($$leave_type === 1 || $$leave_type == 0.5) {
+                            $absent = 0;
+                            $undertime = 0;
+                            $late = 0;
+                        }
 
-                    if ($$leave_type == 0.5 && $absent == 0.5) {
-                        $absent -= 0.5;
+                        if ($$leave_type == 0.5 && $absent == 0.5) {
+                            $absent -= 0.5;
+                        }
                     }
                 }
 
@@ -734,14 +747,14 @@ class ComputationCtrl extends Controller
             ->orderBy('trdate', 'asc')
             ->get();
 
-        $data = DTRFinal::where('empid', '=', $employee_id)
+        $dtr_final = DTRFinal::where('empid', '=', $employee_id)
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->orderBy('trdate', 'asc')
             ->get();
 
-        if ($temp_dtr_final->isNotEmpty() || $data->isNotEmpty()) {
+        if ($temp_dtr_final->isNotEmpty() || $dtr_final->isNotEmpty()) {
 
-            $dtr_details = $temp_dtr_final->isNotEmpty() ? $temp_dtr_final : $data;
+            $dtr_details = $temp_dtr_final->isNotEmpty() ? $temp_dtr_final : $dtr_final;
 
             foreach ($dtr_details as $value) {
                 $employee_details = $data_fetch->getEmployeeInformation($employee_id)->getData();
@@ -1142,12 +1155,12 @@ class ComputationCtrl extends Controller
                         } else if ($rendered_logs['no_of_logs'] == 0 || $rendered_logs['no_of_logs'] == 1) {
                             //if there are no rendered logs
 
-                            $ob_from = new DateTime($ob->dDepTime);
-                            $ob_to = new DateTime($ob->dArvTime);
-
                             if (empty($ob)) {
                                 return $total;
                             }
+
+                            $ob_from = new DateTime($ob->dDepTime);
+                            $ob_to = new DateTime($ob->dArvTime);
 
                             $date1 = $ot_from >= $ob_from ? $ot_from : $ob_from;
                             $date1 = $startND >= $date1 ? $startND : $date1;
@@ -1179,16 +1192,16 @@ class ComputationCtrl extends Controller
                             //if there are rendered logs
                             $total += $this->computeFullOT($date1, $date2, 'ND', $required_logs, $isHoliday);
                         } else if ($rendered_logs['no_of_logs'] == 0) {
+                            if (empty($ob)) {
+                                return $total;
+                            }
+
                             //if there are no rendered logs
                             $date1 = $ot_from;
                             $date2 = $ot_to;
 
                             $ob_from = new DateTime($ob->dDepTime);
                             $ob_to = new DateTime($ob->dArvTime);
-
-                            if (empty($ob)) {
-                                return $total;
-                            }
 
                             $date1 = $ot->tFrom >= $ob_from ?  $ob_from : $ot->tFrom;
                             $date1 = $startND >= $date1 ? $startND : $date1;
