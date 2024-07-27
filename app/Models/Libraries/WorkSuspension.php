@@ -9,4 +9,8 @@ class WorkSuspension extends Model
 {
     use HasFactory;
     protected $table = 'lbWorkSuspended';
+
+    protected $fillable = [];
+
+    public $timestamps = false;
 }
