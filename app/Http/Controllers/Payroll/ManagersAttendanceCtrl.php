@@ -471,6 +471,8 @@ class ManagersAttendanceCtrl extends Controller
                 foreach ($final_data as $value) {
 
                     $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, (object) $value);
+                    $official_business_trip = $data_fetch->getBusinessTrip($employee_details->EmpID, $value['trdate'], $employee_details->LevelID);
+
 
                     //set logs
                     $logs = [
@@ -499,17 +501,27 @@ class ManagersAttendanceCtrl extends Controller
 
                         $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ? ($total_hours->format('%h') * 60) + (($total_hours->format('%i') > 0 && count($logs) > 0) ? $total_hours->format('%i') : 0) : 0;
 
-                        if ($value['ob'] == 1) {
-                            if ($employee_details->Division == 'Eternal Gardens - Head Office') {
-                                $required_hours = 540;
-                            } else {
-                                $required_hours = 480;
+                        if ($value['ob'] > 0) {
+
+                            $ob_time1 = new DateTime($official_business_trip->dDepTime);
+                            $ob_time2 = new DateTime($official_business_trip->dArvTime);
+
+                            // if ee have log1 and log2 and the rendered hours will be the log1 and log2
+                            if (min($filtered_logs) != max($filtered_logs)) {
+                                $total_hours = $this->getTotalHours($in, $out);
+
+                                $rendered_hours = $total_hours->format('%h') * 60;
                             }
 
-                            $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ? $required_hours : 540;
+                            // if ee have log1 and ob arrival time will the logout
+                            else if (min($filtered_logs) == max($filtered_logs)) {
+                                $total_hours = $this->getTotalHours($in, $ob_time2);
+
+                                $rendered_hours =  $total_hours->format('%h') * 60;
+                            }
                         }
 
-                        $rendered_hours = (($total_hours->format('%h') * 60) + $total_hours->format('%i')) - 60;
+                        $rendered_hours = $rendered_hours > 0 ?  $rendered_hours - 60 : 0;
                     } elseif ($value['wfh'] > 0) {
                         if ($value['wfh'] == 1) {
                             $rendered_hours = 480;
@@ -517,10 +529,16 @@ class ManagersAttendanceCtrl extends Controller
                             $rendered_hours = 240;
                         }
                     } elseif ($value['ob'] > 0) {
+
+                        $ob_time1 = new DateTime($official_business_trip->dDepTime);
+                        $ob_time2 = new DateTime($official_business_trip->dArvTime);
+
                         if ($value['ob'] == 1) {
-                            $rendered_hours = 480;
+                            $total_hours = $this->getTotalHours($ob_time1, $ob_time2);
+                            $rendered_hours =  $total_hours->format('%h') * 60;
                         } elseif ($value['ob'] == .5) {
-                            $rendered_hours = 240;
+                            $total_hours = $this->getTotalHours($ob_time1, $ob_time2);
+                            $rendered_hours =  $total_hours->format('%h') * 60;
                         }
                     } else {
                         $rendered_hours = (count($filtered_logs) > 0) ? 0 : $rendered_hours;
@@ -560,7 +578,7 @@ class ManagersAttendanceCtrl extends Controller
                                 $total_lost = $required_hours - $rendered_hours;
                                 $total_lost = (float) $total_lost / 60;
                                 $totalhr = explode('.', $total_lost)[0];
-                                $totalmin = explode('.', $total_lost)[1];
+                                $totalmin = explode('.', $total_lost)[1] ?? 0;
 
                                 if ((int) $totalmin > 0) {
                                     $lost_hours = ((int) $totalhr * 60) + (floatval("0." . (string) $totalmin) * 60);
