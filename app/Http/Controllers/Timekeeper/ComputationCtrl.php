@@ -1107,6 +1107,10 @@ class ComputationCtrl extends Controller
                             //if there are rendered logs
                             $total += $this->computeFullOT($date1, $date2, 'ND', $required_logs, $isHoliday);
                         } else if ($rendered_logs['no_of_logs'] == 0) {
+                            if (empty($ob)) {
+                                return $total;
+                            }
+
                             //if there are no rendered logs
                             $ob_from = new DateTime($ob->dDepTime);
                             $ob_to = new DateTime($ob->dArvTime);
@@ -1114,9 +1118,6 @@ class ComputationCtrl extends Controller
                             $ot_from = new DateTime($ot->tFrom);
                             $ot_to = new DateTime($ot->tTo);
 
-                            if (empty($ob)) {
-                                return $total;
-                            }
 
                             $date1 = $ob_from >= $ot_from ? $ob_from : $ot_from;
                             // no need to check if below start night diff
@@ -1150,15 +1151,13 @@ class ComputationCtrl extends Controller
                                 $date2 = $ot_to;
                             }
 
-                            //if there are rendered logs
                             $total += $this->computeFullOT($date1, $date2, 'ND', $required_logs, $isHoliday);
                         } else if ($rendered_logs['no_of_logs'] == 0 || $rendered_logs['no_of_logs'] == 1) {
-                            //if there are no rendered logs
-
                             if (empty($ob)) {
                                 return $total;
                             }
 
+                            //if there are no rendered logs
                             $ob_from = new DateTime($ob->dDepTime);
                             $ob_to = new DateTime($ob->dArvTime);
 
