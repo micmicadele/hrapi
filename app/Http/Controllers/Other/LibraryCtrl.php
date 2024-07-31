@@ -205,50 +205,43 @@ class LibraryCtrl extends Controller
         }
     }
 
-    public function getStaff(string $empid, $lvl)
+    public function getStaff(Request $request)
     {
-        $level_id = explode(',', $lvl);
+        $level_id = $request->LevelID;
+        $empid = $request->EmpID;
+
+        if (count($empid) == 0) {
+            return response()->json([], 200);
+        }
 
         $manager = tEmployee::select('Division', 'Department')
-            ->where('EmpID', '=', $empid)
+            ->whereIn('EmpID', $empid)
             ->where('EmpID', '<', 4000)
             ->first();
 
         $Division = trim($manager->Division);
         $Department = trim($manager->Department);
 
+        $staff = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+            ->where('eRem', '=', 'Active')
+            ->whereIn('levelid', $level_id)
+            ->where('EmpID', '<', 4000);
+
         if ($Division == 'Eternal Gardens - Head Office') {
-            $staff = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
-                ->where('eRem', '=', 'Active')
-                ->whereIn('levelid', $level_id)
-                ->where('Division', '=', $Division)
-                ->where('Department', '=', $Department)
-                ->where('EmpID', '<', 4000)
-                ->orderBy('wname')
-                ->get();
+            $staff->where('Division', '=', $Division)
+                ->where('Department', '=', $Department);
         } elseif ($Division == 'KIA - Batangas' || $Division == 'Batangas Ventures') {
-            $staff = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
-                ->where('eRem', '=', 'Active')
-                ->whereIn('levelid', $level_id)
-                ->where('Division', '=', $Division)
-                ->where('EmpID', '<', 4000)
-                ->orderBy('wname')
-                ->get();
+            $staff->where('Division', '=', $Division);
         } else {
             $BR_Location = explode('-', $Division);
 
-            $staff = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
-                ->where('eRem', '=', 'Active')
-                ->whereIn('levelid', $level_id)
-                ->where('Division', 'LIKE', '%' . $BR_Location[1] . '%')
-                ->where('EmpID', '<', 4000)
-                ->orderBy('wname')
-                ->get();
+            $staff->where('Division', 'LIKE', '%' . $BR_Location[1] . '%');
         }
 
+        $results = $staff->orderBy('wname')->get();
 
-        if ($staff) {
-            return response()->json($staff);
+        if (count($results) > 0) {
+            return response()->json($results);
         }
 
         return response()->json([]);

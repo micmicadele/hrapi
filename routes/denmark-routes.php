@@ -559,7 +559,7 @@ Route::group(
         Route::get('/managers', [LibraryCtrl::class, 'getManagersAndUp']);
         //supervisors
         Route::get('/supervisors', [LibraryCtrl::class, 'getSupervisoryEmployees']);
-        Route::get('/staff/{empid}/{level_id}', [LibraryCtrl::class, 'getStaff']);
+        Route::post('/staff', [LibraryCtrl::class, 'getStaff']);
         //trainors
         Route::get('/trainors', [TrainingDirectoryCtrl::class, 'index']);
         //notif

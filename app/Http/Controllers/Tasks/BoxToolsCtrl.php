@@ -46,27 +46,27 @@ class BoxToolsCtrl extends Controller
         'box_tool_head_id' => ['required'],
         'empid' => ['required'],
         //g1
-        'G1Q1' => ['required','numeric', 'between:1,2'],
-        'G1Q2' => ['required','numeric', 'between:1,2'],
-        'G1Q3' => ['required','numeric', 'between:1,2'],
-        'G1Q4' => ['required','numeric', 'between:1,2'],
-        'G1Q5' => ['required','numeric', 'between:1,2'],
-        'G1Q6' => ['required','numeric', 'between:1,2'],
-        'G1Q7' => ['required','numeric', 'between:1,2'],
-        'G1Q8' => ['required','numeric', 'between:1,2'],
-        'G1Q9' => ['required','numeric', 'between:1,2'],
-        'G1Q10' => ['required','numeric', 'between:1,2'],
+        'G1Q1' => ['required', 'numeric', 'between:1,2'],
+        'G1Q2' => ['required', 'numeric', 'between:1,2'],
+        'G1Q3' => ['required', 'numeric', 'between:1,2'],
+        'G1Q4' => ['required', 'numeric', 'between:1,2'],
+        'G1Q5' => ['required', 'numeric', 'between:1,2'],
+        'G1Q6' => ['required', 'numeric', 'between:1,2'],
+        'G1Q7' => ['required', 'numeric', 'between:1,2'],
+        'G1Q8' => ['required', 'numeric', 'between:1,2'],
+        'G1Q9' => ['required', 'numeric', 'between:1,2'],
+        'G1Q10' => ['required', 'numeric', 'between:1,2'],
         //g2
-        'G2Q1' => ['required','numeric', 'between:1,2'],
-        'G2Q2' => ['required','numeric', 'between:1,2'],
-        'G2Q3' => ['required','numeric', 'between:1,2'],
-        'G2Q4' => ['required','numeric', 'between:1,2'],
-        'G2Q5' => ['required','numeric', 'between:1,2'],
-        'G2Q6' => ['required','numeric', 'between:1,2'],
-        'G2Q7' => ['required','numeric', 'between:1,2'],
-        'G2Q8' => ['required','numeric', 'between:1,2'],
-        'G2Q9' => ['required','numeric', 'between:1,2'],
-        'G2Q10' => ['required','numeric', 'between:1,2'],
+        'G2Q1' => ['required', 'numeric', 'between:1,2'],
+        'G2Q2' => ['required', 'numeric', 'between:1,2'],
+        'G2Q3' => ['required', 'numeric', 'between:1,2'],
+        'G2Q4' => ['required', 'numeric', 'between:1,2'],
+        'G2Q5' => ['required', 'numeric', 'between:1,2'],
+        'G2Q6' => ['required', 'numeric', 'between:1,2'],
+        'G2Q7' => ['required', 'numeric', 'between:1,2'],
+        'G2Q8' => ['required', 'numeric', 'between:1,2'],
+        'G2Q9' => ['required', 'numeric', 'between:1,2'],
+        'G2Q10' => ['required', 'numeric', 'between:1,2'],
     ];
 
     protected $data_to_update = [
@@ -81,17 +81,17 @@ class BoxToolsCtrl extends Controller
         'G1Q8',
         'G1Q9',
         'G1Q10',
-         //g2
-         'G2Q1',
-         'G2Q2',
-         'G2Q3',
-         'G2Q4',
-         'G2Q5',
-         'G2Q6',
-         'G2Q7',
-         'G2Q8',
-         'G2Q9',
-         'G2Q10',
+        //g2
+        'G2Q1',
+        'G2Q2',
+        'G2Q3',
+        'G2Q4',
+        'G2Q5',
+        'G2Q6',
+        'G2Q7',
+        'G2Q8',
+        'G2Q9',
+        'G2Q10',
     ];
 
     protected $posting_messages = [
@@ -146,6 +146,7 @@ class BoxToolsCtrl extends Controller
 
         return response()->json($data, 200);
     }
+
     /**
      * Store a newly created resource in storage.
      */
@@ -224,12 +225,11 @@ class BoxToolsCtrl extends Controller
             $head->period = $manager->period;
             $head->year = $manager->year;
 
-            return response()->json($head, 200);
+            return response()->json($head);
         }
 
         return response()->json(['message' => "You're not Suposed to be here."], 400);
     }
-
 
     public function update(Request $request, string $headid)
     {
@@ -332,27 +332,26 @@ class BoxToolsCtrl extends Controller
     {
 
         $head = BoxToolBody::select('tEmployee.wname as evaluee_name', 'tEmployee.positn', 'tBoxToolEval.*', 'tBoxToolHead.year', 'tBoxToolHead.period')
-        ->join('tBoxToolHead', 'tBoxToolHead.id', '=', 'tBoxToolEval.box_tool_head_id')
-        ->join('tEmployee', 'tEmployee.empid', '=', 'tBoxToolHead.evaluee')
-        ->where('tBoxToolEval.box_tool_head_id', '=', $id)
-        ->where('tBoxToolEval.posted', '=', 1)
-        ->get();
+            ->join('tBoxToolHead', 'tBoxToolHead.id', '=', 'tBoxToolEval.box_tool_head_id')
+            ->join('tEmployee', 'tEmployee.empid', '=', 'tBoxToolHead.evaluee')
+            ->where('tBoxToolEval.box_tool_head_id', '=', $id)
+            ->where('tBoxToolEval.posted', '=', 1)
+            ->get();
 
         if (count($head) == 0) {
             return response()->json(['message' => 'No Data for this 9 Box Tool evaluation.'], 400);
         }
 
-        foreach($head as $value) {
+        foreach ($head as $value) {
 
             $evaluator = BoxToolBody::select('tEmployee.wname as name', 'tEmployee.positn')
-            ->join('tEmployee', 'tEmployee.empid', '=', 'tBoxToolEval.empid')
-            ->where('tBoxToolEval.id', '=', $value['id'])
-            ->where('tBoxToolEval.posted', '=', 1)
-            ->first();
+                ->join('tEmployee', 'tEmployee.empid', '=', 'tBoxToolEval.empid')
+                ->where('tBoxToolEval.id', '=', $value['id'])
+                ->where('tBoxToolEval.posted', '=', 1)
+                ->first();
 
             $value['evaluated_name'] = $evaluator->name;
             $value['evaluated_position'] = $evaluator->positn;
-
         }
 
         $pdf = Pdf::loadView('9BoxTools.print_9_box_tool_all', ['data' => $head])->setPaper('legal', 'portrait');
@@ -383,5 +382,4 @@ class BoxToolsCtrl extends Controller
             return response()->json(['error' => $e->getMessage()], 500);
         }
     }
-
 }
