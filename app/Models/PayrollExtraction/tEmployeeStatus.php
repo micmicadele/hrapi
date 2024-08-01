@@ -12,7 +12,7 @@ class tEmployeeStatus extends Model
 
     protected $fillable =
     [
-        'Posted',
+        'posted',
         'postdate',
     ];
 

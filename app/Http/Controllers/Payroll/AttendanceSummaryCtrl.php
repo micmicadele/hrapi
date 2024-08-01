@@ -542,7 +542,7 @@ class AttendanceSummaryCtrl extends Controller
             ->get();
 
         foreach ($employee_info as $emp) {
-            $status = tEmployeeStatus::select('payrollcutoff', 'in_payroll')
+            $status = tEmployeeStatus::select(DB::raw("CAST(payrollcutoff as DATETIME) as payrollcutoff"), 'in_payroll')
                 ->where('empid', '=', $emp->empid)
                 ->where('posted', '=', 0)
                 ->where(function ($query) use ($start_period, $end_period) {
@@ -553,7 +553,7 @@ class AttendanceSummaryCtrl extends Controller
                 ->first();
 
             tEmployee::where('empid', '=', $emp->empid)
-                ->update(['PayrollCutoff' => $status->in_payroll == 1 ? $status->payrollcutoff : null, 'payrollinclusion' => $status->in_payroll]);
+                ->update(['PayrollCutoff' => ($status->in_payroll == 1) ? ($status->payrollcutoff) : null, 'payrollinclusion' => $status->in_payroll]);
 
             tEmployeeStatus::where('empid', '=', $emp->empid)
                 ->where('posted', '=', 0)
@@ -561,7 +561,7 @@ class AttendanceSummaryCtrl extends Controller
                     $query->whereBetween('tEmployee_status.include', [$start_period, $end_period])
                         ->orWhereBetween('tEmployee_status.exclude', [$start_period, $end_period]);
                 })
-                ->update(['Posted' => 1, 'postdate' => date('Y-m-d')]);
+                ->update(['posted' => 1, 'postdate' => date('Y-m-d')]);
         }
     }
 
