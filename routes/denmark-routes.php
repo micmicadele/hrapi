@@ -21,6 +21,7 @@ use App\Http\Controllers\Library\PayingCompanyCtrl;
 use App\Http\Controllers\Library\PositionCtrl;
 use App\Http\Controllers\Library\TimeSchedCtrl;
 use App\Http\Controllers\Library\TrainingDirectoryCtrl;
+use App\Http\Controllers\Library\WorkSuspensionCtrl;
 use App\Http\Controllers\Other\LibraryCtrl;
 use App\Http\Controllers\Other\LoDAPI\EmployeeDataTransferCtrl;
 use App\Http\Controllers\Other\MenuCreatorCtrl;
@@ -448,6 +449,17 @@ Route::group(
         Route::post('/save-request', [PayrollAdjustmentCtrl::class, 'saveAdjustmentRequest']);
         Route::patch('/update-request', [PayrollAdjustmentCtrl::class, 'editAdjustmentRequest']);
         Route::delete('/delete-request/{adjid}/{UserID}', [PayrollAdjustmentCtrl::class, 'deleteAdjustment']);
+    }
+);
+
+//Payroll Adjustment
+Route::group(
+    ['prefix' => 'tasks/work-suspension'],
+    function () {
+        Route::get('/{year}', [WorkSuspensionCtrl::class, 'index']);
+        Route::get('/get-details/{id}', [WorkSuspensionCtrl::class, 'show']);
+        Route::post('/save', [WorkSuspensionCtrl::class, 'store']);
+        Route::delete('/delete/{id}/{UserID}', [WorkSuspensionCtrl::class, 'destroy']);
     }
 );
 

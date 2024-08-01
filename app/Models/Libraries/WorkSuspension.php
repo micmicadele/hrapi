@@ -8,9 +8,19 @@ use Illuminate\Database\Eloquent\Model;
 class WorkSuspension extends Model
 {
     use HasFactory;
+    protected $connection = 'sqlsrv';
     protected $table = 'lbWorkSuspended';
+    protected $primaryKey = 'recordno';
 
-    protected $fillable = [];
+    protected $fillable = [
+        'dateSuspend',
+        'branch',
+        'reason',
+        'addedby',
+        'removedby',
+        'status',
+        'posted',
+    ];
 
     public $timestamps = false;
 }

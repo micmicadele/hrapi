@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Library;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Libraries\WorkSuspension;
 use App\Models\PayrollExtraction\DTRFinal;
 use Illuminate\Database\QueryException;
@@ -13,19 +14,27 @@ use Illuminate\Support\Facades\Validator;
 class WorkSuspensionCtrl extends Controller
 {
     protected $rules = [
-        '' => ['required'],
+        'dateSuspend' => ['required'],
+        'branch' => ['required'],
+        'reason' => ['required'],
     ];
 
     protected $messages = [
-        '.required' => 'Please indicate !',
+        'dateSuspend.required' => 'Please indicate date of work suspension!',
+        'branch.required' => 'Please indicate division(s) included in the suspension!',
+        'reason.required' => 'Please indicate reason of work suspension',
     ];
+
     /**
      * Display a listing of the resource.
      */
     public function index($year)
     {
-        $data = WorkSuspension::whereYear('', $year)
-            ->orderBy('', 'desc')
+        $data = WorkSuspension::select('lbWorkSuspended.*', DB::raw("RTRIM(tEmployee.Wname) as added"))
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'lbWorkSuspended.addedby')
+            ->whereYear('dateSuspend', $year)
+            ->where('status', '=', 0)
+            ->orderBy('dateSuspend', 'desc')
             ->get();
 
         return response()->json($data);
@@ -37,21 +46,40 @@ class WorkSuspensionCtrl extends Controller
     public function store(Request $request)
     {
         //Validate Form Data before trying to save
+        $history_data = (object) [
+            'program_name' => 'HRv2',
+            'action_type' => (is_null($request?->recordno) ? 'New' : 'Updating') . ' Work Suspension!',
+            'UserID' => $request->UserID,
+        ];
 
+        $helper = new HelpersCtrl();
+
+        $helper->saveTransactionHistory($history_data);
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
         if ($validator->fails()) {
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $is_existing = $this->checkIfDuplicate($request, $request?->id);
+        $is_existing = $this->checkIfDuplicate($request, $request?->recordno);
 
         if ($is_existing) {
             return response()->json(['message' => 'Work suspension has already been created.'], 400);
         }
 
+        $is_posted = $this->checkIfDTRPosted($request->dateSuspend);
+
+        if ($is_posted) {
+            return response()->json(['message' => "Can't proceed, DTR is already finalized for work suspension date."], 400);
+        }
+
         try {
-            WorkSuspension::updateOrCreate($request->all());
+            WorkSuspension::updateOrCreate(
+                [
+                    'recordno' => $request->recordno,
+                ],
+                $request->all()
+            );
 
             DB::commit();
             return response()->json(['message' => 'You have successfully added a work suspension!']);
@@ -63,6 +91,19 @@ class WorkSuspensionCtrl extends Controller
                 'message' => 'Error: ' . $e->getMessage(),
             ]);
         }
+    }
+
+    public function checkIfDTRPosted($date)
+    {
+        $dtr = DTRFinal::select('empid')
+            ->whereDate('trdate', $date)
+            ->first();
+
+        if ($dtr) {
+            return true;
+        }
+
+        return false;
     }
 
     /**
@@ -81,34 +122,35 @@ class WorkSuspensionCtrl extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
-
-    /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(string $id, string $UserID)
     {
+
+        $history_data = (object) [
+            'program_name' => 'HRv2',
+            'action_type' => 'Removal of Work Suspension with recordno# ' . $id,
+            'UserID' => $UserID,
+        ];
+
+        $helper = new HelpersCtrl();
+
+        $helper->saveTransactionHistory($history_data);
+
         try {
             $data = WorkSuspension::find($id);
 
             if ($data) {
 
-                $payroll = DTRFinal::select('empid')
-                    ->whereRaw('? between trdate', [$data->date])
-                    ->first();
+                $payroll = $this->checkIfDTRPosted($data->dateSuspend);
 
                 if ($payroll) {
                     return response()->json(['message' => 'Payroll already posted, action was cancelled.'], 400);
                 }
 
-                $data->delete();
+                $data->update(['removedby' => $UserID, 'status' => 1]);
 
-                return response()->json(['message' => 'Work suspension was deleted.']);
+                return response()->json(['message' => 'Work suspension was removed.']);
             }
 
             return response()->json(['message' => 'Unable to proceed, action was cancelled. please try again.'], 400);
@@ -118,10 +160,11 @@ class WorkSuspensionCtrl extends Controller
         }
     }
 
-    public function checkIfDuplicate(object $data, string $id)
+    public function checkIfDuplicate(object $data, $id)
     {
-        $is_existing = WorkSuspension::where('', '=', '')
-            ->where('id', '!=', $id)
+        $is_existing = WorkSuspension::whereDate('dateSuspend', '=', $data->dateSuspend)
+            ->where('branch', '=', $data->branch)
+            ->where('recordno', '!=', $id)
             ->get();
 
         if (count($is_existing) > 0) {

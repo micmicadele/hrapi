@@ -29,7 +29,6 @@ class BoxToolsCtrl extends Controller
         'evaluee.required' => 'Please indicate supervisor to be evaluated!',
         'year.required' => 'Please indicate year!',
         'period.required' => 'Please indicate period!',
-
     ];
 
     protected $update_rules = [
