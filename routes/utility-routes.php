@@ -88,5 +88,23 @@ Route::group(
                 Route::get('/generate-final-report/{employee_id}/{start_period}/{end_period}', [UtilityCtrl::class, 'printFinalReport']);
             }
         );
+
+        Route::group(
+            ['prefix' => '/test'],
+            function () {
+                Route::get('/calculate/{employee_id}/{month}/{year}/{UserID}', [ComputationCtrl::class, 'processDTR']);
+                Route::get('/lates/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeLates']);
+                Route::get('/undertime/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeUndertime']);
+                Route::get('/nightdiff/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeNightDiff']);
+                Route::get('/absents/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeAbsent']);
+                Route::get('/leave/{tr_date}/{employee_id}', [DataFetchCtrl::class, 'computeLeave']);
+                Route::get('/overtime/{tr_date}/{employee_id}', [ComputationCtrl::class, 'computeOvertime']);
+                Route::get('/requiredLogs/{tr_date}/{employee_id}', [DataFetchCtrl::class, 'getRequiredLogs']);
+                Route::get('/getOvertime/{tr_date}/{employee_id}', [DataFetchCtrl::class, 'getOvertime']);
+                Route::get('/test/{tr_date}/{employee_id}', [DataFetchCtrl::class, 'getOvertime']);
+                Route::post('/calculate', [ManagersAttendanceCtrl::class, 'finalizationOfManagersAttendance']);
+                Route::get('/generate-managers-attendance/{EmpID}/{month}/{year}', [ManagersAttendanceCtrl::class, 'printManagersAttendance']);
+            }
+        );
     }
 );
