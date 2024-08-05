@@ -1026,6 +1026,13 @@ class ComputationCtrl extends Controller
 
                 $total += $this->computeFullOT($date1, $date2, 'ND', $required_logs, $isHoliday);
             }
+            // check if regular day early night diff
+            else if ($this->isBetweenNightDiff($minRequiredLogs->format('Y-m-d H:i')) && $minRequiredLogs < $endND && $maxRequiredLogs > $endND) {
+                $date1 = $minRenderedLogs > $minRequiredLogs ? $minRenderedLogs : $minRequiredLogs;
+                $date2 = $endND;
+
+                $total += $this->computeFullOT($date1, $date2, 'ND', $required_logs, $isHoliday);
+            }
 
             // check if total is greater than 0
             if ($total > 0) {
@@ -1097,11 +1104,16 @@ class ComputationCtrl extends Controller
                             }
 
                             $date2  = $ot_to <= $date2 ?  $ot_to : $date2;
+
                             if ($date2 > $endND && $date2->format('Y-m-d') > $tr_date) {
                                 $date2 = new DateTime($endND->format('Y-m-d H:i'));
                                 $date2->modify('+1 day'); // +1d
                             } else if ($date2 > $endND) {
                                 $date2 = $endND;
+                            }
+
+                            if ($computed_nd_in_regular_day && !empty($minRequiredLogs) && $this->isBetweenNightDiff($minRequiredLogs->format('Y-m-d H:i'))) {
+                                $date2 = $minRequiredLogs;
                             }
 
                             //if there are rendered logs
@@ -1220,7 +1232,10 @@ class ComputationCtrl extends Controller
             }
         } else {
             if ($nextDay  == true) {
-                if (!$isAbsent) {
+                $temp_endND = new DateTime($endND->format('Y-m-d H:i'));
+                $temp_endND->modify('+1 day');
+
+                if (!$isAbsent && $temp_endND->format('Y-m-d') == $maxRenderedLogs->format('Y-m-d')) {
                     //if there are rendered logs
                     $total += $this->computeFullOT($minRenderedLogs, $maxRenderedLogs, 'ND', $required_logs, $isHoliday);
                 } else if ($isAbsent) {
