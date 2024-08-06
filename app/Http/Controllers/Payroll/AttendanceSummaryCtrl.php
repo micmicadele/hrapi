@@ -68,13 +68,13 @@ class AttendanceSummaryCtrl extends Controller
             ->where('tEmployee.payrollinclusion', '=', 1)
             ->where(function ($query) use ($new_date) {
                 $query->where('tEmployee.PayrollCutoff', '=', null)
-                    ->orWhere('tEmployee.PayrollCutoff', '<=', date('Y-m-15', strtotime($new_date)));
+                    ->orWhere('tEmployee.PayrollCutoff', '<=', date('Y-m-15', ($new_date)));
             })
             ->whereBetween('tempDtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
             ->distinct('tempDtrFinal.empid')
             ->orderBy('tempDtrFinal.empid', 'asc')
             ->get();
-
+            
         //empty DTR Final
         if (empty($emp_included)) {
             //hr is not finished in finalizing dtr (optional)
