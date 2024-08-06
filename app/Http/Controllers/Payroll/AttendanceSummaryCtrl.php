@@ -130,13 +130,13 @@ class AttendanceSummaryCtrl extends Controller
                 //DB::beginTransaction();
                 AttendanceSummary::create($final_data);
                 //add ot details
-                DB::commit();
+         
             } catch (\Illuminate\Database\QueryException $ex) {
                 return response()->json(['message' => $ex->getMessage()], 400);
                 // Note any method of class PDOException can be called on $ex.
             }
         }
-
+        DB::commit();
         //return attendance summary after insertion
         $processed_summarized_dtr = $this->fetchExtractedData($request, $pay_month_name);
 
