@@ -536,7 +536,10 @@ class ComputationCtrl extends Controller
                 // Update absent based on flexiTime
                 if ($flexi_time->isFlexi == 1) {
                     if ($flexi_time->isAbsent == 1) {
-                        $absent = 1;
+                        // added checker for flexi ee if there is leave
+                        if ($total_vacation_leave <= 0 || $total_sick_leave <= 0 || $total_emergency_leave > 5) {
+                            $absent = 1;
+                        }
                     } elseif ($flexi_time->requiredMins <= $flexi_time->renderedMins) {
                         $undertime = 0;
                         $absent = 0;
