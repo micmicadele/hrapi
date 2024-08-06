@@ -126,7 +126,7 @@ class AttendanceSummaryCtrl extends Controller
 
             try {
                 //add
-                DB::beginTransaction();
+                //DB::beginTransaction();
                 AttendanceSummary::create($final_data);
                 //add ot details
                 DB::commit();
