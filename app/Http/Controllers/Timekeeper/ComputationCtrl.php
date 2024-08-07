@@ -1229,7 +1229,7 @@ class ComputationCtrl extends Controller
                     }
 
                     // this will check if OT exceeds below 10pm and above 6am nextday -kerbs
-                    if ($minRenderedLogs <= $startND && $maxRenderedLogs >= $temp_endND) {
+                    if (($ot_from <= $startND && $ot_to >= $temp_endND) && ($minRenderedLogs <= $startND && $maxRenderedLogs >= $temp_endND)) {
                         $total += $this->computeFullOT($startND, $temp_endND, 'ND', $required_logs, $isHoliday);
                     }
                 }
@@ -2164,9 +2164,11 @@ class ComputationCtrl extends Controller
             $requiredMaxLog = $required_logs['requiredLogs']['LOG2'];
         }
 
-        // Check if there is no log out and no OB
-        if ($isNoLogOut && !$ob) {
-            return 0;
+        if (!$isRestDay && !$isHoliday) {
+            // Check if there is no log out and no OB
+            if ($isNoLogOut && !$ob) {
+                return 0;
+            }
         }
 
         // no ob, and is absent / no rendered logs
@@ -2938,16 +2940,16 @@ class ComputationCtrl extends Controller
         }
 
         // this is for restday or holiday
-        // if ($time_id_details['no_of_logs'] == 0 || $holiday && is_null($type)) {
-        // Less 1 hour break if rendered hours is greater than 4
-        if ($interval->format('%h') >= 5 && $type !== "ND") {
-            $ot -= 60;
-        }
+        if ($time_id_details['no_of_logs'] == 0 || $holiday && is_null($type)) {
+            // Less 1 hour break if rendered hours is greater than 4
+            if ($interval->format('%h') >= 5 && $type !== "ND") {
+                $ot -= 60;
+            }
 
-        if ((int) $interval->days > 0) {
-            $ot -= (int) $interval->days * 60;
+            if ((int) $interval->days > 0) {
+                $ot -= (int) $interval->days * 60;
+            }
         }
-        // }
 
         return ($ot > 0) ? $ot : 0;
     }
