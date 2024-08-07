@@ -294,14 +294,8 @@ class ComputationCtrl extends Controller
                     $total_sick_leave = 0;
                 } elseif ((int) $year->y >= 1) {
 
-                    // i need to get the exact anniversary day of the employee to pass the total vl/sl  -kerbs
-                    if ($year->y == 1 && $year->d == 0) {
-                        $total_vacation_leave = $placeholder_for_total_VL;
-                        $total_sick_leave = $placeholder_for_total_SL;
-                    }
-
-                    $total_vacation_leave = $total_vacation_leave;
-                    $total_sick_leave = $total_sick_leave;
+                    $total_vacation_leave = $placeholder_for_total_VL;
+                    $total_sick_leave = $placeholder_for_total_SL;
                 }
 
                 //OBT SL VL EL
@@ -415,7 +409,9 @@ class ComputationCtrl extends Controller
                 //if not holiday then deduct total sl and vl
                 if (!$holiday['is_holiday']) {
                     $total_sick_leave -= $sick_leave;
+                    $placeholder_for_total_SL -= $sick_leave;
                     $total_vacation_leave -= $vacation_leave + $emergency_leave;
+                    $placeholder_for_total_VL -= $vacation_leave + $emergency_leave;
                 }
 
                 //check if with overtime
