@@ -58,6 +58,7 @@ class AttendanceSummaryCtrl extends Controller
         $this->updatePayrollStatus($request);
 
         $end_period = $date_periods->end_period;
+        $new_date = strtotime('+1 month', strtotime($end_period));
 
         //fetch finalized data from tk to extract attendance summary
         $emp_included = TempDTRFinal::select('tempDtrFinal.empid', 'tEmployee.wname', 'tEmployee.PayFreq', 'tEmployee.Division')
@@ -65,15 +66,15 @@ class AttendanceSummaryCtrl extends Controller
             ->where('tEmployee.eRem', 'Active')
             ->where('tEmployee.division', '=', trim($request->division))
             ->where('tEmployee.payrollinclusion', '=', 1)
-            ->where(function ($query) use ($end_period) {
+            ->where(function ($query) use ($new_date) {
                 $query->where('tEmployee.PayrollCutoff', '=', null)
-                    ->orWhere('tEmployee.PayrollCutoff', '<=', date('Y-m-15', strtotime($end_period)));
+                    ->orWhere('tEmployee.PayrollCutoff', '<=', date('Y-m-15', ($new_date)));
             })
             ->whereBetween('tempDtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
             ->distinct('tempDtrFinal.empid')
             ->orderBy('tempDtrFinal.empid', 'asc')
             ->get();
-
+            
         //empty DTR Final
         if (empty($emp_included)) {
             //hr is not finished in finalizing dtr (optional)
@@ -126,16 +127,16 @@ class AttendanceSummaryCtrl extends Controller
 
             try {
                 //add
-                DB::beginTransaction();
+                //DB::beginTransaction();
                 AttendanceSummary::create($final_data);
                 //add ot details
-                DB::commit();
+         
             } catch (\Illuminate\Database\QueryException $ex) {
                 return response()->json(['message' => $ex->getMessage()], 400);
                 // Note any method of class PDOException can be called on $ex.
             }
         }
-
+        DB::commit();
         //return attendance summary after insertion
         $processed_summarized_dtr = $this->fetchExtractedData($request, $pay_month_name);
 
