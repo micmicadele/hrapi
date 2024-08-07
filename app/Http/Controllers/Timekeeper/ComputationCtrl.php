@@ -293,6 +293,13 @@ class ComputationCtrl extends Controller
                     $total_vacation_leave = 0;
                     $total_sick_leave = 0;
                 } elseif ((int) $year->y >= 1) {
+
+                    // i need to get the exact anniversary day of the employee to pass the total vl/sl  -kerbs
+                    if ($year->y == 1 && $year->d == 0) {
+                        $total_vacation_leave = $placeholder_for_total_VL;
+                        $total_sick_leave = $placeholder_for_total_SL;
+                    }
+
                     $total_vacation_leave = $total_vacation_leave;
                     $total_sick_leave = $total_sick_leave;
                 }
@@ -960,22 +967,6 @@ class ComputationCtrl extends Controller
             $isNoLogOut = $rendered_logs['min_and_max_logs']['min']->format('H:i m-d-y') == $rendered_logs['min_and_max_logs']['max']->format('H:i m-d-y');
         }
 
-        // check if ot is continuation of required logs -kerbs
-        if (count($overtime) > 0 && !$isRestDay) {
-            $temp_overtime = [];
-
-            foreach ($overtime as $ot) {
-                $ot_from = new DateTime($ot->tFrom);
-
-                if (!$isRestDay || !$isHoliday) {
-                    if ($ot_from->format('Y-m-d') == $tr_date) {
-                        array_push($temp_overtime, $ot);
-                    }
-                }
-            }
-
-            $overtime = array_values($temp_overtime);
-        }
 
         // return zero if 2 of them is missing // must be restday and holiday
         if ((int)$isAbsent + empty($ob) + (count($overtime) == 0) > 1 && ($isRestDay || $isHoliday)) {
@@ -1003,6 +994,7 @@ class ComputationCtrl extends Controller
                 $total += $this->computeFullOT($date1, $date2, 'ND', $required_logs, $isHoliday);
             }
 
+            // late night out regular day sched of nd
             if ($this->isBetweenNightDiff($maxRequiredLogs->format('Y-m-d H:i')) && $maxRequiredLogs->format('H') > 21) {
                 $date1 = $minRequiredLogs >= $minRenderedLogs ? $minRequiredLogs : $minRenderedLogs;
                 $date2 = $maxRequiredLogs <= $maxRenderedLogs ? $maxRequiredLogs : $maxRenderedLogs;
@@ -1012,7 +1004,9 @@ class ComputationCtrl extends Controller
                 }
 
                 $total += $this->computeFullOT($date1, $date2, 'ND', $required_logs, $isHoliday);
-            } else if ($this->isBetweenNightDiff($minRequiredLogs->format('Y-m-d H:i'))  && $maxRequiredLogs->format('H') < 6) {
+            }
+            // morning out, next day regular sched of nd
+            else if ($this->isBetweenNightDiff($minRequiredLogs->format('Y-m-d H:i'))  && $maxRequiredLogs->format('H') < 6) {
                 $date1 = $minRequiredLogs >= $minRenderedLogs ? $minRequiredLogs : $minRenderedLogs;
                 $date2 = $maxRequiredLogs <= $maxRenderedLogs ? $maxRequiredLogs : $maxRenderedLogs;
 
@@ -1036,6 +1030,13 @@ class ComputationCtrl extends Controller
 
                 $total += $this->computeFullOT($date1, $date2, 'ND', $required_logs, $isHoliday);
             }
+            // chec if regular day morning nd logout
+            else if ($this->isBetweenNightDiff($maxRequiredLogs->format('Y-m-d H:i')) && $maxRequiredLogs->format('H') < 6) {
+                $date1 = $minRequiredLogs < $startND ? $startND : $minRequiredLogs;
+                $date2 = $maxRequiredLogs;
+
+                $total += $this->computeFullOT($date1, $date2, 'ND', $required_logs, $isHoliday);
+            }
 
             // check if total is greater than 0
             if ($total > 0) {
@@ -1044,7 +1045,9 @@ class ComputationCtrl extends Controller
         }
 
         if (count($overtime) > 0) {
+
             foreach ($overtime as $ot) {
+
                 $ot_from = new DateTime($ot->tFrom);
                 $ot_to = new DateTime($ot->tTo);
 
@@ -1150,6 +1153,7 @@ class ComputationCtrl extends Controller
 
                     // this will check if time is below night diff (10pm) and within night diff
                     if ($isLateOTND && !$inBetweenND) {
+
                         $date1 = $minRenderedLogs;
                         $date2 = $maxRenderedLogs;
 
@@ -1165,6 +1169,7 @@ class ComputationCtrl extends Controller
                             if ($ot_to <= $date2) {
                                 $date2 = $ot_to;
                             }
+
 
                             $total += $this->computeFullOT($date1, $date2, 'ND', $required_logs, $isHoliday);
                         } else if ($rendered_logs['no_of_logs'] == 0 || $rendered_logs['no_of_logs'] == 1) {
@@ -1228,18 +1233,115 @@ class ComputationCtrl extends Controller
                     }
 
                     // this will check if OT exceeds below 10pm and above 6am nextday -kerbs
-                    if ($ot_from <= $startND && $ot_to >= $temp_endND) {
+                    if ($minRenderedLogs <= $startND && $maxRenderedLogs >= $temp_endND) {
                         $total += $this->computeFullOT($startND, $temp_endND, 'ND', $required_logs, $isHoliday);
+                    }
+                }
+
+                if ($ot_from->format('Y-m-d') == $temp_endND->format('Y-m-d')) {
+
+                    if ($this->isBetweenNightDiff($ot->tFrom) && $this->isBetweenNightDiff($ot->tTo)) {
+                        if (($ot_from >= $startND && $ot_from < $temp_endND) && ($ot_to > $startND && $ot_to <= $temp_endND)) {
+                            $inBetweenND = true;
+                        }
+                    }
+
+                    if (!$isAbsent) {
+                        // this is have rendered
+                        $isEarlyOTND = $this->isBetweenNightDiff($ot->tFrom);
+                        $isNextDayOTND = $maxRenderedLogs > $temp_endND && $ot_to > $temp_endND ? 1 : 0;
+                    } else {
+                        // this is no rendered
+                        $isEarlyOTND = $this->isBetweenNightDiff($ot->tFrom) ? 1 : 0;
+                        $isLateOTND = $this->isBetweenNightDiff($ot->tTo) ? 1 : 0;
+                        $isNextDayOTND = $ot_to > $temp_endND ? 1 : 0;
+                    }
+
+                    // this will check if time is in between night diff
+                    if ($inBetweenND) {
+                        $date1 = $minRenderedLogs;
+                        $date2 = $maxRenderedLogs;
+
+                        if ($rendered_logs['no_of_logs'] > 1) {
+
+                            if ($ot_from > $date1) {
+                                $date1 = $ot_from;
+                            }
+
+                            if ($ot_to < $date2) {
+                                $date2 = $ot_to;
+                            }
+                        }
+
+                        $total += $this->computeFullOT($date1, $date2, 'ND', $required_logs, $isHoliday);
+                    }
+
+
+                    // this will check if time within night diff and above 6am
+                    if ($isEarlyOTND && $ot_from->format('H') < 6 && !$inBetweenND) {
+                        $date1 = $minRenderedLogs;
+                        $date2 = $maxRenderedLogs;
+
+                        if ($rendered_logs['no_of_logs'] > 1) {
+
+                            if ($ot_from >= $date1) {
+                                $date1 = $ot_from;
+                            }
+
+                            $date2  = $ot_to <= $date2 ?  $ot_to : $date2;
+
+                            if ($date2 > $endND && $date2->format('Y-m-d') > $tr_date) {
+                                $date2 = new DateTime($endND->format('Y-m-d H:i'));
+                                $date2->modify('+1 day'); // +1d
+                            } else if ($date2 > $endND) {
+                                $date2 = $endND;
+                            }
+
+                            if ($computed_nd_in_regular_day && !empty($minRequiredLogs) && $this->isBetweenNightDiff($minRequiredLogs->format('Y-m-d H:i'))) {
+                                $date2 = $minRequiredLogs;
+                            }
+
+                            //if there are rendered logs
+                            $total += $this->computeFullOT($date1, $date2, 'ND', $required_logs, $isHoliday);
+                        } else if ($rendered_logs['no_of_logs'] == 0) {
+                            if (empty($ob)) {
+                                return $total;
+                            }
+
+                            //if there are no rendered logs
+                            $ob_from = new DateTime($ob->dDepTime);
+                            $ob_to = new DateTime($ob->dArvTime);
+
+                            $ot_from = new DateTime($ot->tFrom);
+                            $ot_to = new DateTime($ot->tTo);
+
+
+                            $date1 = $ob_from >= $ot_from ? $ob_from : $ot_from;
+                            // no need to check if below start night diff
+                            // because it's already indicated that this is early ot nd - kerbs
+
+                            $date2 = $ot_to <= $ob_to ? $ot_to : $ob_to;
+
+                            if ($date2 >= $endND) {
+                                $date2 = $endND;
+                            }
+                            $total += $this->computeFullOT($date1, $date2, 'ND', $required_logs, $isHoliday);
+                        }
                     }
                 }
             }
         } else {
-            if ($nextDay  == true) {
+
+            if ($nextDay  == true && $computed_nd_in_regular_day == false) {
+
                 $temp_endND = new DateTime($endND->format('Y-m-d H:i'));
                 $temp_endND->modify('+1 day');
 
                 if (!$isAbsent && $temp_endND->format('Y-m-d') == $maxRenderedLogs->format('Y-m-d')) {
                     //if there are rendered logs
+                    $date1 = $minRenderedLogs <= $startND ? $startND : $minRenderedLogs;
+                    $date2 = $maxRenderedLogs >= $temp_endND ? $temp_endND : $maxRenderedLogs;
+
                     $total += $this->computeFullOT($minRenderedLogs, $maxRenderedLogs, 'ND', $required_logs, $isHoliday);
                 } else if ($isAbsent) {
                     //if there are no rendered logs
