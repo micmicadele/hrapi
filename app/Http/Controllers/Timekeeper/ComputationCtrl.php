@@ -294,14 +294,8 @@ class ComputationCtrl extends Controller
                     $total_sick_leave = 0;
                 } elseif ((int) $year->y >= 1) {
 
-                    // i need to get the exact anniversary day of the employee to pass the total vl/sl  -kerbs
-                    if ($year->y == 1 && $year->d == 0) {
-                        $total_vacation_leave = $placeholder_for_total_VL;
-                        $total_sick_leave = $placeholder_for_total_SL;
-                    }
-
-                    $total_vacation_leave = $total_vacation_leave;
-                    $total_sick_leave = $total_sick_leave;
+                    $total_vacation_leave = $placeholder_for_total_VL;
+                    $total_sick_leave = $placeholder_for_total_SL;
                 }
 
                 //OBT SL VL EL
