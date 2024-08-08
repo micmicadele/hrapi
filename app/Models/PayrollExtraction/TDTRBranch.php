@@ -35,6 +35,7 @@ class TDTRBranch extends Model
         'sus',
         'ob',
         'wfh',
+        'wsus',
         "timeid",
         'hol',
         'pmonth',

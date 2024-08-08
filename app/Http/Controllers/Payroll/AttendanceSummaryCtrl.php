@@ -74,7 +74,7 @@ class AttendanceSummaryCtrl extends Controller
             ->distinct('tempDtrFinal.empid')
             ->orderBy('tempDtrFinal.empid', 'asc')
             ->get();
-            
+
         //empty DTR Final
         if (empty($emp_included)) {
             //hr is not finished in finalizing dtr (optional)
@@ -130,7 +130,7 @@ class AttendanceSummaryCtrl extends Controller
                 //DB::beginTransaction();
                 AttendanceSummary::create($final_data);
                 //add ot details
-         
+
             } catch (\Illuminate\Database\QueryException $ex) {
                 return response()->json(['message' => $ex->getMessage()], 400);
                 // Note any method of class PDOException can be called on $ex.
