@@ -138,7 +138,7 @@ class ExitInterviewCtrl extends Controller
      */
     public function update(Request $request, string $headid)
     {
-        date_default_timezone_set("Asia/Hong_Kong");
+        
 
         if ($request->is_posting == true) {
             $validator = Validator::make($request->all(), $this->posting_rules, $this->messages);
@@ -197,7 +197,7 @@ class ExitInterviewCtrl extends Controller
     public function print(string $headid, string $empid)
     {
         set_time_limit(0);
-        date_default_timezone_set("Asia/Hong_Kong");
+        
 
         $dateToday = Carbon::now();
 
@@ -233,7 +233,7 @@ class ExitInterviewCtrl extends Controller
 
     public function setInterview(Request $request, string $headid)
     {
-        date_default_timezone_set("Asia/Hong_Kong");
+        
 
         try {
             ExitInterview::where('uid', '=', $headid)

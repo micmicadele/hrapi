@@ -126,7 +126,7 @@ class LoanLedgerCtrl extends Controller
 
     public function store(Request $request)
     {
-        date_default_timezone_set("Asia/Hong_Kong");
+        
 
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
@@ -192,7 +192,7 @@ class LoanLedgerCtrl extends Controller
 
     public function update(Request $request, $loan_id)
     {
-        date_default_timezone_set("Asia/Hong_Kong");
+        
 
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 

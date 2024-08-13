@@ -21,7 +21,7 @@ class ThirteenthMonthAttendance extends Controller
     public function extractToExcel(Request $request)
     {
         set_time_limit(0);
-        date_default_timezone_set("Asia/Hong_Kong");
+        
         $final_data = array();
 
         $extracted_employees = AttendanceSummaryThirtheent::select(
@@ -150,7 +150,7 @@ class ThirteenthMonthAttendance extends Controller
     public function getYearlySummary(int $year)
     {
         set_time_limit(0);
-        date_default_timezone_set("Asia/Hong_Kong");
+        
         $final_data = array();
 
         $extracted_employees = AttendanceSummaryThirtheent::select(
@@ -255,7 +255,7 @@ class ThirteenthMonthAttendance extends Controller
     public function extractionOfThirteenthMonth(Request $request)
     {
         set_time_limit(0);
-        date_default_timezone_set("Asia/Hong_Kong");
+        
 
         //assume 2 pay_months where 1 is start of month and other is last day of month
         $start_period = new DateTime($request->pay_from);

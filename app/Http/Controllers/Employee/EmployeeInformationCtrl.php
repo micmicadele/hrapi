@@ -310,7 +310,7 @@ class EmployeeInformationCtrl extends Controller
      */
     public function show(string $EmpID)
     {
-        date_default_timezone_set("Asia/Hong_Kong");
+        
         $utilities = new HelpersCtrl();
 
         $primary_data = EmployeeInformation::select(

@@ -167,7 +167,7 @@
                         <table class='page_footer' style='width: 100%; font-size:12px;'>
                             <tr>
                                 <td style='text-align: left; width: 50%; font-size:9px;'><b>Run
-                                        date:<?php date_default_timezone_set("Asia/Hong_Kong");
+                                        date:<?php 
                                                 echo date('j-F Y h:i a'); ?></b></td>
                                 <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"></strong>
                                 </td>
@@ -248,7 +248,7 @@
                 <tr>
 
                     <td style='text-align: left; width: 50%; font-size:9px;'><b>Run
-                            date:<?php date_default_timezone_set("Asia/Hong_Kong");
+                            date:<?php 
                                     echo date('j-F Y h:i a'); ?></b></td>
                     <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"></strong>
                     </td>

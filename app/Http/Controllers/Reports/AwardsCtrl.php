@@ -19,7 +19,7 @@ class AwardsCtrl extends Controller
     public function extractBestInAttendance($quarter, $year, $brcode, $UserID)
     {
         set_time_limit(0);
-        date_default_timezone_set("Asia/Hong_Kong");
+        
         $helper = new HelpersCtrl();
         $library = new LibraryCtrl();
 
@@ -151,7 +151,7 @@ class AwardsCtrl extends Controller
     public function getServiceYearAwardees($year, $UserID)
     {
         set_time_limit(0);
-        date_default_timezone_set("Asia/Hong_Kong");
+        
         $helper = new HelpersCtrl();
         $date = date('Y-m-d', strtotime(($year) . '-12-31'));
 
@@ -206,7 +206,7 @@ class AwardsCtrl extends Controller
     public function getBirthdayCelebrants($month, $UserID)
     {
         set_time_limit(0);
-        date_default_timezone_set("Asia/Hong_Kong");
+        
         $helper = new HelpersCtrl();
 
         $signatories = (object) [

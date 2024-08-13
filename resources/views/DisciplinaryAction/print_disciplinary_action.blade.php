@@ -283,7 +283,7 @@ $logo = 'eg_logo.png';
 
                 <tr>
                     <td colspan="2" style='text-align: left; width: 50%; font-size:9px;'><b>Run
-                            date:<?php date_default_timezone_set("Asia/Hong_Kong");
+                            date:<?php 
                                     echo date('j-F Y h:i a'); ?></b></td>
                     <td colspan="2" style='text-align: right; width: 25%; font-size:9px;'><strong class="page-number"></strong></td>
                 </tr>

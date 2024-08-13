@@ -62,7 +62,7 @@ class ComputationCtrl extends Controller
     public function checkUnextracted(Request $request)
     {
         set_time_limit(0);
-        date_default_timezone_set("Asia/Hong_Kong");
+        
 
         $helper = new HelpersCtrl();
         $date_periods = $helper->dateRangeHandler((int) $request->year, (int) $request->month);
@@ -86,7 +86,7 @@ class ComputationCtrl extends Controller
     public function finalizeData(Request $request)
     {
         set_time_limit(0);
-        date_default_timezone_set("Asia/Hong_Kong");
+        
 
         $helper = new HelpersCtrl();
         $data_fetch = new DataFetchCtrl();
@@ -187,7 +187,7 @@ class ComputationCtrl extends Controller
     public function processDTR(string $employee_id, $month, $year, $UserID)
     {
         set_time_limit(0);
-        date_default_timezone_set("Asia/Hong_Kong");
+        
 
         $helper = new HelpersCtrl();
         $data_fetch = new DataFetchCtrl();

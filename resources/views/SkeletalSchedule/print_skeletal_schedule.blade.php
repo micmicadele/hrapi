@@ -287,7 +287,7 @@ $logo = 'eg_logo.png';
                 <table class='page_footer' style='width: 100%; font-size:12px;'>
                     <tr>
                         <td colspan="1" style='text-align: left; width: 33%; font-size:9px;'><b>Run
-                                date:<?php date_default_timezone_set("Asia/Hong_Kong");
+                                date:<?php 
                                         echo date('j-F Y h:i a'); ?></b></td>
                         <td colspan="1" style='text-align: left; width: 33%; font-size:9px;'>&nbsp;</td>
                         <td colspan="1" style='text-align: right; width: 33%; font-size:9px;'><strong class="page-number"></strong></td>
@@ -357,7 +357,7 @@ $logo = 'eg_logo.png';
 
                 <tr>
                     <td colspan="1" style='text-align: left; width: 33%; font-size:9px;'><b>Run
-                            date:<?php date_default_timezone_set("Asia/Hong_Kong");
+                            date:<?php 
                                     echo date('j-F Y h:i a'); ?></b></td>
                     <td colspan="1" style='text-align: left; width: 33%; font-size:9px;'>&nbsp;</td>
                     <td colspan="1" style='text-align: right; width: 33%; font-size:9px;'><strong class="page-number"></strong></td>
