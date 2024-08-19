@@ -24,7 +24,7 @@ class AttendanceSummaryCtrl extends Controller
     public function finalizationOfDTR(Request $request)
     {
         set_time_limit(0);
-        date_default_timezone_set("Asia/Hong_Kong");
+        
         //variables for summary
         //pay month from UI is -1 because we extract the timelogs from the past month and then set the pay month to the current
         //date handling
@@ -74,7 +74,7 @@ class AttendanceSummaryCtrl extends Controller
             ->distinct('tempDtrFinal.empid')
             ->orderBy('tempDtrFinal.empid', 'asc')
             ->get();
-            
+
         //empty DTR Final
         if (empty($emp_included)) {
             //hr is not finished in finalizing dtr (optional)
@@ -130,7 +130,7 @@ class AttendanceSummaryCtrl extends Controller
                 //DB::beginTransaction();
                 AttendanceSummary::create($final_data);
                 //add ot details
-         
+
             } catch (\Illuminate\Database\QueryException $ex) {
                 return response()->json(['message' => $ex->getMessage()], 400);
                 // Note any method of class PDOException can be called on $ex.
@@ -587,7 +587,7 @@ class AttendanceSummaryCtrl extends Controller
 
     public function reFinalizeDTR(object $details)
     {
-        AttendanceSummary::where('pmonth', '=', $details->pmonth)->where('pyear', '=', $details->pyear)->delete();
-        OTDetails::where('pmonth', '=', $details->pmonth)->where('pyear', '=', $details->pyear)->delete();
+        AttendanceSummary::where('pmonth', '=', $details->pmonth)->where('pyear', '=', $details->pyear)->where('division', '=', $details->division)->delete();
+        OTDetails::where('pmonth', '=', $details->pmonth)->where('pyear', '=', $details->pyear)->where('division', '=', $details->division)->delete();
     }
 }

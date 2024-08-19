@@ -50,7 +50,7 @@ class EmployeeEnrollmentCtrl extends Controller
     public function updateEEApprovers(Request $request, $EmpID)
     {
         //start function
-        date_default_timezone_set("Asia/Hong_Kong");
+        
 
         $current_date = date("Y-m-d H:i:s");
 

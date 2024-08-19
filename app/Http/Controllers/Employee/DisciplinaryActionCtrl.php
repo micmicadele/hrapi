@@ -281,7 +281,7 @@ class DisciplinaryActionCtrl extends Controller
     public function printViolation($id, $UserID)
     {
         set_time_limit(0);
-        date_default_timezone_set("Asia/Hong_Kong");
+        
         $helper = new HelpersCtrl();
         $libraries = new LibraryCtrl();
 

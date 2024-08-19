@@ -150,7 +150,7 @@ class ManagersAttendanceCtrl extends Controller
     public function printManagersAttendance($EmpID, $month, $year)
     {
         set_time_limit(0);
-        date_default_timezone_set("Asia/Hong_Kong");
+        
 
         $helpers = new HelpersCtrl();
         $data_fetch = new DataFetchCtrl();
@@ -396,7 +396,7 @@ class ManagersAttendanceCtrl extends Controller
     public function finalizationOfManagersAttendance(Request $request)
     {
         set_time_limit(0);
-        date_default_timezone_set("Asia/Hong_Kong");
+        
 
         $helpers = new HelpersCtrl();
         $data_fetch = new DataFetchCtrl();

@@ -43,7 +43,7 @@ class UtilityCtrl extends Controller
     public function sortLogs(Request $request)
     {
         set_time_limit(0);
-        date_default_timezone_set("Asia/Hong_Kong");
+        
 
         $logs = TDTRBranch::select('tdtrbranch.empid', 'in1', 'out1', 'in2', 'out2', 'trdate', 'tdtrbranch.uniqueid')
             ->leftJoin('tEmployee', 'tdtrbranch.empid', '=', 'tEmployee.EmpID')

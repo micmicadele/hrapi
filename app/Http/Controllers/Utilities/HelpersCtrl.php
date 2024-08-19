@@ -101,7 +101,7 @@ class HelpersCtrl extends Controller
 
     public function saveTransactionHistory(object $data)
     {
-        date_default_timezone_set("Asia/Hong_Kong");
+        
         //save history of action with date and time and program name (add empid in future)
         HistoryTracker::create([
             'program_name' => $data->program_name,

@@ -118,7 +118,7 @@ class SkipLevelCtrl extends Controller
      */
     public function store(Request $request)
     {
-        date_default_timezone_set("Asia/Hong_Kong");
+        
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
         if ($validator->fails()) {
@@ -203,7 +203,7 @@ class SkipLevelCtrl extends Controller
 
     public function update(Request $request, string $headid)
     {
-        date_default_timezone_set("Asia/Hong_Kong");
+        
 
         if ($request->is_posting == true) {
             $validator = Validator::make($request->all(), $this->posting_rules, $this->posting_messages);
@@ -374,7 +374,7 @@ class SkipLevelCtrl extends Controller
 
     public function postAssessment(string $id)
     {
-        date_default_timezone_set("Asia/Hong_Kong");
+        
         $assessment = SkipLevelHead::find($id);
 
         try {

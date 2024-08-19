@@ -377,6 +377,7 @@ Route::group(
         Route::get('/show/{headid}/{empid}', [BoxToolsCtrl::class, 'show']);
         Route::get('/print/individual/{id}', [BoxToolsCtrl::class, 'printIndividualResult']);
         Route::get('/print/overall/{id}', [BoxToolsCtrl::class, 'printOverAllResult']);
+        Route::get('/print/blank-form/{UserID}', [BoxToolsCtrl::class, 'printBlankForm']);
         Route::get('/evaluators/{headid}', [BoxToolsCtrl::class, 'showToBeEvaluated']);
         Route::patch('/post/{id}', [BoxToolsCtrl::class, 'postAssessment']);
         Route::post('/save', [BoxToolsCtrl::class, 'store']);
@@ -484,7 +485,6 @@ Route::group(
         Route::post('/finalizeYearlySummary', [ThirteenthMonthAttendance::class, 'extractionOfThirteenthMonth']);
     }
 );
-
 
 //holiday
 Route::group(

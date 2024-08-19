@@ -121,8 +121,8 @@
             <div style="position: fixed; bottom: 10px; left: 0px; right: 0px; height: 50px;">
                 <table style='width: 100%; font-size:15px; '>
                     <tr style="border-top: solid 1px #A7A7A7;">
-                        <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php date_default_timezone_set("Asia/Hong_Kong");
-                                                                                                date_default_timezone_set("Asia/Hong_Kong");
+                        <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php 
+                                                                                                
                                                                                                 echo date('j-F Y h:i a'); ?></b>
                         </td>
                         <td colspan="2" style='text-align: right; width: 25%; font-size:9px;'><strong class="page-number"></strong>
@@ -178,7 +178,7 @@
 
                     <tr style="border-top: solid 1px #A7A7A7;">
                         <td colspan="2" style='text-align: left; width: 50%; font-size:9px;'><b>Run
-                                date:<?php date_default_timezone_set("Asia/Hong_Kong");
+                                date:<?php 
                                         echo date('j-F Y h:i a'); ?></b></td>
                         <td colspan="2" style='text-align: right; width: 25%; font-size:9px;'><strong class="page-number"></strong>
                         </td>

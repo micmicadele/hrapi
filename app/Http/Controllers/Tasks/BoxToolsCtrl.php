@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
 use App\Models\Tasks\BoxToolBody;
@@ -151,7 +152,7 @@ class BoxToolsCtrl extends Controller
      */
     public function store(Request $request)
     {
-        date_default_timezone_set("Asia/Hong_Kong");
+        
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
         if ($validator->fails()) {
@@ -232,8 +233,7 @@ class BoxToolsCtrl extends Controller
 
     public function update(Request $request, string $headid)
     {
-        date_default_timezone_set("Asia/Hong_Kong");
-
+        
         if ($request->is_posting == true) {
             $validator = Validator::make($request->all(), $this->posting_rules, $this->posting_messages);
         } else {
@@ -327,9 +327,26 @@ class BoxToolsCtrl extends Controller
         return $pdf->stream('9BoxTools_evaluation_for_.' . $head->evaluated_name . ".pdf"); // ->download
     }
 
+    public function printBlankForm(string $UserID)
+    {
+        
+        $history_data = (object) [
+            'program_name' => 'HRv2',
+            'action_type' => '9 Box Tools Printing of Blank Form',
+            'UserID' => $UserID,
+        ];
+
+        $helper = new HelpersCtrl();
+
+        $helper->saveTransactionHistory($history_data);
+
+        //print
+        $pdf = Pdf::loadView('9BoxTools.print_9_box_tool_blank',[])->setPaper('legal', 'portrait');
+        return $pdf->stream('9BoxTools_evaluation_blank_form.pdf'); // ->download
+    }
+
     public function printOverAllResult(string $id)
     {
-
         $head = BoxToolBody::select('tEmployee.wname as evaluee_name', 'tEmployee.positn', 'tBoxToolEval.*', 'tBoxToolHead.year', 'tBoxToolHead.period')
             ->join('tBoxToolHead', 'tBoxToolHead.id', '=', 'tBoxToolEval.box_tool_head_id')
             ->join('tEmployee', 'tEmployee.empid', '=', 'tBoxToolHead.evaluee')
@@ -359,7 +376,6 @@ class BoxToolsCtrl extends Controller
 
     public function postAssessment(string $id)
     {
-        date_default_timezone_set("Asia/Hong_Kong");
         $assessment = BoxToolHead::find($id);
 
         try {

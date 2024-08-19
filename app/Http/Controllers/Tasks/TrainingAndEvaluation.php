@@ -91,7 +91,7 @@ class TrainingAndEvaluation extends Controller
      */
     public function store(Request $request)
     {
-        date_default_timezone_set("Asia/Hong_Kong");
+        
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
         if ($validator->fails()) {
@@ -204,7 +204,7 @@ class TrainingAndEvaluation extends Controller
 
     public function update(Request $request, string $event_id)
     {
-        date_default_timezone_set("Asia/Hong_Kong");
+        
 
         $validator = Validator::make($request->all(), $this->posting_rules, $this->posting_messages);
 
@@ -342,7 +342,7 @@ class TrainingAndEvaluation extends Controller
 
     public function postAssessment(string $event_id)
     {
-        date_default_timezone_set("Asia/Hong_Kong");
+        
         $assessment = TrainingAndEval::find($event_id);
 
         try {

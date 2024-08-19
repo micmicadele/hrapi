@@ -33,7 +33,7 @@ class LeaveLedgerCtrl extends Controller
      */
     public function index($year)
     {
-        date_default_timezone_set("Asia/Hong_Kong");
+        
 
         $table = $year < date('Y') ? 'hr_tbl_leavehist_hist' : 'hr_tbl_leavehist';
 
@@ -133,7 +133,7 @@ class LeaveLedgerCtrl extends Controller
     public function show($EmpID, $year)
     {
         try {
-            date_default_timezone_set("Asia/Hong_Kong");
+            
 
             $table = $year < date('Y') ? 'hr_tbl_leavehist_hist' : 'hr_tbl_leavehist';
 
@@ -173,7 +173,7 @@ class LeaveLedgerCtrl extends Controller
     public function getLeaveCreditsOfAllEmployees(Request $request)
     {
         set_time_limit(0);
-        date_default_timezone_set("Asia/Hong_Kong");
+        
         $helper = new HelpersCtrl();
         $date_periods = $this->dateRangeHandler($request->year, 1);
 
@@ -225,7 +225,7 @@ class LeaveLedgerCtrl extends Controller
     public function getLeaveCreditsOnDateRange(Request $request)
     {
         set_time_limit(0);
-        date_default_timezone_set("Asia/Hong_Kong");
+        
 
         $date_periods = $this->dateRangeHandler($request->year, 1);
 

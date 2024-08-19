@@ -103,7 +103,7 @@ class PayrollAdjustmentCtrl extends Controller
 
     public function getPayPeriod()
     {
-        date_default_timezone_set("Asia/Hong_Kong");
+        
 
         $month = date('F');
         $year = date('Y');
@@ -138,7 +138,7 @@ class PayrollAdjustmentCtrl extends Controller
 
     public function saveAdjustmentRequest(Request $request)
     {
-        date_default_timezone_set("Asia/Hong_Kong");
+        
 
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
@@ -204,7 +204,7 @@ class PayrollAdjustmentCtrl extends Controller
 
     public function editAdjustmentRequest(Request $request, $adjid)
     {
-        date_default_timezone_set("Asia/Hong_Kong");
+        
 
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
