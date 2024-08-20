@@ -587,7 +587,7 @@ class AttendanceSummaryCtrl extends Controller
 
     public function reFinalizeDTR(object $details)
     {
-        AttendanceSummary::where('pmonth', '=', $details->pmonth)->where('pyear', '=', $details->pyear)->delete();
-        OTDetails::where('pmonth', '=', $details->pmonth)->where('pyear', '=', $details->pyear)->delete();
+        AttendanceSummary::where('pmonth', '=', $details->pmonth)->where('pyear', '=', $details->pyear)->where('division', '=', $details->division)->delete();
+        OTDetails::where('pmonth', '=', $details->pmonth)->where('pyear', '=', $details->pyear)->where('division', '=', $details->division)->delete();
     }
 }
