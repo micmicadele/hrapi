@@ -81,7 +81,7 @@ class AdvancesLedgerCtrl extends Controller
         $monthly_data = AdvancesHist::select(
             '*',
             'advdue as amount_due',
-            DB::raw("CONCAT(RTRIM(pmonth), ' 15,', pyear) as Date")
+            DB::raw("CONCAT(RTRIM(pmonth), ' 15,', pyear) as Da te")
         )
             ->where('empid', '=', $employee_id)
             ->where('AdvId', '=', $advances_id)

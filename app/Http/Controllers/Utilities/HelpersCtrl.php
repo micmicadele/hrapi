@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Utilities;
 
 use App\Http\Controllers\Controller;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\LBUsers;
 use App\Models\Libraries\LeaveHist;
 use App\Models\Libraries\LeaveHistory;
@@ -101,7 +102,7 @@ class HelpersCtrl extends Controller
 
     public function saveTransactionHistory(object $data)
     {
-        
+
         //save history of action with date and time and program name (add empid in future)
         HistoryTracker::create([
             'program_name' => $data->program_name,
@@ -152,26 +153,45 @@ class HelpersCtrl extends Controller
 
     public function loadLeaveLedger()
     {
-        date_default_timezone_set('Asia/Hong_Kong');
 
-        $data = [
-            //empty arr
-        ];
+        // $data = EmployeeInformation::select(
+        //         'a.EmpID',
+        //         'b.vlearned',
+        //         DB::raw("(coalesce(b.vlearned,0) -  coalesce((SELECT SUM(c.vacation_leave) from tSummOfAttendance as c where c.pyear = '2024' and c.pmonth not in  ('January') and c.empid = a.empid),0)) as vl_balance"),
+        //         DB::raw("coalesce((SELECT SUM(c.vacation_leave) from tSummOfAttendance as c where c.pyear = '2024' and c.pmonth not in  ('January') and c.empid = a.empid),0) as vl_used"),
+        //         'b.slearned',
+        //         DB::raw("(coalesce(b.slearned,0) -  coalesce((SELECT SUM(c.sick_leave) from tSummOfAttendance as c where c.pyear = '2024' and c.pmonth not in  ('January') and c.empid = a.empid),0)) as sl_balance"),
+        //         DB::raw("coalesce((SELECT SUM(c.sick_leave) from tSummOfAttendance as c where c.pyear = '2024' and c.pmonth not in  ('January') and c.empid = a.empid),0) as sl_used"),
+        //     )->from('tEmployee as a')
+        //     ->leftJoin('hr_tbl_leavehist as b', 'a.EmpID', '=', 'b.empid')
+        //     ->where('b.nyear', 2024)
+        //     ->orderBy('a.EmpID')
+        //     ->get();
+        
+        //     $counter = 0;
 
-        foreach ($data as $val) {
-            $empid = $val['empid'];
-            $vl =  $val['vl'];
-            $sl = $val['sl'];
+        // foreach ($data as $val) {
+        //     $empid = $val['EmpID'];
 
-            LeaveHistory::where('empid', '=', $empid)
-                ->where('nyear', '=', 2024)
-                ->update([
-                    'slbalance' => $sl,
-                    'vlbalance' => $vl,
-                    'remarks' => date('F d, Y') . ' - CREDITS LOADED BY MIS (WITH EXCEL FROM HR)'
-                ]);
-        }
+        //     $vl_balance = floatval($val['vl_balance']);
+        //     $sl_balance = floatval($val['sl_balance']);
 
-        return response()->json(['message' => 'Leave Credits has been updated!']);
+        //     $vl_used = floatval($val['vl_used']);
+        //     $sl_used = floatval($val['sl_used']);
+     
+        //     LeaveHistory::where('empid', '=', $empid)
+        //         ->where('nyear', '=', 2024)
+        //         ->update([
+        //             'slbalance' => $sl_balance,
+        //             'vlbalance' => $vl_balance,
+        //             'vlused' => $vl_used,
+        //             'slused' => $sl_used,
+        //             'remarks' => date('F d, Y') . ' - CREDITS LOADED BY MIS (WITH AUTHORIZATION FROM HR)'
+        //         ]);
+
+        //     $counter += 1;
+        // }
+
+        // return response()->json(['message' => 'Leave Credits has been updated! '.$counter]);
     }
 }

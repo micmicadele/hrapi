@@ -210,11 +210,11 @@ class LibraryCtrl extends Controller
         $level_id = $request->LevelID;
         $empid = $request->EmpID;
 
-        if (count($empid) == 0) {
+        if (($empid) == '' || empty($empid)) {
             return response()->json([], 200);
         }
 
-        $manager = tEmployee::select('Division', 'Department')
+        $manager = tEmployee::select('Division', 'Department', 'LevelID')
             ->whereIn('EmpID', $empid)
             ->where('EmpID', '<', 4000)
             ->first();
@@ -222,15 +222,22 @@ class LibraryCtrl extends Controller
         $Division = trim($manager->Division);
         $Department = trim($manager->Department);
 
+        if ($manager->LevelID == 2) {
+            $level_id = [2, 3, 4];
+        } else if ($manager->LevelID == 1) {
+            $level_id = [1, 2];
+        }
+
         $staff = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
             ->where('eRem', '=', 'Active')
             ->whereIn('levelid', $level_id)
+            ->where('EmpID', '!=', $empid)
             ->where('EmpID', '<', 4000);
 
-        if ($Division == 'Eternal Gardens - Head Office') {
+        if ($Division == 'Eternal Gardens - Head Office' && $manager->LevelID >= 2) {
             $staff->where('Division', '=', $Division)
                 ->where('Department', '=', $Department);
-        } elseif ($Division == 'KIA - Batangas' || $Division == 'Batangas Ventures') {
+        } elseif ($Division == 'KIA - Batangas' || $Division == 'Batangas Ventures' || $manager->LevelID == 1) {
             $staff->where('Division', '=', $Division);
         } else {
             $BR_Location = explode('-', $Division);
