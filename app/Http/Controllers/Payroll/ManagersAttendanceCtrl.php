@@ -150,7 +150,7 @@ class ManagersAttendanceCtrl extends Controller
     public function printManagersAttendance($EmpID, $month, $year)
     {
         set_time_limit(0);
-        
+
 
         $helpers = new HelpersCtrl();
         $data_fetch = new DataFetchCtrl();
@@ -215,6 +215,7 @@ class ManagersAttendanceCtrl extends Controller
             foreach ($final_data as $value) {
 
                 $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, (object) $value);
+                $official_business_trip = $data_fetch->getBusinessTrip($employee_details->EmpID, $value['trdate'], $employee_details->LevelID);
 
                 //set logs
                 $logs = [
@@ -243,17 +244,37 @@ class ManagersAttendanceCtrl extends Controller
 
                     $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ? ($total_hours->format('%h') * 60) + (($total_hours->format('%i') > 0 && count($logs) > 0) ? $total_hours->format('%i') : 0) : 0;
 
-                    if ($value['ob'] == 1) {
-                        if ($employee_details->Division == 'Eternal Gardens - Head Office') {
-                            $required_hours = 540;
-                        } else {
-                            $required_hours = 480;
+                    if ($value['ob'] > 0) {
+
+                        $ob_time1 = new DateTime($official_business_trip->dDepTime);
+                        $ob_time2 = new DateTime($official_business_trip->dArvTime);
+
+                        // if ee have log1 and log2 and the rendered hours will be the log1 and log2
+                        if (min($filtered_logs) != max($filtered_logs)) {
+                            $total_hours = $this->getTotalHours($in, $out);
+
+                            $rendered_hours = $total_hours->format('%h') * 60;
                         }
 
-                        $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ? $required_hours : 540;
+                        // if ee have log1 and ob arrival, arrival time will the log2
+                        else if (min($filtered_logs) == max($filtered_logs)) {
+                            // if ee did not yet set their ob arr, then make rendered automatic to 8hrs -krbx
+                            if (empty($official_business_trip->dArvTime)) {
+
+                                if ($value['ob'] == .5) {
+                                    $rendered_hours = 300; // set to 5hrs, may minus 60 sa baba as lunch break -krbx
+                                } else if ($value['ob'] == 1) {
+                                    $rendered_hours = 540; // set to 9hrs, may minus 60 sa baba as lunch break -krbx
+                                }
+                            } else {
+                                $total_hours = $this->getTotalHours($in, $ob_time2);
+
+                                $rendered_hours =  $total_hours->format('%h') * 60;
+                            }
+                        }
                     }
 
-                    $rendered_hours = (($total_hours->format('%h') * 60) + $total_hours->format('%i')) - 60;
+                    $rendered_hours = $rendered_hours > 0 ?  $rendered_hours - 60 : 0;
                 } elseif ($value['wfh'] > 0) {
                     if ($value['wfh'] == 1) {
                         $rendered_hours = 480;
@@ -261,10 +282,15 @@ class ManagersAttendanceCtrl extends Controller
                         $rendered_hours = 240;
                     }
                 } elseif ($value['ob'] > 0) {
+                    $ob_time1 = new DateTime($official_business_trip->dDepTime);
+                    $ob_time2 = new DateTime($official_business_trip->dArvTime);
+
                     if ($value['ob'] == 1) {
-                        $rendered_hours = 480;
+                        $total_hours = $this->getTotalHours($ob_time1, $ob_time2);
+                        $rendered_hours =  $total_hours->format('%h') * 60;
                     } elseif ($value['ob'] == .5) {
-                        $rendered_hours = 240;
+                        $total_hours = $this->getTotalHours($ob_time1, $ob_time2);
+                        $rendered_hours =  $total_hours->format('%h') * 60;
                     }
                 } else {
                     $rendered_hours = (count($filtered_logs) > 0) ? 0 : $rendered_hours;
@@ -304,7 +330,7 @@ class ManagersAttendanceCtrl extends Controller
                             $total_lost = $required_hours - $rendered_hours;
                             $total_lost = (float) $total_lost / 60;
                             $totalhr = explode('.', $total_lost)[0];
-                            $totalmin = explode('.', $total_lost)[1];
+                            $totalmin = explode('.', $total_lost)[1] ?? 0;
 
                             if ((int) $totalmin > 0) {
                                 $lost_hours = ((int) $totalhr * 60) + (floatval("0." . (string) $totalmin) * 60);
@@ -330,8 +356,6 @@ class ManagersAttendanceCtrl extends Controller
                 } else {
                     $excess_hours = $rendered_hours - $required_hours;
                     if ($excess_hours <= 0) {
-                        $excess_hours = 0;
-                    } elseif ($value['ob'] != 0) {
                         $excess_hours = 0;
                     } else {
                         $excess_hours;
@@ -364,10 +388,10 @@ class ManagersAttendanceCtrl extends Controller
                     'trdate' => $value['trdate'],
                     'in1' => $value['in1'],
                     'out1' => $value['out1'],
-                    'rendered_hours' => $this->toHoursAndMinutes((float) $rendered_hours),
-                    'required_hours' => $this->toHoursAndMinutes((float)$required_hours),
-                    'lost_hours' => $this->toHoursAndMinutes((float) $lost_hours),
-                    'excess_hours' => $this->toHoursAndMinutes((float) $excess_hours),
+                    'rendered_hours' => $rendered_hours,
+                    'required_hours' => $required_hours,
+                    'lost_hours' => $lost_hours,
+                    'excess_hours' => $excess_hours,
                     'el' => $this->formatNumbers((float) $value['el']),
                     'vl' =>  $this->formatNumbers((float) $value['vl']),
                     'sl' =>  $this->formatNumbers((float) $value['sl']),
@@ -396,7 +420,7 @@ class ManagersAttendanceCtrl extends Controller
     public function finalizationOfManagersAttendance(Request $request)
     {
         set_time_limit(0);
-        
+
 
         $helpers = new HelpersCtrl();
         $data_fetch = new DataFetchCtrl();
@@ -513,11 +537,21 @@ class ManagersAttendanceCtrl extends Controller
                                 $rendered_hours = $total_hours->format('%h') * 60;
                             }
 
-                            // if ee have log1 and ob arrival time will the logout
+                            // if ee have log1 and ob arrival, arrival time will the log2
                             else if (min($filtered_logs) == max($filtered_logs)) {
-                                $total_hours = $this->getTotalHours($in, $ob_time2);
+                                // if ee did not yet set their ob arr, then make rendered automatic to 8hrs -krbx
+                                if (empty($official_business_trip->dArvTime)) {
 
-                                $rendered_hours =  $total_hours->format('%h') * 60;
+                                    if ($value['ob'] == .5) {
+                                        $rendered_hours = 300; // set to 9hrs, may minus 60 sa baba as lunch break -krbx
+                                    } else if ($value['ob'] == 1) {
+                                        $rendered_hours = 540; // set to 9hrs, may minus 60 sa baba as lunch break -krbx
+                                    }
+                                } else {
+                                    $total_hours = $this->getTotalHours($in, $ob_time2);
+
+                                    $rendered_hours =  $total_hours->format('%h') * 60;
+                                }
                             }
                         }
 
@@ -605,8 +639,6 @@ class ManagersAttendanceCtrl extends Controller
                         $excess_hours = $rendered_hours - $required_hours;
                         if ($excess_hours <= 0) {
                             $excess_hours = 0;
-                        } elseif ($value['ob'] != 0) {
-                            $excess_hours = 0;
                         } else {
                             $excess_hours;
                         }
@@ -638,8 +670,8 @@ class ManagersAttendanceCtrl extends Controller
                     $total_array['total_days_of_month'] -= $discreps;
 
                     //others
-                    $total_array['total_rendered_hours'] +=  round((float) $rendered_hours);
-                    $total_array['required_rendered_hours'] +=  round((float)$required_hours);
+                    $total_array['total_rendered_hours'] += round((float) $rendered_hours);
+                    $total_array['required_rendered_hours'] += round((float) $required_hours);
                     $total_array['el'] +=  (float) $value['el'];
                     $total_array['vl'] +=  (float) $value['vl'];
                     $total_array['sl'] +=  (float) $value['sl'];
@@ -647,7 +679,6 @@ class ManagersAttendanceCtrl extends Controller
                     $total_array['wfh'] +=  (float) $value['wfh'];
                     $total_array['hol'] +=  (float) $value['hol'];
                     $total_array['rd'] +=  $rest_day;
-
 
                     $data = (array) [
                         'trdate' => $value['trdate'],
