@@ -74,7 +74,7 @@ function gradingSystem($grade)
     '4' => 'High Professional',
     '5' => 'Key Performer',
     '6' => 'Diamond in the rough',
-    '7' => 'High Professional PLus',
+    '7' => 'High Professional Plus',
     '8' => 'Future Star',
     '9' => 'Consistent Star',
     '10' => 'Consistent Star',
@@ -196,7 +196,9 @@ function gradingSystem($grade)
 
                         <td style="border: 1px solid black; text-align:left!important; padding:2px;">
                             3. Can you identify atleast 2 critical incidents indicating significant results under
-                            his/her name?
+                            his/her name?      </br>
+                            <span><strong>Answer: </strong>&nbsp; {{ $head->G1Q3P2 }}</span>
+
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;">
                             {{ $head->G1Q3 == 1 ? 'YES' : 'NO' }}
@@ -224,7 +226,9 @@ function gradingSystem($grade)
 
                         <td style="border: 1px solid black; text-align:left!important; padding:2px;">
                             6.Can you site atleast one core value and one leadership competency that he/she applied
-                            in achieving superior results?
+                            in achieving superior results?      </br>
+                            <span><strong>Answer: </strong>&nbsp; {{ $head->G1Q6P2 }}</span>
+
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;">
                             {{ $head->G1Q6 == 1 ? 'YES' : 'NO' }}
@@ -244,7 +248,9 @@ function gradingSystem($grade)
 
                         <td style="border: 1px solid black; text-align:left!important; padding:2px;">
                             8.Can you provide at least one critical wherein his/her results significantly impacted
-                            the business (ex. product pipeline, earnings, cost, contributions to strategy)?
+                            the business (ex. product pipeline, earnings, cost, contributions to strategy)?      </br>
+                            <span><strong>Answer: </strong>&nbsp; {{ $head->G1Q8P2 }}</span>
+
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;">
                             {{ $head->G1Q8 == 1 ? 'YES' : 'NO' }}
