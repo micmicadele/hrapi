@@ -383,7 +383,7 @@ class StaffToSupCtrl extends Controller
             ->join('tStaffToSupEval', 'tStaffToSupEval.staff_to_sup_head_id', '=', 'tStaffToSup.id')
             ->join('tEmployee', 'tEmployee.empid', '=', 'tStaffToSup.evaluee')
             ->where('tStaffToSup.id', '=', $id)
-            ->groupBy('tEmployee.wname', 'tStaffToSup.updated_at', 'tEmployee.positn', 'tStaffToSup.year', 'tStaffToSup.period')
+            ->groupBy('tEmployee.wname', 'tStaffToSup.updated_at', 'tEmployee.positn', 'tStaffToSup.year', 'tStaffToSup.period', 'language')
             ->first();
 
         if (empty($data)) {

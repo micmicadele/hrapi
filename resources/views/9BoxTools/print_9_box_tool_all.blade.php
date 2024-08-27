@@ -112,11 +112,7 @@ function gradingSystem($grade)
 
         <header>
             <div style='text-align:center; position:absolute; width:200mm; height:12mm; left:0mm; top:0mm; padding-bottom:5px;'>
-                <img style="margin: 5px;" src="chapels.png" height=38 width="135" />
-                <img style="margin: 5px;" src="ecc_logo.png" height=38 width="155" />
-                <img style="margin: 5px;" src="eg_logo.png" height=38 width="135" />
-                <img style="margin: 5px;" src="batven.png" height=40 width="90" />
-                <img style="margin: 5px;" src="primelegacy.png" height=38 width="125" />
+                <img style="margin: 5px;" src="eg_group_new.png" height="50" />
 
             </div>
 
