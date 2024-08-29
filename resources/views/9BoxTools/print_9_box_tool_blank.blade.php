@@ -55,12 +55,7 @@
 
         <header>
             <div style='text-align:center; position:absolute; width:200mm; height:12mm; left:0mm; top:0mm; padding-bottom:5px;'>
-                <img style="margin: 5px;" src="chapels.png" height=38 width="135" />
-                <img style="margin: 5px;" src="ecc_logo.png" height=38 width="155" />
-                <img style="margin: 5px;" src="eg_logo.png" height=38 width="135" />
-                <img style="margin: 5px;" src="batven.png" height=40 width="90" />
-                <img style="margin: 5px;" src="primelegacy.png" height=38 width="125" />
-
+                <img style="margin: 5px;" src="eg_group_new.png" height="50" />
             </div>
 
         </header>
@@ -152,6 +147,9 @@
                         <td style="border: 1px solid black; text-align:left!important; padding:2px;">
                             3. Can you identify atleast 2 critical incidents indicating significant results under
                             his/her name?
+                        </br>
+                        <span><strong>Answer: </strong>&nbsp;</span>
+
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;">
                             &nbsp;
@@ -180,6 +178,9 @@
                         <td style="border: 1px solid black; text-align:left!important; padding:2px;">
                             6.Can you site atleast one core value and one leadership competency that he/she applied in
                             achieving superior results?
+                        </br>
+                        <span><strong>Answer: </strong>&nbsp;</span>
+
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;">
                             &nbsp;
@@ -199,6 +200,9 @@
                         <td style="border: 1px solid black; text-align:left!important; padding:2px;">
                             8.Can you provide at least one critical wherein his/her results significantly impacted the
                             business (ex. product pipeline, earnings, cost, contributions to strategy)?
+                        </br>
+                        <span><strong>Answer: </strong>&nbsp;</span>
+
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;">
                             &nbsp;

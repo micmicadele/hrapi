@@ -17,11 +17,14 @@ return new class () extends Migration {
             $table->integer('G1Q1')->default(0);
             $table->integer('G1Q2')->default(0);
             $table->integer('G1Q3')->default(0);
+            $table->string('G1Q3P2')->nullable();
             $table->integer('G1Q4')->default(0);
             $table->integer('G1Q5')->default(0);
             $table->integer('G1Q6')->default(0);
+            $table->string('G1Q6P2')->nullable();
             $table->integer('G1Q7')->default(0);
             $table->integer('G1Q8')->default(0);
+            $table->string('G1Q8P2')->nullable();
             $table->integer('G1Q9')->default(0);
             $table->integer('G1Q10')->default(0);
             $table->integer('G2Q1')->default(0);

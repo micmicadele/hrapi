@@ -88,7 +88,6 @@ class HolidayCtrl extends Controller
 
         try {
 
-
             if ($request->Branches != null) {
                 foreach ($request->Branches as $value) {
                     $data->Branch = $value;
@@ -136,12 +135,11 @@ class HolidayCtrl extends Controller
 
     public function checkIfExisting(object $data)
     {
-        $data =  Holiday::where('CalDesc', '=', trim($data->CalDesc))
-            ->where('Branch', '=', $data->Branch)
+        $data =  Holiday::where('Branch', '=', $data->Branch)
             ->where('CalDate', '=', date('Y-m-d', strtotime($data->CalDate)))
-            ->get();
+            ->first();
 
-        if (count($data) > 0) {
+        if (!empty($data)) {
             return response()->json(['message' => 'Holiday already profiled!'], 400);
         }
     }
@@ -151,9 +149,9 @@ class HolidayCtrl extends Controller
         $data = Holiday::where('CalDesc', '=', trim($data->CalDesc))
             ->where('CalDate', '=', date('Y-m-d', strtotime($data->CalDate)))
             ->where('HCalID', '!=', $HCalID)
-            ->get();
+            ->first();
 
-        if (count($data) > 0) {
+        if (!empty($data)) {
             return response()->json(['message' => 'Holiday already profiled!'], 400);
         }
     }

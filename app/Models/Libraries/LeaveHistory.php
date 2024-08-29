@@ -14,6 +14,8 @@ class LeaveHistory extends Model
         'slbalance',
         'vlbalance',
         'vlearned',
+        'slused',
+        'vlused',
         'slearned',
         'remarks',
     ];

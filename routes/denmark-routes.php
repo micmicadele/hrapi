@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Employee\CertificatesCtrl;
+use App\Http\Controllers\Library\ContractualsCtrl;
 use App\Http\Controllers\Employee\COECtrl;
 use App\Http\Controllers\Employee\DisciplinaryActionCtrl;
 use App\Http\Controllers\Employee\EmployeeInformationCtrl;
@@ -200,7 +201,7 @@ Route::group(
         Route::patch('/edit-leave-credits/{EmpID}', [LeaveLedgerCtrl::class, 'update']);
         Route::post('/generate-new-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOnDateRange']);
         Route::post('/generate-all-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOfAllEmployees']);
-        // Route::post('/load-ledger', [HelpersCtrl::class, 'loadLeaveLedger']);
+       // Route::post('/load-ledger', [HelpersCtrl::class, 'loadLeaveLedger']);
     }
 );
 
@@ -498,6 +499,9 @@ Route::group(
         Route::delete('/{UserID}/{id}', [HolidayCtrl::class, 'destroy']);
     }
 );
+
+//contractuals
+Route::resource('libraries/contractuals', ContractualsCtrl::class);
 
 //trainor
 Route::resource('libraries/trainors', TrainingDirectoryCtrl::class);

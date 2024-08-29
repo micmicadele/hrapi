@@ -62,11 +62,12 @@ class TrainingAndEvaluation extends Controller
     ];
 
     public function index($year)
-    {
+    {   
         $data = TrainingAndEval::orderBy('event_id', 'desc')
-            ->whereYear('event_date_time', $year)
+            // ->whereYear('event_date_time', $year)
             ->get();
-
+         
+ 
         if (count($data) > 0) {
             foreach ($data as $value) {
                 $attendees = TrainingAndEvalBody::select(
