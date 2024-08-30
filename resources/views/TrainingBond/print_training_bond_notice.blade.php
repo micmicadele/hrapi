@@ -37,11 +37,11 @@
         <div style="text-align:left; position:absolute; width:100mm; height:12mm; left:50mm; top:30mm; padding-bottom:5px; font-size:medium;">
             <table width="100%" style='font-size:small; text-align:left;  position:relative;'>
                 <tr style="background-color: #FFF;">
-                    <td width="40%">
+                    <td width="30%">
                         TO:
                     </td>
 
-                    <td width="60%">
+                    <td width="70%">
                         <b>{{$details->WholeName}}</b>
                         <br />
                         <span>{{$details->Position}} - {{$details->Division}}</span>
@@ -49,32 +49,32 @@
                 </tr>
 
                 <tr style="background-color: #FFF;">
-                    <td width="40%">
+                    <td width="30%">
                         SUBJECT:
                     </td>
 
-                    <td width="60%">
+                    <td width="70%">
                         <span>{{$details->Subject}}</span>
                     </td>
                 </tr>
 
                 <tr style="background-color: #FFF;">
-                    <td width="40%">
+                    <td width="30%">
                         DATE:
                     </td>
 
-                    <td width="60%">
+                    <td width="70%">
                         <span>{{date('F d, Y')}}</span>
                     </td>
                 </tr>
             </table>
 
         </div>
-        <div style="text-align:center; position:absolute; width:200mm; height:1mm; left:0mm; top:70mm; padding-bottom:5px; background-color:#e0dede;">
+        <div style="text-align:center; position:absolute; width:200mm; height:1mm; left:0mm; top:80mm; padding-bottom:5px; background-color:#e0dede;">
             &nbsp;
         </div>
 
-        <div style="text-align:justify; position:absolute; width:200mm; height:12mm; left:0mm; top:80mm; padding-bottom:5px; ">
+        <div style="text-align:justify; position:absolute; width:200mm; height:12mm; left:0mm; top:90mm; padding-bottom:5px; ">
             <p style="font-size: medium;">
                 <span style="margin-left:30mm;">Please</span> be be informed that you are required to participate at the <b>"{{$details->SemTitle}}"</b> on {{date('F d, Y', strtotime($details->SemDateFrom))}} - {{date('F d, Y', strtotime($details->SemDateTo))}} at from {{date('H:i A', strtotime($details->SemDateFrom))}} to {{date('H:i A', strtotime($details->SemDateTo))}}.
             </p>
@@ -87,7 +87,7 @@
                 <span style="margin-left:30mm;">For</span> your information and guidance.
             </p>
         </div>
-        <div style="text-align:justify; position:absolute; width:200mm; height:12mm; left:0mm; top:130mm; padding-bottom:5px; ">
+        <div style="text-align:justify; position:absolute; width:200mm; height:12mm; left:0mm; top:140mm; padding-bottom:5px; ">
 
             <p style="text-align: right; margin-left: 24px;  margin-top:14px; width:190mm;">
                 <b>EVAN ROJALES-MOJICA</b>

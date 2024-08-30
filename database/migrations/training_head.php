@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id('event_id');
             $table->string('event_name');
             $table->string('event_date_time');
+            $table->string('event_date_time_end');
             $table->string('speaker');
             $table->string('speaker_designation');
             $table->integer('type_of_event');

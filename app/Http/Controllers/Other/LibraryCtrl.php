@@ -58,15 +58,27 @@ class LibraryCtrl extends Controller
 
     public function getActiveEmployees()
     {
-        $employees = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID', (DB::raw('RTRIM(PinCde) as PinCde')))
+        $employees = tEmployee::select(
+            DB::raw('RTRIM(wname) as wname'),
+            'EmpID',
+            DB::raw("
+        CASE 
+            WHEN LevelID = 4 THEN 'Rank & File'
+            WHEN LevelID = 3 THEN 'Supervisor'
+            WHEN LevelID = 2 THEN 'Manager'
+            WHEN LevelID = 1 THEN 'Executive'
+            ELSE 'Unknown'
+        END AS LevelID
+    "),
+            DB::raw('RTRIM(Division) as Division'),
+            (DB::raw('RTRIM(PinCde) as PinCde'))
+        )
             ->where('eRem', '=', 'Active')
             ->where('EmpID', '<', 4000)
             ->orderBy('wname')
             ->get();
 
-        if ($employees) {
-            return response()->json($employees);
-        }
+        return response()->json($employees);
     }
 
     public function getAllEmployees()

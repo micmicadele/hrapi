@@ -26,6 +26,7 @@ class TrainingDirectoryCtrl extends Controller
         'id_presented.required' => 'Please indicate identification of trainor/speaker.',
         'id_number.required' => 'Please indicate identification number.',
     ];
+
     /**
      * Display a listing of the resource.
      */
