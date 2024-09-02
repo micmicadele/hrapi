@@ -54,13 +54,13 @@
             <!-- header -->
             @include('Training.component.header')
             <!-- body -->
-            <div style='text-align:center; position:absolute; width:270mm; height:12mm; left:0mm; top:80mm; padding-bottom:5px;'>
+            <div style='text-align:center; position:absolute; width:270mm; height:12mm; left:0mm; top:70mm; padding-bottom:5px;'>
                 <p style="font-family:cursive; font-size:48px;">
                     {{$head->Wname}}
                 </p>
 
                 <p style="margin-left:40mm; margin-right:40mm; text-align:center">
-                    in recognition for his/her participation in “{{ucfirst(strtolower($head->event_name))}}” held on {{date('F d, Y H:i a', strtotime($head->event_date_time))}} {{$head->type_of_event == 1 ? ' at '. $head->location : ' in a virtual meeting.'}}.
+                    in recognition for his/her participation in “{{ucfirst(strtolower($head->event_name))}}” held on {{date('F d, Y H:i a', strtotime($head->event_date_time))}} {{$head->type_of_event == 2 ? ' at '. $head->location : ' in a virtual meeting'}}.
                 </p>
 
                 <table width="100%" style='margin-top:15mm ;text-align:center; font-size:15px; position:relative; margin-left: 12px;'>
