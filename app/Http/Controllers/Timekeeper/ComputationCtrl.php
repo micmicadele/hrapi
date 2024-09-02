@@ -62,7 +62,7 @@ class ComputationCtrl extends Controller
     public function checkUnextracted(Request $request)
     {
         set_time_limit(0);
-        
+
 
         $helper = new HelpersCtrl();
         $date_periods = $helper->dateRangeHandler((int) $request->year, (int) $request->month);
@@ -86,7 +86,7 @@ class ComputationCtrl extends Controller
     public function finalizeData(Request $request)
     {
         set_time_limit(0);
-        
+
 
         $helper = new HelpersCtrl();
         $data_fetch = new DataFetchCtrl();
@@ -187,7 +187,7 @@ class ComputationCtrl extends Controller
     public function processDTR(string $employee_id, $month, $year, $UserID)
     {
         set_time_limit(0);
-        
+
 
         $helper = new HelpersCtrl();
         $data_fetch = new DataFetchCtrl();
@@ -539,8 +539,14 @@ class ComputationCtrl extends Controller
                 // Update absent based on flexiTime
                 if ($flexi_time->isFlexi == 1) {
                     if ($flexi_time->isAbsent == 1) {
-                        // added checker for flexi ee if there is leave
-                        if ($total_vacation_leave <= 0 || $total_sick_leave <= 0 || $total_emergency_leave > 5 || !empty($work_suspension)) {
+                        // check if ee have credits for leave and filed leave
+                        if (
+                            ($total_vacation_leave <= 0 || $total_sick_leave <= 0 || $total_emergency_leave > 5) &&
+                            $vacation_leave <= 0 &&
+                            $sick_leave <= 0 &&
+                            $emergency_leave <= 0 &&
+                            empty($work_suspension)
+                        ) {
                             $absent = 1;
                         }
                     } elseif ($flexi_time->requiredMins <= $flexi_time->renderedMins) {
