@@ -31,12 +31,13 @@ class ComputationCtrl extends Controller
     {
         $missing = array();
 
-        $employees = EmployeeInformation::select('EmpID', 'Wname')
-            ->where('eRem', '=', 'Active')
-            ->where('PayFreq', '=', $data->PayFreq)
-            ->where('Division', '=', $data->Division)
-            ->where('EmpID', '<', 4000)
-            ->orderBy('Wname', 'asc')
+        $employees = TDTRBranch::select('tDtrBranch.empid', 'Wname')
+            ->leftJoin('tEmployee', 'tDtrBranch.empid' ,'=', 'tEmployee.EmpID')
+            ->where('tEmployee.PayFreq', '=', $data->PayFreq)
+            ->where('tEmployee.Division', '=', $data->Division)
+            ->where('tEmployee.EmpID', '<', 4000)
+            ->distinct('tDtrBranch.empid')
+            ->orderBy('tEmployee.Wname', 'asc')
             ->get();
 
         foreach ($employees as $value) {
