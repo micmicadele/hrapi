@@ -233,7 +233,7 @@ class TrainingBondCtrl extends Controller
         }
 
         $pdf = Pdf::loadView('TrainingBond.print_training_bond_notice', ['details' => $details])->setPaper('legal', 'portrait');
-        return $pdf->stream("TRAINING_CONTRACT_" . $details->EmpID . ".pdf");
+        return $pdf->stream("TRAINING_BOND_NOTICE_" . $details->EmpID . ".pdf");
     }
 
     public function printContract($uid)
@@ -254,6 +254,6 @@ class TrainingBondCtrl extends Controller
         }
 
         $pdf = Pdf::loadView('TrainingBond.print_training_bond_contract', ['details' => $details])->setPaper('legal', 'portrait');
-        return $pdf->stream("TRAINING_CONTRACT_" . $details->EmpID . ".pdf");
+        return $pdf->stream("TRAINING_BOND_CONTRACT_" . $details->EmpID . ".pdf");
     }
 }
