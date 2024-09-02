@@ -2941,7 +2941,7 @@ class ComputationCtrl extends Controller
         }
 
         // this is for restday or holiday
-        if ($time_id_details['no_of_logs'] == 0 || $holiday && is_null($type)) {
+        if (($time_id_details['no_of_logs'] == 0 || $holiday) && is_null($type)) {
             // Less 1 hour break if rendered hours is greater than 4
             if ($interval->format('%h') >= 5 && $type !== "ND") {
                 $ot -= 60;

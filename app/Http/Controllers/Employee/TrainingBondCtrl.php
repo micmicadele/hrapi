@@ -232,7 +232,7 @@ class TrainingBondCtrl extends Controller
             return response()->json(['message' => 'Training bond does not exist, please double check and try again!'], 400);
         }
 
-        $pdf = Pdf::loadView('TrainingBond.print_training_bond_notice', ['details' => $details])->setPaper('letter', 'portrait');
+        $pdf = Pdf::loadView('TrainingBond.print_training_bond_notice', ['details' => $details])->setPaper('legal', 'portrait');
         return $pdf->stream("TRAINING_CONTRACT_" . $details->EmpID . ".pdf");
     }
 
