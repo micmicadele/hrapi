@@ -301,7 +301,7 @@ class UtilityCtrl extends Controller
 
             TDTRBranch::where('empid', '=', $request->EmpID)
                 ->whereDate('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
-                ->update(['timeid' => $request->TimeID]);
+                ->update(['timeid' => strval($request->TimeID)]);
 
             DB::commit();
             return response()
@@ -338,7 +338,7 @@ class UtilityCtrl extends Controller
 
             TDTRBranch::where('empid', '=', $request->EmpID)
                 ->whereBetween('trdate', [$request->date_from, $request->date_to])
-                ->update(['timeid' => $request->TimeID]);
+                ->update(['timeid' => strval($request->TimeID)]);
 
             DB::commit();
             return response()
