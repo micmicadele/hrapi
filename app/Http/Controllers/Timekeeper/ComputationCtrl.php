@@ -209,7 +209,7 @@ class ComputationCtrl extends Controller
         $days = new DatePeriod(
             $start_period,
             new DateInterval('P1D'),
-            $end_period->modify('+1 day'),
+            $end_period,
         );
 
         $current_date = new DateTime();
