@@ -232,8 +232,8 @@ class TrainingBondCtrl extends Controller
             return response()->json(['message' => 'Training bond does not exist, please double check and try again!'], 400);
         }
 
-        $pdf = Pdf::loadView('TrainingBond.print_training_bond_notice', ['details' => $details])->setPaper('letter', 'portrait');
-        return $pdf->stream("TRAINING_CONTRACT_" . $details->EmpID . ".pdf");
+        $pdf = Pdf::loadView('TrainingBond.print_training_bond_notice', ['details' => $details])->setPaper('legal', 'portrait');
+        return $pdf->stream("TRAINING_BOND_NOTICE_" . $details->EmpID . ".pdf");
     }
 
     public function printContract($uid)
@@ -254,6 +254,6 @@ class TrainingBondCtrl extends Controller
         }
 
         $pdf = Pdf::loadView('TrainingBond.print_training_bond_contract', ['details' => $details])->setPaper('legal', 'portrait');
-        return $pdf->stream("TRAINING_CONTRACT_" . $details->EmpID . ".pdf");
+        return $pdf->stream("TRAINING_BOND_CONTRACT_" . $details->EmpID . ".pdf");
     }
 }

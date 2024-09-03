@@ -31,12 +31,13 @@ class ComputationCtrl extends Controller
     {
         $missing = array();
 
-        $employees = EmployeeInformation::select('EmpID', 'Wname')
-            ->where('eRem', '=', 'Active')
-            ->where('PayFreq', '=', $data->PayFreq)
-            ->where('Division', '=', $data->Division)
-            ->where('EmpID', '<', 4000)
-            ->orderBy('Wname', 'asc')
+        $employees = TDTRBranch::select('tDtrBranch.empid', 'Wname')
+            ->leftJoin('tEmployee', 'tDtrBranch.empid' ,'=', 'tEmployee.EmpID')
+            ->where('tEmployee.PayFreq', '=', $data->PayFreq)
+            ->where('tEmployee.Division', '=', $data->Division)
+            ->where('tEmployee.EmpID', '<', 4000)
+            ->distinct('tDtrBranch.empid')
+            ->orderBy('tEmployee.Wname', 'asc')
             ->get();
 
         foreach ($employees as $value) {
@@ -62,7 +63,7 @@ class ComputationCtrl extends Controller
     public function checkUnextracted(Request $request)
     {
         set_time_limit(0);
-        
+
 
         $helper = new HelpersCtrl();
         $date_periods = $helper->dateRangeHandler((int) $request->year, (int) $request->month);
@@ -86,7 +87,7 @@ class ComputationCtrl extends Controller
     public function finalizeData(Request $request)
     {
         set_time_limit(0);
-        
+
 
         $helper = new HelpersCtrl();
         $data_fetch = new DataFetchCtrl();
@@ -187,7 +188,7 @@ class ComputationCtrl extends Controller
     public function processDTR(string $employee_id, $month, $year, $UserID)
     {
         set_time_limit(0);
-        
+
 
         $helper = new HelpersCtrl();
         $data_fetch = new DataFetchCtrl();
@@ -539,8 +540,14 @@ class ComputationCtrl extends Controller
                 // Update absent based on flexiTime
                 if ($flexi_time->isFlexi == 1) {
                     if ($flexi_time->isAbsent == 1) {
-                        // added checker for flexi ee if there is leave
-                        if ($total_vacation_leave <= 0 || $total_sick_leave <= 0 || $total_emergency_leave > 5 || !empty($work_suspension)) {
+                        // check if ee have credits for leave and filed leave
+                        if (
+                            ($total_vacation_leave <= 0 || $total_sick_leave <= 0 || $total_emergency_leave > 5) &&
+                            $vacation_leave <= 0 &&
+                            $sick_leave <= 0 &&
+                            $emergency_leave <= 0 &&
+                            empty($work_suspension)
+                        ) {
                             $absent = 1;
                         }
                     } elseif ($flexi_time->requiredMins <= $flexi_time->renderedMins) {
@@ -2941,7 +2948,7 @@ class ComputationCtrl extends Controller
         }
 
         // this is for restday or holiday
-        if ($time_id_details['no_of_logs'] == 0 || $holiday && is_null($type)) {
+        if (($time_id_details['no_of_logs'] == 0 || $holiday) && is_null($type)) {
             // Less 1 hour break if rendered hours is greater than 4
             if ($interval->format('%h') >= 5 && $type !== "ND") {
                 $ot -= 60;

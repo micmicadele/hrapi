@@ -36,6 +36,6 @@ class CertificatesCtrl extends Controller
             ->first();
 
         $pdf = Pdf::loadView('Training.print-certificate', ['head' => $event_info])->setPaper('letter', 'landscape');
-        return $pdf->stream('Certificate.pdf');
+        return $pdf->stream('Certificate_for_training#_'.$event_id.'_EmpID#_'.$empid.'.pdf');
     }
 }
