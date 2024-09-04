@@ -32,7 +32,7 @@ class ComputationCtrl extends Controller
         $missing = array();
 
         $employees = TDTRBranch::select('tDtrBranch.empid', 'Wname')
-            ->leftJoin('tEmployee', 'tDtrBranch.empid' ,'=', 'tEmployee.EmpID')
+            ->leftJoin('tEmployee', 'tDtrBranch.empid', '=', 'tEmployee.EmpID')
             ->where('tEmployee.PayFreq', '=', $data->PayFreq)
             ->where('tEmployee.Division', '=', $data->Division)
             ->where('tEmployee.EmpID', '<', 4000)
@@ -494,6 +494,7 @@ class ComputationCtrl extends Controller
                         $late = 0;
                     }
 
+
                     // Handle different types of leave
                     $leave_types = [
                         'pm_ternity_leave' => $pm_ternity_leave,
@@ -525,6 +526,7 @@ class ComputationCtrl extends Controller
                     }
                 }
 
+
                 if ($early_dismissal?->isDismissed) {
                     if ($rendered_logs['no_of_logs'] === 0 && (!$vacation_leave || !$sick_leave)) {
                         $absent = 0.5;
@@ -538,7 +540,7 @@ class ComputationCtrl extends Controller
                 }
 
                 // Update absent based on flexiTime
-                if ($flexi_time->isFlexi == 1) {
+                if ($flexi_time->isFlexi == 1 &&  $required_logs['schedule']->isFlexi == 1) {
                     if ($flexi_time->isAbsent == 1) {
                         // check if ee have credits for leave and filed leave
                         if (
@@ -577,6 +579,7 @@ class ComputationCtrl extends Controller
                         $late = 0;
                     }
                 }
+
                 // Handle leaves
                 $lv_types = [
                     'sick_leave' => $sick_leave,
@@ -845,13 +848,14 @@ class ComputationCtrl extends Controller
         if (!$isAbsent) {
             $isNoLogOut = $minRenderedLogs->format('H:i m-d-y') == $maxRenderedLogs->format('H:i m-d-y');
         }
+
         if ($isRestDay) {
             return (object) ['isFlexi' => 0, 'requiredMins' => 0, 'renderedMins' => 0, 'isAbsent' => 0];
         }
 
         // added !isHoliday
         // ito binabasa kapag pumasok flexi kahit holiday. nagkaka-awop
-        // ps. eg- cabuyao - 614 - ms. punsalan, norvina - kerbs
+        // ps. eg- cabuyao - 614 - ms. punsalan, novina - kerbs
         if ($isFlexi && !$isAbsent && !$isNoLogOut && !$isHoliday) {
             $requiredMinLog = '';
             $requiredMaxLog = '';
@@ -3087,12 +3091,14 @@ class ComputationCtrl extends Controller
         }
 
         /////change the return of timeadjustment to null , because even if it returned false it will count as not null and will look for status object
-        if ($isNoLogOut && $time_adjustment?->status == 3) {
-            return 120;
+        if ($isNoLogOut && !empty($time_adjustment)) {
+            if ($time_adjustment?->status == '3' || $time_adjustment?->status == 3) {
+                return 120;
+            }
         }
 
         if ($time_id_details['no_of_logs'] === 4 && $rendered_logs['no_of_logs'] === 3 && !empty($time_adjustment)) {
-            if ($time_adjustment?->status == 3) {
+            if ($time_adjustment?->status == '3' || $time_adjustment?->status == 3) {
                 return 120;
             }
         }
