@@ -394,6 +394,7 @@ Route::group(
         Route::get('/show/{head_uid}', [OrganizationalChartCtrl::class, 'getOrganizationData']);
         Route::get('/show-job-description/{employee_id}', [OrganizationalChartCtrl::class, 'getJobDescription']);
         Route::post('/save', [OrganizationalChartCtrl::class, 'store']);
+        Route::post('/fetch-organization-structure', [OrganizationalChartCtrl::class, 'setOrganizationalData']);
         Route::patch('/update/{head_uid}', [OrganizationalChartCtrl::class, 'update']);
     }
 );
