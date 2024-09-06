@@ -94,15 +94,15 @@
                             bgcolor='E3E3E3'>
                             <b>UT</b>
                         </td>
-                        <td rowspan="2" width="35mm"
+                        <td rowspan="2" width="20mm"
                             style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                             bgcolor='E3E3E3'>
-                            <b>OVERTIME DESCRIPTION</b>
+                            <b>OT DESCR</b>
                         </td>
-                        <td rowspan="2" width="17mm"
+                        <td rowspan="2" width="15mm"
                             style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                             bgcolor='E3E3E3'>
-                            <b>OVERTIME MINUTES</b>
+                            <b>OT MINS</b>
                         </td>
                         <td rowspan="2" width="10mm"
                             style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
@@ -161,6 +161,11 @@
                         <td colspan="2" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                             align='center' bgcolor='E3E3E3'>
                             <b>LEGAL HOLIDAY</b>
+                        </td>
+                        <td width="14mm" rowspan="2"
+                            style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                            bgcolor='E3E3E3'>
+                            <b>TOTAL DW</b>
                         </td>
                         <td width="14mm" rowspan="2"
                             style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
@@ -227,10 +232,10 @@
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
                             {{ $row['attendance']['undertime'] == intval($row['attendance']['undertime']) ? intval($row['attendance']['undertime']) : $row['attendance']['undertime'] }}
                         </td>
-                        <td width="35mm" align="left" style="padding:1px 0 1px 0 ; font-size:10px;">
+                        <td width="20mm" align="left" style="padding:1px 0 1px 0 ; font-size:10px;">
                             {!! $ot_description !!}
                         </td>
-                        <td width="17mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                        <td width="15mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
                             {!! $ot_total_min !!}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
@@ -274,6 +279,9 @@
                         </td>
                         <td width="16mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
                             {{ $row['attendance']['rendered_LH'] == intval($row['attendance']['rendered_LH']) ? intval($row['attendance']['rendered_LH']) : $row['attendance']['rendered_LH'] }}
+                        </td>
+                        <td width="14mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {{ $row['monthly_days_work_to_pay'] == intval($row['monthly_days_work_to_pay']) ? intval($row['monthly_days_work_to_pay']) : $row['monthly_days_work_to_pay'] }}
                         </td>
                         <td width="14mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
                             {{ $row['attendance']['total'] == intval($row['attendance']['total']) ? intval($row['attendance']['total']) : $row['attendance']['total'] }}
