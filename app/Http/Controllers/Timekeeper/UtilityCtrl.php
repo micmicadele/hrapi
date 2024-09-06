@@ -410,11 +410,11 @@ class UtilityCtrl extends Controller
                     floatval($value['bereavement_leave']));
             } else if (trim($value['pay_freq']) == 'Semi-Monthly') {
                 $monthly_days_work_to_pay = (floatval($value['days_work']) +
-                    floatval($value['official_business']) + floatval($value['work_from_home']) +
-                    floatval($value['vacation_leave']) + floatval($value['sick_leave']) +
-                    floatval($value['bereavement_leave']) + floatval($value['rendered_SH']) +
-                    floatval($value['rendered_LH']) +
-                    floatval($value['unrendered_LH']));
+                floatval($value['official_business']) + floatval($value['work_from_home']) +
+                floatval($value['vacation_leave']) + floatval($value['sick_leave']) +
+                floatval($value['bereavement_leave']) + floatval($value['rendered_SH']) +
+                floatval($value['rendered_LH']) +
+                floatval($value['unrendered_LH']));
             }
 
             $merged = (array) ['attendance' => $value, 'ot' => $ot, 'monthly_days_work_to_pay' => $monthly_days_work_to_pay];
