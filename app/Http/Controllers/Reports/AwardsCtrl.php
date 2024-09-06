@@ -19,7 +19,7 @@ class AwardsCtrl extends Controller
     public function extractBestInAttendance($quarter, $year, $brcode, $UserID)
     {
         set_time_limit(0);
-        
+
         $helper = new HelpersCtrl();
         $library = new LibraryCtrl();
 
@@ -59,35 +59,33 @@ class AwardsCtrl extends Controller
                 ->where('FinalStatus', '=', 1)
                 ->whereIn('LeaveType', ['SL', 'EL', 'ML', 'PL', 'BL'])
                 ->whereBetween('StartDate', [$date_periods->start_period, $date_periods->end_period])
-                ->get();
+                ->first();
 
-            if (count($with_leave) == 0) {
+            //check leavehist checker
+            if (empty($with_leave)) {
                 //then check attendance
                 $dtr = DTRFinal::select(
-                    DB::raw('SUM(late+absent+sus+ut) as total_discreps'),
-                    'late',
+                    DB::raw('SUM(late+absent+sus+ut+wfh) as total_discreps'),
+                    'late', 
                     'sl',
-                    'sus',
+                    'sus', 
                     'absent',
                     'trdate',
                     'wfh',
                 )
                     ->where('empid', '=', $ee->EmpID)
                     ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
-                    ->where(function ($query) use ($is_null) {
-                        $query->where('in1', '!=', '')
-                            ->orWhere('in1', '=', $is_null);
-                    })
                     ->groupBy('trdate', 'sl', 'sus', 'absent', 'late', 'wfh')
-                    ->get();
+                    ->toRawSql();
 
+                return $dtr;
                 //loop dtr to get info
                 foreach ($dtr as $records) {
                     $trdate = date('Y-m-d', strtotime($records->trdate));
 
                     if ($records->wfh == 0) {
                         //employees with wfh are not included
-                        if ($records->total > 0) {
+                        if ($records->total_discreps > 0) {
                             //validation of absent
                             if ($records->absent > 0) {
                                 $table_name = '';
@@ -118,6 +116,7 @@ class AwardsCtrl extends Controller
                             }
                             //
                         } else {
+                            //add checker for late filing of lvobotwfh
                             array_push($employee_attendance, $ee->EmpID);
                         }
                     } else {
@@ -151,7 +150,7 @@ class AwardsCtrl extends Controller
     public function getServiceYearAwardees($year, $UserID)
     {
         set_time_limit(0);
-        
+
         $helper = new HelpersCtrl();
         $date = date('Y-m-d', strtotime(($year) . '-12-31'));
 
@@ -206,7 +205,7 @@ class AwardsCtrl extends Controller
     public function getBirthdayCelebrants($month, $UserID)
     {
         set_time_limit(0);
-        
+
         $helper = new HelpersCtrl();
 
         $signatories = (object) [
