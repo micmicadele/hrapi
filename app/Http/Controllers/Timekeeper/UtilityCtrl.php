@@ -413,7 +413,7 @@ class UtilityCtrl extends Controller
                     floatval($value['official_business']) + floatval($value['work_from_home']) +
                     floatval($value['vacation_leave']) + floatval($value['sick_leave']) +
                     floatval($value['bereavement_leave']) + floatval($value['rendered_SH']) +
-                    floatval($value['unrendered_SH']) + floatval($value['rendered_LH']) +
+                    floatval($value['rendered_LH']) +
                     floatval($value['unrendered_LH']));
             }
 
