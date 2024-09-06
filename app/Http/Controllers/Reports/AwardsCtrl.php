@@ -66,19 +66,19 @@ class AwardsCtrl extends Controller
                 //then check attendance
                 $dtr = DTRFinal::select(
                     DB::raw('SUM(late+absent+sus+ut+wfh) as total_discreps'),
-                    'late', 
+                    'late',
                     'sl',
-                    'sus', 
+                    'sus',
                     'absent',
                     'trdate',
                     'wfh',
+                    'vl',
                 )
                     ->where('empid', '=', $ee->EmpID)
                     ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
-                    ->groupBy('trdate', 'sl', 'sus', 'absent', 'late', 'wfh')
-                    ->toRawSql();
+                    ->groupBy('trdate', 'sl', 'sus', 'absent', 'late', 'wfh', 'vl')
+                    ->get();
 
-                return $dtr;
                 //loop dtr to get info
                 foreach ($dtr as $records) {
                     $trdate = date('Y-m-d', strtotime($records->trdate));
@@ -111,6 +111,22 @@ class AwardsCtrl extends Controller
                                     array_push($discrepancies, $ee->EmpID);
                                 }
                                 //
+                            } else if ($records->vl > 0) {
+
+                                $leave_data = DB::table('tLvMgt')
+                                    ->where('EmpID', $ee->EmpID)
+                                    ->where('LvType', '=', 'VACATION LEAVE')
+                                    ->whereRaw('? between CAST(dFrom AS DATE) AND CAST(dTo AS DATE)', [$ee->trdate])
+                                    ->whereRaw('DATEDIFF(DAY,CAST(FileDate as date),CAST(dFrom as date)) < ?', [3])
+                                    ->first();
+
+                                    return $leave_data;
+
+                                if (empty($leave_data)) {
+                                    array_push($employee_attendance, $ee->EmpID);
+                                } else {
+                                    array_push($discrepancies, $ee->EmpID);
+                                }
                             } else {
                                 array_push($discrepancies, $ee->EmpID);
                             }
