@@ -3173,6 +3173,10 @@ class ComputationCtrl extends Controller
             // this will check also if morning leave occur. -kerbs
             elseif (!$rendered_logs['renderedLogs']['LOG1'] && !$rendered_logs['renderedLogs']['LOG2']) {
                 $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['renderedLogs']['LOG4'], 2);
+            }
+            // if walang log2 and log3 si ee -krbx
+            elseif (!$rendered_logs['renderedLogs']['LOG2'] && !$rendered_logs['renderedLogs']['LOG3']) {
+                $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['renderedLogs']['LOG4'], 2);
             } else {
                 $totalUnderTime += $this->computeMinutes($time_id_details['requiredLogs']['LOG2'], $rendered_logs['renderedLogs']['LOG2'], 2);
             }
