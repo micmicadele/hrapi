@@ -355,15 +355,15 @@
                         bgcolor='E3E3E3'>
                         <b>UT</b>
                     </td>
-                    <td rowspan="2" width="35mm"
+                    <td rowspan="2" width="20mm"
                         style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                         bgcolor='E3E3E3'>
-                        <b>OVERTIME DESCRIPTION</b>
+                        <b>OT DESCR</b>
                     </td>
-                    <td rowspan="2" width="17mm"
+                    <td rowspan="2" width="15mm"
                         style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                         bgcolor='E3E3E3'>
-                        <b>OVERTIME MINUTES</b>
+                        <b>OT MINS</b>
                     </td>
                     <td rowspan="2" width="10mm"
                         style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
@@ -422,6 +422,11 @@
                     <td colspan="2" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                         align='center' bgcolor='E3E3E3'>
                         <b>LEGAL HOLIDAY</b>
+                    </td>
+                    <td width="14mm" rowspan="2"
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                        bgcolor='E3E3E3'>
+                        <b>TOTAL DW</b>
                     </td>
                     <td width="14mm" rowspan="2"
                         style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
