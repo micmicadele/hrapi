@@ -43,7 +43,7 @@ class UtilityCtrl extends Controller
     public function sortLogs(Request $request)
     {
         set_time_limit(0);
-        
+
 
         $logs = TDTRBranch::select('tdtrbranch.empid', 'in1', 'out1', 'in2', 'out2', 'trdate', 'tdtrbranch.uniqueid')
             ->leftJoin('tEmployee', 'tdtrbranch.empid', '=', 'tEmployee.EmpID')
@@ -395,6 +395,7 @@ class UtilityCtrl extends Controller
             ->get();
 
         foreach ($attendance as $value) {
+            $monthly_days_work_to_pay = 0;
             $employee_id = $value['empid'];
 
             $ot = OTDetails::where('pmonth', '=', $monthName)
@@ -402,7 +403,21 @@ class UtilityCtrl extends Controller
                 ->where('empid', '=', $employee_id)
                 ->get();
 
-            $merged = (array) ['attendance' => $value, 'ot' => $ot];
+            if (trim($value->pay_freq) == 'Monthly') {
+                $monthly_days_work_to_pay = (floatval($value['days_work']) +
+                    floatval($value['official_business']) + floatval($value['work_from_home']) +
+                    floatval($value['vacation_leave']) + floatval($value['sick_leave']) +
+                    floatval($value['bereavement_leave']));
+            } else if (trim($value['pay_freq']) == 'Semi-Monthly') {
+                $monthly_days_work_to_pay = (floatval($value['days_work']) +
+                    floatval($value['official_business']) + floatval($value['work_from_home']) +
+                    floatval($value['vacation_leave']) + floatval($value['sick_leave']) +
+                    floatval($value['bereavement_leave']) + floatval($value['rendered_SH']) +
+                    floatval($value['unrendered_SH']) + floatval($value['rendered_LH']) +
+                    floatval($value['unrendered_LH']));
+            }
+
+            $merged = (array) ['attendance' => $value, 'ot' => $ot, 'monthly_days_work_to_pay' => $monthly_days_work_to_pay];
 
             array_push($final_array, $merged);
         }

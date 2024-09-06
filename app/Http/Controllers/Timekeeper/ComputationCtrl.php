@@ -670,7 +670,7 @@ class ComputationCtrl extends Controller
                 }
 
                 //boss ramos bawal awop
-                if ($employee_details->EmpID == 59) {
+                if ($employee_details->EmpID == 59 || $employee_details->EmpID == 1113) {
                     $absent = 0;
                     $undertime = 0;
                     $late = 0;
@@ -698,7 +698,7 @@ class ComputationCtrl extends Controller
                     "ot" => $this->formatNumbers($overtime),
                     "otInfo" => $filed_ot, // Newly Added Jp
                     "nd" => $this->formatNumbers($night_differential),
-                    "absent" => $employee_details->EmpID == 59 ? 0 : $this->formatNumbers($absent),
+                    "absent" => $this->formatNumbers($absent),
                     "sl" => $this->formatNumbers($sick_leave),
                     "slInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'SICK'), // Newly Added Jp
                     "noSL" => $noSL,
