@@ -31,7 +31,7 @@ class ComputationCtrl extends Controller
     {
         $missing = array();
 
-        $employees = TDTRBranch::select('tDtrBranch.empid', 'Wname')
+        $employees = TDTRBranch::select('tDtrBranch.empid', 'tEmployee.Wname')
             ->leftJoin('tEmployee', 'tDtrBranch.empid', '=', 'tEmployee.EmpID')
             ->where('tEmployee.PayFreq', '=', $data->PayFreq)
             ->where('tEmployee.Division', '=', $data->Division)
@@ -43,13 +43,13 @@ class ComputationCtrl extends Controller
         foreach ($employees as $value) {
             $is_extracted = TDTRBranch::select('empid')
                 ->whereBetween('trdate', [$data->start_period, $data->end_period])
-                ->where('empid', '=', $value['EmpID'])
+                ->where('empid', '=', $value['empid'])
                 ->where('modified', '=', 0)
                 ->get();
 
             if (count($is_extracted) > 0) {
                 $dt = [
-                    'EmpID' => $value['EmpID'],
+                    'EmpID' => $value['empid'],
                     'Wname' => $value['Wname'],
                 ];
 
