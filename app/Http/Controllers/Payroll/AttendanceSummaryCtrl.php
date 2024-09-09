@@ -24,7 +24,7 @@ class AttendanceSummaryCtrl extends Controller
     public function finalizationOfDTR(Request $request)
     {
         set_time_limit(0);
-        
+
         //variables for summary
         //pay month from UI is -1 because we extract the timelogs from the past month and then set the pay month to the current
         //date handling
