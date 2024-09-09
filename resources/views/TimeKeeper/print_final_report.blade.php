@@ -38,12 +38,13 @@
     <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
 
         @php
-        // initialize
-        date_default_timezone_set('Asia/Hong_Kong');
+            // initialize
+            date_default_timezone_set('Asia/Hong_Kong');
         @endphp
         <!-- Define header and footer blocks before your content -->
         <header>
-            <div style='color:#222222; text-align:center; position:absolute; width:284mm; height:10mm; left:0mm; top:0mm; border:solid 0px; background:#A7A7A7; font-size:22px;'>
+            <div
+                style='color:#222222; text-align:center; position:absolute; width:284mm; height:10mm; left:0mm; top:0mm; border:solid 0px; background:#A7A7A7; font-size:22px;'>
                 <b>FINALIZED DATA - PER EMPLOYEE</b>
             </div>
             <div style='position:absolute; width:24mm; height:10mm; left:0mm; top:0mm; background:#7e7e7e; '>
@@ -80,67 +81,88 @@
             <div style='position:absolute; width:284mm; height:7mm; left:0mm; top:30mm;'>
                 <table cellspacing='0' cellpadding='0' style='border:1px solid #7e7e7e; font-size:11px;' width="100%">
                     <tr>
-                        <td width="20mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                        <td width="20mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            align='center' bgcolor='E3E3E3'>
                             <b>DAY</b>
                         </td>
-                        <td width="20mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                        <td width="20mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            align='center' bgcolor='E3E3E3'>
                             <b>IN</b>
                         </td>
-                        <td width="20mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                        <td width="20mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            align='center' bgcolor='E3E3E3'>
                             <b>OUT</b>
                         </td>
-                        <td width="20mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                        <td width="20mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            align='center' bgcolor='E3E3E3'>
                             <b>IN</b>
                         </td>
-                        <td width="20mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                        <td width="20mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            align='center' bgcolor='E3E3E3'>
                             <b>OUT</b>
                         </td>
-                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            align='center' bgcolor='E3E3E3'>
                             <b>LT</b>
                         </td>
-                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            align='center' bgcolor='E3E3E3'>
                             <b>UT</b>
                         </td>
-                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            align='center' bgcolor='E3E3E3'>
                             <b>OT</b>
                         </td>
-                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            align='center' bgcolor='E3E3E3'>
                             <b>OTC</b>
                         </td>
-                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            align='center' bgcolor='E3E3E3'>
                             <b>ND</b>
                         </td>
-                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            align='center' bgcolor='E3E3E3'>
                             <b>OB</b>
                         </td>
-                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            align='center' bgcolor='E3E3E3'>
                             <b>AB</b>
                         </td>
-                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            align='center' bgcolor='E3E3E3'>
                             <b>SUS</b>
                         </td>
-                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            align='center' bgcolor='E3E3E3'>
                             <b>SL</b>
                         </td>
-                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            align='center' bgcolor='E3E3E3'>
                             <b>VL</b>
                         </td>
-                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            align='center' bgcolor='E3E3E3'>
                             <b>BL</b>
                         </td>
-                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            align='center' bgcolor='E3E3E3'>
                             <b>PML</b>
                         </td>
-                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            align='center' bgcolor='E3E3E3'>
                             <b>WFH</b>
                         </td>
-                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            align='center' bgcolor='E3E3E3'>
                             <b>TID</b>
                         </td>
-                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            align='center' bgcolor='E3E3E3'>
                             <b>RD</b>
                         </td>
-                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                        <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            align='center' bgcolor='E3E3E3'>
                             <b>HOL</b>
                         </td>
                     </tr>
@@ -151,84 +173,84 @@
         <div id="table-container" style="position: relative; top:21mm; bottom:0mm; width:284mm; ">
             <table cellspacing='0' cellpadding='0' width="100%" style='font-size:15px; position:relative; '>
                 @php
-                $total_rows = 1;
+                    $total_rows = 1;
                 @endphp
                 @foreach ($body as $key => $value)
-                @if (is_numeric($key))
-                <tr style="border:1px solid #A7A7A7">
-                    <td width="20mm" align="left" style="font-size:8px;">
-                        {{ $value['trdate'] != null ? date('m/d - D', strtotime($value['trdate'])) : '' }}
-                    </td>
-                    <td width="20mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
-                        {{ $value['in_1'] ?? '--:--' }}
-                    </td>
-                    <td width="20mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
-                        {{ $value['out_1'] ?? '--:--' }}
-                    </td>
-                    <td width="20mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
-                        {{ $value['in_2'] ?? '--:--' }}
-                    </td>
-                    <td width="20mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
-                        {{ $value['out_2'] ?? '--:--' }}
-                    </td>
-                    <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
-                        {{ number_format($value['late'], 0) ?? 0 }}
-                    </td>
-                    <td width="11mm" align="left" style="padding:1px 0 1px 0 ; font-size:8.5px;">
-                        {{ number_format($value['ut'], 0) ?? 0 }}
-                    </td>
-                    <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
-                        {{ number_format($value['ot'], 0) ?? 0 }}
-                    </td>
-                    <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
-                        {{ number_format($value['otcode'], 0) ?? 0 }}
-                    </td>
-                    <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
-                        {{ number_format($value['nd'], 0) ?? 0 }}
-                    </td>
-                    <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
-                        {{ number_format($value['ob'], 0) ?? 0 }}
-                    </td>
-                    <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
-                        {{ number_format($value['absent'], 0) ?? 0 }}
-                    </td>
-                    <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
-                        {{ number_format($value['sus'], 0) ?? 0 }}
-                    </td>
-                    <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
-                        {{ number_format($value['sl'], 0) ?? 0 }}
-                    </td>
-                    <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
-                        {{ number_format($value['vl'], 0) ?? 0 }}
-                    </td>
-                    <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
-                        {{ number_format($value['bl'], 0) ?? 0 }}
-                    </td>
-                    <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
-                        {{ number_format($value['pl'], 0) ?? (0 + number_format($value['ml'], 0) ?? 0) }}
-                    </td>
-                    <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
-                        {{ number_format($value['wfh'], 0) ?? 0 }}
-                    </td>
-                    <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
-                        {{ number_format($value['timeid'], 0) ?? 0 }}
-                    </td>
-                    <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
-                        {{-- @if ($value['rd'] != 0)
+                    @if (is_numeric($key))
+                        <tr style="border:1px solid #A7A7A7">
+                            <td width="20mm" align="left" style="font-size:8px;">
+                                {{ $value['trdate'] != null ? date('m/d - D', strtotime($value['trdate'])) : '' }}
+                            </td>
+                            <td width="20mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ $value['in_1'] ?? '--:--' }}
+                            </td>
+                            <td width="20mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ $value['out_1'] ?? '--:--' }}
+                            </td>
+                            <td width="20mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ $value['in_2'] ?? '--:--' }}
+                            </td>
+                            <td width="20mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ $value['out_2'] ?? '--:--' }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['late'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="left" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['ut'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['ot'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['otcode'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['nd'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['ob'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['absent'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['sus'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['sl'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['vl'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['bl'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['pl'], 0) ?? (0 + number_format($value['ml'], 0) ?? 0) }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['wfh'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{ number_format($value['timeid'], 0) ?? 0 }}
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                {{-- @if ($value['rd'] != 0)
                                     <img width="12px" height="12px" src="check_icon.png" alt="check_icon">
                                 @endif --}}
-                    </td>
-                    <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
-                        @if ($value['hol'] != 0)
-                        <img width="12px" height="12px" src="check_icon.png" alt="check_icon">
-                        @endif
-                    </td>
-                </tr>
-                @endif
-                @if ($total_rows > 40)
-                @php
-                $total_rows = 1;
-                @endphp
+                            </td>
+                            <td width="11mm" align="center" style="padding:1px 0 1px 0 ; font-size:8.5px;">
+                                @if ($value['hol'] != 0)
+                                    <img width="12px" height="12px" src="check_icon.png" alt="check_icon">
+                                @endif
+                            </td>
+                        </tr>
+                    @endif
+                    @if ($total_rows > 40)
+                        @php
+                            $total_rows = 1;
+                        @endphp
             </table>
 
             <div style="position: fixed; bottom: 10px; left: 0px; right: 0px; height: 50px;">
@@ -236,20 +258,22 @@
                     <table style='width: 50%; font-size:15px; '>
                         <tr style="border-top: solid 1px #A7A7A7;">
                             <td style='text-align: left; width: 50%; font-size:9px;'><b>Run
-                                    date:<?php 
-                                            echo date('j-F Y h:i a'); ?></b>
+                                    date:<?php
+                                    echo date('j-F Y h:i a'); ?></b>
                             </td>
-                            <td colspan="2" style='text-align: right; width: 25%; font-size:9px;'><strong class="page-number"></strong>
+                            <td colspan="2" style='text-align: right; width: 25%; font-size:9px;'><strong
+                                    class="page-number"></strong>
                             </td>
                         </tr>
                     </table>
                     <table style='width: 100%; font-size:15px; '>
                         <tr style="border-top: solid 1px #A7A7A7;">
                             <td style='text-align: left; width: 50%; font-size:9px;'><b>Run
-                                    date:<?php 
-                                            echo date('j-F Y h:i a'); ?></b>
+                                    date:<?php
+                                    echo date('j-F Y h:i a'); ?></b>
                             </td>
-                            <td colspan="2" style='text-align: right; width: 25%; font-size:9px;'><strong class="page-number"></strong>
+                            <td colspan="2" style='text-align: right; width: 25%; font-size:9px;'><strong
+                                    class="page-number"></strong>
                             </td>
                         </tr>
                     </table>
@@ -259,10 +283,11 @@
                 <table style='width: 100%; font-size:15px; '>
                     <tr style="border-top: solid 1px #A7A7A7;">
                         <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
-                                                                                                
-                                                                                                echo date('j-F Y h:i a'); ?></b>
+                        
+                        echo date('j-F Y h:i a'); ?></b>
                         </td>
-                        <td colspan="2" style='text-align: right; width: 25%; font-size:9px;'><strong class="page-number"></strong>
+                        <td colspan="2" style='text-align: right; width: 25%; font-size:9px;'><strong
+                                class="page-number"></strong>
                         </td>
                     </tr>
                 </table>
@@ -270,75 +295,98 @@
 
             <div style="page-break-after: always; "></div>
 
-            <table cellspacing='0' cellpadding='0' width="100%" style='position:relative; border:1px solid #7e7e7e; font-size:11px; top:-25mm;'>
+            <table cellspacing='0' cellpadding='0' width="100%"
+                style='position:relative; border:1px solid #7e7e7e; font-size:11px; top:-25mm;'>
                 <tr>
-                    <td width="20mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                    <td width="20mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        align='center' bgcolor='E3E3E3'>
                         <b>DAY</b>
                     </td>
-                    <td width="20mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                    <td width="20mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        align='center' bgcolor='E3E3E3'>
                         <b>IN</b>
                     </td>
-                    <td width="20mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                    <td width="20mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        align='center' bgcolor='E3E3E3'>
                         <b>OUT</b>
                     </td>
-                    <td width="20mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                    <td width="20mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        align='center' bgcolor='E3E3E3'>
                         <b>IN</b>
                     </td>
-                    <td width="20mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                    <td width="20mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        align='center' bgcolor='E3E3E3'>
                         <b>OUT</b>
                     </td>
-                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        align='center' bgcolor='E3E3E3'>
                         <b>LT</b>
                     </td>
-                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        align='center' bgcolor='E3E3E3'>
                         <b>UT</b>
                     </td>
-                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        align='center' bgcolor='E3E3E3'>
                         <b>OT</b>
                     </td>
-                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        align='center' bgcolor='E3E3E3'>
                         <b>OTC</b>
                     </td>
-                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        align='center' bgcolor='E3E3E3'>
                         <b>ND</b>
                     </td>
-                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        align='center' bgcolor='E3E3E3'>
                         <b>OB</b>
                     </td>
-                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        align='center' bgcolor='E3E3E3'>
                         <b>AB</b>
                     </td>
-                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        align='center' bgcolor='E3E3E3'>
                         <b>SUS</b>
                     </td>
-                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        align='center' bgcolor='E3E3E3'>
                         <b>SL</b>
                     </td>
-                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        align='center' bgcolor='E3E3E3'>
                         <b>VL</b>
                     </td>
-                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        align='center' bgcolor='E3E3E3'>
                         <b>BL</b>
                     </td>
-                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        align='center' bgcolor='E3E3E3'>
                         <b>PML</b>
                     </td>
-                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        align='center' bgcolor='E3E3E3'>
                         <b>WFH</b>
                     </td>
-                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        align='center' bgcolor='E3E3E3'>
                         <b>TID</b>
                     </td>
-                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        align='center' bgcolor='E3E3E3'>
                         <b>RD</b>
                     </td>
-                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center' bgcolor='E3E3E3'>
+                    <td width="11mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        align='center' bgcolor='E3E3E3'>
                         <b>HOL</b>
                     </td>
                 </tr>
             </table>
 
-            <table cellspacing='0' cellpadding='0' width="100%" style='font-size:15px; position:relative; top:-24mm;'>
+            <table cellspacing='0' cellpadding='0' width="100%"
+                style='font-size:15px; position:relative; top:-24mm;'>
                 @endif
                 @endforeach
             </table>
@@ -346,7 +394,8 @@
         </div>
 
         <footer>
-            <table cellspacing='0' cellpadding='0' width="100%" style='padding-bottom:2mm; position:relative; font-size:15px; '>
+            <table cellspacing='0' cellpadding='0' width="100%"
+                style='padding-bottom:2mm; position:relative; font-size:15px; '>
                 <tr bgcolor='E3E3E3' style="border:1px solid #7e7e7e;">
                     <td colspan="10" style='border:1px solid #7e7e7e; text-align: center; font-size:9px;'>
                         SUMMARY
@@ -474,10 +523,11 @@
             <table class='page_footer' style='width: 100%; font-size:15px; '>
                 <tr style="border-top: solid 1px #A7A7A7;">
 
-                    <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php 
-                                                                                            
-                                                                                            echo date('j-F Y h:i a'); ?></b></td>
-                    <td colspan="2" style='text-align: right; width: 25%; font-size:9px;'><strong class="page-number"></strong>
+                    <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
+                    
+                    echo date('j-F Y h:i a'); ?></b></td>
+                    <td colspan="2" style='text-align: right; width: 25%; font-size:9px;'><strong
+                            class="page-number"></strong>
                     </td>
                 </tr>
             </table>
