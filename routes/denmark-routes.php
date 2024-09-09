@@ -201,7 +201,7 @@ Route::group(
         Route::patch('/edit-leave-credits/{EmpID}', [LeaveLedgerCtrl::class, 'update']);
         Route::post('/generate-new-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOnDateRange']);
         Route::post('/generate-all-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOfAllEmployees']);
-       // Route::post('/load-ledger', [HelpersCtrl::class, 'loadLeaveLedger']);
+        // Route::post('/load-ledger', [HelpersCtrl::class, 'loadLeaveLedger']);
     }
 );
 
@@ -364,8 +364,8 @@ Route::group(
         Route::get('/print/individual/{id}', [StaffToSupCtrl::class, 'printIndividualResult']);
         Route::get('/print/overall/{id}', [StaffToSupCtrl::class, 'printOverAllResult']);
         Route::get('/evaluators/{headid}', [StaffToSupCtrl::class, 'showEvaluators']);
-        Route::patch('/post/{id}', [StaffToSupCtrl::class, 'postAssessment']);
         Route::post('/save', [StaffToSupCtrl::class, 'store']);
+        Route::patch('/post/{id}', [StaffToSupCtrl::class, 'postAssessment']);
         Route::patch('/update/{headid}', [StaffToSupCtrl::class, 'update']);
     }
 );
@@ -380,8 +380,8 @@ Route::group(
         Route::get('/print/overall/{id}', [BoxToolsCtrl::class, 'printOverAllResult']);
         Route::get('/print/blank-form/{UserID}', [BoxToolsCtrl::class, 'printBlankForm']);
         Route::get('/evaluators/{headid}', [BoxToolsCtrl::class, 'showToBeEvaluated']);
-        Route::patch('/post/{id}', [BoxToolsCtrl::class, 'postAssessment']);
         Route::post('/save', [BoxToolsCtrl::class, 'store']);
+        Route::patch('/post/{id}', [BoxToolsCtrl::class, 'postAssessment']);
         Route::patch('/update/{headid}', [BoxToolsCtrl::class, 'update']);
     }
 );
