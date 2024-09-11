@@ -18,6 +18,11 @@ class MenuCreatorCtrl extends Controller
     {
         $array = array();
 
+        if($empid == "4003")
+        {
+            return response()->json(['code' => '800200']);
+        }
+
         $menu = Menu::select('menu_id')->where('emp_id', '=', $empid)->first();
 
         if (!empty($menu)) {
