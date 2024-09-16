@@ -33,6 +33,48 @@ class TimeLogsCtrl extends Controller
         return response($all_summary, 200);
     }
 
+    public function printAllLogs(string $employee_id)
+    {
+        set_time_limit(0);
+        $helper = new HelpersCtrl();
+        $ee = new DataFetchCtrl();
+        $final_array = (array) [];
+
+        $all_summary = DTRFinal::select(
+            DB::raw('RTRIM(pmonth) as month'),
+            DB::raw('RTRIM(pyear) as year'),
+            DB::raw("MONTH(pmonth + '1,1') as month_order"),
+        )
+            ->where('empid', '=', $employee_id)
+            ->distinct()
+            ->orderBy('year', 'asc')
+            ->orderBy('month_order', 'asc')
+            ->get();
+
+        foreach ($all_summary as $val) {
+
+            $month = trim($val->month);
+            $year = $val->year;
+
+            $month_int = date("m", strtotime($month));
+
+            $date_periods = $helper->dateRangeHandler($year, $month_int - 1);
+
+            $data = $this->finalizedDtr($employee_id, $date_periods);
+
+            $head = $ee->getEmployeeInformation($employee_id)->getData();
+
+            $head->month = $month;
+            $head->start_period = $date_periods->start_period;
+            $head->end_period = $date_periods->end_period;
+
+            array_push($final_array, ['head' => $head, 'body' => $data->dtr, 'time_schedules' => $data->time_id, 'remarks' => $data->remarks]);
+        }
+
+        $pdf = Pdf::loadView('TimeKeeper.print_tk_range', ['main' => $final_array])->setPaper('legal', 'portrait');
+        return $pdf->stream('compiled_daily_time_record_.' . $employee_id . ".pdf"); // ->download
+    }
+
     public function printLogs(string $employee_id, string $month, string $year)
     {
         set_time_limit(0);

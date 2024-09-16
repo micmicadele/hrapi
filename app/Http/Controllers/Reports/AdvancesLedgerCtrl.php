@@ -100,4 +100,5 @@ class AdvancesLedgerCtrl extends Controller
         return $pdf->stream('advances_' . $advances_id . '_empid_' . $employee_id . ".pdf"); // ->download
 
     }
+
 }

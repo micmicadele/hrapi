@@ -590,4 +590,32 @@ class AttendanceSummaryCtrl extends Controller
         AttendanceSummary::where('pmonth', '=', $details->pmonth)->where('pyear', '=', $details->pyear)->where('division', '=', $details->division)->delete();
         OTDetails::where('pmonth', '=', $details->pmonth)->where('pyear', '=', $details->pyear)->where('division', '=', $details->division)->delete();
     }
+
+    public function getAbsencesReport($month, $year, $UserID)
+    {
+        $history_data = (object) [
+            'program_name' => 'HRv2',
+            'action_type' => 'ATTENDANCE OF ABSENCES',
+            'UserID' => $UserID,
+        ];
+
+        $helper = new HelpersCtrl();
+
+        $helper->saveTransactionHistory($history_data);
+
+        $date_periods = $this->dateRangeHandler($year, $month);
+
+        $data = DTRFinal::select(
+            DB::raw("RTRIM(tEmployee.Division) as Division"),
+            DB::raw("SUM(DtrFinal.absent) as sum_absent"),
+        )
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'DtrFinal.empid')
+            ->where('tEmployee.eRem', '=', 'Active')
+            ->whereBetween('DtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->groupBy('tEmployee.Division')
+            ->orderBy('tEmployee.Division')
+            ->get();
+
+        return $data;
+    }
 }
