@@ -546,6 +546,16 @@
                                     </tr>
                                 @endforeach
 
+                                @if (count($time_schedules) == 0)
+
+                                      <tr>
+                                        <th colspan="2" style="width: 100mm; text-align: center; padding: 1mm;">
+                                            No Schedule
+                                        </th>
+                                      
+                                    </tr>
+                                @endif
+
                             </table>
                         </div>
                     </td>
@@ -575,6 +585,16 @@
                                         </tr>
                                     @endif
                                 @endforeach
+
+                                @if (count($remarks) == 0)
+                                <tr>
+                                  <th colspan="2" style="width: 100mm; text-align: center; padding: 1mm;">
+                                      No Remarks
+                                  </th>
+                                
+                              </tr>
+                          @endif
+
                             </table>
                         </div>
                     </td>

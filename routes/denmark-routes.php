@@ -5,6 +5,7 @@ use App\Http\Controllers\Library\ContractualsCtrl;
 use App\Http\Controllers\Employee\COECtrl;
 use App\Http\Controllers\Employee\DisciplinaryActionCtrl;
 use App\Http\Controllers\Employee\EmployeeInformationCtrl;
+use App\Http\Controllers\Employee\EmploymentRecordsCtrl;
 use App\Http\Controllers\Employee\EmployeeSalaryEntryCtrl;
 use App\Http\Controllers\Employee\EmployeeStatusCtrl;
 use App\Http\Controllers\Employee\EntryInterviewCtrl;
@@ -47,7 +48,6 @@ use App\Http\Controllers\Tasks\SkeletalScheduleCtrl;
 use App\Http\Controllers\Tasks\SkipLevelCtrl;
 use App\Http\Controllers\Tasks\StaffToSupCtrl;
 use App\Http\Controllers\Tasks\TrainingAndEvaluation;
-use App\Http\Controllers\Timekeeper\UtilityCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use Illuminate\Support\Facades\Route;
 
@@ -95,6 +95,16 @@ Route::group(
         Route::post('/store', [EmployeeInformationCtrl::class, 'store']);
         Route::post('/upload-image', [EmployeeInformationCtrl::class, 'saveImage']);
         Route::patch('/update/{EmpID}', [EmployeeInformationCtrl::class, 'update']);
+    }
+);
+
+//Employee Records
+Route::group(
+    ['prefix' => 'employee/awards-and-recognition'],
+    function () {
+        Route::get('/{EmpID}', [EmploymentRecordsCtrl::class, 'index']);
+        Route::post('/save', [EmploymentRecordsCtrl::class, 'store']);
+        Route::delete('/delete/{id}/{UserID}', [EmploymentRecordsCtrl::class, 'destroy']);
     }
 );
 
@@ -201,7 +211,7 @@ Route::group(
         Route::patch('/edit-leave-credits/{EmpID}', [LeaveLedgerCtrl::class, 'update']);
         Route::post('/generate-new-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOnDateRange']);
         Route::post('/generate-all-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOfAllEmployees']);
-        // Route::post('/load-ledger', [HelpersCtrl::class, 'loadLeaveLedger']);
+        //  Route::post('/load-ledger', [HelpersCtrl::class, 'fixDtrFinalCol']);
     }
 );
 
@@ -218,8 +228,6 @@ Route::group(
 Route::group(
     ['prefix' => 'reports/loans'],
     function () {
-        // Route::get('/find-loans', [LoanLedgerCtrl::class, 'fixLoanDiscrepancies']);
-        //
         Route::get('/get-loans/{EmpID}', [LoanLedgerCtrl::class, 'getLoans']);
         Route::get('/print-loan/{loan_id}/{employee_id}/{user_id}', [LoanLedgerCtrl::class, 'printLoan']);
         Route::get('/fetch-loan/{loan_id}/{employee_id}', [LoanLedgerCtrl::class, 'show']);
@@ -244,6 +252,7 @@ Route::group(
     function () {
         Route::get('/get-cutoff/{empid}', [TimeLogsCtrl::class, 'getCutOff']);
         Route::get('/print/{empid}/{month}/{year}', [TimeLogsCtrl::class, 'printLogs']);
+        Route::get('/print-all/{empid}', [TimeLogsCtrl::class, 'printAllLogs']);
     }
 );
 
@@ -482,6 +491,7 @@ Route::group(
         Route::get('/cutoff/{year}', [AttendanceSummaryCtrl::class, 'getCutOff']);
         Route::get('/yearlySummary/{year}', [ThirteenthMonthAttendance::class, 'getYearlySummary']);
         Route::get('/breakDown/{EmpID}/{year}', [ThirteenthMonthAttendance::class, 'showBreakdown']);
+        Route::get('/absences-report/{month}/{year}/{UserID}',[AttendanceSummaryCtrl::class,'getAbsencesReport']);
         Route::post('/generateExcel', [ThirteenthMonthAttendance::class, 'extractToExcel']);
         Route::post('/finalize', [AttendanceSummaryCtrl::class, 'finalizationOfDTR']);
         Route::post('/finalizeYearlySummary', [ThirteenthMonthAttendance::class, 'extractionOfThirteenthMonth']);
@@ -553,7 +563,7 @@ Route::group(
         Route::get('/branch/list', [EmployeeDataTransferCtrl::class, 'branch']);
         Route::get('/employees/list', [EmployeeDataTransferCtrl::class, 'index']);
         Route::post('/branch/employees', [LibraryCtrl::class, 'getEmployeesOfBranch']);
-        Route::get('/employees/active', [LibraryCtrl::class, 'getActiveEmployees']);
+        Route::get('/employees/{type}', [LibraryCtrl::class, 'getActiveEmployees']);
         //jd
         Route::get('/jd/{id}', [LibraryCtrl::class, 'getJobDescription']);
         //branches

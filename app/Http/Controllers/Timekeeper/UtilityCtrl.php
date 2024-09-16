@@ -470,7 +470,7 @@ class UtilityCtrl extends Controller
                 ->get();
         }
 
-        $pdf = Pdf::loadView('TimeKeeper.print_tk', ['head' => $head, 'body' => $dtr])->setPaper('a4', 'landscape');
+        $pdf = Pdf::loadView('TimeKeeper.print_final_report', ['head' => $head, 'body' => $dtr])->setPaper('a4', 'landscape');
         return $pdf->stream('daily_time_record_.' . $employee_id . '_for_' . $date_periods->start_period . ' - ' . $date_periods->end_period . ".pdf"); // ->download
     }
 

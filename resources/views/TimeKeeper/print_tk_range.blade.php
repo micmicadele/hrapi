@@ -46,6 +46,26 @@
         'GARDEN' => '',
     ];
 
+@endphp
+
+<body>
+    @php 
+    $total_count = count($main);
+    $curr = 1;
+    $page_break = 'always';
+    @endphp
+    @foreach ($main as $month_range)
+
+    @php
+    $head = $month_range['head'];   
+    
+    $body = $month_range['body'];
+    
+    $time_schedules = $month_range['time_schedules'];
+    
+    $remarks = $month_range['remarks'];
+
+    
     $summ_of_data = (array) [
         'TOTAL' => (object) ['minday' => 0, 'freq' => 0],
         'AWOP' => (object) ['minday' => 0, 'freq' => 0],
@@ -65,9 +85,15 @@
         'ND' => (object) ['minday' => 0, 'freq' => 0],
     ];
 
-@endphp
+    
+    $curr++;
 
-<body>
+    if($curr == ($total_count + 1)) {
+        $page_break = 'never';
+    }
+    @endphp
+
+ 
     <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
 
         @php
@@ -546,6 +572,16 @@
                                     </tr>
                                 @endforeach
 
+                                @if (count($time_schedules) == 0)
+
+                                      <tr>
+                                        <th colspan="2" style="width: 100mm; text-align: center; padding: 1mm;">
+                                            No Schedule
+                                        </th>
+                                      
+                                    </tr>
+                                @endif
+
                             </table>
                         </div>
                     </td>
@@ -575,6 +611,16 @@
                                         </tr>
                                     @endif
                                 @endforeach
+
+                                @if (count($remarks) == 0)
+                                <tr>
+                                  <th colspan="2" style="width: 100mm; text-align: center; padding: 1mm;">
+                                      No Remarks
+                                  </th>
+                                
+                              </tr>
+                          @endif
+
                             </table>
                         </div>
                     </td>
@@ -585,14 +631,14 @@
         </div>
 
 
-        <footer>
+        <footer style="page-break-after: {{$page_break}};">
             <table class='page_footer' style='width: 100%; font-size:15px; '>
                 <tr style="border-top: solid 1px #A7A7A7;">
                     <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
                     echo date('j-F Y h:i a'); ?> | HRv2 |
                             Finalized DTR</b></td>
                     <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
-                            data-total-pages={{ 1 }}></strong>
+                            data-total-pages={{ count($main) }}></strong>
                     </td>
                 </tr>
             </table>
@@ -600,6 +646,7 @@
 
 
     </page>
+    @endforeach
 </body>
 
 </html>
