@@ -91,11 +91,11 @@
             </p>
             <ul>
                 <li>Company I.D.</li>
-                <li>HMO I.D.</li>
+                <li>HMO I.D. (if any)</li>
                 <li>Company Uniform (if any)</li>
             </ul>
             <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
-                Please be reminded that you should be physically present for the last <b> 30 days prior </b> to your
+                Please be reminded that you should be physically present for the last <b> {{$head->notice}} days prior </b> to your
                 last
                 day and any request for terminal leave shall not be allowed unless consented by the management. Failure
                 to report shall entitle the company to withhold a sum equivalent to half of your salary from your

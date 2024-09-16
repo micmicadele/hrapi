@@ -24,7 +24,7 @@ class AcknowledgementLetterCtrl extends Controller
         return response()->json($employee_info);
     }
 
-    public function printAL($empid, $interview_status, $interview_date, $meeting_id, $meeting_passcode, $language)
+    public function printAL($empid, $interview_status, $interview_date, $meeting_id, $meeting_passcode, $language, $notice)
     {
 
         $employee_info = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Lname),', ', RTRIM(Fname), ' ', RTRIM(Mname)) as Wname"), 'Sex', 'Lname', 'Mname', 'Fname', 'Positn', 'Division', 'eStatus')
@@ -47,6 +47,7 @@ class AcknowledgementLetterCtrl extends Controller
         $employee_info->interviewdate = $interview_date;
         $employee_info->meetingid = $meeting_id;
         $employee_info->passcode = $meeting_passcode;
+        $employee_info->notice = $notice;
 
         //maam evan
         $hr_manager = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Fname),' ', RTRIM(Mname), ' - ', RTRIM(Lname)) as Wname"), 'Positn')
