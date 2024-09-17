@@ -1,5 +1,28 @@
 <!doctype html>
+<?php
+function toHoursAndMinutes($totalMinutes, $is_summary)
+{
+    $hours = floor($totalMinutes / 60);
+    $minutes = $totalMinutes % 60;
 
+    if ($is_summary) {
+        // show only hour - hr's request, minutes if only minutes-kerbs
+        if ($hours > 0) {
+            return "$hours" . 'h';
+        } elseif ($hours == 0 && $minutes > 0) {
+            return "$minutes" . 'm';
+        }
+    } else {
+        if ($hours > 0 && $minutes > 0) {
+            return "$hours" . 'h ' . "$minutes" . 'm';
+        } elseif ($hours > 0 && $minutes == 0) {
+            return "$hours" . 'h';
+        } elseif ($hours == 0 && $minutes > 0) {
+            return "$minutes" . 'm';
+        }
+    }
+}
+?>
 <html lang="en">
 <meta charset="UTF-8">
 <title>FINALIZED DTR - PER EMPLOYEE</title>
@@ -625,6 +648,64 @@
                         </div>
                     </td>
                 </tr>
+                @if ($head->LevelID <= 2)
+                <tr>
+                    <td style="width: 50%; vertical-align: top;">
+                        &nbsp;
+                    </td>
+                    <!-- Remarks on the right side below Schedule -->
+                    <td style="width: 50%; vertical-align: top;">
+                        <div style="border: 1px solid #000; padding: 1mm; width: 100mm;">
+                            <div style="background-color: #FFF; padding: 1mm; border-bottom: 1px solid #000;">
+                                <b>Summary of Hours Rendered</b>
+                            </div>
+                            <table style="width: 100%; border-collapse: collapse; font-size:9px">
+                                <thead style="font-weight:bold">
+                                    <tr>
+                                        <th style="width: 65mm; text-align: left; padding: 1mm;">Type</th>
+                                        <th style="width: 25mm; text-align: center; padding: 1mm;">Hours</th>
+                                    </tr>
+                                </thead>
+                                <tr>
+                                    <th style="width: 65mm; text-align: left; padding: 1mm;">
+                                        Rendered Hours
+                                    </th>
+                                    <th style="width: 25mm; text-align: right; padding: 1mm;">
+                                        {{ $manager['total_rendered_hours'] == 0 ? '-' :  toHoursAndMinutes($manager['total_rendered_hours'], 0) }}
+                                    </th>
+                                </tr>
+
+                                <tr>
+                                    <th style="width: 65mm; text-align: left; padding: 1mm;">
+                                        Required Hours
+                                    </th>
+                                    <th style="width: 25mm; text-align: right; padding: 1mm;">
+                                        {{ $manager['required_rendered_hours'] == 0 ? '-' :  toHoursAndMinutes($manager['required_rendered_hours'], 0) }}
+                                    </th>
+                                </tr>
+
+                                <tr>
+                                    <th style="width: 65mm; text-align: left; padding: 1mm;">
+                                        Lost Hours
+                                    </th>
+                                    <th style="width: 25mm; text-align: right; padding: 1mm;">
+                                        {{ $manager['lost_hours'] == 0 ? '-' :  toHoursAndMinutes($manager['lost_hours'], 0) }}
+                                    </th>
+                                </tr>
+
+                                <tr>
+                                    <th style="width: 65mm; text-align: left; padding: 1mm;">
+                                        Excess Hours
+                                    </th>
+                                    <th style="width: 25mm; text-align: right; padding: 1mm;">
+                                        {{ $manager['excess_hours'] == 0 ? '-' : toHoursAndMinutes($manager['excess_hours'], 0) }}
+                                    </th>
+                                </tr>
+                            </table>
+                        </div>
+                    </td>
+                </tr>
+            @endif 
             </table>
 
 
