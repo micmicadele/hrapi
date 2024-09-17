@@ -56,7 +56,7 @@ class EmploymentRecordsCtrl extends Controller
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tEmployment.EmpId')
             ->where('tEmployment.EmpId', '=', $EmpID)
             ->where('tEmployment.edited', '=', '0')
-            ->orderBy('tEmployment.uid', 'asc')
+            ->orderBy('tEmployment.uid', 'desc')
             ->get();
 
         return response()->json($data);
@@ -95,7 +95,7 @@ class EmploymentRecordsCtrl extends Controller
             $helper->saveTransactionHistory($history_data);
 
             DB::commit();
-            
+
             return response()
                 ->json(['message' => "You have successfully saved the employee record!"]);
         } catch (QueryException $e) {

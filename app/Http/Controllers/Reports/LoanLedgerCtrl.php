@@ -47,7 +47,7 @@ class LoanLedgerCtrl extends Controller
             "tLoan.*",
             DB::raw("
         COALESCE((SELECT SUM(LoanAmt) FROM tLoanHist WHERE tLoanHist.LoanID = tLoan.LoanID) ,0) +
-        COALESCE((SELECT SUM(LoanDue) FROM tSMLoanHist WHERE tSMLoanHist.LoanID = tLoan.LoanID) ,0) AS Deducted
+        COALESCE((SELECT SUM(LoanPay) FROM tSMLoanHist WHERE tSMLoanHist.LoanID = tLoan.LoanID) ,0) AS Deducted
     "),
             DB::raw("
         (SELECT COUNT(EmpID) FROM tLoanHist WHERE tLoanHist.LoanID = tLoan.LoanID) +
@@ -55,7 +55,7 @@ class LoanLedgerCtrl extends Controller
     "),
             DB::raw("COALESCE(tLoan.IntBal,0) - (
     COALESCE((SELECT SUM(LoanAmt) FROM tLoanHist WHERE tLoanHist.LoanID = tLoan.LoanID) ,0) +
-    COALESCE((SELECT SUM(LoanDue) FROM tSMLoanHist WHERE tSMLoanHist.LoanID = tLoan.LoanID) ,0)) AS Correct_Balance
+    COALESCE((SELECT SUM(LoanPay) FROM tSMLoanHist WHERE tSMLoanHist.LoanID = tLoan.LoanID) ,0)) AS Correct_Balance
 ")
         )
             ->where('EmpID', '=', $employee_id)
@@ -353,7 +353,7 @@ class LoanLedgerCtrl extends Controller
         $all_loans = tLoan::select(
             'LoanID',
             DB::raw('COALESCE((SELECT SUM(LoanAmt) FROM tLoanHist WHERE tLoanHist.LoanID = tLoan.LoanID) ,0) +
-        COALESCE((SELECT SUM(LoanDue) FROM tSMLoanHist WHERE tSMLoanHist.LoanID = tLoan.LoanID) ,0) as deducted'),
+        COALESCE((SELECT SUM(LoanPay) FROM tSMLoanHist WHERE tSMLoanHist.LoanID = tLoan.LoanID) ,0) as deducted'),
             'LoanBal',
             'Done',
             'LoanDue',
@@ -361,11 +361,11 @@ class LoanLedgerCtrl extends Controller
         )
             ->whereRaw(
                 'COALESCE((SELECT SUM(LoanAmt) FROM tLoanHist WHERE tLoanHist.LoanID = tLoan.LoanID) ,0) +
-        COALESCE((SELECT SUM(LoanDue) FROM tSMLoanHist WHERE tSMLoanHist.LoanID = tLoan.LoanID) ,0) < tLoan.LoanAmt'
+        COALESCE((SELECT SUM(LoanPay) FROM tSMLoanHist WHERE tSMLoanHist.LoanID = tLoan.LoanID) ,0) < tLoan.LoanAmt'
             )
             ->where(function ($query) {
                 $query->whereRaw('(COALESCE((SELECT SUM(LoanAmt) FROM tLoanHist WHERE tLoanHist.LoanID = tLoan.LoanID) ,0) +
-                COALESCE((SELECT SUM(LoanDue) FROM tSMLoanHist WHERE tSMLoanHist.LoanID = tLoan.LoanID) ,0)) - tLoan.LoanAmt < tLoan.LoanBal AND tLoan.Done = 1')
+                COALESCE((SELECT SUM(LoanPay) FROM tSMLoanHist WHERE tSMLoanHist.LoanID = tLoan.LoanID) ,0)) - tLoan.LoanAmt < tLoan.LoanBal AND tLoan.Done = 1')
                     ->orWhere('tLoan.Done', '=', '1');
             })
             ->orderBy('LoanID', 'desc')
