@@ -614,7 +614,9 @@ class DataFetchCtrl extends Controller
 
         $min_and_max_logs = $this->getMinAndMaxLogs($logs);
 
-        return (array) ['is_required' => true, 'min_and_max_logs' => $min_and_max_logs, 'no_of_logs' => $no_of_logs, 'requiredLogs' => $requiredLogs, 'schedule' => $schedule];
+        $is_required = $no_of_logs > 0 ? true : false;
+
+        return (array) ['is_required' => $is_required, 'min_and_max_logs' => $min_and_max_logs, 'no_of_logs' => $no_of_logs, 'requiredLogs' => $requiredLogs, 'schedule' => $schedule];
     }
 
     public function getRenderedLogs(string $tr_date, object $employee_info)
