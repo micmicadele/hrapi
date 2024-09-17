@@ -67,8 +67,15 @@ class TimeLogsCtrl extends Controller
             $head->month = $month;
             $head->start_period = $date_periods->start_period;
             $head->end_period = $date_periods->end_period;
+            //compute manager's attendance if == 1 and 2
+            $managers = null;
 
-            array_push($final_array, ['head' => $head, 'body' => $data->dtr, 'time_schedules' => $data->time_id, 'remarks' => $data->remarks]);
+            if ($head->LevelID <= 2) {
+                //
+                $managers = $this->computeManagersHours($data->dtr, $head);
+            }
+
+            array_push($final_array, ['head' => $head, 'body' => $data->dtr, 'time_schedules' => $data->time_id, 'remarks' => $data->remarks, 'manager' => $managers]);
         }
 
         $pdf = Pdf::loadView('TimeKeeper.print_tk_range', ['main' => $final_array])->setPaper('legal', 'portrait');
@@ -114,15 +121,120 @@ class TimeLogsCtrl extends Controller
         $table_to_use = 'DtrFinal';
         $dtr = [];
 
-        $posted_dtr = DTRFinal::where('empid', '=', $employee_id)
+        $posted_dtr = DTRFinal::select(
+            DB::raw('SUM(uniqueid) as id'),
+            'empid',
+            'in1',
+            'out1',
+            'in2',
+            'out2',
+            'trdate',
+            'late',
+            'ut',
+            'otcode',
+            'ut',
+            'nd',
+            'absent',
+            'sl',
+            'el',
+            'vl',
+            'bl',
+            'pl',
+            'ml',
+            'ob',
+            'wfh',
+            'sus',
+            'timeid',
+            'hol',
+            'wsus',
+        )
+            ->where('empid', '=', $employee_id)
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
-            ->orderBy('trdate', 'asc')
+            ->groupBy(
+                'empid',
+                'in1',
+                'out1',
+                'in2',
+                'out2',
+                'trdate',
+                'late',
+                'ut',
+                'otcode',
+                'ut',
+                'nd',
+                'absent',
+                'sl',
+                'el',
+                'vl',
+                'bl',
+                'pl',
+                'ml',
+                'ob',
+                'wfh',
+                'sus',
+                'timeid',
+                'hol',
+                'wsus',
+            )
+            ->orderBy('DtrFinal.trdate', 'asc')
             ->get();
 
-
-        $temp_dtr = TempDTRFinal::where('empid', '=', $employee_id)
+        $temp_dtr = TempDTRFinal::select(
+            DB::raw('SUM(uniqueid) as id'),
+            'empid',
+            'in1',
+            'out1',
+            'in2',
+            'out2',
+            'trdate',
+            'late',
+            'ut',
+            'otcode',
+            'ut',
+            'nd',
+            'absent',
+            'sl',
+            'el',
+            'vl',
+            'bl',
+            'pl',
+            'ml',
+            'ob',
+            'wfh',
+            'sus',
+            'timeid',
+            'hol',
+            'wsus',
+        )
+            ->where('empid', '=', $employee_id)
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
-            ->orderBy('trdate', 'asc')
+            ->groupBy(
+                'empid',
+                'in1',
+                'out1',
+                'in2',
+                'out2',
+                'trdate',
+                'late',
+                'ut',
+                'otcode',
+                'ut',
+                'nd',
+                'absent',
+                'sl',
+                'el',
+                'vl',
+                'bl',
+                'pl',
+                'ml',
+                'ob',
+                'wfh',
+                'sus',
+                'timeid',
+                'hol',
+                'wsus',
+            )
+            ->orderBy('tempDtrFinal.trdate', 'asc')
             ->get();
 
         if (count($temp_dtr) > 0) {
