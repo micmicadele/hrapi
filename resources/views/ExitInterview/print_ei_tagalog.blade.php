@@ -92,11 +92,11 @@
             {{-- di ko alam kung kung static din ito --}}
             <ol type="1" style="text-align: justify; margin-left: 28px; width:182mm;">
                 <li>Company I.D.</li>
-                <li>HMO I.D.</li>
+                <li>HMO I.D. (if any)</li>
                 <li>Company Uniform (if any)</li>
             </ol>
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
-                Mangyaring mapaalalahanan na ikaw ay nararapat paring pumasok sa trabaho sa huling tatlomgpung (30) araw
+                Mangyaring mapaalalahanan na ikaw ay nararapat paring pumasok sa trabaho sa huling <b> {{$head->notice}} araw </b>
                 bago ang bisa ng iyong pagbibitiw sa trabaho. Anumang hiling na mahabang pagliban ay hindi papayagan
                 maliban na lamang kung mayroong pahintulot ng <i> management </i>. Ang hindi pag-ulat sa trabaho ay
                 magbigbigay-karapatan sa kumpanya na magbawas ng kabuuang halaga hanggang kalahati ng iyong suweldo mula
