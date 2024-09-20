@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Employee\EmployeeEducation;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EmploymentRecords;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -50,7 +53,7 @@ class EmploymentRecordsCtrl extends Controller
                 RTRIM(tEmployment.Positn) as Positn,
                 RTRIM(tEmployment.Remarks) as Remarks,
                 CASE
-                WHEN tEmployee.LevelID <= 2 THEN tEmployment.Salary
+                WHEN tEmployee.LevelID >= 3 THEN tEmployment.Salary
                 ELSE 0 END as Salary_to_Show"
         )
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tEmployment.EmpId')
@@ -60,6 +63,25 @@ class EmploymentRecordsCtrl extends Controller
             ->get();
 
         return response()->json($data);
+    }
+
+    public function show($EmpID)
+    {
+        $data = EmployeeInformation::select(
+            'lbBranch.Company as CoName',
+            'tEmployee.Division as division',
+            'tEmployee.Department',
+            'tEmployee.Positn',
+        )
+            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
+            ->where('tEmployee.EmpID', '=', $EmpID)
+            ->first();
+
+        if (!empty($data)) {
+            return response()->json($data);
+        }
+
+        return response()->json(['message' => "NO DATA FOUND"], 400);
     }
 
     /**
@@ -139,5 +161,80 @@ class EmploymentRecordsCtrl extends Controller
         }
 
         return response()->json(['message' => 'Record was not found, failed to remove record!'], 400);
+    }
+
+    public function print($EmpID)
+    {
+        $data = EmployeeInformation::selectRaw(
+            '
+            tEmployee.EmpID,
+            RTRIM(tEmployee.Wname) as FullName,
+            RTRIM(lbBranch.Company) as CoName,
+            RTRIM(lbBranch.Add1) as Address,
+            RTRIM(tEmployee.Division) as Division,
+            RTRIM(tEmployee.Department) as Department,
+            RTRIM(tEmployee.Positn) as Position,
+            tEmployee.HAddr,
+            tEmployee.PAddr,
+            tEmployee.HTelno as TelNum,
+            tEmployee.Email as EmailAddress,
+            tEmployee.DOB,
+            tEmployee.POB,
+            tEmployee.Sex,
+            tEmployee.CStatus,
+            tEmployee.eStatus,
+            tEmployee.LevelID,
+            tEmployee.dHired,
+            DATEDIFF(YEAR,tEmployee.DOB,getdate()) as Age,
+            tEmployee.SSSNo,
+            tEmployee.TIN,
+            tEmployee.PAGNo,
+            tEmployee.PhilHealthID,
+            tEmployee.permanency,
+            tEmployee.separatedate
+            '
+        )
+            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
+            ->where('tEmployee.EmpID', '=', $EmpID)
+            ->first();
+
+        if (empty($data)) {
+            return response()->json(['message' => 'No Employee data was found!'], 400);
+        }
+
+        //educational and awards
+        $education = EmployeeEducation::find($EmpID);
+
+        $this->checkHighestEducAtt($data, $education);
+
+        $awards_and_recognition = EmploymentRecords::where('EmpId', '=', $EmpID)
+            ->where('edited', '=', '0')
+            ->orderBy('dFrom', 'desc')
+            ->get();
+
+        $pdf = Pdf::loadView('InfoSheet.Personnel_Record', ['head' => $data, 'records' => $awards_and_recognition])->setPaper('legal', 'portrait');
+        return $pdf->stream('Personnel_Record_Emp#_' . $EmpID . '.pdf');
+    }
+    
+    public function checkHighestEducAtt(&$data, $schools)
+    {
+        $educationLevels = [
+            ['school' => 'GradSchool2', 'course' => 'GradCourse2', 'yearGrad' => 'GradTo2'],
+            ['school' => 'GradSchool1', 'course' => 'GradCourse1', 'yearGrad' => 'GradTo1'],
+            ['school' => 'CSchool', 'course' => 'CCourse', 'yearGrad' => 'CTo'],
+            ['school' => 'VSchool', 'course' => 'VCourse', 'yearGrad' => 'VTo'],
+            ['school' => 'HSchool', 'course' => '-', 'yearGrad' => 'HTo'],
+            ['school' => 'ESchool', 'course' => '-', 'yearGrad' => 'ETo']
+        ];
+
+        foreach ($educationLevels as $level) {
+            $col_name = $level['school'];
+            if (!is_null($schools->$col_name) && trim($schools->$col_name) != '') {
+                $data->School = $schools->$col_name ?  trim($schools->$col_name) : '-';
+                $data->Course = $level['course'] ? $schools->{$level['course']} : '-';
+                $data->YearGrad = $schools->{$level['yearGrad']};
+                return;
+            }
+        }
     }
 }
