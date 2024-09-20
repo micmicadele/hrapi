@@ -103,6 +103,8 @@ Route::group(
     ['prefix' => 'employee/awards-and-recognition'],
     function () {
         Route::get('/{EmpID}', [EmploymentRecordsCtrl::class, 'index']);
+        Route::get('/show/{EmpID}', [EmploymentRecordsCtrl::class, 'show']);
+        Route::get('/print/{EmpID}', [EmploymentRecordsCtrl::class, 'print']);
         Route::post('/save', [EmploymentRecordsCtrl::class, 'store']);
         Route::delete('/delete/{id}/{UserID}', [EmploymentRecordsCtrl::class, 'destroy']);
     }

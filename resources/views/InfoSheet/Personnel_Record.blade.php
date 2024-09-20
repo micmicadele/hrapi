@@ -1,0 +1,378 @@
+<!doctype html>
+
+<html lang="en">
+<meta charset="UTF-8">
+<title>PERSONNEL RECORD - {{ $head->FullName }}</title>
+
+@php
+    $company_logos = (array) [
+        'EGMPC' => 'eg_logo.png',
+        'CREMATORY' => 'ecc_logo.png',
+        'MORTUARY' => 'chapels.png',
+        'VENTURES' => 'batven.png',
+        'KIA' => 'primelegacy.png',
+        'GARDEN' => '',
+        'PAW' => '',
+    ];
+
+@endphp
+
+<head>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css">
+
+    <style>
+        /** Define the margins of your page **/
+        @page {
+            margin: 70px 25px;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+        }
+
+        footer {
+            position: fixed;
+            bottom: -60px;
+            left: 0px;
+            right: 0px;
+            height: 50px;
+        }
+
+        .page-number:before {
+            content: "Page: " counter(page) " of " attr(data-total-pages);
+        }
+
+        hr {
+            border: none;
+            height: 3px;
+            background-color: gray;
+        }
+    </style>
+</head>
+
+<body>
+
+    @php
+        $row_count = 0;
+
+        $total_pages = 1;
+
+        $level_of_position = (array) [
+            '1' => 'Executive',
+            '2' => 'Managerial',
+            '3' => 'Supervisory',
+            '4' => 'Rank & File',
+        ];
+
+        function getImage($EmpID)
+        {
+            $Server_Host = '\\\\172.28.1.2'; //172.28.1.2/Photo/img.ext
+
+            $imgsrc_png = $Server_Host . '\\Photo\\' . trim($EmpID) . '.png';
+            $imgsrc_jpg = $Server_Host . '\\Photo\\' . trim($EmpID) . '.jpg';
+            $imgsrc_jpeg = $Server_Host . '\\Photo\\' . trim($EmpID) . '.jpeg';
+
+            // Check for PNG
+
+            if (file_exists($imgsrc_png)) {
+                return $imgsrc_png;
+            }
+
+            // Check for JPG
+            if (file_exists($imgsrc_jpg)) {
+                return $imgsrc_jpg;
+            }
+
+            // Check for JPEG
+            if (file_exists($imgsrc_jpeg)) {
+                return $imgsrc_jpeg;
+            }
+
+            // Default to NoUser.png if none are found
+            return 'NoUser.png';
+        }
+
+    @endphp
+
+    <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
+
+        <header>
+            @include('InfoSheet.components.header')
+        </header>
+
+        <div width=100% style="margin-top: 20mm;">
+            <table width=100%>
+                {{-- Initial --}}
+                <tr>
+                    <td width="75%" align="left">
+                        <table>
+                            <tr>
+                                <td style="font-size: 19px;">{{ $head->FullName }}</td>
+                            </tr>
+                            <tr style="font-size: 12px;">
+                                <td>{{ $head->HAddr ? trim($head->HAddr) : 'No home address provided' }}</td>
+                            </tr>
+                            <tr style="font-size: 12px;">
+                                <td>{{ $head->PAddr ? trim($head->PAddr) : 'No provincial address provided' }}</td>
+                            </tr>
+                            <tr style="font-size: 12px;">
+                                <td>{{ $head->TelNum ? $head->TelNum : 'Contact number not provided.' }}</td>
+                            </tr>
+                            <tr style="font-size: 12px;">
+                                <td>{{ $head->EmailAddress ? $head->EmailAddress : 'Email Address not provided.' }}</td>
+                            </tr>
+                        </table>
+                    </td>
+                    <td width="25%" align="right">
+                        <table>
+                            <tr>
+                                <td rowspan="5"> <img src={{ getImage($head->EmpID) }} height="175"
+                                        width="175" /></td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                {{-- POS AND ID --}}
+                <tr>
+                    <td width="100%" colspan="2">
+                        <hr />
+                    </td>
+                </tr>
+                <tr>
+                    <td width="75%" style="font-size: 17px; font-weight:bold; text-align: left;">
+                        {{ $head->Position }}
+
+                    </td>
+                    <td width="25%" style="text-align: center;">
+                        {{ date('y', strtotime($head->dHired)) }}-{{ date('m', strtotime($head->DOB)) . date('y', strtotime($head->DOB)) }}-{{ $head->EmpID }}
+                    </td>
+                </tr>
+                <tr>
+                    <td width="100%" colspan="2">
+                        <hr />
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+
+        <table width=100%>
+            {{-- Second Row --}}
+            <tr>
+                <td width="50%" align="left">
+                    <table width="100%" style="font-size: 12px; ">
+                        <tr>
+                            <td width="34%">GENDER</td>
+                            <td width="1%">:</td>
+                            <td width="65%">{{ $head->Sex }}</td>
+                        </tr>
+                        <tr>
+                            <td width="34%">BIRTHDATE</td>
+                            <td width="1%">:</td>
+                            <td width="65%">{{ date('F d, Y', strtotime($head->DOB)) }}</td>
+                        </tr>
+                        <tr>
+                            <td width="34%">AGE</td>
+                            <td width="1%">:</td>
+                            <td width="65%">{{ $head->Age }}</td>
+                        </tr>
+                        <tr>
+                            <td width="34%">PLACE OF BIRTH</td>
+                            <td width="1%">:</td>
+                            <td width="65%">{{ $head->POB }}</td>
+                        </tr>
+                        <tr>
+                            <td width="34%">CIVIL STATUS</td>
+                            <td width="1%">:</td>
+                            <td width="65%">{{ $head->CStatus }}</td>
+                        </tr>
+                    </table>
+                </td>
+                <td width="50%" align="left">
+                    <table width="100%" style="font-size: 12px; ">
+                        <tr>
+                            <td width="34%">DIVISION</td>
+                            <td width="1%">:</td>
+                            <td width="65%">{{ $head->Division }}</td>
+                        </tr>
+                        <tr>
+                            <td width="34%">DEPARTMENT</td>
+                            <td width="1%">:</td>
+                            <td width="65%">{{ $head->Department }}</td>
+                        </tr>
+                        <tr>
+                            <td width="34%">LEVEL</td>
+                            <td width="1%">:</td>
+                            <td width="65%">{{ $level_of_position[$head->LevelID] }}</td>
+                        </tr>
+                        <tr>
+                            <td width="34%">EMPLOYEE STATUS</td>
+                            <td width="1%">:</td>
+                            <td width="65%">{{ $head->eStatus }}</td>
+                        </tr>
+                        <tr>
+                            <td colspan="3" width="100%">&nbsp;</td>
+
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+
+        {{-- GOVT ACCOUNTS --}}
+        <hr />
+        <table width="100%" style="font-size: 12px;">
+            <tr>
+                <td width="25%">SSS:{{ $head->SSSNo }}</td>
+                <td width="25%">PHILHEALTH:{{ $head->TIN }}</td>
+                <td width="25%">PAG-IBIG:{{ $head->PAGNo }}</td>
+                <td width="25%">TIN:{{ $head->PhilHealthID }}</td>
+            </tr>
+        </table>
+        <hr />
+        {{-- EDUC --}}
+        <table width="100%" style="font-size: 12px;">
+            <tr style="font-weight:bold; font-style:italic; font-size:14px !important;">
+                <td colspan="3" style="text-align: center;">HIGHEST EDUCATIONAL ATTAINMENT</td>
+            </tr>
+            <tr style="font-weight:bold;">
+                <td width="40%" style="text-align: left;">SCHOOL</td>
+                <td width="40%" style="text-align: left;">PROGRAM / COURSE</td>
+                <td width="20%" style="text-align: center;">YEAR GRADUATED</td>
+            </tr>
+
+            <tr>
+                <td width="40%" style="text-align: left;">{{ trim($head->School) }}</td>
+                <td width="40%" style="text-align: left;">{{ trim($head->Course) }}</td>
+                <td width="20%" style="text-align: center;">{{ $head->YearGrad }}</td>
+            </tr>
+        </table>
+
+        {{-- RECORDS --}}
+        <hr />
+        <div width="100%" style="font-size:14px;">
+            <p align="center">EMPLOYEE RECORD
+            </p>
+        </div>
+        <hr />
+
+        {{-- date of keme --}}
+        <table width="100%" style="font-size: 12px; text-align:center;">
+            <tr>
+                <th width="33%" style="font-weight: bold; font-style:italic; font-size:14px !important;">DATE HIRED
+                </th>
+                <th width="34%" style="font-weight: bold; font-style:italic; font-size:14px !important;">DATE OF
+                    PERMANENCY</th>
+                <th width="33%" style="font-weight: bold; font-style:italic; font-size:14px !important;">DATE OF
+                    SEPARATION</th>
+            </tr>
+            <tr>
+                <th width="33%">{{ $head->dHired ? date('F d, Y', strtotime($head->dHired)) : '' }}</th>
+                <th width="34%">{{ $head->permanency ? date('F d, Y', strtotime($head->permanency)) : '' }}</th>
+                <th width="33%">{{ $head->separatedate ? date('F d, Y', strtotime($head->separatedate)) : '' }}
+                </th>
+            </tr>
+
+        </table>
+
+        <table width="100%" style="font-size: 12px;">
+            <tr>
+                <th width="10%"
+                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">DATE
+                </th>
+                <th width="30%"
+                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                    POSITION</th>
+                <th width="15%"
+                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                    DEPARTMENT</th>
+                <th width="30%"
+                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                    REMARKS</th>
+                <th width="15%"
+                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:right;">
+                    SALARY</th>
+
+            </tr>
+            @foreach ($records as $record)
+                @php
+                    $row_count++;
+                @endphp
+
+                <tr>
+                    <td style="text-align:center;">
+                        {{ $record->dFrom ? date('m/d/Y', strtotime($record->dFrom)) : '' }}
+                    </td>
+                    <td style="text-align:center;">{{ $record->Positn ? trim($record->Positn) : '' }}</td>
+                    <td style="text-align:center;">{{ $record->Department ? trim($record->Department) : '' }}</td>
+                    <td style="text-align:center;">{{ $record->Remarks ? trim($record->Remarks) : '' }}</td>
+                    <td style="text-align:right;">
+                        {{ $record->Salary && $head->LevelID >= 3 ? number_format($record?->Salary, 2) : '0.00' }}</td>
+                </tr>
+                @if ($row_count > 18 && $total_pages == 1)
+        </table>
+        @php
+            $row_count = 0;
+            $total_pages++;
+        @endphp
+        <footer>
+            <table class='page_footer' style='width: 100%; font-size:15px; '>
+                <tr style="border-top: solid 1px #A7A7A7;">
+                    <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
+                    echo date('j-F Y h:i a'); ?> | HRv2 |
+                            Employee`s Personnel Record</b></td>
+                    <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
+                            data-total-pages={{ $total_pages }}></strong>
+                    </td>
+                </tr>
+            </table>
+        </footer>
+        <div style="page-break-after: always; "></div>
+        <header>
+
+            @include('InfoSheet.components.header')
+        </header>
+        <div width=100% style="margin-top: 20mm;"></div>
+        <table width="100%" style="font-size: 12px;">
+            <tr>
+                <th width="10%"
+                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">DATE
+                </th>
+                <th width="30%"
+                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                    POSITION</th>
+                <th width="15%"
+                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                    DEPARTMENT</th>
+                <th width="30%"
+                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                    REMARKS</th>
+                <th width="15%"
+                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:right;">
+                    SALARY</th>
+
+            </tr>
+            @endif
+            @endforeach
+        </table>
+
+        {{-- ee record --}}
+
+        <footer>
+            <table class='page_footer' style='width: 100%; font-size:15px; '>
+                <tr style="border-top: solid 1px #A7A7A7;">
+                    <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
+                    echo date('j-F Y h:i a'); ?> | HRv2 |
+                            Employee`s Personnel Record</b></td>
+                    <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
+                            data-total-pages={{ $total_pages }}></strong>
+                    </td>
+                </tr>
+            </table>
+        </footer>
+
+    </page>
+
+</body>
+
+</html>
