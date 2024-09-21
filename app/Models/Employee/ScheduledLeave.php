@@ -9,10 +9,20 @@ class ScheduledLeave extends Model
 {
     use HasFactory;
 
-    protected $table = '';
-    protected $primaryKey = '';
+    protected $table = 'tScheduledLeave';
+    protected $primaryKey = 'id';
 
-    protected $fillable = [];
+    protected $fillable = [
+        'empID',
+        'leaveFrom',
+        'leaveTo',
+        'totalLeave',
+        'nyear',
+        'modifiedBy',
+        'modifiedAt',
+        'isRescheduled',
+        'reschedReference'
+    ];
 
     public $timestamps = false;
 }
