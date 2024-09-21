@@ -23,6 +23,7 @@ class AttendanceSummary extends Model
         'work_from_home',
         'work_suspension',
         'vacation_leave',
+        'emergency_leave',
         'sick_leave',
         'bereavement_leave',
         'unrendered_SH',
