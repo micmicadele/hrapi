@@ -209,12 +209,15 @@ Route::group(
 Route::group(
     ['prefix' => 'employee/scheduled-leave'],
     function () {
-        Route::get('/{EmpID}/{year}', [ScheduledLeaveCtrl::class, 'index']);
-        Route::get('/show/{id}', [ScheduledLeaveCtrl::class, 'show']);
+        Route::get('/get-employee-details/{EmpID}', [ScheduledLeaveCtrl::class, 'getEmployeeDetails']);
         Route::get('/print/{EmpID}/{year}', [ScheduledLeaveCtrl::class, 'printScheduledLeave']);
+        Route::get('/get-dashboard/{EmpID}/{year}', [ScheduledLeaveCtrl::class, 'index']);
+        Route::get('/show-details/{id}', [ScheduledLeaveCtrl::class, 'show']);
         Route::post('/save', [ScheduledLeaveCtrl::class, 'store']);
+        Route::post('/compute', [ScheduledLeaveCtrl::class, 'computeCredits']);
         Route::post('/post', [ScheduledLeaveCtrl::class, 'postSchedule']);
-        Route::delete('/show/{id}', [ScheduledLeaveCtrl::class, 'delete']);
+        Route::patch('/update/{id}', [ScheduledLeaveCtrl::class, 'update']);
+        Route::delete('/delete-schedule/{id}', [ScheduledLeaveCtrl::class, 'delete']);
     }
 );
 

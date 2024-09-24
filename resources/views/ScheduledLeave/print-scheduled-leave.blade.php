@@ -125,7 +125,7 @@
                     </th>
 
                 </tr>
-
+              
                 @foreach ($body as $sched)
                     <tr>
                         <td style="height:3mm; text-align:center; color:#222222;">{{ $sched->id }}</td>
@@ -140,6 +140,7 @@
                             {{ $sched->isRescheduled == 1 ? ' | ID# ' . $sched->reschedReference : '' }}</td>
                     </tr>
                 @endforeach
+
             </table>
 
 
