@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\TemporaryBranchAssignment;
-
+use App\Models\Tasks\EmployeeEnrollment;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +25,7 @@ class TemporaryBranchAssignmentCtrl extends Controller
         'From.required' => 'Please indicate date!',
         'Division.required' => 'Please indicate Division!',
     ];
-    
+
     public function getDataHR($year)
     {
         $data = TemporaryBranchAssignment::select('tbl_temporary_branch.id', 'tEmployee.EmpID', 'tEmployee.Wname', 'tbl_temporary_branch.Division', 'From', 'To', 'Remarks', 'status')
@@ -40,8 +40,8 @@ class TemporaryBranchAssignmentCtrl extends Controller
     public function getDataNonHR($year, $UserID)
     {
         $Requestor = EmployeeInformation::select('Department')
-        ->where('EmpID', $UserID)
-        ->first();
+            ->where('EmpID', $UserID)
+            ->first();
 
         $data = TemporaryBranchAssignment::select('tbl_temporary_branch.id', 'tEmployee.EmpID', 'tEmployee.Wname', 'tbl_temporary_branch.Division', 'From', 'To', 'Remarks', 'status')
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tbl_temporary_branch.EmpID')
@@ -82,7 +82,21 @@ class TemporaryBranchAssignmentCtrl extends Controller
 
             $helper->saveTransactionHistory($history_data);
 
-            TemporaryBranchAssignment::create($request->all());
+            $branch_manager = EmployeeInformation::select('EmpID')
+                ->where('Division', '=', $request->Division)
+                ->where('eRem', '=', 'Active')
+                ->whereIn('LevelID', [1, 2])
+                ->where('Positn', 'LIKE', '%MANAGER%')
+                ->first();
+
+            $approvers = EmployeeEnrollment::find($request->EmpID);
+
+            TemporaryBranchAssignment::create($request->all() + ['previous_approver' => $approvers?->Supervisor]);
+
+            if (!is_null($branch_manager->EmpID)) {
+
+                $approvers->update(['Supervisor' => $branch_manager->EmpID]);
+            }
 
             DB::commit();
             return response()
@@ -143,7 +157,25 @@ class TemporaryBranchAssignmentCtrl extends Controller
 
                 $helper->saveTransactionHistory($history_data);
 
-                $details->update($request->all());
+                $branch_manager = EmployeeInformation::select('EmpID')
+                    ->where('Division', '=', $request->Division)
+                    ->where('eRem', '=', 'Active')
+                    ->whereIn('LevelID', [1, 2])
+                    ->where('Positn', 'LIKE', '%MANAGER%')
+                    ->first();
+
+                $approvers = EmployeeEnrollment::find($request->EmpID);
+
+                if ($request->EmpID != $details->EmpID) {
+                    $details->update($request->all() + ['previous_approver' => $approvers?->Supervisor]);
+                } else {
+                    $details->update($request->all());
+                }
+
+                if (!is_null($branch_manager->EmpID)) {
+
+                    $approvers->update(['Supervisor' => $branch_manager->EmpID]);
+                }
             } else {
                 return response()->json([
                     'success' => false,
@@ -174,6 +206,12 @@ class TemporaryBranchAssignmentCtrl extends Controller
 
         try {
             if (!empty($data)) {
+
+                $approvers = EmployeeEnrollment::find($data->EmpID);
+
+                if (!is_null($data->previous_approver)) {
+                    $approvers->update(['Supervisor' => $data?->previous_approver]);
+                }
 
                 $data->delete();
 
@@ -206,6 +244,13 @@ class TemporaryBranchAssignmentCtrl extends Controller
                 }
 
                 $data->update(['status' => 1, 'To' => $To]);
+
+                $approvers = EmployeeEnrollment::find($data->EmpID);
+
+                if (!is_null($data->previous_approver)) {
+
+                    $approvers->update(['Supervisor' => $data?->previous_approver]);
+                }
 
                 DB::commit();
                 return response()->json(['message' => 'Branch assignment has been tagged as Done.']);
