@@ -91,11 +91,11 @@ class TemporaryBranchAssignmentCtrl extends Controller
 
             $approvers = EmployeeEnrollment::find($request->EmpID);
 
-            TemporaryBranchAssignment::create($request->all() + ['previous_approver' => $approvers?->Supervisor]);
+            TemporaryBranchAssignment::create($request->all() + ['previous_approver' => $approvers?->Manager]);
 
             if (!is_null($branch_manager->EmpID)) {
 
-                $approvers->update(['Supervisor' => $branch_manager->EmpID]);
+                $approvers->update(['Manager' => $branch_manager->EmpID]);
             }
 
             DB::commit();
@@ -167,14 +167,14 @@ class TemporaryBranchAssignmentCtrl extends Controller
                 $approvers = EmployeeEnrollment::find($request->EmpID);
 
                 if ($request->EmpID != $details->EmpID) {
-                    $details->update($request->all() + ['previous_approver' => $approvers?->Supervisor]);
+                    $details->update($request->all() + ['previous_approver' => $approvers?->Manager]);
                 } else {
                     $details->update($request->all());
                 }
 
                 if (!is_null($branch_manager->EmpID)) {
 
-                    $approvers->update(['Supervisor' => $branch_manager->EmpID]);
+                    $approvers->update(['Manager' => $branch_manager->EmpID]);
                 }
             } else {
                 return response()->json([
@@ -210,7 +210,7 @@ class TemporaryBranchAssignmentCtrl extends Controller
                 $approvers = EmployeeEnrollment::find($data->EmpID);
 
                 if (!is_null($data->previous_approver)) {
-                    $approvers->update(['Supervisor' => $data?->previous_approver]);
+                    $approvers->update(['Manager' => $data?->previous_approver]);
                 }
 
                 $data->delete();
@@ -249,7 +249,7 @@ class TemporaryBranchAssignmentCtrl extends Controller
 
                 if (!is_null($data->previous_approver)) {
 
-                    $approvers->update(['Supervisor' => $data?->previous_approver]);
+                    $approvers->update(['Manager' => $data?->previous_approver]);
                 }
 
                 DB::commit();
