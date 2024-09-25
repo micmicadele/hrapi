@@ -111,12 +111,12 @@ class ExitInterviewCtrl extends Controller
             ->orderBy('uid', 'asc')
             ->first();
 
-   
+
         $head['entry_salary'] = $entry_data?->Salary ? $entry_data->Salary : 'Not Indicated';
         $head['entry_position'] = $entry_data?->Positn ? trim($entry_data->Positn) : 'Not Indicated';
 
         $head['lengthofservice'] = $this->getLengthOfService($head['dHired'], $head['separation']);
-    
+
         if (!empty($head)) {
             return response()->json($head, 200);
         }
@@ -139,7 +139,7 @@ class ExitInterviewCtrl extends Controller
      */
     public function update(Request $request, string $headid)
     {
-        
+
 
         if ($request->is_posting == true) {
             $validator = Validator::make($request->all(), $this->posting_rules, $this->messages);
@@ -198,11 +198,26 @@ class ExitInterviewCtrl extends Controller
     public function print(string $headid, string $empid)
     {
         set_time_limit(0);
-        
 
         $dateToday = Carbon::now();
 
-        $head = ExitInterview::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), 'zxbsamt.bsamt', 'tEmployee.Sex', 'tEmployee.Fname', 'tEmployee.Lname', DB::raw("CONCAT(LEFT(tEmployee.Mname, 1), '.') AS Mname"), 'tEmployee.levelid', 'tEmployee.separatedate', 'tEmployee.Department', 'tEmployee.Positn', 'tEmployee.Division', DB::raw('CAST(tEmployee.dHired as date) as dHired'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'), 'tEmployee_exit.*')
+        $head = ExitInterview::select(
+            DB::raw('RTRIM(tEmployee.Wname) as Wname'),
+            'zxbsamt.bsamt',
+            'tEmployee.Sex',
+            'tEmployee.Fname',
+            'tEmployee.Lname',
+            DB::raw("CONCAT(LEFT(tEmployee.Mname, 1), '.') AS Mname"),
+            'tEmployee.levelid',
+            'tEmployee.separatedate',
+            'tEmployee.Department',
+            'tEmployee.Positn',
+            'tEmployee.Division',
+            DB::raw('CAST(tEmployee.dHired as date) as dHired'),
+            DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'),
+            DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'),
+            'tEmployee_exit.*'
+        )
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tEmployee_exit.Empid')
             ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee_exit.Empid')
             ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee_exit.Empid')
@@ -234,8 +249,6 @@ class ExitInterviewCtrl extends Controller
 
     public function setInterview(Request $request, string $headid)
     {
-        
-
         try {
             ExitInterview::where('uid', '=', $headid)
                 ->where('Empid', '=', $request->Empid)
