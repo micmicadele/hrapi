@@ -10,6 +10,7 @@ use App\Http\Controllers\Employee\EmployeeSalaryEntryCtrl;
 use App\Http\Controllers\Employee\EmployeeStatusCtrl;
 use App\Http\Controllers\Employee\EntryInterviewCtrl;
 use App\Http\Controllers\Employee\ExitInterviewCtrl;
+use App\Http\Controllers\Employee\ScheduledLeaveCtrl;
 use App\Http\Controllers\Employee\SuspensionEntryCtrl;
 use App\Http\Controllers\Employee\TemporaryBranchAssignmentCtrl;
 use App\Http\Controllers\Employee\TimeLogsCtrl;
@@ -204,6 +205,23 @@ Route::group(
     }
 );
 
+//schedule 
+Route::group(
+    ['prefix' => 'employee/scheduled-leave'],
+    function () {
+        Route::get('/get-employee-details/{EmpID}', [ScheduledLeaveCtrl::class, 'getEmployeeDetails']);
+        Route::get('/print/{EmpID}/{year}', [ScheduledLeaveCtrl::class, 'printScheduledLeave']);
+        Route::get('/get-dashboard/{EmpID}/{year}', [ScheduledLeaveCtrl::class, 'index']);
+        Route::get('/show-details/{id}', [ScheduledLeaveCtrl::class, 'show']);
+        Route::post('/save', [ScheduledLeaveCtrl::class, 'store']);
+        Route::post('/compute', [ScheduledLeaveCtrl::class, 'computeCredits']);
+        Route::post('/post', [ScheduledLeaveCtrl::class, 'postSchedule']);
+        Route::patch('/update/{id}', [ScheduledLeaveCtrl::class, 'update']);
+        Route::delete('/delete-schedule/{id}', [ScheduledLeaveCtrl::class, 'delete']);
+    }
+);
+
+
 // Leave ledger
 Route::group(
     ['prefix' => 'reports/leave-ledger'],
@@ -216,6 +234,7 @@ Route::group(
         //  Route::post('/load-ledger', [HelpersCtrl::class, 'fixDtrFinalCol']);
     }
 );
+
 
 // advances ledger
 Route::group(
@@ -493,7 +512,7 @@ Route::group(
         Route::get('/cutoff/{year}', [AttendanceSummaryCtrl::class, 'getCutOff']);
         Route::get('/yearlySummary/{year}', [ThirteenthMonthAttendance::class, 'getYearlySummary']);
         Route::get('/breakDown/{EmpID}/{year}', [ThirteenthMonthAttendance::class, 'showBreakdown']);
-        Route::get('/absences-report/{month}/{year}/{UserID}',[AttendanceSummaryCtrl::class,'getAbsencesReport']);
+        Route::get('/absences-report/{month}/{year}/{UserID}', [AttendanceSummaryCtrl::class, 'getAbsencesReport']);
         Route::post('/generateExcel', [ThirteenthMonthAttendance::class, 'extractToExcel']);
         Route::post('/finalize', [AttendanceSummaryCtrl::class, 'finalizationOfDTR']);
         Route::post('/finalizeYearlySummary', [ThirteenthMonthAttendance::class, 'extractionOfThirteenthMonth']);

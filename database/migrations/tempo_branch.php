@@ -19,6 +19,7 @@ return new class extends Migration
             $table->date('To')->nullable();
             $table->string('Remarks')->nullable();
             $table->integer('status');
+            $table->string('previous_approver')->nullable();
             $table->timestamps();
         });
     }

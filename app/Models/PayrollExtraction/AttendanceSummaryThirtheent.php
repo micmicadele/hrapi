@@ -23,6 +23,7 @@ class AttendanceSummaryThirtheent extends Model
         'absences',
         'suspensions',
         'vacation_leave',
+        'emergency_leave',
         'sick_leave',
         'paternity_leave',
         'maternity_leave',

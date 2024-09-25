@@ -19,6 +19,7 @@ class TemporaryBranchAssignment extends Model
         'From',
         'To',
         'Remarks',
+        'previous_approver',
         'status',
     ];
 

@@ -100,6 +100,8 @@ class EmployeeInformation extends Model
         "PayrollCutoff",
         'ktf_investment',
         'atmgroup',
+        'email_payslip'
     ];
+    
     public $timestamps = false;
 }
