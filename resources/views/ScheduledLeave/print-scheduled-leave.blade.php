@@ -38,8 +38,8 @@
 @php
 
     $status = (array) [
-        '0' => (object) ['status' => 'Not Posted', 'color' => 'lightorange'],
-        '1' => (object) ['status' => 'Re-Scheduled', 'color' => 'lightred'],
+        '0' => (object) ['status' => 'Not Posted', 'color' => 'yellow'],
+        '1' => (object) ['status' => 'Re-Scheduled', 'color' => 'orange'],
         '2' => (object) ['status' => 'Posted', 'color' => 'lightgreen'],
     ];
 
@@ -98,11 +98,11 @@
             <table border=1 width="100%" cellspacing='0' cellpadding='0'
                 style='font-size: 11px; margin-top: 25mm; border-style:solid; border-color:#7e7e7e; border-collapse: collapse;'>
                 <tr>
-                    <th rowspan="2" width="15%" style="height:6mm; text-align:center; color:#222222;"
+                    <th rowspan="2" width="10%" style="height:6mm; text-align:center; color:#222222;"
                         bgcolor='E3E3E3'>
                         <b>REF #</b>
                     </th>
-                    <th colspan="2" width="50%" style="height:6mm; text-align:center; color:#222222;"
+                    <th colspan="2" width="40%" style="height:6mm; text-align:center; color:#222222;"
                         bgcolor='E3E3E3'>
                         <b>LEAVE SCHEDULE</b>
                     </th>
@@ -110,17 +110,17 @@
                         bgcolor='E3E3E3'>
                         <b>TOTAL CREDITS USED</b>
                     </th>
-                    <th rowspan="2" width="20%" style="height:6mm; text-align:center; color:#222222;"
+                    <th rowspan="2" width="35%" style="height:6mm; text-align:center; color:#222222;"
                         bgcolor='E3E3E3'>
                         <b>STATUS</b>
                     </th>
                 </tr>
                 <tr>
 
-                    <th width="25%" style="height:3mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
+                    <th width="20%" style="height:3mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
                         FROM
                     </th>
-                    <th width="25%" style="height:3mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
+                    <th width="20%" style="height:3mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
                         TO
                     </th>
 
@@ -137,7 +137,7 @@
                         <td style="height:3mm; text-align:center; color:#222222; font-weight:bold;"
                             bgcolor={{ $status[$sched->isRescheduled]->color }}>
                             {{ $status[$sched->isRescheduled]->status }}
-                            {{ $sched->isRescheduled == 1 ? ' | ID# ' . $sched->reschedReference : '' }}</td>
+                            {{ $sched->isRescheduled == 2 && $sched->reschedReference != '0' ? (' | RE SCHEDULED - ID# ' . $sched->reschedReference) : '' }}</td>
                     </tr>
                 @endforeach
 

@@ -51,7 +51,7 @@ class ScheduledLeaveCtrl extends Controller
     {
         $utilities = new HelpersCtrl();
 
-        $data = EmployeeInformation::select(DB::raw('CAST(tEmployee.dHired as date) as DateHired'), 'tEmployee.TimeID')
+        $data = EmployeeInformation::select(DB::raw('CAST(tEmployee.dHired as date) as DateHired'), 'tEmployee.TimeID', DB::raw('RTRIM(tEmployee.Division) as Division'))
             ->where('eRem', '=', 'Active')
             ->where('EmpID', '=', $EmpID)
             ->first();
@@ -64,8 +64,77 @@ class ScheduledLeaveCtrl extends Controller
 
         $data->year_in_service = $service_data->y;
         $data->rest_days = $this->getTimeSchedule($data->TimeID);
+        $data->dates_with_events = $this->getRestDaysAndHolidays($data->Division, $data->TimeID);
 
         return response()->json($data);
+    }
+
+    public function getRestDaysAndHolidays($Division, $TimeID)
+    {
+        $startDate = new DateTime(date('Y') . '-01-01');
+        $endDate = new DateTime(date('Y') . '-12-31');
+        $endDate->modify('+1 day');
+
+        $time_schedule = TimeSchedLibrary::find($TimeID);
+
+        $final_array = array();
+
+        while ($startDate < $endDate) {
+
+            $today = $startDate->format('w');
+            $is_rd = false;
+            $is_hol = false;
+
+            $rest_day = (object) [
+                'Sunday' => is_null($time_schedule->timeinsun1) && is_null($time_schedule->timeoutsun1) ? 0 : 10,
+                'Monday' => is_null($time_schedule->timein1) && is_null($time_schedule->timeout1) ? 1 : 10,
+                'Tuesday' => is_null($time_schedule->timeintue1) && is_null($time_schedule->timeouttue1) ? 2 : 10,
+                'Wednesday' => is_null($time_schedule->timeinwed1) && is_null($time_schedule->timeoutwed1) ? 3 : 10,
+                'Thursday' => is_null($time_schedule->timeinthu1) && is_null($time_schedule->timeoutthu1) ? 4 : 10,
+                'Friday' => is_null($time_schedule->timeinfri1) && is_null($time_schedule->timeoutfri1) ? 5 : 10,
+                'Saturday' => is_null($time_schedule->timeinsat1) && is_null($time_schedule->timeoutsat1) ? 6 : 10,
+            ];
+
+            if ($rest_day->Sunday == $today) {
+                $is_rd = true;
+            } elseif ($rest_day->Monday == $today) {
+                $is_rd = true;
+            } elseif ($rest_day->Tuesday == $today) {
+                $is_rd = true;
+            } elseif ($rest_day->Wednesday == $today) {
+                $is_rd = true;
+            } elseif ($rest_day->Thursday == $today) {
+                $is_rd = true;
+            } elseif ($rest_day->Friday == $today) {
+                $is_rd = true;
+            } elseif ($rest_day->Saturday == $today) {
+                $is_rd = true;
+            }
+
+            //fetch if transaction date is a holiday
+            $holiday = Holiday::where('CalDate', '=', $startDate->format('Y-m-d'))->get();
+
+            foreach ($holiday as $hol) {
+                if (trim($hol->Branch) == trim($Division) || $hol->Branch == null) {
+                    $is_hol = true;
+                }
+            }
+
+            $event_details = (object) [
+                'date' => $startDate->format('Y/m/d'),
+                'is_restday' => $is_rd,
+                'is_holiday' => $is_hol,
+            ];
+
+            if ($is_rd || $is_hol) {
+
+                array_push($final_array, $event_details);
+            }
+
+            $startDate->modify('+1 day');
+        }
+
+        return $final_array;
     }
 
     public function getTimeSchedule($TimeID)
@@ -209,16 +278,20 @@ class ScheduledLeaveCtrl extends Controller
 
     public function update(Request $request, $id)
     {
-        $validator = Validator::make($request->all(), $this->rules(), $this->messages());
 
-        if ($validator->fails()) {
-            return response()->json(['message' => $validator->errors()->first()], 400);
-        }
+        foreach ($request->schedule as $sched) {
 
-        $is_duplicate = $this->checkIfDuplicate($request->newSched, $id);
+            $validator = Validator::make($sched, $this->rules(), $this->messages());
 
-        if ($is_duplicate) {
-            return response()->json(['message' => 'This schedule already exists, please check overlapping or duplicate schedules!'], 400);
+            if ($validator->fails()) {
+                return response()->json(['message' => $validator->errors()->first()], 400);
+            }
+
+            $is_duplicate = $this->checkIfDuplicate($sched, $id);
+
+            if ($is_duplicate) {
+                return response()->json(['message' => 'This schedule already exists, please check overlapping or duplicate schedules!'], 400);
+            }
         }
 
         try {
@@ -228,21 +301,25 @@ class ScheduledLeaveCtrl extends Controller
                 return response()->json(['message' => 'No data found.'], 400);
             }
 
-            ScheduledLeave::create(
-                $request->newSched
-                    +
+            foreach ($request->schedule as $sched) {
+                ScheduledLeave::create(
                     [
-                        'modifiedBy' => $request->newSched['empID'],
+                        'empID' => $sched['empID'],
+                        'leaveFrom' => $sched['leaveFrom'],
+                        'leaveTo' => $sched['leaveTo'],
+                        'totalLeave' => $sched['totalLeave'],
+                        'nyear' => $sched['nyear'],
+                        'modifiedBy' => $sched['empID'],
                         'modifiedAt' => date('Y-m-d'),
                         'isRescheduled' => 2,
                         'reschedReference' => $old->id,
                     ],
-            );
+                );
+            }
 
             $old->update(['isRescheduled' => 1]);
 
             return response()->json(['message' => 'Leave has been re-scheduled!']);
-
             //add logic
         } catch (QueryException $e) {
             return response()->json($e, 400);
@@ -344,7 +421,7 @@ class ScheduledLeaveCtrl extends Controller
             ->where('nyear', '=', $year)
             ->orderBy('leaveFrom', 'asc')
             ->get();
-
+     
         $pdf = Pdf::loadView('ScheduledLeave.print-scheduled-leave', ['head' => $employee_information, 'body' => $schedule])->setPaper('letter', 'portrait');
         return $pdf->stream('scheduled_leave_empid#_.' . $EmpID . ".pdf"); // ->stream
 
