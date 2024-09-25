@@ -410,9 +410,13 @@ class ComputationCtrl extends Controller
                 //if not holiday then deduct total sl and vl
                 if (!$holiday['is_holiday']) {
                     $total_sick_leave -= $sick_leave;
-                    $placeholder_for_total_SL -= $sick_leave;
                     $total_vacation_leave -= $vacation_leave + $emergency_leave;
-                    $placeholder_for_total_VL -= $vacation_leave + $emergency_leave;
+
+                    // possible kase pumasok si ee kahit naka leave, dapat di ma-deduct ang leave kapag ganun -krbx
+                    if ($rendered_logs['no_of_logs'] == 0) {
+                        $placeholder_for_total_SL -= $sick_leave;
+                        $placeholder_for_total_VL -= $vacation_leave + $emergency_leave;
+                    }
                 }
 
                 //check if with overtime
