@@ -45,7 +45,7 @@ class ManagersAttendanceCtrl extends Controller
             '1460' => ['5'],
             '307' => ['1068'],
             '522' => ['718'],
-            '978' => ['1113'],
+            '1578' => ['1113'],
             '1318' => ['54'],
             '1477' => ['101,57'],
             '1455' => ['158, 720'],
@@ -517,6 +517,14 @@ class ManagersAttendanceCtrl extends Controller
                         //make min and max
                         $min_max_logs = ['max' => max($filtered_logs), 'min' => min($filtered_logs)];
 
+                        $ob_time1 = 0;
+                        $ob_time2 = 0;
+
+                        if (!empty($official_business_trip)) {
+                            $ob_time1 = new DateTime($official_business_trip->dDepTime);
+                            $ob_time2 = new DateTime($official_business_trip->dArvTime);
+                        }
+
                         $in = $min_max_logs['min'];
                         $out = $min_max_logs['max'];
 
@@ -525,9 +533,6 @@ class ManagersAttendanceCtrl extends Controller
                         $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ? ($total_hours->format('%h') * 60) + (($total_hours->format('%i') > 0 && count($logs) > 0) ? $total_hours->format('%i') : 0) : 0;
 
                         if ($value['ob'] > 0) {
-
-                            $ob_time1 = new DateTime($official_business_trip->dDepTime);
-                            $ob_time2 = new DateTime($official_business_trip->dArvTime);
 
                             // if ee have log1 and log2 and the rendered hours will be the log1 and log2
                             if (min($filtered_logs) != max($filtered_logs)) {
