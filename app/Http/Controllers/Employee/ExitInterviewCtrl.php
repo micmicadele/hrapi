@@ -158,7 +158,7 @@ class ExitInterviewCtrl extends Controller
 
             if ($request->is_posting == true) {
                 if ($assessment->done == 0) {
-                    $assessment->update(['done' => 1] + ['forwardto' => 978] + ['donedate' => date('Y-m-d h:i:s')]);
+                    $assessment->update(['done' => 1] + ['forwardto' => 1578] + ['donedate' => date('Y-m-d h:i:s')]);
 
                     $hr_personnel = PersonToNotify::where('feature', '=', 5)->first();
 
