@@ -46,7 +46,7 @@
             $interval = $now->diff($hired_date);
 
             // Calculate the total number of months
-            $total_months = ($interval->y * 12) + $interval->m;
+            $total_months = $interval->y * 12 + $interval->m;
         @endphp
         <!-- Define header and footer blocks before your content -->
         <header>
@@ -76,13 +76,13 @@
 
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
                 {{ $head->Sex == 'Male' ? 'Ginoong' : 'Binibining' }}
-                {{ ucfirst(strtolower($head->Lname)) . '; ' }}
+                {{ mb_convert_case(mb_strtolower($head->Lname, 'UTF-8'), MB_CASE_TITLE, 'UTF-8') . ', ' }}
             </p>
 
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
-                Ito ay tungkol sa pagtanggap namin sa iyong pagreretiro sa tungkulin bilang  <b> {{ $head->Positn }}</b>
+                Ito ay tungkol sa pagtanggap namin sa iyong pagreretiro sa tungkulin bilang <b> {{ $head->Positn }}</b>
                 ng {{ $head->Division }}, epektibo ang ika-huling araw sa iyong trabaho sa
-                <b>{{ date('F d, Y', strtotime($head->separatedate)) }}.</b> Ito ay sasailalim sa paglilinaw ng iyong
+                <b> {{ date('F d, Y', strtotime($head->separatedate)) }}.</b> Ito ay sasailalim sa paglilinaw ng iyong
                 mga pananagutan sa kumpanya.
             </p>
 
@@ -92,13 +92,13 @@
             {{-- di ko alam kung kung static din ito --}}
             <ol type="1" style="text-align: justify; margin-left: 28px; width:182mm;">
                 <li>Company I.D.</li>
-                <li>HMO I.D.</li>
+                <li>HMO I.D. (if any)</li>
                 <li>Company Uniform (if any)</li>
             </ol>
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
-                Mangyaring mapaalalahanan na ikaw ay nararapat paring pumasok sa trabaho sa huling tatlomgpung (30) araw
+                Mangyaring mapaalalahanan na ikaw ay nararapat paring pumasok sa trabaho sa huling <b> {{$head->notice}} araw </b>
                 bago ang bisa ng iyong pagbibitiw sa trabaho. Anumang hiling na mahabang pagliban ay hindi papayagan
-                maliban na lamang kung mayroong pahintulot ng <i>management</i>. Ang hindi pag-ulat sa trabaho ay
+                maliban na lamang kung mayroong pahintulot ng <i> management </i>. Ang hindi pag-ulat sa trabaho ay
                 magbigbigay-karapatan sa kumpanya na magbawas ng kabuuang halaga hanggang kalahati ng iyong suweldo mula
                 sa iyong matatanggap na <i> final pay </i> at mga angkop na katulad ng anyo ng parusa. Ang kumpanya ay
                 maaring gumawa ng aksyon kung mayroon mang pinsalang maiwan o matuklasan na labag sa kapakanan ng ating
@@ -107,7 +107,7 @@
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
                 <b>
                     Kasunod nito, ang lahat ng iyong pananagutan at pangangalaga tulad ng mga dokumento at gamit
-                    pang-opisina ay maaari lamang na ilipat / iendorso gamit ang  <i>  IPMS sa tulong ng supervisor </i>,
+                    pang-opisina ay maaari lamang na ilipat / iendorso gamit ang <i> IPMS sa tulong ng supervisor </i>,
                     habang ang mga hindi pa natatapos na gawain ay dapat ihabilin at tanggapin ng kung sino man ang
                     maatasan na magpatuloy nito.
                 </b>
@@ -127,7 +127,7 @@
             </p>
 
             {{-- check if prob or regular --}}
-            @if ($total_months >= 6)
+            @if ($head->eStatus == 'Regular')
                 <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
                     Kaugnay pa nito, sa iyong pag bibitiw, ikaw ay may pribilehiyong iconvert ang iyong group life
                     insurance na maging individual permanent policy sa mga sumusunod ng kundisyon;
@@ -166,8 +166,10 @@
                 <b>
                     <i>
                         {{ empty($head->interview_status) || $head->interview_status == 0
-                            ? 'face-to-face exit interview kay Ms. '. ucwords(strtolower($hr_manager->Wname)). ' sa kanyang opisina'
-                            : 'online exit interview via zoom kay Ms. '. ucwords(strtolower($hr_manager->Wname)). ' sa kanyang opisina, sa pamamagitan ng zoom,' .
+                            ? 'face-to-face exit interview kay Ms. ' . ucwords(strtolower($hr_manager->Wname)) . ' sa kanyang opisina'
+                            : 'online exit interview via zoom kay Ms. ' .
+                                ucwords(strtolower($hr_manager->Wname)) .
+                                ' sa kanyang opisina, sa pamamagitan ng zoom,' .
                                 ', Meeting ID: ' .
                                 $head->meetingid .
                                 ', Passcode: ' .
@@ -177,7 +179,7 @@
 
                 <b>
                     sa
-                    {{ $meeting_date . ', ' . $meeting_time . $meeting_meridiem == 'am' ? ' ng umaga' : ' ng hapon' }}.
+                    {{ $meeting_date . ' ' . $meeting_time . ($meeting_meridiem == 'am' ? ' ng umaga' : ' ng hapon') }}.
                 </b>
                 <i>Kailangan</i> magsagot ng <i>exit interview form sa e-Portal</i> na makikita sa iyong
                 <i>notification</i> at pirmahan ang <i>clearance form</i> bago ang araw ng nasabing <i>interview</i>.
@@ -185,9 +187,10 @@
                 <i>supervisor</i>. Ang hindi pag gawa nito ay maaring magpa bagal ng proseso ng iyong <i>clearance</i>.
             </p>
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
-                Maaari kang mag follow up ng status ng clearance kay Shaina Sagun- HR Assistant sa pamamagitan ng pag
+                Maaari kang mag follow up ng status ng clearance kay Mary Mae Pajado - Compensation & Benefits Staff sa
+                pamamagitan ng pag
                 tawag/text sa HR department phones: Globe: 0917-542-7102, Smart: 0908-886-4507 or sa kanyang email
-                <u>sagunsharinggrace@eternalgardens.ph</u>
+                <u>pajado.marymae1@gmail.com</u>
                 <b> mula Lunes- Huwebes (8:00 a.m - 6:00p.m) and Friday (8:00 a.m - 5:00 p.m.) lamang.</b>
             </p>
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm; font-weight:bold; ">
@@ -229,9 +232,9 @@
             {{-- signatory --}}
 
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
-                <b>{{$hr_manager->Wname}} </b>
+                <b>{{ $hr_manager->Wname }} </b>
                 <br />
-                {{trim($hr_manager->Positn)}}
+                {{ trim($hr_manager->Positn) }}
             </p>
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
                 <b>NUMERIANO B. RODRIN</b>

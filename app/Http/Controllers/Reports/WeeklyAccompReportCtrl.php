@@ -9,6 +9,7 @@ use App\Models\Employee\EmployeeSuspensions;
 use App\Models\Libraries\ApprovedLeave;
 use App\Models\Libraries\ApprovedOB;
 use App\Models\Libraries\Holiday;
+use App\Models\Libraries\WorkSuspension;
 use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\Reports\WeeklyAccomplishmentReport;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -219,6 +220,38 @@ class WeeklyAccompReportCtrl extends Controller
             $row_data->accomplishment = ($is_holiday['details']->CalDesc);
             return;
         }
+
+        $is_work_suspended = $this->getWorkSuspension($tr_date, $EmpID);
+
+        if ($is_work_suspended['is_suspended']) {
+            $row_data->accomplishment = ($is_work_suspended['details']->reason);
+            return;
+        }
+    }
+
+    public function getWorkSuspension($tr_date, $EmpID)
+    {
+        $is_suspended = false;
+        $date = new DateTime($tr_date);
+
+        $ee_info = EmployeeInformation::select('Division')
+            ->where('EmpID', $EmpID)
+            ->first();
+
+        $Division = $ee_info->Division;
+
+        $data = WorkSuspension::select('reason')
+            ->whereDate('dateSuspend', $date)
+            ->where('branch', '=', trim($Division))
+            ->where('status', '=', 0)
+            ->orderBy('dateSuspend', 'desc')
+            ->first();
+
+        if (!empty($data)) {
+            $is_suspended = true;
+        }
+
+        return (array) ['details' => $data, 'is_suspended' => $is_suspended];
     }
 
     public function getHoliday(string $tr_date, $EmpID)
@@ -232,7 +265,7 @@ class WeeklyAccompReportCtrl extends Controller
 
         $Division = $ee_info->Division;
 
-        $holiday = Holiday::where('CalDate', '=', $holiday_date)
+        $holiday = Holiday::whereDate('CalDate', '=', $holiday_date->format('Y-m-d'))
             ->where(function ($query) use ($Division) {
                 $query->where('Branch', '=', null)
                     ->orWhere('Branch', '=', $Division);

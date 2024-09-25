@@ -46,7 +46,7 @@
             $interval = $now->diff($hired_date);
 
             // Calculate the total number of months
-            $total_months = ($interval->y * 12) + $interval->m;
+            $total_months = $interval->y * 12 + $interval->m;
         @endphp
         <!-- Define header and footer blocks before your content -->
         <header>
@@ -76,12 +76,13 @@
 
             <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
                 Dear {{ $head->Sex == 'Male' ? 'Mr.' : 'Ms.' }}
-                {{ ucfirst(strtolower($head->Lname)) . ', ' }}
+                {{ mb_convert_case(mb_strtolower($head->Lname, 'UTF-8'), MB_CASE_TITLE, 'UTF-8') . ', ' }}
             </p>
 
             <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
                 Acceptance of your resignation as <b> {{ $head->Positn }} </b> assigned in {{ $head->Division }}, with
-                last day effective <b> {{ date('F d, Y', strtotime($head->separatedate)) }} </b> shall be subject to your
+                last day effective <b> {{ date('F d, Y', strtotime($head->separatedate)) }} </b> shall be subject to
+                your
                 clearance from accountabilities with the company.
             </p>
 
@@ -90,11 +91,12 @@
             </p>
             <ul>
                 <li>Company I.D.</li>
-                <li>HMO I.D.</li>
+                <li>HMO I.D. (if any)</li>
                 <li>Company Uniform (if any)</li>
             </ul>
             <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
-                Please be reminded that you should be physically present for the last <b> 30 days prior </b> to your last
+                Please be reminded that you should be physically present for the last <b> {{$head->notice}} days prior </b> to your
+                last
                 day and any request for terminal leave shall not be allowed unless consented by the management. Failure
                 to report shall entitle the company to withhold a sum equivalent to half of your salary from your
                 receivables to the company and appropriate the same as form of penalty. This is without prejudice to
@@ -163,7 +165,7 @@
                         ? 'face-to-face exit interview'
                         : 'online exit interview via zoom, Meeting ID: ' . $head->meetingid . ', Passcode: ' . $head->passcode }}
                 </b>
-                with Ms. {{ucwords(strtolower($hr_manager->Wname))}} - {{(trim($hr_manager->Positn))}}, on
+                with Ms. {{ ucwords(strtolower($hr_manager->Wname)) }} - {{ trim($hr_manager->Positn) }}, on
                 <b>{{ $meeting_date . ' at ' . $meeting_time }}.</b>
                 Please fill out the
                 <b>exit interview form</b> that you may find in your e-portal notification. You may also sign the
@@ -172,8 +174,10 @@
                 Failure to do so will result to the delay of the process of your final pay.
             </p>
             <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
-                You may follow up the status of your clearance thru Shaina Sagun - HR Assistant via HR department phones:
-                Globe: 0917-542-7102, Smart: 0908-886-4507 or via email at <u>sagunsharinggrace@eternalgardens.ph</u>
+                You may follow up the status of your clearance thru Mary Mae Pajado - Compensation & Benefits Staff via
+                HR department
+                phones:
+                Globe: 0917-542-7102, Smart: 0908-886-4507 or via email at <u>pajado.marymae1@gmail.com</u>
                 <b> from Monday- Thursday (8:00 a.m - 6:00 p.m) and Friday (8:00 a.m - 5:00 p.m.) only.</b>
             </p>
             <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm; font-weight:bold; ">
@@ -210,9 +214,9 @@
             {{-- signatory --}}
 
             <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
-                <b>{{$hr_manager->Wname}} </b>
+                <b>{{ $hr_manager->Wname }} </b>
                 <br />
-                {{trim($hr_manager->Positn)}}
+                {{ trim($hr_manager->Positn) }}
             </p>
             <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
                 <b>NUMERIANO B. RODRIN</b>

@@ -56,7 +56,7 @@ class LibraryCtrl extends Controller
         return $branch;
     }
 
-    public function getActiveEmployees()
+    public function getActiveEmployees($type)
     {
         $employees = tEmployee::select(
             DB::raw('RTRIM(wname) as wname'),
@@ -72,13 +72,17 @@ class LibraryCtrl extends Controller
     "),
             DB::raw('RTRIM(Division) as Division'),
             (DB::raw('RTRIM(PinCde) as PinCde'))
-        )
-            ->where('eRem', '=', 'Active')
-            ->where('EmpID', '<', 4000)
+        );
+
+        if($type == 'Active') {
+            $employees->where('eRem', '=', 'Active');
+        }
+            
+        $data = $employees->where('EmpID', '<', 4000)
             ->orderBy('wname')
             ->get();
 
-        return response()->json($employees);
+        return response()->json($data);
     }
 
     public function getAllEmployees()

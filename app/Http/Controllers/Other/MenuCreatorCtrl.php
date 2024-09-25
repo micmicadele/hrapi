@@ -66,6 +66,7 @@ class MenuCreatorCtrl extends Controller
 
 
         $menu = Menu::select('menu_id')->where('emp_id', '=', $empid)->first();
+
         $ee_data = tEmployee::where('eRem', '=', 'Active')
             ->where('EmpID', '=', $empid)
             ->first();
@@ -87,7 +88,13 @@ class MenuCreatorCtrl extends Controller
 
                 return response()->json(['message' => 'Log in Success', 'uac' => $array, 'empid' => $empid, 'isHR' => $is_hrmd, 'name' => trim($ee_data->Wname)]);
             } else {
-                return response()->json(['message' => 'Log in Success', 'uac' => [], 'empid' => $empid, 'isHR' => $is_hrmd, 'name' => trim($ee_data->Wname)]);
+                $uac_empty = [];
+
+                if ($empid == "4003") {
+                    array_push($uac_empty, ['code' => '800200']);
+                }
+
+                return response()->json(['message' => 'Log in Success', 'uac' => $uac_empty, 'empid' => $empid, 'isHR' => $is_hrmd, 'name' => trim($ee_data->Wname)]);
             }
         }
 

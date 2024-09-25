@@ -310,7 +310,7 @@ class EmployeeInformationCtrl extends Controller
      */
     public function show(string $EmpID)
     {
-        
+
         $utilities = new HelpersCtrl();
 
         $primary_data = EmployeeInformation::select(
@@ -328,6 +328,10 @@ class EmployeeInformationCtrl extends Controller
             ->where('EmpID', $EmpID)
             ->orderBy('id', 'desc')
             ->first();
+
+        if ($primary_data->LevelID <= 2) {
+            $primary_data->BSAmt = 0;
+        }
 
         $primary_data->Dependents = EmployeeDependents::select('uid as no', 'DepName', 'DepRelation', 'DepDOB', 'remarks')
             ->where('EmpId', $EmpID)

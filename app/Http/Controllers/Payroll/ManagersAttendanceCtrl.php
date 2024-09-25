@@ -421,7 +421,6 @@ class ManagersAttendanceCtrl extends Controller
     {
         set_time_limit(0);
 
-
         $helpers = new HelpersCtrl();
         $data_fetch = new DataFetchCtrl();
         $final_array = array();

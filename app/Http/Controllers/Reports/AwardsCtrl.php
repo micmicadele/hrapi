@@ -47,10 +47,14 @@ class AwardsCtrl extends Controller
             ->where('LevelID', '>=', 3)
             ->where('Division', '=', $branch->BrLoc)
             ->where('eRem', '=', 'Active')
+            ->whereNotIn('EmpID', function ($query) {
+                $query->select('EmpID')
+                    ->from('tbl_ExcludedAttendance');
+            })
             ->where('EmpID', '<', 4000)
             ->orderBy('Wname')
             ->get();
-
+     
         foreach ($Employees as $ee) {
 
             //if with sl,el,ml,pl,bl do not include in attendance
@@ -83,11 +87,11 @@ class AwardsCtrl extends Controller
                 foreach ($dtr as $records) {
                     $trdate = date('Y-m-d', strtotime($records->trdate));
 
-                    if ($records->wfh == 0) {
+                    if ((float) $records->wfh == 0) {
                         //employees with wfh are not included
-                        if ($records->total_discreps > 0) {
+                        if ((float) $records->total_discreps > 0) {
                             //validation of absent
-                            if ($records->absent > 0) {
+                            if ((float) $records->absent > 0) {
                                 $table_name = '';
                                 //validate absent if with adjustment
                                 switch (true) {
@@ -111,26 +115,25 @@ class AwardsCtrl extends Controller
                                     array_push($discrepancies, $ee->EmpID);
                                 }
                                 //
-                            } else if ($records->vl > 0) {
-
-                                $leave_data = DB::table('tLvMgt')
-                                    ->where('EmpID', $ee->EmpID)
-                                    ->where('LvType', '=', 'VACATION LEAVE')
-                                    ->whereRaw('? between CAST(dFrom AS DATE) AND CAST(dTo AS DATE)', [$ee->trdate])
-                                    ->whereRaw('DATEDIFF(DAY,CAST(FileDate as date),CAST(dFrom as date)) < ?', [3])
-                                    ->first();
-
-                                    return $leave_data;
-
-                                if (empty($leave_data)) {
-                                    array_push($employee_attendance, $ee->EmpID);
-                                } else {
-                                    array_push($discrepancies, $ee->EmpID);
-                                }
                             } else {
                                 array_push($discrepancies, $ee->EmpID);
                             }
                             //
+                        } else if ((float) $records->vl >= 0.5) {
+
+                            $leave_data = DB::connection('sqlsrv')
+                                ->table('tLvMgt')
+                                ->where('EmpID', $ee->EmpID)
+                                ->where('LvType', '=', 'VACATION LEAVE')
+                                ->whereRaw('? between CAST(dFrom AS DATE) AND CAST(dTo AS DATE)', [$trdate])
+                                ->whereRaw('DATEDIFF(DAY,CAST(FileDate as date),CAST(dFrom as date)) < ?', [3])
+                                ->first();
+
+                            if (empty($leave_data)) {
+                                array_push($employee_attendance, $ee->EmpID);
+                            } else {
+                                array_push($discrepancies, $ee->EmpID);
+                            }
                         } else {
                             //add checker for late filing of lvobotwfh
                             array_push($employee_attendance, $ee->EmpID);

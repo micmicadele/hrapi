@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Employee;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Timekeeper\DataFetchCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TDTRBranch;
+use App\Models\PayrollExtraction\TempDTRFinal;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
 use Illuminate\Http\Request;
@@ -31,6 +33,55 @@ class TimeLogsCtrl extends Controller
         return response($all_summary, 200);
     }
 
+    public function printAllLogs(string $employee_id)
+    {
+        set_time_limit(0);
+        $helper = new HelpersCtrl();
+        $ee = new DataFetchCtrl();
+        $final_array = (array) [];
+
+        $all_summary = DTRFinal::select(
+            DB::raw('RTRIM(pmonth) as month'),
+            DB::raw('RTRIM(pyear) as year'),
+            DB::raw("MONTH(pmonth + '1,1') as month_order"),
+        )
+            ->where('empid', '=', $employee_id)
+            ->distinct()
+            ->orderBy('year', 'asc')
+            ->orderBy('month_order', 'asc')
+            ->get();
+
+        foreach ($all_summary as $val) {
+
+            $month = trim($val->month);
+            $year = $val->year;
+
+            $month_int = date("m", strtotime($month));
+
+            $date_periods = $helper->dateRangeHandler($year, $month_int - 1);
+
+            $data = $this->finalizedDtr($employee_id, $date_periods);
+
+            $head = $ee->getEmployeeInformation($employee_id)->getData();
+
+            $head->month = $month;
+            $head->start_period = $date_periods->start_period;
+            $head->end_period = $date_periods->end_period;
+            //compute manager's attendance if == 1 and 2
+            $managers = null;
+
+            if ($head->LevelID <= 2) {
+                //
+                $managers = $this->computeManagersHours($data->dtr, $head);
+            }
+
+            array_push($final_array, ['head' => $head, 'body' => $data->dtr, 'time_schedules' => $data->time_id, 'remarks' => $data->remarks, 'manager' => $managers]);
+        }
+
+        $pdf = Pdf::loadView('TimeKeeper.print_tk_range', ['main' => $final_array])->setPaper('legal', 'portrait');
+        return $pdf->stream('compiled_daily_time_record_.' . $employee_id . ".pdf"); // ->download
+    }
+
     public function printLogs(string $employee_id, string $month, string $year)
     {
         set_time_limit(0);
@@ -41,30 +92,424 @@ class TimeLogsCtrl extends Controller
 
         $date_periods = $helper->dateRangeHandler($year, $month_int - 1);
 
-        $time_id = DTRFinal::select('DtrFinal.timeid', 'lbTimeSched.descript')
-            ->leftJoin('lbTimeSched', 'lbTimeSched.timeid', '=', 'DtrFinal.timeid')
-            ->where('empid', '=', $employee_id)
-            ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
-            ->distinct('DtrFinal.timeid')
-            ->orderBy('DtrFinal.timeid', 'asc')
-            ->get();
+        $data = $this->finalizedDtr($employee_id, $date_periods);
+
+        if (count($data->dtr) == 0) {
+            return response()->json(['message' => 'No Finalized DTR for the selected date'], 400);
+        }
 
         $head = $ee->getEmployeeInformation($employee_id)->getData();
 
         $head->month = $month;
-        $head->period = $date_periods->start_period . ' - ' . $date_periods->end_period;
-        $head->time_schedules = $time_id;
+        $head->start_period = $date_periods->start_period;
+        $head->end_period = $date_periods->end_period;
 
-        $dtr = DTRFinal::where('EmpID', '=', $employee_id)
+        //compute manager's attendance if == 1 and 2
+        $managers = null;
+
+        if ($head->LevelID <= 2) {
+            //
+            $managers = $this->computeManagersHours($data->dtr, $head);
+        }
+
+        $pdf = Pdf::loadView('TimeKeeper.print_tk', ['head' => $head, 'body' => $data->dtr, 'time_schedules' => $data->time_id, 'remarks' => $data->remarks, 'manager' => $managers])->setPaper('legal', 'portrait');
+        return $pdf->stream('daily_time_record_.' . $employee_id . '_for_' . $date_periods->start_period . ' - ' . $date_periods->end_period . ".pdf"); // ->download
+    }
+
+    public function finalizedDtr($employee_id, $date_periods)
+    {
+        $table_to_use = 'DtrFinal';
+        $dtr = [];
+
+        $posted_dtr = DTRFinal::select(
+            DB::raw('SUM(uniqueid) as id'),
+            'empid',
+            'in1',
+            'out1',
+            'in2',
+            'out2',
+            'trdate',
+            'late',
+            'ut',
+            'otcode',
+            'ut',
+            'nd',
+            'absent',
+            'sl',
+            'el',
+            'vl',
+            'bl',
+            'pl',
+            'ml',
+            'ob',
+            'wfh',
+            'sus',
+            'timeid',
+            'hol',
+            'wsus',
+        )
+            ->where('empid', '=', $employee_id)
+            ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->groupBy(
+                'empid',
+                'in1',
+                'out1',
+                'in2',
+                'out2',
+                'trdate',
+                'late',
+                'ut',
+                'otcode',
+                'ut',
+                'nd',
+                'absent',
+                'sl',
+                'el',
+                'vl',
+                'bl',
+                'pl',
+                'ml',
+                'ob',
+                'wfh',
+                'sus',
+                'timeid',
+                'hol',
+                'wsus',
+            )
+            ->orderBy('DtrFinal.trdate', 'asc')
+            ->get();
+
+        $temp_dtr = TempDTRFinal::select(
+            DB::raw('SUM(uniqueid) as id'),
+            'empid',
+            'in1',
+            'out1',
+            'in2',
+            'out2',
+            'trdate',
+            'late',
+            'ut',
+            'otcode',
+            'ut',
+            'nd',
+            'absent',
+            'sl',
+            'el',
+            'vl',
+            'bl',
+            'pl',
+            'ml',
+            'ob',
+            'wfh',
+            'sus',
+            'timeid',
+            'hol',
+            'wsus',
+        )
+            ->where('empid', '=', $employee_id)
+            ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->groupBy(
+                'empid',
+                'in1',
+                'out1',
+                'in2',
+                'out2',
+                'trdate',
+                'late',
+                'ut',
+                'otcode',
+                'ut',
+                'nd',
+                'absent',
+                'sl',
+                'el',
+                'vl',
+                'bl',
+                'pl',
+                'ml',
+                'ob',
+                'wfh',
+                'sus',
+                'timeid',
+                'hol',
+                'wsus',
+            )
+            ->orderBy('tempDtrFinal.trdate', 'asc')
+            ->get();
+
+        if (count($temp_dtr) > 0) {
+            $dtr = $temp_dtr;
+            $table_to_use = 'tempDtrFinal';
+        }
+
+        if (count($posted_dtr) > 0) {
+            $dtr = $posted_dtr;
+            $table_to_use = 'DtrFinal';
+        }
+
+        $time_id = DB::connection('sqlsrv')->table($table_to_use)
+            ->select($table_to_use . '.timeid', 'lbTimeSched.descript')
+            ->leftJoin('lbTimeSched', 'lbTimeSched.timeid', '=', $table_to_use . '.timeid')
+            ->where('empid', '=', $employee_id)
+            ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->distinct($table_to_use . '.timeid')
+            ->orderBy($table_to_use . '.timeid', 'asc')
+            ->get();
+
+        $remarks = DB::connection('sqlsrv')->table('lbdateAdj')
+            ->select('trdate', DB::raw('RTRIM(remarks) as remarks'))
+            ->where('empid', '=', $employee_id)
+            ->where('remarks', '!=', '')
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->orderBy('trdate', 'asc')
             ->get();
 
-        if (count($dtr) == 0) {
-            return response()->json(['message' => 'No Finalized DTR for the selected date'], 400);
+        foreach ($dtr as $value) {
+
+            //data from dtr
+            $today = date("w", strtotime($value['trdate']));
+
+
+            //get rest day based on time id
+
+            $time_schedule = TimeSchedLibrary::where('timeid', '=', $value['timeid'])->first();
+
+            $rest_day = (object) [
+                'Sunday' => is_null($time_schedule->timeinsun1) && is_null($time_schedule->timeoutsun1) ? 0 : 10,
+                'Monday' => is_null($time_schedule->timein1) && is_null($time_schedule->timeout1) ? 1 : 10,
+                'Tuesday' => is_null($time_schedule->timeintue1) && is_null($time_schedule->timeouttue1) ? 2 : 10,
+                'Wednesday' => is_null($time_schedule->timeinwed1) && is_null($time_schedule->timeoutwed1) ? 3 : 10,
+                'Thursday' => is_null($time_schedule->timeinthu1) && is_null($time_schedule->timeoutthu1) ? 4 : 10,
+                'Friday' => is_null($time_schedule->timeinfri1) && is_null($time_schedule->timeoutfri1) ? 5 : 10,
+                'Saturday' => is_null($time_schedule->timeinsat1) && is_null($time_schedule->timeoutsat1) ? 6 : 10,
+            ];
+
+
+            if ($rest_day->Sunday == $today) {
+                $value['is_rd'] = 1;
+            } elseif ($rest_day->Monday == $today) {
+                $value['is_rd'] = 1;
+            } elseif ($rest_day->Tuesday == $today) {
+                $value['is_rd'] = 1;
+            } elseif ($rest_day->Wednesday == $today) {
+                $value['is_rd'] = 1;
+            } elseif ($rest_day->Thursday == $today) {
+                $value['is_rd'] = 1;
+            } elseif ($rest_day->Friday == $today) {
+                $value['is_rd'] = 1;
+            } elseif ($rest_day->Saturday == $today) {
+                $value['is_rd'] = 1;
+            }
         }
 
-        $pdf = Pdf::loadView('TimeKeeper.print_tk', ['head' => $head, 'body' => $dtr])->setPaper('a4', 'landscape');
-        return $pdf->stream('daily_time_record_.' . $employee_id . '_for_' . $date_periods->start_period . ' - ' . $date_periods->end_period . ".pdf"); // ->download
+        return (object) ['dtr' => $dtr, 'time_id' => $time_id, 'remarks' => $remarks];
+    }
+
+    public function computeManagersHours($data, $employee_details)
+    {
+
+        $total_array = (array) [
+            'total_rendered_hours' => 0,
+            'required_rendered_hours' => 0,
+            'lost_hours' => 0,
+            'excess_hours' => 0,
+        ];
+
+        $data_fetch = new DataFetchCtrl();
+
+        foreach ($data as $value) {
+
+            $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, (object) $value);
+            $official_business_trip = $data_fetch->getBusinessTrip($employee_details->EmpID, $value['trdate'], $employee_details->LevelID);
+
+
+            //set logs
+            $logs = [
+                !empty($value['in1']) ? new DateTime($value['in1']) : null,
+                !empty($value['out1']) ? new DateTime($value['out1']) : null,
+                !empty($value['in2']) ? new DateTime($value['in2']) : null,
+                !empty($value['out2']) ? new DateTime($value['out2']) : null,
+            ];
+
+            //remove nulls
+            $filtered_logs = array_filter($logs);
+
+            $rendered_hours = 0;
+            $required_hours = 0;
+            $lost_hours = 0;
+            $excess_hours = 0;
+
+            if (count($filtered_logs) > 0) {
+                //make min and max
+                $min_max_logs = ['max' => max($filtered_logs), 'min' => min($filtered_logs)];
+
+                $in = $min_max_logs['min'];
+                $out = $min_max_logs['max'];
+
+                $total_hours = $this->getTotalHours($in, $out);
+
+                $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ? ($total_hours->format('%h') * 60) + (($total_hours->format('%i') > 0 && count($logs) > 0) ? $total_hours->format('%i') : 0) : 0;
+
+                if ($value['ob'] > 0) {
+
+                    $ob_time1 = new DateTime($official_business_trip->dDepTime);
+                    $ob_time2 = new DateTime($official_business_trip->dArvTime);
+
+                    // if ee have log1 and log2 and the rendered hours will be the log1 and log2
+                    if (min($filtered_logs) != max($filtered_logs)) {
+                        $total_hours = $this->getTotalHours($in, $out);
+
+                        $rendered_hours = $total_hours->format('%h') * 60;
+                    }
+
+                    // if ee have log1 and ob arrival, arrival time will the log2
+                    else if (min($filtered_logs) == max($filtered_logs)) {
+                        // if ee did not yet set their ob arr, then make rendered automatic to 8hrs -krbx
+                        if (empty($official_business_trip->dArvTime)) {
+
+                            if ($value['ob'] == .5) {
+                                $rendered_hours = 300; // set to 9hrs, may minus 60 sa baba as lunch break -krbx
+                            } else if ($value['ob'] == 1) {
+                                $rendered_hours = 540; // set to 9hrs, may minus 60 sa baba as lunch break -krbx
+                            }
+                        } else {
+                            $total_hours = $this->getTotalHours($in, $ob_time2);
+
+                            $rendered_hours =  $total_hours->format('%h') * 60;
+                        }
+                    }
+                }
+
+                $rendered_hours = $rendered_hours > 0 ?  $rendered_hours - 60 : 0;
+            } elseif ($value['wfh'] > 0) {
+                if ($value['wfh'] == 1) {
+                    $rendered_hours = 480;
+                } elseif ($value['wfh'] == .5) {
+                    $rendered_hours = 240;
+                }
+            } elseif ($value['ob'] > 0) {
+
+                $ob_time1 = new DateTime($official_business_trip->dDepTime);
+                $ob_time2 = new DateTime($official_business_trip->dArvTime);
+
+                if ($value['ob'] == 1) {
+                    $total_hours = $this->getTotalHours($ob_time1, $ob_time2);
+                    $rendered_hours =  $total_hours->format('%h') * 60;
+                } elseif ($value['ob'] == .5) {
+                    $total_hours = $this->getTotalHours($ob_time1, $ob_time2);
+                    $rendered_hours =  $total_hours->format('%h') * 60;
+                }
+            } else {
+                $rendered_hours = (count($filtered_logs) > 0) ? 0 : $rendered_hours;
+            }
+
+            //reset required to 0 if no logs and with holvlslel
+            if ($required_logs['no_of_logs'] === 0 || $value['hol'] > 0 || $value['sl'] > 0 || $value['vl'] > 0 || $value['el'] > 0) {
+                $required_hours = 0;
+            } else {
+                $required_hours = 0;
+                if (count($filtered_logs) == 0) {
+                    $required_hours = 480;
+                } else {
+                    if ($employee_details->Division == 'Eternal Gardens - Head Office') {
+                        $required_hours = 540;
+                    } else {
+                        $required_hours = 480;
+                    }
+                }
+            }
+
+            if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('D', strtotime($value['trdate'])) == 'Fri' && $value['sl'] <= 0 && $value['vl'] <= 0 && $value['el'] <= 0) {
+                $required_hours = 480;
+            }
+
+            if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5) {
+
+                $required_hours = 240;
+            }
+
+            $lost_hours = ((int)$required_hours > (int) $rendered_hours) ? (int)$required_hours - (int)$rendered_hours : 0;
+
+            if ($rendered_hours > 0) {
+                if ((int)$rendered_hours < (int)($required_hours)) {
+                    if ((int) $lost_hours > 60) {
+
+                        $total_lost = $required_hours - $rendered_hours;
+                        $total_lost = (float) $total_lost / 60;
+                        $totalhr = explode('.', $total_lost)[0];
+                        $totalmin = explode('.', $total_lost)[1] ?? 0;
+
+                        if ((int) $totalmin > 0) {
+                            $lost_hours = ((int) $totalhr * 60) + (floatval("0." . (string) $totalmin) * 60);
+                        } else {
+                            $lost_hours = (int) $totalhr * 60;
+                        }
+                    } else {
+                        $lost_hours = (int) $lost_hours;
+                    }
+                }
+            }
+
+            if ($value['sl'] > 0 || $value['vl'] > 0 || $value['ob'] > 0 || $value['hol'] > 0 || $value['wfh'] == 1 || $value['el'] > 0) {
+                $lost_hours = 0;
+            }
+
+            if ($required_hours == 0) {
+                if (count($filtered_logs) == 0) {
+                    $excess_hours = 0;
+                } else {
+                    $excess_hours = $rendered_hours;
+                }
+            } else {
+                $excess_hours = $rendered_hours - $required_hours;
+                if ($excess_hours <= 0) {
+                    $excess_hours = 0;
+                } else {
+                    $excess_hours;
+                }
+            }
+
+            //others
+            $total_array['total_rendered_hours'] += round((float) $rendered_hours);
+            $total_array['required_rendered_hours'] += round((float) $required_hours);
+        }
+
+        $difference = $total_array['required_rendered_hours'] - $total_array['total_rendered_hours'];
+
+        $total_array['lost_hours'] = $difference > 0 ? $difference : 0;
+        $total_array['excess_hours'] = $difference < 0 ? $difference * -1 : 0;
+
+        return $total_array;
+    }
+
+    public function getTotalHours($log1, $log2)
+    {
+        $interval = $log1->diff($log2);
+        return $interval;
+    }
+
+    public function computeMinutes($base_time, $end_time, $type)
+    {
+        $minutes = 0;
+
+        $date1 = new DateTime($base_time->format('Y-m-d H:i'));
+        $date2 = new DateTime($end_time->format('Y-m-d H:i'));
+        $interval = $date1->diff($date2);
+        $minutes += $interval->format('%i');
+        $minutes += $interval->format('%h') * 60;
+
+        if ($date1->format('Y-m-d H:i') > $date2->format('Y-m-d H:i')) {
+            if ($type == 1) {
+                return 0;
+            } elseif ($type == 2) {
+                return $minutes;
+            }
+        } else {
+            if ($type == 1) {
+                return $minutes;
+            } elseif ($type == 2) {
+                return 0;
+            }
+        }
     }
 }

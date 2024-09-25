@@ -102,9 +102,12 @@ class DataFetchCtrl extends Controller
             'tEmployee.TimeID',
             'tEmployee.PayFreq',
             DB::raw('SUM(hr_tbl_leavehist.slbalance) as SL'),
-            DB::raw('SUM(hr_tbl_leavehist.vlbalance) as VL')
+            DB::raw('SUM(hr_tbl_leavehist.vlbalance) as VL'),
+            DB::raw("RTRIM(lbBranch.BrCode) as BrCode"),
+            DB::raw("RTRIM(lbBranch.Company) as Company"),
         )
             ->leftJoin('hr_tbl_leavehist', 'tEmployee.EmpID', '=', 'hr_tbl_leavehist.empid')
+            ->leftJoin('lbBranch', 'tEmployee.Division', '=', 'lbBranch.BrLoc')
             ->groupBy(
                 'tEmployee.EmpID',
                 'tEmployee.Fname',
@@ -119,6 +122,8 @@ class DataFetchCtrl extends Controller
                 'tEmployee.Sex',
                 'tEmployee.TimeID',
                 'tEmployee.PayFreq',
+                'lbBranch.BrCode',
+                'lbBranch.Company'
             )
             ->where('tEmployee.EmpID', '=', $employee_id)
             ->first();
@@ -609,7 +614,9 @@ class DataFetchCtrl extends Controller
 
         $min_and_max_logs = $this->getMinAndMaxLogs($logs);
 
-        return (array) ['is_required' => true, 'min_and_max_logs' => $min_and_max_logs, 'no_of_logs' => $no_of_logs, 'requiredLogs' => $requiredLogs, 'schedule' => $schedule];
+        $is_required = $no_of_logs > 0 ? true : false;
+
+        return (array) ['is_required' => $is_required, 'min_and_max_logs' => $min_and_max_logs, 'no_of_logs' => $no_of_logs, 'requiredLogs' => $requiredLogs, 'schedule' => $schedule];
     }
 
     public function getRenderedLogs(string $tr_date, object $employee_info)

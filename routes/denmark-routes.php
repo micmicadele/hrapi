@@ -5,10 +5,12 @@ use App\Http\Controllers\Library\ContractualsCtrl;
 use App\Http\Controllers\Employee\COECtrl;
 use App\Http\Controllers\Employee\DisciplinaryActionCtrl;
 use App\Http\Controllers\Employee\EmployeeInformationCtrl;
+use App\Http\Controllers\Employee\EmploymentRecordsCtrl;
 use App\Http\Controllers\Employee\EmployeeSalaryEntryCtrl;
 use App\Http\Controllers\Employee\EmployeeStatusCtrl;
 use App\Http\Controllers\Employee\EntryInterviewCtrl;
 use App\Http\Controllers\Employee\ExitInterviewCtrl;
+use App\Http\Controllers\Employee\ScheduledLeaveCtrl;
 use App\Http\Controllers\Employee\SuspensionEntryCtrl;
 use App\Http\Controllers\Employee\TemporaryBranchAssignmentCtrl;
 use App\Http\Controllers\Employee\TimeLogsCtrl;
@@ -47,7 +49,6 @@ use App\Http\Controllers\Tasks\SkeletalScheduleCtrl;
 use App\Http\Controllers\Tasks\SkipLevelCtrl;
 use App\Http\Controllers\Tasks\StaffToSupCtrl;
 use App\Http\Controllers\Tasks\TrainingAndEvaluation;
-use App\Http\Controllers\Timekeeper\UtilityCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use Illuminate\Support\Facades\Route;
 
@@ -95,6 +96,18 @@ Route::group(
         Route::post('/store', [EmployeeInformationCtrl::class, 'store']);
         Route::post('/upload-image', [EmployeeInformationCtrl::class, 'saveImage']);
         Route::patch('/update/{EmpID}', [EmployeeInformationCtrl::class, 'update']);
+    }
+);
+
+//Employee Records
+Route::group(
+    ['prefix' => 'employee/awards-and-recognition'],
+    function () {
+        Route::get('/{EmpID}', [EmploymentRecordsCtrl::class, 'index']);
+        Route::get('/show/{EmpID}', [EmploymentRecordsCtrl::class, 'show']);
+        Route::get('/print/{EmpID}', [EmploymentRecordsCtrl::class, 'print']);
+        Route::post('/save', [EmploymentRecordsCtrl::class, 'store']);
+        Route::delete('/delete/{id}/{UserID}', [EmploymentRecordsCtrl::class, 'destroy']);
     }
 );
 
@@ -192,6 +205,23 @@ Route::group(
     }
 );
 
+//schedule 
+Route::group(
+    ['prefix' => 'employee/scheduled-leave'],
+    function () {
+        Route::get('/get-employee-details/{EmpID}', [ScheduledLeaveCtrl::class, 'getEmployeeDetails']);
+        Route::get('/print/{EmpID}/{year}', [ScheduledLeaveCtrl::class, 'printScheduledLeave']);
+        Route::get('/get-dashboard/{EmpID}/{year}', [ScheduledLeaveCtrl::class, 'index']);
+        Route::get('/show-details/{id}', [ScheduledLeaveCtrl::class, 'show']);
+        Route::post('/save', [ScheduledLeaveCtrl::class, 'store']);
+        Route::post('/compute', [ScheduledLeaveCtrl::class, 'computeCredits']);
+        Route::post('/post', [ScheduledLeaveCtrl::class, 'postSchedule']);
+        Route::patch('/update/{id}', [ScheduledLeaveCtrl::class, 'update']);
+        Route::delete('/delete-schedule/{id}', [ScheduledLeaveCtrl::class, 'delete']);
+    }
+);
+
+
 // Leave ledger
 Route::group(
     ['prefix' => 'reports/leave-ledger'],
@@ -201,9 +231,10 @@ Route::group(
         Route::patch('/edit-leave-credits/{EmpID}', [LeaveLedgerCtrl::class, 'update']);
         Route::post('/generate-new-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOnDateRange']);
         Route::post('/generate-all-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOfAllEmployees']);
-       // Route::post('/load-ledger', [HelpersCtrl::class, 'loadLeaveLedger']);
+        //  Route::post('/load-ledger', [HelpersCtrl::class, 'fixDtrFinalCol']);
     }
 );
+
 
 // advances ledger
 Route::group(
@@ -218,8 +249,6 @@ Route::group(
 Route::group(
     ['prefix' => 'reports/loans'],
     function () {
-        // Route::get('/find-loans', [LoanLedgerCtrl::class, 'fixLoanDiscrepancies']);
-        //
         Route::get('/get-loans/{EmpID}', [LoanLedgerCtrl::class, 'getLoans']);
         Route::get('/print-loan/{loan_id}/{employee_id}/{user_id}', [LoanLedgerCtrl::class, 'printLoan']);
         Route::get('/fetch-loan/{loan_id}/{employee_id}', [LoanLedgerCtrl::class, 'show']);
@@ -244,6 +273,7 @@ Route::group(
     function () {
         Route::get('/get-cutoff/{empid}', [TimeLogsCtrl::class, 'getCutOff']);
         Route::get('/print/{empid}/{month}/{year}', [TimeLogsCtrl::class, 'printLogs']);
+        Route::get('/print-all/{empid}', [TimeLogsCtrl::class, 'printAllLogs']);
     }
 );
 
@@ -290,7 +320,7 @@ Route::resource('tasks/applicants', ApplicantCtrl::class);
 Route::group(
     ['prefix' => 'tasks/acknowledgement-letter'],
     function () {
-        Route::get('/print/{empid}/{interview_status}/{interview_date}/{meeting_id}/{meeting_passcode}/{language}', [AcknowledgementLetterCtrl::class, 'printAL']);
+        Route::get('/print/{empid}/{interview_status}/{interview_date}/{meeting_id}/{meeting_passcode}/{language}/{notice}', [AcknowledgementLetterCtrl::class, 'printAL']);
         Route::get('/employees/resigned', [AcknowledgementLetterCtrl::class, 'getResignedEmployees']);
         Route::get('/generate-clearance-forms/{empid}', [AcknowledgementLetterCtrl::class, 'printClearanceForms']);
     }
@@ -364,8 +394,8 @@ Route::group(
         Route::get('/print/individual/{id}', [StaffToSupCtrl::class, 'printIndividualResult']);
         Route::get('/print/overall/{id}', [StaffToSupCtrl::class, 'printOverAllResult']);
         Route::get('/evaluators/{headid}', [StaffToSupCtrl::class, 'showEvaluators']);
-        Route::patch('/post/{id}', [StaffToSupCtrl::class, 'postAssessment']);
         Route::post('/save', [StaffToSupCtrl::class, 'store']);
+        Route::patch('/post/{id}', [StaffToSupCtrl::class, 'postAssessment']);
         Route::patch('/update/{headid}', [StaffToSupCtrl::class, 'update']);
     }
 );
@@ -380,8 +410,8 @@ Route::group(
         Route::get('/print/overall/{id}', [BoxToolsCtrl::class, 'printOverAllResult']);
         Route::get('/print/blank-form/{UserID}', [BoxToolsCtrl::class, 'printBlankForm']);
         Route::get('/evaluators/{headid}', [BoxToolsCtrl::class, 'showToBeEvaluated']);
-        Route::patch('/post/{id}', [BoxToolsCtrl::class, 'postAssessment']);
         Route::post('/save', [BoxToolsCtrl::class, 'store']);
+        Route::patch('/post/{id}', [BoxToolsCtrl::class, 'postAssessment']);
         Route::patch('/update/{headid}', [BoxToolsCtrl::class, 'update']);
     }
 );
@@ -482,6 +512,7 @@ Route::group(
         Route::get('/cutoff/{year}', [AttendanceSummaryCtrl::class, 'getCutOff']);
         Route::get('/yearlySummary/{year}', [ThirteenthMonthAttendance::class, 'getYearlySummary']);
         Route::get('/breakDown/{EmpID}/{year}', [ThirteenthMonthAttendance::class, 'showBreakdown']);
+        Route::get('/absences-report/{month}/{year}/{UserID}', [AttendanceSummaryCtrl::class, 'getAbsencesReport']);
         Route::post('/generateExcel', [ThirteenthMonthAttendance::class, 'extractToExcel']);
         Route::post('/finalize', [AttendanceSummaryCtrl::class, 'finalizationOfDTR']);
         Route::post('/finalizeYearlySummary', [ThirteenthMonthAttendance::class, 'extractionOfThirteenthMonth']);
@@ -553,7 +584,7 @@ Route::group(
         Route::get('/branch/list', [EmployeeDataTransferCtrl::class, 'branch']);
         Route::get('/employees/list', [EmployeeDataTransferCtrl::class, 'index']);
         Route::post('/branch/employees', [LibraryCtrl::class, 'getEmployeesOfBranch']);
-        Route::get('/employees/active', [LibraryCtrl::class, 'getActiveEmployees']);
+        Route::get('/employees/{type}', [LibraryCtrl::class, 'getActiveEmployees']);
         //jd
         Route::get('/jd/{id}', [LibraryCtrl::class, 'getJobDescription']);
         //branches

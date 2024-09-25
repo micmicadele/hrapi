@@ -24,7 +24,7 @@ class AttendanceSummaryCtrl extends Controller
     public function finalizationOfDTR(Request $request)
     {
         set_time_limit(0);
-        
+
         //variables for summary
         //pay month from UI is -1 because we extract the timelogs from the past month and then set the pay month to the current
         //date handling
@@ -108,6 +108,7 @@ class AttendanceSummaryCtrl extends Controller
                 DB::raw("SUM(ut) as sum_ut"),
                 DB::raw("SUM(hol) as sum_hol"),
                 DB::raw("SUM(vl) as sum_vl"),
+                DB::raw("SUM(el) as sum_el"),
                 DB::raw("SUM(sl) as sum_sl"),
                 DB::raw("SUM(bl) as sum_bl"),
                 DB::raw("SUM(pl) as sum_pl"),
@@ -416,6 +417,7 @@ class AttendanceSummaryCtrl extends Controller
             'official_business' =>  $total_ob,
             'work_suspension' =>  $sum_val->sum_wsus,
             'vacation_leave' =>  $sum_val->sum_vl,
+            'emergency_leave' => $sum_val->sum_el,
             'sick_leave' =>  $sum_val->sum_sl,
             'paternity_leave' => $sum_val->sum_pl,
             'maternity_leave' => $sum_val->sum_ml,
@@ -589,5 +591,33 @@ class AttendanceSummaryCtrl extends Controller
     {
         AttendanceSummary::where('pmonth', '=', $details->pmonth)->where('pyear', '=', $details->pyear)->where('division', '=', $details->division)->delete();
         OTDetails::where('pmonth', '=', $details->pmonth)->where('pyear', '=', $details->pyear)->where('division', '=', $details->division)->delete();
+    }
+
+    public function getAbsencesReport($month, $year, $UserID)
+    {
+        $history_data = (object) [
+            'program_name' => 'HRv2',
+            'action_type' => 'ATTENDANCE OF ABSENCES',
+            'UserID' => $UserID,
+        ];
+
+        $helper = new HelpersCtrl();
+
+        $helper->saveTransactionHistory($history_data);
+
+        $date_periods = $this->dateRangeHandler($year, $month);
+
+        $data = DTRFinal::select(
+            DB::raw("RTRIM(tEmployee.Division) as Division"),
+            DB::raw("SUM(DtrFinal.absent) as sum_absent"),
+        )
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'DtrFinal.empid')
+            ->where('tEmployee.eRem', '=', 'Active')
+            ->whereBetween('DtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->groupBy('tEmployee.Division')
+            ->orderBy('tEmployee.Division')
+            ->get();
+
+        return $data;
     }
 }

@@ -25,6 +25,7 @@ class TempDTRFinal extends Model
         'nd',
         'absent',
         'sl',
+        'el',
         'vl',
         'bl',
         'pl',

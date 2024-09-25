@@ -104,18 +104,19 @@ class ExitInterviewCtrl extends Controller
             ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee_exit.Empid')
             ->where('tEmployee_exit.uid', '=', $headid)
             ->where('tEmployee_exit.Empid', '=', $empid)
-            ->where('tEmployee_exit.posted', '=', 1)
+            // ->where('tEmployee_exit.posted', '=', 1) removed - 06-19-2024
             ->first();
 
         $entry_data = EmploymentHistory::where('Empid', '=', $empid)
             ->orderBy('uid', 'asc')
             ->first();
 
-        $head->entry_salary = $entry_data->Salary;
-        $head->entry_position = $entry_data->Positn;
+   
+        $head['entry_salary'] = $entry_data?->Salary ? $entry_data->Salary : 'Not Indicated';
+        $head['entry_position'] = $entry_data?->Positn ? trim($entry_data->Positn) : 'Not Indicated';
 
-        $head->lengthofservice = $this->getLengthOfService($head->dHired, $head->separation);
-
+        $head['lengthofservice'] = $this->getLengthOfService($head['dHired'], $head['separation']);
+    
         if (!empty($head)) {
             return response()->json($head, 200);
         }

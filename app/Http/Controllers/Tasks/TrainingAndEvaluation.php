@@ -68,7 +68,7 @@ class TrainingAndEvaluation extends Controller
     public function index($year)
     {
         $data = TrainingAndEval::orderBy('event_id', 'desc')
-            // ->whereYear('event_date_time', $year)
+            ->whereYear('event_date_time', $year)
             ->get();
 
 
@@ -452,9 +452,9 @@ class TrainingAndEvaluation extends Controller
         }
 
         $data->all_comments = TrainingAndEvalBody::select('comments')
-        ->where('table_training_and_eval_body.event_id', '=', $event_id)
-        ->where('table_training_and_eval_body.status', '=', 1)
-        ->get();
+            ->where('table_training_and_eval_body.event_id', '=', $event_id)
+            ->where('table_training_and_eval_body.status', '=', 1)
+            ->get();
 
         $pdf = Pdf::loadView('Training.print_training_overall', ['head' => $data])->setPaper('legal', 'portrait');
         return $pdf->stream('training_feedback_results_overall_with_eventid_' . $event_id . '.pdf'); // ->download

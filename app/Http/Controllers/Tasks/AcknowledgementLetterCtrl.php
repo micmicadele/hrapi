@@ -14,22 +14,22 @@ class AcknowledgementLetterCtrl extends Controller
     public function getResignedEmployees()
     {
         $employee_info = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Lname),', ', RTRIM(Fname), ' ', RTRIM(Mname)) as Wname"), 'tEmployee.EmpID')
-        ->leftJoin('tEmployee_status', 'tEmployee_status.empid', '=', 'tEmployee.EmpID')
-        ->where('eRem', '=', 'Active')
-        ->whereNotNull('separation')
-        ->distinct('Wname', 'tEmployee_status.empid')
-        ->orderBy('Wname')
-        ->get();
+            ->leftJoin('tEmployee_status', 'tEmployee_status.empid', '=', 'tEmployee.EmpID')
+            ->where('eRem', '=', 'Active')
+            ->whereNotNull('separation')
+            ->distinct('Wname', 'tEmployee_status.empid')
+            ->orderBy('Wname')
+            ->get();
 
         return response()->json($employee_info);
     }
 
-    public function printAL($empid, $interview_status, $interview_date, $meeting_id, $meeting_passcode, $language)
+    public function printAL($empid, $interview_status, $interview_date, $meeting_id, $meeting_passcode, $language, $notice)
     {
 
-        $employee_info = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Lname),', ', RTRIM(Fname), ' ', RTRIM(Mname)) as Wname"), 'Sex', 'Lname', 'Mname', 'Fname', 'Positn', 'Division')
-        ->where('EmpID', '=', $empid)
-        ->first();
+        $employee_info = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Lname),', ', RTRIM(Fname), ' ', RTRIM(Mname)) as Wname"), 'Sex', 'Lname', 'Mname', 'Fname', 'Positn', 'Division', 'eStatus')
+            ->where('EmpID', '=', $empid)
+            ->first();
 
         $separation_date = tEmployeeStatus::select('separation')
             ->where('EmpID', '=', $empid)
@@ -37,7 +37,7 @@ class AcknowledgementLetterCtrl extends Controller
             ->orderBy('uid', 'desc')
             ->first();
 
-        if(empty($separation_date)) {
+        if (empty($separation_date)) {
             echo 'No payroll status with separation date encoded.';
             return;
         }
@@ -47,31 +47,31 @@ class AcknowledgementLetterCtrl extends Controller
         $employee_info->interviewdate = $interview_date;
         $employee_info->meetingid = $meeting_id;
         $employee_info->passcode = $meeting_passcode;
+        $employee_info->notice = $notice;
 
         //maam evan
         $hr_manager = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Fname),' ', RTRIM(Mname), ' - ', RTRIM(Lname)) as Wname"), 'Positn')
-        ->where('EmpID', '=', 350)
-        ->first();
+            ->where('EmpID', '=', 350)
+            ->first();
 
-
-        $pdf = Pdf::loadView('ExitInterview.print_ei_'.$language, ['head' =>$employee_info, 'hr_manager' => $hr_manager,])->setPaper('legal', 'portrait');
-        return $pdf->stream("Acknowledgement_Letter_".$employee_info->Fname."_".$empid.".pdf"); // ->download
+        $pdf = Pdf::loadView('ExitInterview.print_ei_' . $language, ['head' => $employee_info, 'hr_manager' => $hr_manager,])->setPaper('legal', 'portrait');
+        return $pdf->stream("Acknowledgement_Letter_" . $employee_info->Fname . "_" . $empid . ".pdf"); // ->download
     }
 
     public function printClearanceForms(string $empid)
     {
 
         $employee_info = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Fname),' ', RTRIM(LEFT(Mname,1)), '. ', RTRIM(Lname)) as Wname"), 'Fname', 'Positn', 'Division')
-        ->where('EmpID', '=', $empid)
-        ->first();
+            ->where('EmpID', '=', $empid)
+            ->first();
 
         $separation_date = tEmployeeStatus::select('separation')
-        ->where('EmpID', '=', $empid)
-        ->whereNotNull('separation')
-        ->orderBy('uid', 'desc')
-        ->first();
+            ->where('EmpID', '=', $empid)
+            ->whereNotNull('separation')
+            ->orderBy('uid', 'desc')
+            ->first();
 
-        if(empty($separation_date)) {
+        if (empty($separation_date)) {
             echo 'No payroll status with separation date encoded.';
             return;
         }
@@ -80,12 +80,12 @@ class AcknowledgementLetterCtrl extends Controller
 
         //maam evan
         $hr_manager = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Fname),' ', RTRIM(Mname), ' - ', RTRIM(Lname)) as Wname"), 'Positn')
-        ->where('EmpID', '=', 350)
-        ->first();
+            ->where('EmpID', '=', 350)
+            ->first();
 
         $forms = (array) [
             'ALIW BROADCASTING CORP. (Pasig)',
-             'BUSINESS MIRROR (Makati) & PHIL. GRAPHIC PUBLISHING HOUSE, INC. (Makati)',
+            'BUSINESS MIRROR (Makati) & PHIL. GRAPHIC PUBLISHING HOUSE, INC. (Makati)',
             'CITYSTATE SAVINGS BANK, INC. (Pasig)',
             'ETERNAL PLANS, INC. (Pasig)',
             'FIG FINANCE COMPANY (Makati)',
@@ -97,7 +97,7 @@ class AcknowledgementLetterCtrl extends Controller
             'ETERNAL GARDENS CONSTRUCTION & DEVELOPMENT CORPORATION'
         ];
 
-        $pdf = Pdf::loadView('ExitInterview.print_clearance_forms', ['ee_info' =>$employee_info, 'hr_manager' => $hr_manager, 'forms' => $forms])->setPaper('letter', 'portrait');
-        return $pdf->stream("Clearance_Forms".$employee_info->Fname.".pdf"); // ->download
+        $pdf = Pdf::loadView('ExitInterview.print_clearance_forms', ['ee_info' => $employee_info, 'hr_manager' => $hr_manager, 'forms' => $forms])->setPaper('letter', 'portrait');
+        return $pdf->stream("Clearance_Forms" . $employee_info->Fname . ".pdf"); // ->download
     }
 }
