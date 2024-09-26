@@ -218,9 +218,12 @@ class TrainingAndEvaluation extends Controller
                 'copy' => $request->bond_details['copy'],
             ];
 
-            if (!$attendee->exclude_bond) {
-                $this->addBond($bond_details);
+            if ($attendee->exclude_bond) {
+                $bond_details['StartBond'] = date('Y-m-d', strtotime($bond_details['SemDateFrom']));
+                $bond_details['EndBond'] = date('Y-m-d', strtotime($bond_details['SemDateFrom']));
             }
+
+            $this->addBond($bond_details);
         }
     }
 
@@ -254,9 +257,12 @@ class TrainingAndEvaluation extends Controller
                     'copy' => $request->bond_details['copy'],
                 ];
 
-                if (!$ee->exclude_bond) {
-                    $this->addBond($bond_details);
+                if ($ee->exclude_bond) {
+                    $bond_details['StartBond'] = date('Y-m-d', strtotime($bond_details['SemDateFrom']));
+                    $bond_details['EndBond'] = date('Y-m-d', strtotime($bond_details['SemDateFrom']));
                 }
+
+                $this->addBond($bond_details);
             }
         }
     }

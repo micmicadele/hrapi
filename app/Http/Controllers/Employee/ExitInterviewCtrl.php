@@ -346,4 +346,34 @@ class ExitInterviewCtrl extends Controller
             return response()->json(['error' => $e->getMessage()], 500);
         }
     }
+
+    public function getSummaryReportOfReasons($start_date, $end_date)
+    {
+        $data = ExitInterview::selectRaw(
+            "sum(case when check1 = '1' then 1 else 0 end) as health_reason,
+            sum(case when check2 = '1' then 1 else 0 end) as another_job,
+            sum(case when check3 = '1' then 1 else 0 end) as retirement,
+            sum(case when check4 = '1' then 1 else 0 end) as lack_of_promotion,
+            sum(case when check5 = '1' then 1 else 0 end) as further_studies,
+            sum(case when check6 = '1' then 1 else 0 end) as transpo_diff,
+            sum(case when check7 = '1' then 1 else 0 end) as pay_issue,
+            sum(case when check8 = '1' then 1 else 0 end) as others,
+            STUFF((
+                    SELECT 
+                        CONCAT(CASE WHEN check8 = '1' THEN question1 ELSE '' END, ', ')
+                    FROM 
+                        tEmployee_exit
+                    WHERE 
+                        separation between '" . $start_date . "' and '" . $end_date . "' and check8 = '1'
+                    FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 2, '') AS concatenated_answers"
+        )
+            ->whereBetween('separation', [$start_date, $end_date])
+            ->first();
+
+        $data->start_date = $start_date;
+        $data->end_date = $end_date;
+ 
+        $pdf = Pdf::loadView('ExitInterview.print_summary_report', ['data' => $data])->setPaper('letter', 'portrait');
+        return $pdf->stream('exit_interview_summary_report_' . $start_date . '_' . $end_date . ".pdf"); // ->stream
+    }
 }

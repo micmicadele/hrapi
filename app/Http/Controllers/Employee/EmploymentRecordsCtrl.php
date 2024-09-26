@@ -7,6 +7,8 @@ use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeEducation;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EmploymentRecords;
+use App\Models\Employee\RecognitionsAndAwards;
+use App\Models\Tasks\TrainingBond;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -28,7 +30,7 @@ class EmploymentRecordsCtrl extends Controller
 
     protected $messages = [
         'EmpId.required' => 'Please indicate employee!',
-        'dFrom.required' => 'Please indicate date of recognition/award',
+        'dFrom.required' => 'Please indicate date!',
         'CoName.required' => 'Please indicate company name!',
         'division.required' => 'Please indicate division!',
         'Department.required' => 'Please indicate department!',
@@ -207,15 +209,24 @@ class EmploymentRecordsCtrl extends Controller
 
         $this->checkHighestEducAtt($data, $education);
 
-        $awards_and_recognition = EmploymentRecords::where('EmpId', '=', $EmpID)
+        $records = EmploymentRecords::where('EmpId', '=', $EmpID)
             ->where('edited', '=', '0')
             ->orderBy('dFrom', 'desc')
             ->get();
 
-        $pdf = Pdf::loadView('InfoSheet.Personnel_Record', ['head' => $data, 'records' => $awards_and_recognition])->setPaper('legal', 'portrait');
+        $seminars_attended = TrainingBond::select('SemDateFrom', 'SemDateTo', 'SemTitle', 'Speaker')
+            ->where('EmpID', '=', $EmpID)
+            ->orderBy('SemDateFrom', 'desc')
+            ->get();
+
+        $recognition = RecognitionsAndAwards::where('EmpID', '=', $EmpID)
+            ->orderBy('Date', 'desc')
+            ->get();
+
+        $pdf = Pdf::loadView('InfoSheet.Personnel_Record', ['head' => $data, 'records' => (array) ['promotion' => $records, 'seminars' => $seminars_attended, 'recognition' => $recognition]])->setPaper('legal', 'portrait');
         return $pdf->stream('Personnel_Record_Emp#_' . $EmpID . '.pdf');
     }
-    
+
     public function checkHighestEducAtt(&$data, $schools)
     {
         $educationLevels = [
@@ -237,4 +248,6 @@ class EmploymentRecordsCtrl extends Controller
             }
         }
     }
+
+
 }

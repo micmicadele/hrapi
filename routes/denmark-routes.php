@@ -4,6 +4,7 @@ use App\Http\Controllers\Employee\CertificatesCtrl;
 use App\Http\Controllers\Library\ContractualsCtrl;
 use App\Http\Controllers\Employee\COECtrl;
 use App\Http\Controllers\Employee\DisciplinaryActionCtrl;
+use App\Http\Controllers\Employee\EmployeeAwardsAndRecogCtrl;
 use App\Http\Controllers\Employee\EmployeeInformationCtrl;
 use App\Http\Controllers\Employee\EmploymentRecordsCtrl;
 use App\Http\Controllers\Employee\EmployeeSalaryEntryCtrl;
@@ -101,13 +102,23 @@ Route::group(
 
 //Employee Records
 Route::group(
-    ['prefix' => 'employee/awards-and-recognition'],
+    ['prefix' => 'employee/records'],
     function () {
         Route::get('/{EmpID}', [EmploymentRecordsCtrl::class, 'index']);
         Route::get('/show/{EmpID}', [EmploymentRecordsCtrl::class, 'show']);
         Route::get('/print/{EmpID}', [EmploymentRecordsCtrl::class, 'print']);
         Route::post('/save', [EmploymentRecordsCtrl::class, 'store']);
         Route::delete('/delete/{id}/{UserID}', [EmploymentRecordsCtrl::class, 'destroy']);
+    }
+);
+
+//Employee awards
+Route::group(
+    ['prefix' => 'employee/awards-and-recognition'],
+    function () {
+        Route::get('/{EmpID}', [EmployeeAwardsAndRecogCtrl::class, 'index']);
+        Route::post('/save', [EmployeeAwardsAndRecogCtrl::class, 'store']);
+        Route::delete('/delete/{id}/{UserID}', [EmployeeAwardsAndRecogCtrl::class, 'destroy']);
     }
 );
 
@@ -150,10 +161,11 @@ Route::group(
     ['prefix' => 'employee/exit-interview'],
     function () {
         Route::get('/{year}', [ExitInterviewCtrl::class, 'index']);
+        Route::get('/tagInterviewAsFinished/{headid}/{empid}', [ExitInterviewCtrl::class, 'tagInterviewAsFinished']);
+        Route::get('/print-summary-report/{start_date}/{end_date}', [ExitInterviewCtrl::class, 'getSummaryReportOfReasons']);
         Route::get('/show/{headid}/{empid}', [ExitInterviewCtrl::class, 'show']);
         Route::get('/print/{headid}/{empid}', [ExitInterviewCtrl::class, 'print']);
         Route::get('/print-blank/{language}/{empid}', [ExitInterviewCtrl::class, 'printBlank']);
-        Route::get('/tagInterviewAsFinished/{headid}/{empid}', [ExitInterviewCtrl::class, 'tagInterviewAsFinished']);
         Route::patch('/update/{headid}', [ExitInterviewCtrl::class, 'update']);
         Route::patch('/setInterview/{headid}', [ExitInterviewCtrl::class, 'setInterview']);
     }
