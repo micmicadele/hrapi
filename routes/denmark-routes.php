@@ -152,6 +152,7 @@ Route::group(
         Route::get('/{year}', [ExitInterviewCtrl::class, 'index']);
         Route::get('/show/{headid}/{empid}', [ExitInterviewCtrl::class, 'show']);
         Route::get('/print/{headid}/{empid}', [ExitInterviewCtrl::class, 'print']);
+        Route::get('/print-blank/{language}/{empid}', [ExitInterviewCtrl::class, 'printBlank']);
         Route::get('/tagInterviewAsFinished/{headid}/{empid}', [ExitInterviewCtrl::class, 'tagInterviewAsFinished']);
         Route::patch('/update/{headid}', [ExitInterviewCtrl::class, 'update']);
         Route::patch('/setInterview/{headid}', [ExitInterviewCtrl::class, 'setInterview']);
