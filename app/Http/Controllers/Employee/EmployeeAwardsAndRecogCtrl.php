@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Http\Controllers\Employee;
+
+use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Employee\RecognitionsAndAwards;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+
+class EmployeeAwardsAndRecogCtrl extends Controller
+{
+    protected $rules = [
+        'EmpID' => ['required',],
+        'Date' => ['required'],
+        'Awards'  => ['required'],
+        'remarks' => ['required'],
+    ];
+
+    protected $messages = [
+        'EmpID.required' => 'Please indicate employee!',
+        'Date.required' => 'Please indicate date of recognition/award',
+        'Awards.required' => 'Please indicate Award!',
+        'remarks.required' => 'Please indicate remarks!',
+    ];
+    /**
+     * Display a listing of the resource.
+     */
+    public function index($EmpID)
+    {
+        $data = RecognitionsAndAwards::where('EmpID', '=', $EmpID)
+            ->orderBy('Date', 'desc')
+            ->get();
+
+        return response()->json($data);
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request)
+    {
+        //save
+        $history_data = (object) [
+            'program_name' => 'HRv2',
+            'action_type' => 'Employment Record Entry for ID # ' . $request->EmpID,
+            'UserID' => $request->UserID,
+        ];
+
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        try {
+
+            RecognitionsAndAwards::updateOrCreate(
+                ['uid' => $request?->uid],
+                $request->all() + [
+                    'lastupdatedon' => date('Y-m-d H:i:s'),
+                ]
+            );
+
+            $helper = new HelpersCtrl();
+
+            $helper->saveTransactionHistory($history_data);
+
+            DB::commit();
+
+            return response()
+                ->json(['message' => "You have successfully saved the employee record!"]);
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(string $id, $UserID)
+    {
+        //
+        $record = RecognitionsAndAwards::find($id);
+
+        if (!empty($record)) {
+
+            $record->delete();
+
+            $history_data = (object) [
+                'program_name' => 'HRv2',
+                'action_type' => 'Employment Record Removal for ID # ' . $record?->EmpId . ' and UID # ' . $id,
+                'UserID' => $UserID,
+            ];
+
+            $helper = new HelpersCtrl();
+
+            $helper->saveTransactionHistory($history_data);
+
+            return response()->json(['message' => 'Deleted the record successfully!']);
+        }
+
+        return response()->json(['message' => 'Record was not found, failed to remove record!'], 400);
+    }
+}

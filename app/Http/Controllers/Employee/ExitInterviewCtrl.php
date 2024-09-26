@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EmploymentHistory;
 use App\Models\Employee\ExitInterview;
 use App\Models\Other\Notification;
@@ -198,8 +200,7 @@ class ExitInterviewCtrl extends Controller
     public function print(string $headid, string $empid)
     {
         set_time_limit(0);
-
-        $dateToday = Carbon::now();
+        $utilities = new HelpersCtrl();
 
         $head = ExitInterview::select(
             DB::raw('RTRIM(tEmployee.Wname) as Wname'),
@@ -209,21 +210,23 @@ class ExitInterviewCtrl extends Controller
             'tEmployee.Lname',
             DB::raw("CONCAT(LEFT(tEmployee.Mname, 1), '.') AS Mname"),
             'tEmployee.levelid',
-            'tEmployee.separatedate',
+            DB::raw('CAST(tEmployee.separatedate as date) as separatedate'),
             'tEmployee.Department',
             'tEmployee.Positn',
             'tEmployee.Division',
             DB::raw('CAST(tEmployee.dHired as date) as dHired'),
             DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'),
             DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'),
-            'tEmployee_exit.*'
+            'tEmployee_exit.*',
+            'lbBranch.Company',
         )
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tEmployee_exit.Empid')
             ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee_exit.Empid')
             ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee_exit.Empid')
+            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
             ->where('tEmployee_exit.uid', '=', $headid)
             ->where('tEmployee_exit.Empid', '=', $empid)
-            ->where('tEmployee_exit.posted', '=', 1)
+            // ->where('tEmployee_exit.posted', '=', 1)
             ->first();
 
         $entry_data = EmploymentHistory::where('Empid', '=', $empid)
@@ -233,18 +236,84 @@ class ExitInterviewCtrl extends Controller
         $head->entry_salary = $entry_data->Salary;
         $head->entry_position = $entry_data->Positn;
 
-        $data = (object) [
-            'meetingid' => '723 118 8784', // zoom meeting id
-            'passcode' => 'ERzYW1', // zoom meeting passcode
-        ];
-
         $head->lengthofservice = $this->getLengthOfService($head->dHired, $head->separation);
 
-        if (!empty($head)) {
-            return response()->json($head);
+        if (empty($head)) {
+            return response()->json(['message' => "Exit Interview does not exist."], 400);
         }
 
-        return response()->json(['message' => "Exit Interview does not exist."], 400);
+        $pdf = Pdf::loadView('ExitInterview.AnswerSheet.print_ei_answers', ['head' => $head, 'questions' => $utilities->exitInterviewQuestions(strtoupper(strtolower($head->language)))])->setPaper('legal', 'portrait');
+        return $pdf->stream('exit_interview_' . $empid . ".pdf"); // ->stream
+
+    }
+
+    public function printBlank(string $language, string $empid)
+    {
+        set_time_limit(0);
+        $utilities = new HelpersCtrl();
+
+        $head = EmployeeInformation::select(
+            DB::raw('RTRIM(tEmployee.Wname) as Wname'),
+            'zxbsamt.bsamt',
+            'tEmployee.Sex',
+            'tEmployee.Fname',
+            'tEmployee.Lname',
+            DB::raw("CONCAT(LEFT(tEmployee.Mname, 1), '.') AS Mname"),
+            'tEmployee.levelid',
+            DB::raw('CAST(tEmployee.separatedate as date) as separatedate'),
+            'tEmployee.Department',
+            'tEmployee.Positn',
+            'tEmployee.Division',
+            DB::raw('CAST(tEmployee.dHired as date) as dHired'),
+            DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'),
+            DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'),
+            'lbBranch.Company',
+        )
+            ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee.EmpID')
+            ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee.EmpID')
+            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
+            ->where('tEmployee.EmpID', '=', $empid)
+            ->first();
+
+        if (!empty($head)) {
+
+            $entry_data = EmploymentHistory::where('Empid', '=', $empid)
+                ->orderBy('uid', 'asc')
+                ->first();
+
+            $head->language = trim($language);
+            $head->entry_salary = $entry_data->Salary;
+            $head->entry_position = $entry_data->Positn;
+
+            $head->lengthofservice = $this->getLengthOfService($head->dHired, $head->separation);
+        } else {
+            $head = (object) [
+                'Wname' => '',
+                'bsamt' => '',
+                'Sex' => '',
+                'Fname' => '',
+                'Lname' => '',
+                'Mname' => '',
+                'levelid' => 0,
+                'separatedate' => '',
+                'Department' => '',
+                'Positn' => '',
+                'Division' => '',
+                'dHired' => '',
+                'Supervisor' => '',
+                'Manager' => '',
+                'Company' => 'EGMPC',
+                'entry_salary' => '',
+                'entry_position' => '',
+                'lengthofservice' => '',
+                'language' => $language,
+                'email' => '',
+                'contact_number' => '',
+            ];
+        }
+
+        $pdf = Pdf::loadView('ExitInterview.AnswerSheet.print_ei_blank', ['head' => $head, 'questions' => $utilities->exitInterviewQuestions(strtoupper(strtolower($head->language)))])->setPaper('legal', 'portrait');
+        return $pdf->stream('exit_interview_blank' . ($empid ? ('_' . $empid) : '') . ".pdf"); // ->stream
     }
 
     public function setInterview(Request $request, string $headid)
@@ -276,5 +345,35 @@ class ExitInterviewCtrl extends Controller
         } catch (Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
+    }
+
+    public function getSummaryReportOfReasons($start_date, $end_date)
+    {
+        $data = ExitInterview::selectRaw(
+            "sum(case when check1 = '1' then 1 else 0 end) as health_reason,
+            sum(case when check2 = '1' then 1 else 0 end) as another_job,
+            sum(case when check3 = '1' then 1 else 0 end) as retirement,
+            sum(case when check4 = '1' then 1 else 0 end) as lack_of_promotion,
+            sum(case when check5 = '1' then 1 else 0 end) as further_studies,
+            sum(case when check6 = '1' then 1 else 0 end) as transpo_diff,
+            sum(case when check7 = '1' then 1 else 0 end) as pay_issue,
+            sum(case when check8 = '1' then 1 else 0 end) as others,
+            STUFF((
+                    SELECT 
+                        CONCAT(CASE WHEN check8 = '1' THEN question1 ELSE '' END, ', ')
+                    FROM 
+                        tEmployee_exit
+                    WHERE 
+                        separation between '" . $start_date . "' and '" . $end_date . "' and check8 = '1'
+                    FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 2, '') AS concatenated_answers"
+        )
+            ->whereBetween('separation', [$start_date, $end_date])
+            ->first();
+
+        $data->start_date = $start_date;
+        $data->end_date = $end_date;
+ 
+        $pdf = Pdf::loadView('ExitInterview.print_summary_report', ['data' => $data])->setPaper('letter', 'portrait');
+        return $pdf->stream('exit_interview_summary_report_' . $start_date . '_' . $end_date . ".pdf"); // ->stream
     }
 }
