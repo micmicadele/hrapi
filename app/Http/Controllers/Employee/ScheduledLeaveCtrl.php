@@ -421,9 +421,84 @@ class ScheduledLeaveCtrl extends Controller
             ->where('nyear', '=', $year)
             ->orderBy('leaveFrom', 'asc')
             ->get();
-     
+
         $pdf = Pdf::loadView('ScheduledLeave.print-scheduled-leave', ['head' => $employee_information, 'body' => $schedule])->setPaper('letter', 'portrait');
         return $pdf->stream('scheduled_leave_empid#_.' . $EmpID . ".pdf"); // ->stream
 
+    }
+
+    public function getLeaveSchedules($UserID, $year)
+    {
+        $final_array = array();
+
+        $startDate = new DateTime($year . '-01-01');
+        $endDate = new DateTime($year . '-12-31');
+        $endDate->modify('+1 day');
+
+        $employee_information = EmployeeInformation::select('EmpID', 'LevelID', 'Department', 'Division')
+            ->where('eRem', '=', 'Active')
+            ->where('EmpID', '=', $UserID)
+            ->first();
+
+        if (empty($employee_information)) {
+            return response()->json(['message' => 'No employee information was found, please try again!'], 400);
+        }
+
+        while ($startDate < $endDate) {
+
+            $current_date = $startDate->format('Y-m-d');
+
+            $params = (object) [
+                'empid' => $employee_information->EmpID,
+                'level' => $employee_information->LevelID,
+                'date' => $current_date,
+                'division' => trim($employee_information->Division),
+                'department' => trim($employee_information->Department),
+            ];
+
+            $employees = $this->fetchSchedule($params);
+
+            if (count($employees) > 0) {
+                $date_data = (object) [
+                    'date' => $startDate->format('Y/m/d'),
+                    'ee' => $employees,
+                ];
+
+                array_push($final_array, $date_data);
+            }
+
+            $startDate->modify('+1 day');
+        }
+
+        return $final_array;
+    }
+
+    public function fetchSchedule($data)
+    {
+        $sched = ScheduledLeave::select(
+            'tEmployee.EmpID',
+            DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Name"),
+            'tScheduledLeave.leaveFrom',
+            'tScheduledLeave.leaveTo',
+            'tScheduledLeave.totalLeave',
+        )
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tScheduledLeave.empID')
+            ->where('tEmployee.eRem', '=', 'Active')
+            ->where('tScheduledLeave.isRescheduled', '=', 2)
+            ->whereRaw('? between CAST(tScheduledLeave.leaveFrom AS DATE) AND CAST(tScheduledLeave.leaveTo AS DATE)', [$data->date]);
+
+        if ($data->level <= 2 && $data->department != 'HRMD') {
+            $sched->where('tEmployee.Division', '=', $data->division);
+            if ($data->division == 'Eternal Gardens - Head Office') {
+                $sched->where('tEmployee.Department', '=', $data->department);
+            }
+        } else if ($data->level > 2 && $data->department != 'HRMD') {
+            $sched->where('tEmployee.EmpID', '=', $data->empid);
+        }
+
+        $data = $sched->orderBy('Wname', 'asc')
+            ->get();
+
+        return $data;
     }
 }

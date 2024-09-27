@@ -38,19 +38,19 @@ header('Content-Type: text/html; charset=ISO-8859-1');
     </style>
 </head>
 @php
-$logo = 'eg_logo.png';
+    $logo = 'eg_logo.png';
 
-if (trim($head->branch['Company']) == 'VENTURES') {
-$logo = 'batven.png';
-} elseif (trim($head->branch['Company']) == 'CREMATORY') {
-$logo = 'ecc_logo.png';
-} elseif (trim($head->branch['Company']) == 'MORTUARY') {
-$logo = 'chapels.png';
-} elseif (trim($head->branch['Company']) == 'KIA') {
-$logo = 'primelegacy.png';
-} else {
-$logo = 'eg_logo.png';
-}
+    if (trim($head->branch['Company']) == 'VENTURES') {
+        $logo = 'batven.png';
+    } elseif (trim($head->branch['Company']) == 'CREMATORY') {
+        $logo = 'ecc_logo.png';
+    } elseif (trim($head->branch['Company']) == 'MORTUARY') {
+        $logo = 'chapels.png';
+    } elseif (trim($head->branch['Company']) == 'KIA') {
+        $logo = 'primelegacy.png';
+    } else {
+        $logo = 'eg_logo.png';
+    }
 
 @endphp
 
@@ -58,18 +58,21 @@ $logo = 'eg_logo.png';
     <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
 
         <header>
-            <div style='text-align:left; position:absolute; width:200mm; height:10mm; left:0mm; top:0mm; border:solid 0px; font-size:22px;'>
+            <div
+                style='text-align:left; position:absolute; width:200mm; height:10mm; left:0mm; top:0mm; border:solid 0px; font-size:22px;'>
                 <img style="margin: 5px;" src={{ $logo }} height=70 />
             </div>
 
-            <div style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:22mm; border:solid 0px; background:#e0dede; font-size:18px;'>
+            <div
+                style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:22mm; border:solid 0px; background:#e0dede; font-size:18px;'>
                 <b>DISCIPLINARY ACTION REPORT</b>
             </div>
             <div style='position:absolute; width:18mm; height:8mm; left:0mm; top:22mm; background:#7e7e7e; '></div>
             <div style='position:absolute; width:18mm; height:8mm; right:0mm; top:22mm; background:#7e7e7e; '></div>
 
             {{-- vdate --}}
-            <div style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:30mm; border:solid 0px; font-size:12px;'>
+            <div
+                style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:30mm; border:solid 0px; font-size:12px;'>
                 <b>{{ date('F Y', strtotime($head->vdate)) }}</b>
             </div>
             {{-- header --}}
@@ -122,7 +125,8 @@ $logo = 'eg_logo.png';
 
         <div id="table-container" style="position: relative; top:34mm; bottom:0mm; width:200mm; ">
 
-            <div style="width: 40mm; border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
+            <div
+                style="width: 40mm; border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
                 <label style='color:#000000'>DETAILS</label>
             </div>
             <table width="100%" style="border: 1px dotted black;">
@@ -148,7 +152,8 @@ $logo = 'eg_logo.png';
                         Particulars</th>
                     <td width='15mm' height='15' style="text-align:center; font-size:11px; ">:</td>
                     <td width='145mm' height='15' style="text-align:justify; font-size:11px;font-weight:bold;">
-                        {{ $head->detail }} <br /> {{ str_replace("â€•", "'", str_replace("â€“", "-", str_replace("â€œ","'",str_replace("â€™","'",$head->description)))) }}
+                        {{ $head->detail }} <br />
+                        {{ str_replace('â€•', "'", str_replace('â€“', '-', str_replace('â€œ', "'", str_replace('â€™', "'", $head->description)))) }}
 
                     </td>
                 </tr>
@@ -179,61 +184,69 @@ $logo = 'eg_logo.png';
             </table>
 
             @if (!empty($second_violation))
-            <div style="width: 40mm;margin-top:5mm;  border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
-                <label style='color:#000000'>PREVIOUS</label>
-            </div>
-            <table width="100%" style="border: 1px dotted black;">
+                <div
+                    style="width: 40mm;margin-top:5mm;  border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
+                    <label style='color:#000000'>PREVIOUS</label>
+                </div>
+                <table width="100%" style="border: 1px dotted black;">
 
-                <tr>
-                    <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">
-                        Violation</th>
-                    <td width='15mm' height='15' style="text-align:center; font-size:11px;">:</td>
-                    <td width='145mm' height='15' style="text-align:justify; font-size:11px; font-weight:bold;">
-                        {{ $second_violation->violationtype }}
-                    </td>
-                </tr>
-                <tr>
-                    <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">
-                        Date Filed</th>
-                    <td width='15' height='15' style="text-align:center; font-size:11px; ">:</td>
-                    <td width='145mm' height='15' style="text-align:justify; font-size:11px;font-weight:bold; ">
-                        {{ $second_violation->datefiled }}
-                    </td>
-                </tr>
-                <tr>
-                    <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">
-                        Particulars</th>
-                    <td width='15mm' height='15' style="text-align:center; font-size:11px; ">:</td>
-                    <td width='145mm' height='15' style="text-align:justify; font-size:11px;font-weight:bold;">
-                        {{ $second_violation->detail }} <br /> {{ str_replace("â€•", "'", str_replace("â€“", "-", str_replace("â€œ","'",str_replace("â€™","'",$second_violation->description)))) }}
+                    <tr>
+                        <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">
+                            Violation</th>
+                        <td width='15mm' height='15' style="text-align:center; font-size:11px;">:</td>
+                        <td width='145mm' height='15'
+                            style="text-align:justify; font-size:11px; font-weight:bold;">
+                            {{ $second_violation->violationtype }}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">
+                            Date Filed</th>
+                        <td width='15' height='15' style="text-align:center; font-size:11px; ">:</td>
+                        <td width='145mm' height='15'
+                            style="text-align:justify; font-size:11px;font-weight:bold; ">
+                            {{ $second_violation->datefiled }}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">
+                            Particulars</th>
+                        <td width='15mm' height='15' style="text-align:center; font-size:11px; ">:</td>
+                        <td width='145mm' height='15'
+                            style="text-align:justify; font-size:11px;font-weight:bold;">
+                            {{ $second_violation->detail }} <br />
+                            {{ str_replace('â€•', "'", str_replace('â€“', '-', str_replace('â€œ', "'", str_replace('â€™', "'", $second_violation->description)))) }}
 
-                    </td>
-                </tr>
-                <tr>
-                    <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">
-                        Penalty</th>
-                    <td width='15mm' height='15' style="text-align:center; font-size:11px; ">:</td>
-                    <td width='145mm' height='15' style="text-align:justify; font-size:11px;font-weight:bold; ">
-                        {{ $second_violation->penalty }}
-                    </td>
-                </tr>
-                <tr>
-                    <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">
-                        Date(s) of Suspension</th>
-                    <td width='15mm' height='15' style="text-align:center; font-size:11px; ">:</td>
-                    <td width='145mm' height='15' style="text-align:justify; font-size:11px;font-weight:bold; ">
-                        {{ $second_violation->susdates }}
-                    </td>
-                </tr>
-                <tr>
-                    <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">
-                        Remarks</th>
-                    <td width='15mm' height='15' style="text-align:center; font-size:11px; ">:</td>
-                    <td width='145mm' height='15' style="text-align:justify; font-size:11px; font-weight:bold;">
-                        {{ $second_violation->remarks }}
-                    </td>
-                </tr>
-            </table>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">
+                            Penalty</th>
+                        <td width='15mm' height='15' style="text-align:center; font-size:11px; ">:</td>
+                        <td width='145mm' height='15'
+                            style="text-align:justify; font-size:11px;font-weight:bold; ">
+                            {{ $second_violation->penalty }}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">
+                            Date(s) of Suspension</th>
+                        <td width='15mm' height='15' style="text-align:center; font-size:11px; ">:</td>
+                        <td width='145mm' height='15'
+                            style="text-align:justify; font-size:11px;font-weight:bold; ">
+                            {{ $second_violation->susdates }}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td width='40mm' height='15' style="text-align:left; font-size:12px; font-weight:bold;">
+                            Remarks</th>
+                        <td width='15mm' height='15' style="text-align:center; font-size:11px; ">:</td>
+                        <td width='145mm' height='15'
+                            style="text-align:justify; font-size:11px; font-weight:bold;">
+                            {{ $second_violation->remarks }}
+                        </td>
+                    </tr>
+                </table>
             @endif
         </div>
 
@@ -248,34 +261,42 @@ $logo = 'eg_logo.png';
                     </td>
                 </tr>
                 <tr style="border: 1px solid #7e7e7e">
-                    <td colspan="1" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
+                    <td width="25%" colspan="1" style="height:6mm; text-align:center; color:#222222;"
+                        bgcolor='E3E3E3'>
                         <b>PREPARED BY</b>
                     </td>
-                    <td colspan="1" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
+                    <td width="25%" colspan="1" style="height:6mm; text-align:center; color:#222222;"
+                        bgcolor='E3E3E3'>
                         <b>NOTED BY</b>
                     </td>
-                    <td colspan="1" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
+                    <td width="25%" colspan="1" style="height:6mm; text-align:center; color:#222222;"
+                        bgcolor='E3E3E3'>
                         <b>APPROVED BY</b>
                     </td>
-                    <td colspan="1" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
+                    <td width="25%" colspan="1" style="height:6mm; text-align:center; color:#222222;"
+                        bgcolor='E3E3E3'>
                         <b>RECEIVED BY</b>
                     </td>
                 </tr>
 
                 <tr style="border: 1px solid #7e7e7e">
-                    <td colspan="1" style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                    <td width="25%" colspan="1"
+                        style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->prepared['Wname'] }}</b> <br />
                         <p style="font-size:8px!important;">{{ $signatories->prepared['Positn'] }}</p>
                     </td>
-                    <td colspan="1" style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                    <td width="25%" colspan="1"
+                        style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->noted['Wname'] }}</b> <br />
                         <p style="font-size:8px!important;">{{ $signatories->noted['Positn'] }}</p>
                     </td>
-                    <td colspan="1" style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                    <td width="25%" colspan="1"
+                        style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->approved['Wname'] }}</b> <br />
                         <p style="font-size:8px!important;">{{ $signatories->approved['Positn'] }}</p>
                     </td>
-                    <td colspan="1" style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                    <td width="25%" colspan="1"
+                        style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->received['Wname'] }}</b> <br />
                         <p style="font-size:8px!important;">{{ $signatories->received['Positn'] }}</p>
                     </td>
@@ -283,9 +304,10 @@ $logo = 'eg_logo.png';
 
                 <tr>
                     <td colspan="2" style='text-align: left; width: 50%; font-size:9px;'><b>Run
-                            date:<?php 
-                                    echo date('j-F Y h:i a'); ?></b></td>
-                    <td colspan="2" style='text-align: right; width: 25%; font-size:9px;'><strong class="page-number"></strong></td>
+                            date:<?php
+                            echo date('j-F Y h:i a'); ?></b></td>
+                    <td colspan="2" style='text-align: right; width: 25%; font-size:9px;'><strong
+                            class="page-number"></strong></td>
                 </tr>
             </table>
         </footer>

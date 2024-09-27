@@ -222,6 +222,7 @@ Route::group(
 Route::group(
     ['prefix' => 'employee/scheduled-leave'],
     function () {
+        Route::get('/get-employee-schedules/{UserID}/{year}', [ScheduledLeaveCtrl::class, 'getLeaveSchedules']);
         Route::get('/get-employee-details/{EmpID}', [ScheduledLeaveCtrl::class, 'getEmployeeDetails']);
         Route::get('/print/{EmpID}/{year}', [ScheduledLeaveCtrl::class, 'printScheduledLeave']);
         Route::get('/get-dashboard/{EmpID}/{year}', [ScheduledLeaveCtrl::class, 'index']);
