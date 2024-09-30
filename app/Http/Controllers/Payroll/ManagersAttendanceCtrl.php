@@ -156,7 +156,8 @@ class ManagersAttendanceCtrl extends Controller
         $final_array = array();
 
         //date handling
-        $pay_month_name = DateTime::createFromFormat('!m', intval($month) + 1)->format('F');
+        $pay_month_name = $month;
+        $month = date("m", strtotime($pay_month_name));
         $pay_year = $year;
 
         $date_periods = $helpers->dateRangeHandler($year, intval($month));
@@ -414,7 +415,7 @@ class ManagersAttendanceCtrl extends Controller
 
             $total_array['lost_hours'] = $difference > 0 ? $difference : 0;
             $total_array['excess_hours'] = $difference < 0 ? $difference * -1 : 0;
-
+           
             $pdf = Pdf::loadView('TimeKeeper.print_managers_attendance', ['raw' => $final_array, 'summary' => $total_array])->setPaper('a4', 'landscape');
             return $pdf->stream('managers_attendance-.' . $EmpID . '-' . $pay_month_name . '-' . $pay_year . ".pdf"); // ->download
 
@@ -811,29 +812,29 @@ class ManagersAttendanceCtrl extends Controller
         $data_to_print = array();
 
         $cutoffs = $this->getCutOff($EmpID)->getData();
-      
+
         foreach ($cutoffs as $val) {
             $final_array = array();
             //date handling
             $pay_month_name = $val->month;
             $pay_year = $val->year;
             $month_int = date("m", strtotime($pay_month_name));
-          
+
             $date_periods = $helpers->dateRangeHandler($pay_year, $month_int);
-     
+
             $total_days_of_month = date('t', strtotime($date_periods->start_period));
-      
+
             //fetch finalized data from tk to extract attendance summary
             $emp = DTRFinal::select('DtrFinal.empid', 'tEmployee.Wname', 'tEmployee.PayFreq', 'tEmployee.Division', 'tEmployee.TimeID', 'tEmployee.LevelID')
                 ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'DtrFinal.empid')
                 ->whereBetween('DtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
                 ->where('DtrFinal.empid', '=', $EmpID)
                 ->first();
-          
+
             //empty DTR Final
             if (empty($emp)) {
                 //hr is not finished in finalizing dtr (optional)
-               continue;
+                continue;
             }
 
             //if dtr final has entries then loop through each individual employee
