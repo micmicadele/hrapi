@@ -329,7 +329,7 @@ class DisciplinaryActionCtrl extends Controller
             ->where('EmpID', $empid)
             ->first();
 
-        return (array) ['Positn' => $approver->position, 'Wname' => $approver->name];
+        return (array) ['Positn' => $approver->position ? $approver->position : '', 'Wname' => $approver->name ? $approver->name : ''];
     }
 
     public function summaryOfViolations($EmpID, $start_date, $end_date)
