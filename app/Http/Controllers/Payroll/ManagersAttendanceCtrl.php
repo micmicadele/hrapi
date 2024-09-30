@@ -802,7 +802,6 @@ class ManagersAttendanceCtrl extends Controller
         return response($all_summary, 200);
     }
 
-
     public function printManagersAttendanceRange($EmpID, $start_period, $end_period)
     {
         set_time_limit(0);
@@ -845,7 +844,7 @@ class ManagersAttendanceCtrl extends Controller
             $employee_details = (object) ['EmpID' => $employee_id, 'Division' => $employee_division, 'TimeID' => $emp->TimeID, 'LevelID' => $emp->LevelID, 'total_days_of_month' => $total_days_of_month,  'month_number' => $month];
 
             $final_data = $this->getDTRrecords($employee_id, $date_periods, $employee_details);
-            
+
             $total_array = (array) [
                 'empid' => $employee_details->EmpID,
                 'wname' => $emp->Wname,
