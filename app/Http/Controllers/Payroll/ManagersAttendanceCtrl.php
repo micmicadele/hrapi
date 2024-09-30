@@ -252,7 +252,7 @@ class ManagersAttendanceCtrl extends Controller
 
                     $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ? ($total_hours->format('%h') * 60) + (($total_hours->format('%i') > 0 && count($logs) > 0) ? $total_hours->format('%i') : 0) : 0;
 
-                    if ($value['ob'] > 0) {
+                    if ($value['ob'] > 0 && !empty($official_business_trip)) {
 
                         // if ee have log1 and log2 and the rendered hours will be the log1 and log2
                         if (min($filtered_logs) != max($filtered_logs)) {
@@ -286,7 +286,7 @@ class ManagersAttendanceCtrl extends Controller
                     } elseif ($value['wfh'] == .5) {
                         $rendered_hours = 240;
                     }
-                } elseif ($value['ob'] > 0) {
+                } elseif ($value['ob'] > 0 && !empty($official_business_trip)) {
                     $ob_time1 = new DateTime($official_business_trip->dDepTime);
                     $ob_time2 = new DateTime($official_business_trip->dArvTime);
 
@@ -537,7 +537,7 @@ class ManagersAttendanceCtrl extends Controller
 
                         $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ? ($total_hours->format('%h') * 60) + (($total_hours->format('%i') > 0 && count($logs) > 0) ? $total_hours->format('%i') : 0) : 0;
 
-                        if ($value['ob'] > 0) {
+                        if ($value['ob'] > 0 && !empty($official_business_trip)) {
 
                             // if ee have log1 and log2 and the rendered hours will be the log1 and log2
                             if (min($filtered_logs) != max($filtered_logs)) {
@@ -571,7 +571,7 @@ class ManagersAttendanceCtrl extends Controller
                         } elseif ($value['wfh'] == .5) {
                             $rendered_hours = 240;
                         }
-                    } elseif ($value['ob'] > 0) {
+                    } elseif ($value['ob'] > 0 && !empty($official_business_trip)) {
 
                         $ob_time1 = new DateTime($official_business_trip->dDepTime);
                         $ob_time2 = new DateTime($official_business_trip->dArvTime);
@@ -902,7 +902,7 @@ class ManagersAttendanceCtrl extends Controller
 
                         $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ? ($total_hours->format('%h') * 60) + (($total_hours->format('%i') > 0 && count($logs) > 0) ? $total_hours->format('%i') : 0) : 0;
 
-                        if ($value['ob'] > 0) {
+                        if ($value['ob'] > 0 && !empty($official_business_trip)) {
 
                             $ob_time1 = new DateTime($official_business_trip->dDepTime);
                             $ob_time2 = new DateTime($official_business_trip->dArvTime);
@@ -939,7 +939,7 @@ class ManagersAttendanceCtrl extends Controller
                         } elseif ($value['wfh'] == .5) {
                             $rendered_hours = 240;
                         }
-                    } elseif ($value['ob'] > 0) {
+                    } elseif ($value['ob'] > 0 && !empty($official_business_trip)) {
                         $ob_time1 = new DateTime($official_business_trip->dDepTime);
                         $ob_time2 = new DateTime($official_business_trip->dArvTime);
 
