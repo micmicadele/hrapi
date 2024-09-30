@@ -215,7 +215,7 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
             </div>
         </header>
 
-        <footer style="page-break-after: {{ $page_break }};">
+        <footer >
             <table class='page_footer' style='width: 100%; font-size:15px; '>
                 <tr style="border-top: solid 1px #A7A7A7;">
                     <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
@@ -282,7 +282,7 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                 @endforeach
 
         </div>
-
+        <div style="page-break-after: {{ $page_break }};"> </div>
     </page>
     @endforeach
 </body>
