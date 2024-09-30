@@ -72,6 +72,7 @@ Route::group(
             ['prefix' => '/managers-attendance'],
             function () {
                 Route::get('/get-logs/{year}/{month}/{EmpID}', [ManagersAttendanceCtrl::class, 'getMonth']);
+                Route::get('/get-cutoff/{empd}', [ManagersAttendanceCtrl::class, 'getCutOff']);
                 Route::get('/access/{EmpID}', [ManagersAttendanceCtrl::class, 'getManagersAttendanceEncoder']);
                 Route::post('/calculate', [ManagersAttendanceCtrl::class, 'finalizationOfManagersAttendance']);
                 Route::post('/save-logs', [ManagersAttendanceCtrl::class, 'saveManagersLogs']);
@@ -85,6 +86,7 @@ Route::group(
                 Route::get('/generate-timekeeper/{employee_id}/{month}/{year}', [UtilityCtrl::class, 'printTimekeeper']);
                 Route::get('/generate-attendance/{month}/{year}/{division}/{pay_freq}', [UtilityCtrl::class, 'printSummaryOfAttendance']);
                 Route::get('/generate-managers-attendance/{EmpID}/{month}/{year}', [ManagersAttendanceCtrl::class, 'printManagersAttendance']);
+                Route::get('/generate-managers-attendance-range/{EmpID}', [ManagersAttendanceCtrl::class, 'printManagersAttendanceRange']);
                 Route::get('/generate-final-report/{employee_id}/{start_period}/{end_period}', [UtilityCtrl::class, 'printFinalReport']);
             }
         );
