@@ -281,7 +281,7 @@ class DisciplinaryActionCtrl extends Controller
     public function printViolation($id, $UserID)
     {
         set_time_limit(0);
-        
+
         $helper = new HelpersCtrl();
         $libraries = new LibraryCtrl();
 
@@ -330,5 +330,18 @@ class DisciplinaryActionCtrl extends Controller
             ->first();
 
         return (array) ['Positn' => $approver->position, 'Wname' => $approver->name];
+    }
+
+    public function summaryOfViolations($EmpID, $start_date, $end_date)
+    {
+        $violations = EmployeeViolations::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), 'tViolation.*')
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tViolation.empid')
+            ->where('tEmployee.EmpID', $EmpID)
+            ->whereBetween(DB::raw('CAST(tViolation.vdate as date)'), [$start_date, $end_date])
+            ->where('tViolation.cancel', '!=', 1)
+            ->orderBy('UniqueId')
+            ->get();
+
+        return response()->json($violations);
     }
 }

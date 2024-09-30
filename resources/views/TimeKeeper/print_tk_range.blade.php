@@ -371,7 +371,7 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                             </td>
                             <td width="5mm" align="center"
                                 style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
-                                {{ (float) $row['vl'] >= 0.5 ? (float) $row['vl'] : '-' }}
+                                {{ ((float) $row['vl'] >= 0.5) || ((float) $row['el'] >= 0.5) ? ((float) $row['vl'] + (float) $row['el']) : '-' }}
                             </td>
                             <td width="5mm" align="center"
                                 style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
