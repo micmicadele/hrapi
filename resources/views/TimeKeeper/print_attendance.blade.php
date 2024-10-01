@@ -257,7 +257,7 @@
                             {{ $row['attendance']['work_from_home'] == intval($row['attendance']['work_from_home']) ? intval($row['attendance']['work_from_home']) : $row['attendance']['work_from_home'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                            {{ $row['attendance']['vacation_leave'] == intval($row['attendance']['vacation_leave']) ? intval($row['attendance']['vacation_leave']) : $row['attendance']['vacation_leave'] }}
+                            {{ $row['attendance']['vacation_leave'] == intval($row['attendance']['vacation_leave']) || $row['attendance']['emergency_leave'] == intval($row['attendance']['emergency_leave']) ? intval($row['attendance']['vacation_leave']) + intval($row['attendance']['emergency_leave']) : $row['attendance']['vacation_leave'] + $row['attendance']['emergency_leave'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
                             {{ $row['attendance']['sick_leave'] == intval($row['attendance']['sick_leave']) ? intval($row['attendance']['sick_leave']) : $row['attendance']['sick_leave'] }}

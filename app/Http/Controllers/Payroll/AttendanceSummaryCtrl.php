@@ -388,7 +388,7 @@ class AttendanceSummaryCtrl extends Controller
         // }
 
         $discreps = $sum_val->sum_absent +  $total_ob +  $sum_val->sum_sus +  $total_rest_days
-            +  $sum_val->sum_vl +  $sum_val->sum_sl  +  $sum_val->sum_bl +  $total_wfh + $sum_val->sum_ml +
+            +  $sum_val->sum_vl +  $sum_val->sum_el +  $sum_val->sum_sl  +  $sum_val->sum_bl +  $total_wfh + $sum_val->sum_ml +
             $sum_val->sum_pl +  $special_holiday +  $legal_holiday +  $ot_rendered['legal_ot'] +  $ot_rendered['special_ot'] +
             $ot_rendered['rd_ot'] + $less_8_discreps;
 
@@ -460,6 +460,7 @@ class AttendanceSummaryCtrl extends Controller
             'official_business' => 0,
             'work_suspension' => 0,
             'vacation_leave' =>  0,
+            'emergency_leave' => 0,
             'sick_leave' =>  0,
             'paternity_leave' => 0,
             'maternity_leave' => 0,

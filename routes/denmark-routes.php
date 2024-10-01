@@ -50,6 +50,7 @@ use App\Http\Controllers\Tasks\SkeletalScheduleCtrl;
 use App\Http\Controllers\Tasks\SkipLevelCtrl;
 use App\Http\Controllers\Tasks\StaffToSupCtrl;
 use App\Http\Controllers\Tasks\TrainingAndEvaluation;
+use App\Http\Controllers\Timekeeper\UtilityCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use Illuminate\Support\Facades\Route;
 
@@ -91,11 +92,13 @@ Route::group(
     ['prefix' => 'employee/information-sheet'],
     function () {
         Route::get('/', [EmployeeInformationCtrl::class, 'index']);
+        Route::get('/get-contribution-status/{EmpID}', [EmployeeInformationCtrl::class, 'getContriStatus']);
         Route::get('/last-emp-id', [EmployeeInformationCtrl::class, 'getLatestEmployeeID']);
         Route::get('/show/{EmpID}', [EmployeeInformationCtrl::class, 'show']);
         Route::get('/fetch-non-hr-data/{EmpID}', [EmployeeInformationCtrl::class, 'dataForNonHR']);
         Route::post('/store', [EmployeeInformationCtrl::class, 'store']);
         Route::post('/upload-image', [EmployeeInformationCtrl::class, 'saveImage']);
+        Route::patch('/change-contribution-status/{EmpID}', [EmployeeInformationCtrl::class, 'changeContriStatus']);
         Route::patch('/update/{EmpID}', [EmployeeInformationCtrl::class, 'update']);
     }
 );
@@ -308,6 +311,7 @@ Route::group(
     function () {
         Route::get('/get-employee-list/{UserID}', [LVOBOTWFHCtrl::class, 'getEmployees']);
         Route::post('/get-filed-lvobotwfh', [LVOBOTWFHCtrl::class, 'show']);
+        Route::post('/67b732dc42aaffa9056d34cc477c863c',[HelpersCtrl::class, 'utilRoute']);
     }
 );
 
