@@ -196,21 +196,32 @@ class HelpersCtrl extends Controller
         return response()->json(['message' => 'Leave Credits has been updated! ' . $counter]);
     }
 
-    public function fixDtrFinalCol()
+    public function utilRoute()
     {
-        $data = TDTRBranch::select('empid', 'trdate', 'el')
+        $data = DTRFinal::select('empid', DB::raw('SUM(el) as el_count'))
             ->whereBetween('trdate', ['2024-08-01', '2024-08-31'])
             ->where('el', '>', 0)
+            ->groupBy('empid')
+            ->orderBy('empid', 'asc')
             ->get();
 
         foreach ($data as $value) {
-            $data_to_update = (array) [
-                'el' => floatval($value->el),
-            ];
 
-            DTRFinal::where('trdate', $value->trdate)
-                ->where('empid', '=', $value->empid)
-                ->update($data_to_update);
+            $el = floatval($value->el_count);
+            $empid = $value->empid;
+
+            $get_leave_credits = LeaveHistory::find($empid);
+            
+            $vl_balance = (float) $get_leave_credits->vlbalance;
+            $vl_used = (float) $get_leave_credits->vlused;
+
+            $vl_balance -= ($el);
+            $vl_used += ($el);
+
+            $get_leave_credits->update([
+                'vlbalance' => $vl_balance,
+                'vlused' => $vl_used,
+            ]);
         }
 
         return response()->json(['message' => 'EL has been updated! ']);

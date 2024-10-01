@@ -448,4 +448,54 @@ class EmployeeInformationCtrl extends Controller
             ]);
         }
     }
+
+    public function getContriStatus($EmpID)
+    {
+        $data = EmployeeInformation::select('EmpID', 'sect', 'eSSSstat')
+            ->where('EmpID', '=', $EmpID)
+            ->first();
+
+        if (empty($data)) {
+            return response()->json(['message' => 'Employee data was not found, please try again.']);
+        }
+
+        return response()->json($data);
+    }
+
+    public function changeContriStatus(Request $request, $EmpID)
+    {
+        $history_data = (object) [
+            'program_name' => 'HRv2',
+            'action_type' => 'Change contribution status of ' . $EmpID . ' to ' . $request->eSSSstat . ' and pagibig-' . $request->sect,
+            'UserID' => $request->UserID,
+        ];
+
+        $helper = new HelpersCtrl();
+
+        $helper->saveTransactionHistory($history_data);
+
+        $data = EmployeeInformation::select('EmpID', DB::raw('RTRIM(sect) as sect'), DB::raw('RTRIM(eSSSstat) as eSSSstat'))
+            ->where('EmpID', '=', $EmpID)
+            ->first();
+
+        if (empty($data)) {
+            return response()->json(['message' => 'Employee data was not found, please try again.']);
+        }
+
+        try {
+
+            EmployeeInformation::where('EmpID', '=', $EmpID)->update([
+                'eSSSstat' => $request->eSSSstat,
+                'sect' => $request->sect,
+            ]);
+
+            return response()
+                ->json(['message' => "You have successfully updated the contribution status!"]);
+        } catch (QueryException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+            ]);
+        }
+    }
 }
