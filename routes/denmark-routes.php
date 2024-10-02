@@ -50,7 +50,6 @@ use App\Http\Controllers\Tasks\SkeletalScheduleCtrl;
 use App\Http\Controllers\Tasks\SkipLevelCtrl;
 use App\Http\Controllers\Tasks\StaffToSupCtrl;
 use App\Http\Controllers\Tasks\TrainingAndEvaluation;
-use App\Http\Controllers\Timekeeper\UtilityCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use Illuminate\Support\Facades\Route;
 
@@ -234,9 +233,8 @@ Route::group(
         Route::get('/for-approval/{EmpID}', [ScheduledLeaveCtrl::class, 'forApproval']);
         Route::post('/save', [ScheduledLeaveCtrl::class, 'store']);
         Route::post('/compute', [ScheduledLeaveCtrl::class, 'computeCredits']);
-        Route::post('/post', [ScheduledLeaveCtrl::class, 'postSchedule']);
         Route::patch('/update/{id}', [ScheduledLeaveCtrl::class, 'update']);
-        Route::delete('/delete-schedule/{id}', [ScheduledLeaveCtrl::class, 'delete']);
+        // Route::delete('/delete-schedule/{id}', [ScheduledLeaveCtrl::class, 'delete']);
         Route::patch('/approve', [ScheduledLeaveCtrl::class, 'approveSchedLeaveRequest']);
     }
 );
