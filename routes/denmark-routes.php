@@ -292,6 +292,7 @@ Route::group(
         Route::get('/get-cutoff/{empid}', [TimeLogsCtrl::class, 'getCutOff']);
         Route::get('/print/{empid}/{month}/{year}', [TimeLogsCtrl::class, 'printLogs']);
         Route::get('/print-all/{empid}', [TimeLogsCtrl::class, 'printAllLogs']);
+        Route::get('/print-range/{empid}/{start_date}/{end_date}', [TimeLogsCtrl::class, 'printRange']);
     }
 );
 
