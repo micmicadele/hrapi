@@ -1244,9 +1244,11 @@ class ComputationCtrl extends Controller
                         }
                     }
 
-                    // this will check if OT exceeds below 10pm and above 6am nextday -kerbs
-                    if (($ot_from <= $startND && $ot_to >= $temp_endND) && ($minRenderedLogs <= $startND && $maxRenderedLogs >= $temp_endND)) {
-                        $total += $this->computeFullOT($startND, $temp_endND, 'ND', $required_logs, $isHoliday);
+                    if ($rendered_logs['no_of_logs'] > 0) {
+                        // this will check if OT exceeds below 10pm and above 6am nextday -kerbs
+                        if (($ot_from <= $startND && $ot_to >= $temp_endND) && ($minRenderedLogs <= $startND && $maxRenderedLogs >= $temp_endND)) {
+                            $total += $this->computeFullOT($startND, $temp_endND, 'ND', $required_logs, $isHoliday);
+                        }
                     }
                 }
 
