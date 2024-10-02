@@ -231,11 +231,13 @@ Route::group(
         Route::get('/print/{EmpID}/{year}', [ScheduledLeaveCtrl::class, 'printScheduledLeave']);
         Route::get('/get-dashboard/{EmpID}/{year}', [ScheduledLeaveCtrl::class, 'index']);
         Route::get('/show-details/{id}', [ScheduledLeaveCtrl::class, 'show']);
+        Route::get('/for-approval/{EmpID}', [ScheduledLeaveCtrl::class, 'forApproval']);
         Route::post('/save', [ScheduledLeaveCtrl::class, 'store']);
         Route::post('/compute', [ScheduledLeaveCtrl::class, 'computeCredits']);
         Route::post('/post', [ScheduledLeaveCtrl::class, 'postSchedule']);
         Route::patch('/update/{id}', [ScheduledLeaveCtrl::class, 'update']);
         Route::delete('/delete-schedule/{id}', [ScheduledLeaveCtrl::class, 'delete']);
+        Route::patch('/approve', [ScheduledLeaveCtrl::class, 'approveSchedLeaveRequest']);
     }
 );
 

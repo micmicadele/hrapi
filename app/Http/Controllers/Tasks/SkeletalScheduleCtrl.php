@@ -7,10 +7,13 @@ use App\Http\Controllers\Other\LibraryCtrl;
 use App\Http\Controllers\Timekeeper\UtilityCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Libraries\OTHist;
+use App\Models\Other\Notification;
+use App\Models\Tasks\EmployeeEnrollment;
 use App\Models\Tasks\Skeletal\SkeletalApprover;
 use App\Models\Tasks\Skeletal\SkeletalSchedBody;
 use App\Models\Tasks\Skeletal\SkeletalSchedule;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -188,43 +191,41 @@ class SkeletalScheduleCtrl extends Controller
      * Display the specified resource.
      */
     public function print(string $headuid)
-    {   
+    {
         $helper = new HelpersCtrl();
         $libraries = new LibraryCtrl();
 
         $head = SkeletalSchedule::find($headuid);
         $head->branch = $libraries->getBranch($head->BrCode);
 
-        $body = SkeletalSchedBody::select('tSkeletalbody.*','tEmployee.Department', DB::raw('RTRIM(lbTimeSched.descript) as descript'))
+        $body = SkeletalSchedBody::select('tSkeletalbody.*', 'tEmployee.Department', DB::raw('RTRIM(lbTimeSched.descript) as descript'))
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSkeletalbody.Empid')
             ->leftJoin('lbTimeSched', 'lbTimeSched.timeid', '=', 'tEmployee.TimeID')
             ->where('Head', $headuid)
             ->get();
 
-        foreach($body as $ee)
-        {
+        foreach ($body as $ee) {
             $ot_details = OTHist::select('starttime', 'endtime')
-            ->whereDate('otdate', '=', $head->Holdate)
-            ->first();
+                ->whereDate('otdate', '=', $head->Holdate)
+                ->first();
 
             $ee->ot_details = $ot_details;
 
-            if(!empty($ot_details)){
+            if (!empty($ot_details)) {
                 SkeletalSchedBody::where('Head', '=', $headuid)
-                ->where('Empid', '=', $ee->Empid)
-                ->update([
-                    'startot' => $ot_details->starttime,
-                    'endot' => $ot_details->endtime,
-                ]);
+                    ->where('Empid', '=', $ee->Empid)
+                    ->update([
+                        'startot' => $ot_details->starttime,
+                        'endot' => $ot_details->endtime,
+                    ]);
             }
-            
         }
 
-            $signatories = (object) [
-                'prepared' => $helper->getEmployeeDetails($head->Prepby),
-                'noted'=>$helper->getEmployeeDetails($head->Notedid),
-                'approved' => $helper->getEmployeeDetails(350),
-            ];
+        $signatories = (object) [
+            'prepared' => $helper->getEmployeeDetails($head->Prepby),
+            'noted' => $helper->getEmployeeDetails($head->Notedid),
+            'approved' => $helper->getEmployeeDetails(350),
+        ];
 
         $pdf = Pdf::loadView('SkeletalSchedule.print_skeletal_schedule', ['head' => $head, 'body' => $body, 'signatories' => $signatories])->setPaper('letter', 'portrait');
         return $pdf->stream("Skeletal_Schedule_" . $head->BrCode . "_" . $head->Holiday . ".pdf"); // ->download
