@@ -415,7 +415,7 @@ class ManagersAttendanceCtrl extends Controller
 
             $total_array['lost_hours'] = $difference > 0 ? $difference : 0;
             $total_array['excess_hours'] = $difference < 0 ? $difference * -1 : 0;
-           
+
             $pdf = Pdf::loadView('TimeKeeper.print_managers_attendance', ['raw' => $final_array, 'summary' => $total_array])->setPaper('a4', 'landscape');
             return $pdf->stream('managers_attendance-.' . $EmpID . '-' . $pay_month_name . '-' . $pay_year . ".pdf"); // ->download
 
@@ -452,7 +452,7 @@ class ManagersAttendanceCtrl extends Controller
         }
 
         //remove data
-        $this->deleteData($pay_month_name, $pay_year);
+        $this->deleteData($pay_month_name, $pay_year, $request->EmpID);
 
         //save history of action with date and time and program name (add empid in future)
         $data = (object) [
@@ -780,9 +780,10 @@ class ManagersAttendanceCtrl extends Controller
         }
     }
 
-    public function deleteData($pay_month, $pay_year)
+    public function deleteData($pay_month, $pay_year, $empid)
     {
         ManagerAttendanceSummary::where('pay_month', '=', $pay_month)
+            ->where('empid', '=', $empid)
             ->where('pay_year', '=', $pay_year)
             ->delete();
     }
