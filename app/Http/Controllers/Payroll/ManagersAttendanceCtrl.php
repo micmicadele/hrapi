@@ -1077,4 +1077,328 @@ class ManagersAttendanceCtrl extends Controller
         $pdf = Pdf::loadView('TimeKeeper.print_managers_attendance_range', ['all' => $data_to_print])->setPaper('a4', 'landscape');
         return $pdf->stream('managers_attendance-range-.' . $EmpID . ".pdf"); // ->download
     }
+
+    public function printManagersAttendanceDateRange($EmpID, $start_period, $end_period)
+    {
+        set_time_limit(0);
+
+        $helpers = new HelpersCtrl();
+        $data_fetch = new DataFetchCtrl();
+        $data_to_print = array();
+
+        $cutoffs = DTRFinal::select(
+            DB::raw('RTRIM(pmonth) as month'),
+            DB::raw('RTRIM(pyear) as year'),
+            DB::raw("MONTH(pmonth + '1,1') as month_order"),
+        )
+            ->where('empid', '=', $EmpID)
+            ->whereBetween('trdate', [$start_period, $end_period])
+            ->distinct()
+            ->orderBy('year', 'asc')
+            ->orderBy('month_order', 'asc')
+            ->get();
+
+        foreach ($cutoffs as $val) {
+
+            $check_if_extracted = ManagerAttendanceSummary::select('uid')
+                ->where('pay_month', '=', $val->month)
+                ->where('pay_year', '=', $val->year)
+                ->where('empid', '=', $EmpID)
+                ->first();
+
+            if (empty($check_if_extracted)) {
+                continue;
+            }
+
+            $final_array = array();
+            //date handling
+            $pay_month_name = $val->month;
+            $pay_year = $val->year;
+            $month_int = date("m", strtotime($pay_month_name));
+
+            $date_periods = $helpers->dateRangeHandler($pay_year, $month_int);
+
+            $total_days_of_month = date('t', strtotime($date_periods->start_period));
+
+            //fetch finalized data from tk to extract attendance summary
+            $emp = DTRFinal::select('DtrFinal.empid', 'tEmployee.Wname', 'tEmployee.PayFreq', 'tEmployee.Division', 'tEmployee.TimeID', 'tEmployee.LevelID')
+                ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'DtrFinal.empid')
+                ->whereBetween('DtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
+                ->where('DtrFinal.empid', '=', $EmpID)
+                ->first();
+
+            //empty DTR Final
+            if (empty($emp)) {
+                //hr is not finished in finalizing dtr (optional)
+                continue;
+            }
+
+            //if dtr final has entries then loop through each individual employee
+            if (!empty($emp)) {
+
+                $employee_division = trim($emp->Division);
+                $employee_id = trim($emp->empid);
+
+                //cut off and employee details
+                $employee_details = (object) ['EmpID' => $employee_id, 'Division' => $employee_division, 'TimeID' => $emp->TimeID, 'LevelID' => $emp->LevelID, 'total_days_of_month' => $total_days_of_month,  'month_number' => $month_int];
+
+                $final_data = $this->getDTRrecords($employee_id, $date_periods, $employee_details);
+
+                $total_array = (array) [
+                    'empid' => $employee_details->EmpID,
+                    'wname' => $emp->Wname,
+                    'pay_freq' => $emp->PayFreq,
+                    'period' => $date_periods->start_period,
+                    'Division' => $emp->Division,
+                    'pay_year' =>   $pay_year,
+                    'pay_month' => $pay_month_name,
+                    'total_days_of_month' => $total_days_of_month,
+                    'total_rendered_hours' => 0,
+                    'required_rendered_hours' => 0,
+                    'lost_hours' => 0,
+                    'excess_hours' => 0,
+                    'el' => 0,
+                    'vl' =>  0,
+                    'sl' => 0,
+                    'ob' => 0,
+                    'wfh' =>  0,
+                    "hol" => 0,
+                    "rd" => 0,
+                ];
+
+                foreach ($final_data as $value) {
+
+                    $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, (object) $value);
+                    $official_business_trip = $data_fetch->getBusinessTrip($employee_details->EmpID, $value['trdate'], $employee_details->LevelID);
+
+                    //set logs
+                    $logs = [
+                        !empty($value['in1']) ? new DateTime($value['in1']) : null,
+                        !empty($value['out1']) ? new DateTime($value['out1']) : null,
+                        !empty($value['in2']) ? new DateTime($value['in2']) : null,
+                        !empty($value['out2']) ? new DateTime($value['out2']) : null,
+                    ];
+
+                    //remove nulls
+                    $filtered_logs = array_filter($logs);
+
+                    $rendered_hours = 0;
+                    $required_hours = 0;
+                    $lost_hours = 0;
+                    $excess_hours = 0;
+
+                    if (count($filtered_logs) > 0) {
+                        //make min and max
+                        $min_max_logs = ['max' => max($filtered_logs), 'min' => min($filtered_logs)];
+
+                        $in = $min_max_logs['min'];
+                        $out = $min_max_logs['max'];
+
+                        $total_hours = $this->getTotalHours($in, $out);
+
+                        $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ? ($total_hours->format('%h') * 60) + (($total_hours->format('%i') > 0 && count($logs) > 0) ? $total_hours->format('%i') : 0) : 0;
+
+                        if ($value['ob'] > 0 && !empty($official_business_trip)) {
+
+                            $ob_time1 = new DateTime($official_business_trip->dDepTime);
+                            $ob_time2 = new DateTime($official_business_trip->dArvTime);
+
+                            // if ee have log1 and log2 and the rendered hours will be the log1 and log2
+                            if (min($filtered_logs) != max($filtered_logs)) {
+                                $total_hours = $this->getTotalHours($in, $out);
+
+                                $rendered_hours = $total_hours->format('%h') * 60;
+                            }
+
+                            // if ee have log1 and ob arrival, arrival time will the log2
+                            else if (min($filtered_logs) == max($filtered_logs)) {
+                                // if ee did not yet set their ob arr, then make rendered automatic to 8hrs -krbx
+                                if (empty($official_business_trip->dArvTime)) {
+
+                                    if ($value['ob'] == .5) {
+                                        $rendered_hours = 300; // set to 5hrs, may minus 60 sa baba as lunch break -krbx
+                                    } else if ($value['ob'] == 1) {
+                                        $rendered_hours = 540; // set to 9hrs, may minus 60 sa baba as lunch break -krbx
+                                    }
+                                } else {
+                                    $total_hours = $this->getTotalHours($in, $ob_time2);
+
+                                    $rendered_hours =  $total_hours->format('%h') * 60;
+                                }
+                            }
+                        }
+
+                        $rendered_hours = $rendered_hours > 0 ?  $rendered_hours - 60 : 0;
+                    } elseif ($value['wfh'] > 0) {
+                        if ($value['wfh'] == 1) {
+                            $rendered_hours = 480;
+                        } elseif ($value['wfh'] == .5) {
+                            $rendered_hours = 240;
+                        }
+                    } elseif ($value['ob'] > 0 && !empty($official_business_trip)) {
+                        $ob_time1 = new DateTime($official_business_trip->dDepTime);
+                        $ob_time2 = new DateTime($official_business_trip->dArvTime);
+
+                        if ($value['ob'] == 1) {
+                            $total_hours = $this->getTotalHours($ob_time1, $ob_time2);
+                            $rendered_hours =  $total_hours->format('%h') * 60;
+                        } elseif ($value['ob'] == .5) {
+                            $total_hours = $this->getTotalHours($ob_time1, $ob_time2);
+                            $rendered_hours =  $total_hours->format('%h') * 60;
+                        }
+                    } else {
+                        $rendered_hours = (count($filtered_logs) > 0) ? 0 : $rendered_hours;
+                    }
+
+                    //reset required to 0 if no logs and with holvlslel
+                    if ($required_logs['no_of_logs'] === 0 || $value['hol'] > 0 || $value['sl'] > 0 || $value['vl'] > 0 || $value['el'] > 0) {
+                        $required_hours = 0;
+                    } else {
+                        $required_hours = 0;
+                        if (count($filtered_logs) == 0) {
+                            $required_hours = 480;
+                        } else {
+                            if ($employee_details->Division == 'Eternal Gardens - Head Office') {
+                                $required_hours = 540;
+                            } else {
+                                $required_hours = 480;
+                            }
+                        }
+                    }
+
+                    if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('D', strtotime($value['trdate'])) == 'Fri' && $value['sl'] <= 0 && $value['vl'] <= 0 && $value['el'] <= 0) {
+                        $required_hours = 480;
+                    }
+
+                    if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5) {
+
+                        $required_hours = 240;
+                    }
+
+                    $lost_hours = ((int)$required_hours > (int) $rendered_hours) ? (int)$required_hours - (int)$rendered_hours : 0;
+
+                    if ($rendered_hours > 0) {
+                        if ((int)$rendered_hours < (int)($required_hours)) {
+                            if ((int) $lost_hours > 60) {
+
+                                $total_lost = $required_hours - $rendered_hours;
+                                $total_lost = (float) $total_lost / 60;
+                                $totalhr = explode('.', $total_lost)[0];
+                                $totalmin = explode('.', $total_lost)[1] ?? 0;
+
+                                if ((int) $totalmin > 0) {
+                                    $lost_hours = ((int) $totalhr * 60) + (floatval("0." . (string) $totalmin) * 60);
+                                } else {
+                                    $lost_hours = (int) $totalhr * 60;
+                                }
+                            } else {
+                                $lost_hours = (int) $lost_hours;
+                            }
+                        }
+                    }
+
+                    if ($value['sl'] > 0 || $value['vl'] > 0 || $value['ob'] > 0 || $value['hol'] > 0 || $value['wfh'] == 1 || $value['el'] > 0) {
+                        $lost_hours = 0;
+                    }
+
+                    if ($required_hours == 0) {
+                        if (count($filtered_logs) == 0) {
+                            $excess_hours = 0;
+                        } else {
+                            $excess_hours = $rendered_hours;
+                        }
+                    } else {
+                        $excess_hours = $rendered_hours - $required_hours;
+                        if ($excess_hours <= 0) {
+                            $excess_hours = 0;
+                        } else {
+                            $excess_hours;
+                        }
+                    }
+
+                    //change values of array
+                    //remove rd ot
+                    //rd and holiday working
+                    $rd_hol =  count($filtered_logs) > 0 ? 0 : (($required_logs['no_of_logs'] === 0 ? 1 : 0) + (float) $value['hol']);
+                    $discreps = $rd_hol + (float) $value['el'] + (float) $value['vl'] + (float) $value['sl']
+                        + (float) $value['wfh'];
+
+                    $total_array['total_days_of_month'] -= $discreps;
+
+                    //others
+                    $total_array['total_rendered_hours'] +=  round((float) $rendered_hours);
+                    $total_array['required_rendered_hours'] +=  round((float)$required_hours);
+                    $total_array['lost_hours'] +=  round((float) $lost_hours);
+                    $total_array['excess_hours'] += round((float) $excess_hours);
+                    $total_array['el'] +=  (float) $value['el'];
+                    $total_array['vl'] +=  (float) $value['vl'];
+                    $total_array['sl'] +=  (float) $value['sl'];
+                    $total_array['ob'] += (float) $value['ob'];
+                    $total_array['wfh'] +=  (float) $value['wfh'];
+                    $total_array['hol'] +=  (float) $value['hol'];
+                    $total_array['rd'] +=  ($required_logs['no_of_logs'] === 0 ? 1 : 0);
+
+                    $data = (array) [
+                        'trdate' => $value['trdate'],
+                        'in1' => $value['in1'],
+                        'out1' => $value['out1'],
+                        'rendered_hours' => $rendered_hours,
+                        'required_hours' => $required_hours,
+                        'lost_hours' => $lost_hours,
+                        'excess_hours' => $excess_hours,
+                        'el' => $this->formatNumbers((float) $value['el']),
+                        'vl' =>  $this->formatNumbers((float) $value['vl']),
+                        'sl' =>  $this->formatNumbers((float) $value['sl']),
+                        'ob' => $this->formatNumbers((float) $value['ob']),
+                        'wfh' =>  $this->formatNumbers((float) $value['wfh']),
+                        "timeid" => (float) $value['timeid'],
+                        "hol" => (float) $value['hol'],
+                        'is_rest_day' => $required_logs['no_of_logs'] === 0 ? 1 : 0,
+                    ];
+
+                    array_push($final_array, $data);
+                }
+
+                // added this for excess and lost hours -kerbs
+                $difference = $total_array['required_rendered_hours'] - $total_array['total_rendered_hours'];
+
+                $total_array['lost_hours'] = $difference > 0 ? $difference : 0;
+                $total_array['excess_hours'] = $difference < 0 ? $difference * -1 : 0;
+            }
+
+            array_push($data_to_print, ['raw' => $final_array, 'summary' => $total_array]);
+        }
+
+        $pdf = Pdf::loadView('TimeKeeper.print_managers_attendance_range', ['all' => $data_to_print])->setPaper('a4', 'landscape');
+        return $pdf->stream('managers_attendance-range-.' . $EmpID . ".pdf"); // ->download
+    }
+
+    public function extractExcelData($pay_month, $pay_year)
+    {
+        $data = ManagerAttendanceSummary::selectRaw(
+            'tSummOfManagersAttendance.wname as Name,
+            tEmployee.Division as Branch,
+            tEmployee.Positn as Position,
+            tSummOfManagersAttendance.total_rendered_hours as total_rendered_in_minutes,
+            tSummOfManagersAttendance.required_rendered_hours as required_hours_in_minutes'
+        )
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSummOfManagersAttendance.empid')
+            ->where('tEmployee.LevelID', '<=', 2)
+            ->where('tSummOfManagersAttendance.pay_month', '=', $pay_month)
+            ->where('tSummOfManagersAttendance.pay_year', '=', $pay_year)
+            ->orderBy('tEmployee.Division')
+            ->orderBy('tEmployee.Wname')
+            ->get();
+
+        if (count($data) == 0) {
+            return response()->json(['message' => 'No data found for the selected month.'], 400);
+        }
+
+        foreach ($data as &$value) {
+            $value['required_hours'] = $this->toHoursAndMinutes($value->required_hours_in_minutes);
+            $value['rendered_hours'] = $this->toHoursAndMinutes($value->total_rendered_in_minutes);
+        }
+
+        return response()->json($data);
+    }
 }
