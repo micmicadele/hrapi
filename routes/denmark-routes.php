@@ -50,7 +50,6 @@ use App\Http\Controllers\Tasks\SkeletalScheduleCtrl;
 use App\Http\Controllers\Tasks\SkipLevelCtrl;
 use App\Http\Controllers\Tasks\StaffToSupCtrl;
 use App\Http\Controllers\Tasks\TrainingAndEvaluation;
-use App\Http\Controllers\Timekeeper\UtilityCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use Illuminate\Support\Facades\Route;
 
@@ -231,11 +230,12 @@ Route::group(
         Route::get('/print/{EmpID}/{year}', [ScheduledLeaveCtrl::class, 'printScheduledLeave']);
         Route::get('/get-dashboard/{EmpID}/{year}', [ScheduledLeaveCtrl::class, 'index']);
         Route::get('/show-details/{id}', [ScheduledLeaveCtrl::class, 'show']);
+        Route::get('/for-approval/{EmpID}', [ScheduledLeaveCtrl::class, 'forApproval']);
         Route::post('/save', [ScheduledLeaveCtrl::class, 'store']);
         Route::post('/compute', [ScheduledLeaveCtrl::class, 'computeCredits']);
-        Route::post('/post', [ScheduledLeaveCtrl::class, 'postSchedule']);
         Route::patch('/update/{id}', [ScheduledLeaveCtrl::class, 'update']);
-        Route::delete('/delete-schedule/{id}', [ScheduledLeaveCtrl::class, 'delete']);
+        // Route::delete('/delete-schedule/{id}', [ScheduledLeaveCtrl::class, 'delete']);
+        Route::patch('/approve', [ScheduledLeaveCtrl::class, 'approveSchedLeaveRequest']);
     }
 );
 
@@ -292,6 +292,7 @@ Route::group(
         Route::get('/get-cutoff/{empid}', [TimeLogsCtrl::class, 'getCutOff']);
         Route::get('/print/{empid}/{month}/{year}', [TimeLogsCtrl::class, 'printLogs']);
         Route::get('/print-all/{empid}', [TimeLogsCtrl::class, 'printAllLogs']);
+        Route::get('/print-range/{empid}/{start_date}/{end_date}', [TimeLogsCtrl::class, 'printRange']);
     }
 );
 

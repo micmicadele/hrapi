@@ -21,7 +21,8 @@ class ScheduledLeave extends Model
         'modifiedBy',
         'modifiedAt',
         'isRescheduled',
-        'reschedReference'
+        'reschedReference',
+        'approver',
     ];
 
     public $timestamps = false;

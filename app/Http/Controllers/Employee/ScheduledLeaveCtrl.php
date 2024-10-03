@@ -8,6 +8,8 @@ use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\ScheduledLeave;
 use App\Models\Libraries\Holiday;
 use App\Models\Libraries\TimeSchedLibrary;
+use App\Models\Other\Notification;
+use App\Models\Tasks\EmployeeEnrollment;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
 use Illuminate\Database\QueryException;
@@ -41,7 +43,20 @@ class ScheduledLeaveCtrl extends Controller
     {
         $data = ScheduledLeave::where('empID', '=', $EmpID)
             ->where('nyear', '=', $year)
+            ->where('isRescheduled', '!=', 1)
             ->orderBy('leaveFrom', 'asc')
+            ->get();
+
+        return response()->json($data);
+    }
+
+    public function forApproval($EmpID)
+    {
+        $data = ScheduledLeave::select('tScheduledLeave.*', 'tEmployee.Wname as name')
+            ->leftJoin('tEmployee', 'tScheduledLeave.empID', '=', 'tEmployee.EmpID')
+            ->where('tScheduledLeave.approver', '=', $EmpID)
+            ->where('tScheduledLeave.isRescheduled', '=', 0)
+            ->orderBy('tScheduledLeave.leaveFrom', 'asc')
             ->get();
 
         return response()->json($data);
@@ -255,7 +270,11 @@ class ScheduledLeaveCtrl extends Controller
 
         try {
             foreach ($request->schedule as $sched) {
-                ScheduledLeave::updateOrCreate(
+                $approver_details = EmployeeEnrollment::select('Supervisor', 'Manager', 'Executive1', 'Executive2', 'Executive3')
+                    ->where('EmpId', '=', $sched['empID'])
+                    ->first();
+
+                $scheduled_leave = ScheduledLeave::updateOrCreate(
                     ['id' => $sched['id']],
                     $sched
                         +
@@ -264,8 +283,18 @@ class ScheduledLeaveCtrl extends Controller
                             'modifiedAt' => date('Y-m-d'),
                             'isRescheduled' => 0,
                             'reschedReference' => 0,
+                            'approver' =>  $approver_details?->Supervisor,
                         ],
                 );
+
+
+                Notification::create([
+                    'EmpID' => $approver_details?->Supervisor,
+                    'transaction_id' => $scheduled_leave->id,
+                    'transaction_type' => '8',
+                    'remarks' => 'Scheduled Leave for Approval!',
+                    'status' => 0,
+                ]);
             }
 
             return response()->json(['message' => 'Scheduled leave has been saved!']);
@@ -302,7 +331,12 @@ class ScheduledLeaveCtrl extends Controller
             }
 
             foreach ($request->schedule as $sched) {
-                ScheduledLeave::create(
+
+                $approver_details = EmployeeEnrollment::select('Supervisor', 'Manager', 'Executive1', 'Executive2', 'Executive3')
+                    ->where('EmpId', '=', $sched['empID'])
+                    ->first();
+
+                $scheduled_leave = ScheduledLeave::create(
                     [
                         'empID' => $sched['empID'],
                         'leaveFrom' => $sched['leaveFrom'],
@@ -311,11 +345,20 @@ class ScheduledLeaveCtrl extends Controller
                         'nyear' => $sched['nyear'],
                         'modifiedBy' => $sched['empID'],
                         'modifiedAt' => date('Y-m-d'),
-                        'isRescheduled' => 2,
+                        'isRescheduled' => 0,
                         'reschedReference' => $old->id,
+                        'approver' => $approver_details?->Supervisor,
                     ],
                 );
             }
+
+            Notification::create([
+                'EmpID' => $approver_details?->Supervisor,
+                'transaction_id' => $scheduled_leave->id,
+                'transaction_type' => '8',
+                'remarks' => 'Scheduled Leave for Approval!',
+                'status' => 0,
+            ]);
 
             $old->update(['isRescheduled' => 1]);
 
@@ -336,28 +379,12 @@ class ScheduledLeaveCtrl extends Controller
 
         $status = 're-scheduled';
 
-        if ($data->isRescheduled != 0) {
-            if ($data->isRescheduled == 2) {
-                $status = 'posted';
-            }
+        if ($data->isRescheduled == 1) {
+
             return response()->json(['message' => 'This leave has already been ' . $status . '.'], 400);
         }
 
         return response()->json($data);
-    }
-
-    public function postSchedule(Request $request)
-    {
-        try {
-            ScheduledLeave::where('empID', '=', $request->empID)
-                ->where('nyear', '=', $request->nyear)
-                ->where('isRescheduled', '!=', 1)
-                ->update(['isRescheduled' => 2]);
-
-            return response()->json(['message' => 'Filed schedules has been posted!'], 200);
-        } catch (QueryException $e) {
-            return response()->json($e, 400);
-        }
     }
 
     public function delete($id)
@@ -374,7 +401,10 @@ class ScheduledLeaveCtrl extends Controller
             if ($data->isRescheduled != 0) {
                 if ($data->isRescheduled == 2) {
                     $status = 'posted';
+                } else if ($data->isRescheduled == 3) {
+                    $status = 'disapproved';
                 }
+
                 return response()->json(['message' => 'This leave has already been ' . $status . '.'], 400);
             }
 
@@ -390,7 +420,7 @@ class ScheduledLeaveCtrl extends Controller
     {
         $is_duplicate = ScheduledLeave::select('empID')
             ->where('empID', '=', $data['empID'])
-            ->whereNotIn('isRescheduled', [0, 1])
+            ->whereNotIn('isRescheduled', [0, 1, 3])
             ->where('id', '!=', $id)
             ->where(function ($query) use ($data) {
                 $query->whereBetween('leaveFrom', [$data['leaveFrom'], $data['leaveTo']])
@@ -500,5 +530,72 @@ class ScheduledLeaveCtrl extends Controller
             ->get();
 
         return $data;
+    }
+
+
+    public function approveSchedLeaveRequest(Request $request)
+    {
+        try {
+            foreach ($request->Data as $value) {
+
+                $request->validate([
+                    'Data' => 'required',
+                    'action' => 'required',
+                ]);
+
+                $approver_details = EmployeeEnrollment::select('Supervisor', 'Manager', 'Executive1', 'Executive2', 'Executive3')
+                    ->where('EmpId', '=', $value['EmpID'])
+                    ->first();
+
+                $next_approver = (array) [
+                    $approver_details->Supervisor => $approver_details->Manager != 0 ? $approver_details->Manager : null,
+                    $approver_details->Manager => $approver_details->Executive1 != 0 ?  $approver_details->Executive1 : null,
+                    $approver_details->Executive1 => $approver_details->Executive2 != 0 ? $approver_details->Executive2 : null,
+                    $approver_details->Executive2 => $approver_details->Executive3 != 0 ? $approver_details->Executive3 : null,
+                    $approver_details->Executive3 => null,
+                ];
+
+                $id = $value['id'];
+
+                $sched_leave = ScheduledLeave::find($id);
+
+                $status = 0;
+                $approver = $value['approver'];
+
+                if (is_null($next_approver[$approver]) && $value['action'] == 'Approved') {
+                    $status = 2;
+
+                    //update notif
+                    $this->disableNotif($id);
+                } elseif ($value['action'] == 'Disapproved') {
+                    $status = 3;
+
+                    //update notif
+                    $this->disableNotif($id);
+                } elseif (!is_null($next_approver[$approver]) && $value['action'] == 'Approved') {
+                    $approver = $next_approver[$value['approver']];
+
+                    //update notif
+                    Notification::where('transaction_type', '=', 8)
+                        ->where('transaction_id', '=', $id)
+                        ->update(['EmpID' => $approver]);
+                }
+
+
+                $sched_leave->update(['approver' => $approver, 'isRescheduled' => $status]);
+            }
+
+
+            return response()->json(['message' => 'Scheduled leave requests has been ' . $request->action]);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function disableNotif($id)
+    {
+        Notification::where('transaction_type', '=', 8)
+            ->where('transaction_id', '=', $id)
+            ->update(['status' => 1]);
     }
 }
