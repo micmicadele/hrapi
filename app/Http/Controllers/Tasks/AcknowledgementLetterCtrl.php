@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Libraries\ExecutivePositions;
 use App\Models\PayrollExtraction\tEmployeeStatus;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -27,7 +28,8 @@ class AcknowledgementLetterCtrl extends Controller
     public function printAL($empid, $interview_status, $interview_date, $meeting_id, $meeting_passcode, $language, $notice)
     {
 
-        $employee_info = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Lname),', ', RTRIM(Fname), ' ', RTRIM(Mname)) as Wname"), 'Sex', 'Lname', 'Mname', 'Fname', 'Positn', 'Division', 'eStatus')
+        $employee_info = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Lname),', ', RTRIM(Fname), ' ', RTRIM(Mname)) as Wname"), 'Sex', 'Lname', 'Mname', 'Fname', 'Positn', 'Division', 'eStatus', 'Company')
+            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
             ->where('EmpID', '=', $empid)
             ->first();
 
@@ -38,8 +40,7 @@ class AcknowledgementLetterCtrl extends Controller
             ->first();
 
         if (empty($separation_date)) {
-            echo 'No payroll status with separation date encoded.';
-            return;
+            return response()->json(['message' => 'No payroll status with separation date encoded.'], 400);
         }
 
         $employee_info->separatedate = $separation_date->separation;
@@ -54,13 +55,18 @@ class AcknowledgementLetterCtrl extends Controller
             ->where('EmpID', '=', 350)
             ->first();
 
-        $pdf = Pdf::loadView('ExitInterview.print_ei_' . $language, ['head' => $employee_info, 'hr_manager' => $hr_manager,])->setPaper('legal', 'portrait');
+        $president = ExecutivePositions::select(DB::raw("RTRIM(name) as Wname"), 'position')
+            ->where('company', '=', trim($employee_info->Company))
+            ->where('position', 'like', '%PRESIDENT%')
+            ->orderBy('EmpID', 'asc')
+            ->first();
+
+        $pdf = Pdf::loadView('ExitInterview.print_ei_' . $language, ['head' => $employee_info, 'hr_manager' => $hr_manager, 'president' => $president])->setPaper('legal', 'portrait');
         return $pdf->stream("Acknowledgement_Letter_" . $employee_info->Fname . "_" . $empid . ".pdf"); // ->download
     }
 
     public function printClearanceForms(string $empid)
     {
-
         $employee_info = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Fname),' ', RTRIM(LEFT(Mname,1)), '. ', RTRIM(Lname)) as Wname"), 'Fname', 'Positn', 'Division')
             ->where('EmpID', '=', $empid)
             ->first();
@@ -72,8 +78,7 @@ class AcknowledgementLetterCtrl extends Controller
             ->first();
 
         if (empty($separation_date)) {
-            echo 'No payroll status with separation date encoded.';
-            return;
+            return response()->json(['message' => 'No payroll status with separation date encoded.'], 400);
         }
 
         $employee_info->separatedate = $separation_date->separation;

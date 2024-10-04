@@ -283,15 +283,16 @@ class DisciplinaryActionCtrl extends Controller
         set_time_limit(0);
 
         $helper = new HelpersCtrl();
-        $libraries = new LibraryCtrl();
 
         $head = EmployeeInformation::select(
             DB::raw("CONCAT(RTRIM(tEmployee.Lname), ', ',RTRIM(tEmployee.Fname), ' ',LEFT(tEmployee.Mname,1), '.') as Wname"),
             'tEmployee.Positn',
             'tEmployee.Division',
+            'lbBranch.Company',
             'tViolation.*'
         )
             ->leftJoin('tViolation', 'tViolation.empid', '=', 'tEmployee.EmpID')
+            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
             ->where('UniqueId', $id)
             ->first();
 
@@ -302,20 +303,16 @@ class DisciplinaryActionCtrl extends Controller
                 ->first();
         }
 
-        $head->branch = $libraries->getBranchByDivName($head->Division);
-
         $approver_signatory = (array) [
             'EGMPC' => '5',
             'KIA' => '276',
             'VENTURES' => '5',
         ];
 
-        $company = $head->branch['BrLoc'] == 'KIA' || $head->branch['BrLoc'] == 'VENTURES' ? $head->branch : 'EGMPC';
-
         $signatories = (object) [
             'prepared' => $helper->getEmployeeDetails($UserID),
             'noted' => $helper->getEmployeeDetails(350),
-            'approved' => $this->getCompanyApprover($company, $approver_signatory[$company]),
+            'approved' => $this->getCompanyApprover(trim($head->Company), $approver_signatory[trim($head->Company)]),
             'received' => $helper->getEmployeeDetails($head->empid),
         ];
 

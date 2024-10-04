@@ -40,13 +40,13 @@ header('Content-Type: text/html; charset=ISO-8859-1');
 @php
     $logo = 'eg_logo.png';
 
-    if (trim($head->branch['Company']) == 'VENTURES') {
+    if (trim($head->Company) == 'VENTURES') {
         $logo = 'batven.png';
-    } elseif (trim($head->branch['Company']) == 'CREMATORY') {
+    } elseif (trim($head->Company) == 'CREMATORY') {
         $logo = 'ecc_logo.png';
-    } elseif (trim($head->branch['Company']) == 'MORTUARY') {
+    } elseif (trim($head->Company) == 'MORTUARY') {
         $logo = 'chapels.png';
-    } elseif (trim($head->branch['Company']) == 'KIA') {
+    } elseif (trim($head->Company) == 'KIA') {
         $logo = 'primelegacy.png';
     } else {
         $logo = 'eg_logo.png';
@@ -114,7 +114,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                                         Division
                                     </td>
                                     <td width="75mm" style="text-align:left; font-weight:bold;">
-                                        {{ strtoupper($head->branch['BrLoc']) }}
+                                        {{ strtoupper($head->Division) }}
                                     </td>
                                 </tr>
                             </table>
