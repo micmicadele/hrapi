@@ -611,7 +611,7 @@ Route::group(
         //branches
         Route::get('/branches', [LibraryCtrl::class, 'getBranches']);
         //employees
-        Route::get('/active', [LibraryCtrl::class, 'getActiveEmployees']);
+        //Route::get('/active', [LibraryCtrl::class, 'getActiveEmployees']);
         //cutoff
         Route::get('/cutoffs', [LibraryCtrl::class, 'getCutoffs']);
         //department

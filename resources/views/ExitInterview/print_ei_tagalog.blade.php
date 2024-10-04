@@ -96,7 +96,8 @@
                 <li>Company Uniform (if any)</li>
             </ol>
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
-                Mangyaring mapaalalahanan na ikaw ay nararapat paring pumasok sa trabaho sa huling <b> {{$head->notice}} araw </b>
+                Mangyaring mapaalalahanan na ikaw ay nararapat paring pumasok sa trabaho sa huling <b>
+                    {{ $head->notice }} araw </b>
                 bago ang bisa ng iyong pagbibitiw sa trabaho. Anumang hiling na mahabang pagliban ay hindi papayagan
                 maliban na lamang kung mayroong pahintulot ng <i> management </i>. Ang hindi pag-ulat sa trabaho ay
                 magbigbigay-karapatan sa kumpanya na magbawas ng kabuuang halaga hanggang kalahati ng iyong suweldo mula
@@ -237,9 +238,9 @@
                 {{ trim($hr_manager->Positn) }}
             </p>
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
-                <b>NUMERIANO B. RODRIN</b>
+                <b>{{ !empty($president) ? $president->Wname : 'NUMERIANO B. RODRIN' }}</b>
                 <br />
-                President & COO
+                {{ !empty($president) ? trim($president->position) : 'President & COO' }}
             </p>
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
                 <b>Conforme:</b> <br />
