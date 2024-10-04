@@ -415,6 +415,7 @@ Route::group(
         Route::get('/print/overall/{id}', [StaffToSupCtrl::class, 'printOverAllResult']);
         Route::get('/evaluators/{headid}', [StaffToSupCtrl::class, 'showEvaluators']);
         Route::post('/save', [StaffToSupCtrl::class, 'store']);
+        Route::patch('/post-single-assessment/{id}', [StaffToSupCtrl::class, 'postSingleAssessment']);
         Route::patch('/post/{id}', [StaffToSupCtrl::class, 'postAssessment']);
         Route::patch('/update/{headid}', [StaffToSupCtrl::class, 'update']);
     }
