@@ -167,7 +167,7 @@ class StaffToSupCtrl extends Controller
      */
     public function store(Request $request)
     {
-        
+
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
         if ($validator->fails()) {
@@ -246,8 +246,6 @@ class StaffToSupCtrl extends Controller
 
     public function update(Request $request, string $headid)
     {
-        
-
         if ($request->is_posting == true) {
             $validator = Validator::make($request->all(), $this->posting_rules, $this->posting_messages);
         } else {
@@ -348,7 +346,6 @@ class StaffToSupCtrl extends Controller
             'tStaffToSup.updated_at',
             'tStaffToSup.year',
             'tStaffToSup.period',
-            'language',
             // g1
             DB::raw("AVG(CAST(G1Q1 as FLOAT)) as G1Q1"),
             DB::raw("AVG(CAST(G1Q2 as FLOAT)) as G1Q2"),
@@ -383,20 +380,19 @@ class StaffToSupCtrl extends Controller
             ->join('tStaffToSupEval', 'tStaffToSupEval.staff_to_sup_head_id', '=', 'tStaffToSup.id')
             ->join('tEmployee', 'tEmployee.empid', '=', 'tStaffToSup.evaluee')
             ->where('tStaffToSup.id', '=', $id)
-            ->groupBy('tEmployee.wname', 'tStaffToSup.updated_at', 'tEmployee.positn', 'tStaffToSup.year', 'tStaffToSup.period', 'language')
+            ->groupBy('tEmployee.wname', 'tStaffToSup.updated_at', 'tEmployee.positn', 'tStaffToSup.year', 'tStaffToSup.period')
             ->first();
 
         if (empty($data)) {
             return response()->json(['message' => 'No Data for this Staff to Supervisor assessment.'], 400);
         }
-
+     
         $pdf = Pdf::loadView('StaffToSupervisor.print_staff_to_supervisor_all', ['head' => $data, 'questions' => $this->question['English']])->setPaper('legal', 'portrait');
         return $pdf->stream('Staff_to_supervisor_overall_results.' . $data->evaluee_name . ".pdf"); // ->download
     }
 
     public function postAssessment(string $id)
     {
-        
         $assessment = StaffToSupHead::find($id);
 
         try {
@@ -414,6 +410,45 @@ class StaffToSupCtrl extends Controller
                 }
             }
             return response()->json(['message' => 'Assessment scores has been successfully posted'], 200);
+        } catch (Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function postSingleAssessment(string $id)
+    {
+
+        $assessment = StaffToSupBody::where('tStaffToSupEval.id', '=', $id)
+            ->where('tStaffToSupEval.posted', '=', 0);
+
+        try {
+            if (!empty($assessment)) {
+
+                $head_details = $assessment->first();
+
+                if (!empty($head_details)) {
+                    $check_if_posted = StaffToSupBody::where('staff_to_sup_head_id', '=', $id)
+                        ->where('posted', '=', 0)
+                        ->get();
+
+                    $language = 'English';
+
+                    if(!empty($head_details?->language)) {
+                        $language = $head_details?->language;
+                    }
+
+                    if (count($check_if_posted) == 0) {
+                        $assessment->update(['posted' => 1, 'language' => $language] + ['updated_at' => date('Y-m-d H:i:s')]);
+
+                        StaffToSupHead::where('id', '=', $head_details->staff_to_sup_head_id)
+                            ->update(['status' => 1] + ['updated_at' => date('Y-m-d H:i:s')]);
+                    }
+
+                    return response()->json(['message' => 'Assessment scores has been successfully posted'], 200);
+                }
+            }
+
+            return response()->json(['message' => 'No data found, please try again!'], 400);
         } catch (Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
