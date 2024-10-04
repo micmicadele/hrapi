@@ -466,6 +466,9 @@ class ComputationCtrl extends Controller
                         $absent = 0;
                     }
 
+                    // if work suspension, late and undertime is zero -krbs
+                    $late = 0;
+                    $undertime = 0;
                     $vacation_leave = 0;
                     $sick_leave = 0;
                     $emergency_leave = 0;
