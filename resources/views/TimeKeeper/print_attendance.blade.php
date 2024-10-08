@@ -69,7 +69,7 @@
                             bgcolor='E3E3E3'>
                             <b>EMPLOYEE NAME</b>
                         </td>
-                        <td rowspan="2" width="14mm"
+                        <td rowspan="2" width="12mm"
                             style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                             bgcolor='E3E3E3'>
                             <b>DAYS WORKED</b>
@@ -94,7 +94,7 @@
                             bgcolor='E3E3E3'>
                             <b>UT</b>
                         </td>
-                        <td rowspan="2" width="20mm"
+                        <td rowspan="2" width="24mm"
                             style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                             bgcolor='E3E3E3'>
                             <b>OT DESCR</b>
@@ -124,7 +124,7 @@
                             bgcolor='E3E3E3'>
                             <b>OT</b>
                         </td>
-                        <td rowspan="2" width="17mm"
+                        <td rowspan="2" width="15mm"
                             style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                             bgcolor='E3E3E3'>
                             <b>WORK SUS</b>
@@ -217,7 +217,7 @@
                         <td width="50mm" align="left" style="font-size:10px;">
                             {{ $row['attendance']['wname'] }}
                         </td>
-                        <td width="14mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                        <td width="12mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
                             {{ $row['attendance']['days_work'] == intval($row['attendance']['days_work']) ? intval($row['attendance']['days_work']) : $row['attendance']['days_work'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
@@ -232,7 +232,7 @@
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
                             {{ $row['attendance']['undertime'] == intval($row['attendance']['undertime']) ? intval($row['attendance']['undertime']) : $row['attendance']['undertime'] }}
                         </td>
-                        <td width="20mm" align="left" style="padding:1px 0 1px 0 ; font-size:10px;">
+                        <td width="24mm" align="left" style="padding:1px 0 1px 0 ; font-size:10px;">
                             {!! $ot_description !!}
                         </td>
                         <td width="15mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
@@ -250,7 +250,7 @@
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
                             {{ $row['attendance']['ot_count'] == intval($row['attendance']['ot_count']) ? intval($row['attendance']['ot_count']) : $row['attendance']['ot_count'] }}
                         </td>
-                        <td width="17mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                        <td width="15mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
                             {{ $row['attendance']['work_suspension'] == intval($row['attendance']['work_suspension']) ? intval($row['attendance']['work_suspension']) : $row['attendance']['work_suspension'] }}
                         </td>
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
@@ -295,7 +295,7 @@
                     {{-- continue if exact 31 --}}
                     @if ($total_rows > 30 && $data_count != 31)
                         @php
-                            $total_rows = 1;
+                            $total_rows = 0;
                         @endphp
             </table>
 
@@ -330,7 +330,7 @@
                         bgcolor='E3E3E3'>
                         <b>EMPLOYEE NAME</b>
                     </td>
-                    <td rowspan="2" width="14mm"
+                    <td rowspan="2" width="12mm"
                         style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                         bgcolor='E3E3E3'>
                         <b>DAYS WORKED</b>
@@ -355,7 +355,7 @@
                         bgcolor='E3E3E3'>
                         <b>UT</b>
                     </td>
-                    <td rowspan="2" width="20mm"
+                    <td rowspan="2" width="24mm"
                         style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                         bgcolor='E3E3E3'>
                         <b>OT DESCR</b>
@@ -385,7 +385,7 @@
                         bgcolor='E3E3E3'>
                         <b>OT</b>
                     </td>
-                    <td rowspan="2" width="17mm"
+                    <td rowspan="2" width="15mm"
                         style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                         bgcolor='E3E3E3'>
                         <b>WORK SUS</b>
