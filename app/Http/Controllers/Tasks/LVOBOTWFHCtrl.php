@@ -9,6 +9,7 @@ use App\Models\Libraries\LeaveHistory;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\PayMaster;
 use App\Models\Tasks\EmployeeEnrollment;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -141,19 +142,15 @@ class LVOBOTWFHCtrl extends Controller
         return $data;
     }
 
-    public function print(string $empid, $date_from, $date_to, $type)
+    public function print(string $params)
     {
-        $params = (object) [
-            'empid' => $empid,
-            'date_from' => $date_from,
-            'date_to' => $date_to,
-            'type' => $type,
-        ];
+        $parameters = json_decode($params);
 
-        $data = $this->getDetails($params);
+        $data = $this->getFiledApplication($parameters);
 
         //view
-        return $data;
+        $pdf = Pdf::loadView('Reports.LVOBOTWFH.print-lvobotwfh', ['data' => $data, 'header' => $parameters])->setPaper('letter', 'landscape');
+        return $pdf->stream('Record_LIST_'.$parameters->Employee.'_'.$parameters->Type.'_' . $parameters->start_date.'-'.$parameters->end_date . '.pdf');
     }
 
     public function getSignatories($EmpID)

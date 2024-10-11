@@ -311,7 +311,10 @@ Route::group(
     ['prefix' => 'reports/lvobotwfh-monitoring'],
     function () {
         Route::get('/get-employee-list/{UserID}', [LVOBOTWFHCtrl::class, 'getEmployees']);
+        Route::get('/print-filed-lvobotwfh/{params}', [LVOBOTWFHCtrl::class, 'print']);
         Route::post('/get-filed-lvobotwfh', [LVOBOTWFHCtrl::class, 'show']);
+
+
         // Route::post('/67b732dc42aaffa9056d34cc477c863c',[HelpersCtrl::class, 'utilRoute']);
     }
 );
