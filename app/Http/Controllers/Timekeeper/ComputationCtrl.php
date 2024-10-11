@@ -36,6 +36,10 @@ class ComputationCtrl extends Controller
             ->where('tEmployee.PayFreq', '=', $data->PayFreq)
             ->where('tEmployee.Division', '=', $data->Division)
             ->where('tEmployee.EmpID', '<', 4000)
+            ->where(function ($query) use ($data) {
+                $query->where('tEmployee.separatedate', '=', null)
+                    ->orWhereDate('tEmployee.separatedate', '<', $data->start_period);
+            })
             ->distinct('tDtrBranch.empid')
             ->orderBy('tEmployee.Wname', 'asc')
             ->get();
@@ -2230,6 +2234,7 @@ class ComputationCtrl extends Controller
                 $totalOt = 0;
                 $date1 = null;
                 $date2 = null;
+                $is_night_diff = false;
 
                 $earlyOt = 0;
                 $lateOt = 0;
@@ -2274,14 +2279,16 @@ class ComputationCtrl extends Controller
                                 // EARLY OT
                                 if ($date1 < $requiredMinLog && $date1 < $requiredMaxLog) {
                                     $temp_date2 = $requiredMinLog <= $date2 ? $requiredMinLog : $date2;
+                                    $is_night_diff = $this->isBetweenNightDiff($date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($temp_date2->format('Y-m-d H:i')) == true ? "ND" : null;
 
-                                    $earlyOt = $this->computeFullOT($date1, $temp_date2, null, $required_logs, $isHoliday);
+                                    $earlyOt = $this->computeFullOT($date1, $temp_date2, $is_night_diff, $required_logs, $isHoliday);
                                 }
                                 // LATE OT
                                 if ($date2 >= $requiredMinLog && $date2 >= $requiredMaxLog) {
                                     $temp_date1 = $requiredMaxLog >= $date1 ? $requiredMaxLog : $date1;
+                                    $is_night_diff = $this->isBetweenNightDiff($temp_date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($date2->format('Y-m-d H:i')) == true ? "ND" : null;
 
-                                    $lateOt = $this->computeFullOT($temp_date1, $date2, null, $required_logs, $isHoliday);
+                                    $lateOt = $this->computeFullOT($temp_date1, $date2, $is_night_diff, $required_logs, $isHoliday);
                                 }
                             } else if ($isNoLogOut && $rendered_logs['no_of_logs'] == 1) {
                                 $date1 = $ob_time1 >= $ot_date1 && $ob_time1 <= $ot_date2 ? $ob_time1 : $ot_date1;
@@ -2290,15 +2297,17 @@ class ComputationCtrl extends Controller
                                 // EARLY OT
                                 if ($date1 < $requiredMinLog && $date1 < $requiredMaxLog) {
                                     $temp_date2 = $requiredMinLog <= $date2 ? $requiredMinLog : $date2;
+                                    $is_night_diff = $this->isBetweenNightDiff($date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($temp_date2->format('Y-m-d H:i')) == true ? "ND" : null;
 
-                                    $earlyOt = $this->computeFullOT($date1, $temp_date2, null, $required_logs, $isHoliday);
+                                    $earlyOt = $this->computeFullOT($date1, $temp_date2, $is_night_diff, $required_logs, $isHoliday);
                                 }
 
                                 // LATE OT
                                 if ($date2 >= $requiredMinLog && $date2 >= $requiredMaxLog) {
                                     $temp_date1 = $requiredMaxLog >= $date1 ? $requiredMaxLog : $date1;
+                                    $is_night_diff = $this->isBetweenNightDiff($temp_date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($date2->format('Y-m-d H:i')) == true ? "ND" : null;
 
-                                    $lateOt = $this->computeFullOT($temp_date1, $date2, null, $required_logs, $isHoliday);
+                                    $lateOt = $this->computeFullOT($temp_date1, $date2, $is_night_diff, $required_logs, $isHoliday);
                                 }
                             }
                             // HAVE COMPLETE LOGS
@@ -2306,21 +2315,24 @@ class ComputationCtrl extends Controller
                                 // EARLY OT
                                 if ($date1 < $requiredMinLog && $date1 < $requiredMaxLog) {
                                     $temp_date2 = $requiredMinLog <= $date2 ? $requiredMinLog : $date2;
+                                    $is_night_diff = $this->isBetweenNightDiff($date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($temp_date2->format('Y-m-d H:i')) == true ? "ND" : null;
 
-                                    $earlyOt = $this->computeFullOT($date1, $temp_date2, null, $required_logs, $isHoliday);
+                                    $earlyOt = $this->computeFullOT($date1, $temp_date2, $is_night_diff, $required_logs, $isHoliday);
                                 }
 
                                 // LATE OT
                                 if ($date2 >= $requiredMinLog && $date2 >= $requiredMaxLog) {
                                     $temp_date1 = $requiredMaxLog >= $date1 ? $requiredMaxLog : $date1;
+                                    $is_night_diff = $this->isBetweenNightDiff($temp_date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($date2->format('Y-m-d H:i')) == true ? "ND" : null;
 
-                                    $lateOt = $this->computeFullOT($temp_date1, $date2, null, $required_logs, $isHoliday);
+                                    $lateOt = $this->computeFullOT($temp_date1, $date2, $is_night_diff, $required_logs, $isHoliday);
                                 }
                             }
                         }
                         // ee's restday or holi
                         else {
-                            $totalOt = $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
+                            $is_night_diff = $this->isBetweenNightDiff($date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($date2->format('Y-m-d H:i')) == true ? "ND" : null;
+                            $totalOt = $this->computeFullOT($date1, $date2, $is_night_diff, $required_logs, $isHoliday);
                         }
 
                         $totalOt += $earlyOt + $lateOt;
@@ -2342,20 +2354,24 @@ class ComputationCtrl extends Controller
                         }
 
                         if ($isRestDay || $isHoliday) {
-                            $totalOt = $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
+                            $is_night_diff = $this->isBetweenNightDiff($date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($date2->format('Y-m-d H:i')) == true ? "ND" : null;
+
+                            $totalOt = $this->computeFullOT($date1, $date2, $is_night_diff, $required_logs, $isHoliday);
                         } else {
                             // EARLY OT
                             if ($date1 < $requiredMinLog && $date1 <= $requiredMaxLog) {
                                 $temp_date2 = $requiredMinLog <= $ot_date2 ? $requiredMinLog : $ot_date2;
+                                $is_night_diff = $this->isBetweenNightDiff($date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($temp_date2->format('Y-m-d H:i')) == true ? "ND" : null;
 
-                                $earlyOt = $this->computeFullOT($date1, $temp_date2, null, $required_logs, $isHoliday);
+                                $earlyOt = $this->computeFullOT($date1, $temp_date2, $is_night_diff, $required_logs, $isHoliday);
                             }
 
                             // LATE OT
                             if ($date2 >= $requiredMinLog && $date2 >= $requiredMaxLog) {
                                 $temp_date1 = $requiredMaxLog >= $ot_date1 ? $requiredMaxLog : $ot_date1;
+                                $is_night_diff = $this->isBetweenNightDiff($temp_date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($date2->format('Y-m-d H:i')) == true ? "ND" : null;
 
-                                $lateOt = $this->computeFullOT($temp_date1, $date2, null, $required_logs, $isHoliday);
+                                $lateOt = $this->computeFullOT($temp_date1, $date2, $is_night_diff, $required_logs, $isHoliday);
                             }
                         }
 
@@ -2395,27 +2411,31 @@ class ComputationCtrl extends Controller
 
                                 $date1 = $ob_time1 >= $ot_date1 ? $ob_time1 : $ot_date1;
                                 $date2 = $ob_time2 <= $ot_date2 && $ob_time2 >= $ot_date1 ? $ob_time2 : $ot_date2;
+                                $is_night_diff = $this->isBetweenNightDiff($date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($date2->format('Y-m-d H:i')) == true ? "ND" : null;
 
-                                $totalOt = $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
+                                $totalOt = $this->computeFullOT($date1, $date2, $is_night_diff, $required_logs, $isHoliday);
                             } else {
                                 // EARLY OT
                                 if ($date1 < $requiredMinLog && $date1 < $requiredMaxLog) {
                                     $temp_date2 = $requiredMinLog <= $date2 ? $requiredMinLog : $date2;
+                                    $is_night_diff = $this->isBetweenNightDiff($date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($temp_date2->format('Y-m-d H:i')) == true ? "ND" : null;
 
-                                    $earlyOt = $this->computeFullOT($date1, $temp_date2, null, $required_logs, $isHoliday);
+                                    $earlyOt = $this->computeFullOT($date1, $temp_date2, $is_night_diff, $required_logs, $isHoliday);
                                 }
 
                                 // LATE OT
                                 if ($date2 >= $requiredMinLog && $date2 >= $requiredMaxLog) {
                                     $temp_date1 = $requiredMaxLog >= $date1 ? $requiredMaxLog : $date1;
+                                    $is_night_diff = $this->isBetweenNightDiff($temp_date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($date2->format('Y-m-d H:i')) == true ? "ND" : null;
 
-                                    $lateOt = $this->computeFullOT($temp_date1, $date2, null, $required_logs, $isHoliday);
+                                    $lateOt = $this->computeFullOT($temp_date1, $date2, $is_night_diff, $required_logs, $isHoliday);
                                 }
                             }
                         }
                         // ee's restday or holi
                         else {
-                            $totalOt += $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
+                            $is_night_diff = $this->isBetweenNightDiff($date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($date2->format('Y-m-d H:i')) == true ? "ND" : null;
+                            $totalOt += $this->computeFullOT($date1, $date2, $is_night_diff, $required_logs, $isHoliday);
                         }
 
                         $totalOt += $earlyOt + $lateOt;
@@ -2436,20 +2456,24 @@ class ComputationCtrl extends Controller
                         }
 
                         if ($isRestDay || $isHoliday) {
-                            $totalOt += $this->computeFullOT($date1, $date2, null, $required_logs, $isHoliday);
+                            $is_night_diff = $this->isBetweenNightDiff($date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($date2->format('Y-m-d H:i')) == true ? "ND" : null;
+
+                            $totalOt += $this->computeFullOT($date1, $date2, $is_night_diff, $required_logs, $isHoliday);
                         } else {
                             // EARLY OT
                             if ($date1 < $requiredMinLog && $date1 <= $requiredMaxLog) {
                                 $temp_date2 = $requiredMinLog <= $ot_date2 ? $requiredMinLog : $ot_date2;
+                                $is_night_diff = $this->isBetweenNightDiff($date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($temp_date2->format('Y-m-d H:i')) == true ? "ND" : null;
 
-                                $earlyOt = $this->computeFullOT($date1, $temp_date2, null, $required_logs, $isHoliday);
+                                $earlyOt = $this->computeFullOT($date1, $temp_date2, $is_night_diff, $required_logs, $isHoliday);
                             }
 
                             // LATE OT
                             if ($date2 >= $requiredMinLog && $date2 >= $requiredMaxLog) {
                                 $temp_date1 = $requiredMaxLog >= $ot_date1 ? $requiredMaxLog : $ot_date1;
+                                $is_night_diff = $this->isBetweenNightDiff($temp_date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($date2->format('Y-m-d H:i')) == true ? "ND" : null;
 
-                                $lateOt = $this->computeFullOT($temp_date1, $date2, null, $required_logs, $isHoliday);
+                                $lateOt = $this->computeFullOT($temp_date1, $date2, $is_night_diff, $required_logs, $isHoliday);
                             }
                         }
 
