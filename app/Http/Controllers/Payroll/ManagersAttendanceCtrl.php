@@ -431,8 +431,8 @@ class ManagersAttendanceCtrl extends Controller
         $final_array = array();
 
         //date handling
-        $pay_month_name = DateTime::createFromFormat('!m', intval($request->month) + 1)->format('F');
-        $pay_year = $request->year;
+        $pay_month_name = DateTime::createFromFormat('!m', (intval($request->month) + 1 <= 12) ? (intval($request->month) + 1) : 1)->format('F');
+        $pay_year = (intval($request->month) + 1 <= 12) ? $request->year : intval($request->year) + 1;
 
         $date_periods = $helpers->dateRangeHandler($request->year, intval($request->month));
 
@@ -480,6 +480,8 @@ class ManagersAttendanceCtrl extends Controller
                     'empid' => $employee_details->EmpID,
                     'wname' => $emp->Wname,
                     'pay_freq' => $emp->PayFreq,
+                    'period' => $date_periods->start_period,
+                    'Division' => $emp->Division,
                     'pay_year' =>   $pay_year,
                     'pay_month' => $pay_month_name,
                     'total_days_of_month' => $total_days_of_month,
@@ -500,7 +502,6 @@ class ManagersAttendanceCtrl extends Controller
 
                     $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, (object) $value);
                     $official_business_trip = $data_fetch->getBusinessTrip($employee_details->EmpID, $value['trdate'], $employee_details->LevelID);
-
 
                     //set logs
                     $logs = [
@@ -552,7 +553,7 @@ class ManagersAttendanceCtrl extends Controller
                                 if (empty($official_business_trip->dArvTime)) {
 
                                     if ($value['ob'] == .5) {
-                                        $rendered_hours = 300; // set to 9hrs, may minus 60 sa baba as lunch break -krbx
+                                        $rendered_hours = 300; // set to 5hrs, may minus 60 sa baba as lunch break -krbx
                                     } else if ($value['ob'] == 1) {
                                         $rendered_hours = 540; // set to 9hrs, may minus 60 sa baba as lunch break -krbx
                                     }
@@ -572,7 +573,6 @@ class ManagersAttendanceCtrl extends Controller
                             $rendered_hours = 240;
                         }
                     } elseif ($value['ob'] > 0 && !empty($official_business_trip)) {
-
                         $ob_time1 = new DateTime($official_business_trip->dDepTime);
                         $ob_time2 = new DateTime($official_business_trip->dArvTime);
 
@@ -656,22 +656,6 @@ class ManagersAttendanceCtrl extends Controller
                     //change values of array
                     //remove rd ot
                     //rd and holiday working
-
-                    $rest_day = 0;
-
-                    if ($required_logs['no_of_logs'] === 0) {
-                        if (round((float) $rendered_hours) >= 240 && round((float) $rendered_hours) <= 479 && (float) $value['ob'] == 0) {
-                            $rest_day = 0.5;
-                        } else {
-                            if ((float) $value['ob'] == 0) {
-                                $rest_day = 1;
-                            } elseif ((float) $value['ob'] == 0.5) {
-                                $rest_day = 0.5;
-                            }
-                        }
-                    }
-
-
                     $rd_hol =  count($filtered_logs) > 0 ? 0 : (($required_logs['no_of_logs'] === 0 ? 1 : 0) + (float) $value['hol']);
                     $discreps = $rd_hol + (float) $value['el'] + (float) $value['vl'] + (float) $value['sl']
                         + (float) $value['wfh'];
@@ -679,24 +663,26 @@ class ManagersAttendanceCtrl extends Controller
                     $total_array['total_days_of_month'] -= $discreps;
 
                     //others
-                    $total_array['total_rendered_hours'] += round((float) $rendered_hours);
-                    $total_array['required_rendered_hours'] += round((float) $required_hours);
+                    $total_array['total_rendered_hours'] +=  round((float) $rendered_hours);
+                    $total_array['required_rendered_hours'] +=  round((float)$required_hours);
+                    $total_array['lost_hours'] +=  round((float) $lost_hours);
+                    $total_array['excess_hours'] += round((float) $excess_hours);
                     $total_array['el'] +=  (float) $value['el'];
                     $total_array['vl'] +=  (float) $value['vl'];
                     $total_array['sl'] +=  (float) $value['sl'];
                     $total_array['ob'] += (float) $value['ob'];
                     $total_array['wfh'] +=  (float) $value['wfh'];
                     $total_array['hol'] +=  (float) $value['hol'];
-                    $total_array['rd'] +=  $rest_day;
+                    $total_array['rd'] +=  ($required_logs['no_of_logs'] === 0 ? 1 : 0);
 
                     $data = (array) [
                         'trdate' => $value['trdate'],
                         'in1' => $value['in1'],
                         'out1' => $value['out1'],
-                        'rendered_hours' => round((float) $rendered_hours),
-                        'required_hours' => round((float)$required_hours),
-                        'lost_hours' => round((float) $lost_hours),
-                        'excess_hours' => round((float) $excess_hours),
+                        'rendered_hours' => $rendered_hours,
+                        'required_hours' => $required_hours,
+                        'lost_hours' => $lost_hours,
+                        'excess_hours' => $excess_hours,
                         'el' => $this->formatNumbers((float) $value['el']),
                         'vl' =>  $this->formatNumbers((float) $value['vl']),
                         'sl' =>  $this->formatNumbers((float) $value['sl']),
@@ -710,6 +696,7 @@ class ManagersAttendanceCtrl extends Controller
                     array_push($final_array, $data);
                 }
 
+                // added this for excess and lost hours -kerbs
                 $difference = $total_array['required_rendered_hours'] - $total_array['total_rendered_hours'];
 
                 $total_array['lost_hours'] = $difference > 0 ? $difference : 0;
@@ -1375,6 +1362,9 @@ class ManagersAttendanceCtrl extends Controller
 
     public function extractExcelData($pay_month, $pay_year)
     {
+        $pay_month_name = DateTime::createFromFormat('!m', (intval($pay_month)))->format('F');
+        $pay_year = (intval($pay_month) == 1) ? (intval($pay_year) + 1) : intval($pay_year);
+
         $data = ManagerAttendanceSummary::selectRaw(
             'tSummOfManagersAttendance.wname as Name,
             tEmployee.Division as Branch,
@@ -1384,7 +1374,7 @@ class ManagersAttendanceCtrl extends Controller
         )
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSummOfManagersAttendance.empid')
             ->where('tEmployee.LevelID', '<=', 2)
-            ->where('tSummOfManagersAttendance.pay_month', '=', $pay_month)
+            ->where('tSummOfManagersAttendance.pay_month', '=', $pay_month_name)
             ->where('tSummOfManagersAttendance.pay_year', '=', $pay_year)
             ->orderBy('tEmployee.Division')
             ->orderBy('tEmployee.Wname')
