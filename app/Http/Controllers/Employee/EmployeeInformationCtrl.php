@@ -256,6 +256,12 @@ class EmployeeInformationCtrl extends Controller
                 $request->only($this->tEmployee)
             );
 
+            //add to previous record 
+            PreviousEmployeeRecord::create(
+                ['EmpID' => $request->EmpID],
+                $request->only($this->tEmployee)
+            );
+
             EmployeeEducation::updateOrCreate(
                 ['EmpId' => $request->EmpID],
                 $request->only($this->tEducation)
