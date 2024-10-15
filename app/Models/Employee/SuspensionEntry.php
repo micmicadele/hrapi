@@ -10,7 +10,8 @@ class SuspensionEntry extends Model
     use HasFactory;
 
     protected $table = 'tLBT_SuspensionHist';
-    protected $primaryKey = "RecordNo";
+    protected $primaryKey = "UniqueId";
+    
     protected $fillable = [
         "DateFiled",
         'RecordNo',

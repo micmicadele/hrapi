@@ -1370,25 +1370,47 @@ class ManagersAttendanceCtrl extends Controller
             tEmployee.Division as Branch,
             tEmployee.Positn as Position,
             tSummOfManagersAttendance.total_rendered_hours as total_rendered_in_minutes,
-            tSummOfManagersAttendance.required_rendered_hours as required_hours_in_minutes'
+            tSummOfManagersAttendance.required_rendered_hours as required_hours_in_minutes,
+            tSummOfManagersAttendance.pay_year,
+            tSummOfManagersAttendance.pay_month'
         )
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSummOfManagersAttendance.empid')
-            ->where('tEmployee.LevelID', '<=', 2)
-            ->where('tSummOfManagersAttendance.pay_month', '=', $pay_month_name)
-            ->where('tSummOfManagersAttendance.pay_year', '=', $pay_year)
+            ->where('tEmployee.LevelID', '<=', 2);
+
+            if(trim($pay_month_name) != '99') {
+                $data->where('tSummOfManagersAttendance.pay_month', '=', $pay_month_name);
+            }
+
+           $excel_data = $data->where('tSummOfManagersAttendance.pay_year', '=', $pay_year)
             ->orderBy('tEmployee.Division')
             ->orderBy('tEmployee.Wname')
             ->get();
 
-        if (count($data) == 0) {
+        if (count($excel_data) == 0) {
             return response()->json(['message' => 'No data found for the selected month.'], 400);
         }
 
-        foreach ($data as &$value) {
-            $value['required_hours'] = $this->toHoursAndMinutes($value->required_hours_in_minutes);
-            $value['rendered_hours'] = $this->toHoursAndMinutes($value->total_rendered_in_minutes);
+        return $excel_data;
+        $excel = array();
+        
+        foreach ($excel_data as &$value) {
+
+            $date = DateTime::createFromFormat('F', $value->pay_month);
+            $monthNumber = $date->format('n');
+
+            $data_to_insert = (array) [
+                'name' => $value->Name,
+                'division' => $value->Branch,
+                'position' => $value->Position,
+                'pay_month' => DateTime::createFromFormat('!m', (intval($monthNumber) - 1))->format('F'),
+                'pay_year' => (intval($monthNumber) - 1) == 0 ? ($pay_year - 1) : $pay_year,
+                'required_hours' => $this->toHoursAndMinutes($value->required_hours_in_minutes),
+                'rendered_hours' =>  $this->toHoursAndMinutes($value->total_rendered_in_minutes),
+            ];
+            
+            array_push($excel, $data_to_insert);
         }
 
-        return response()->json($data);
+        return response()->json($excel);
     }
 }
