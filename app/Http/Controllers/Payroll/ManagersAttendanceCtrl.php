@@ -1377,7 +1377,7 @@ class ManagersAttendanceCtrl extends Controller
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSummOfManagersAttendance.empid')
             ->where('tEmployee.LevelID', '<=', 2);
 
-            if(trim($pay_month_name) != '99') {
+            if(trim($pay_month) != '99') {
                 $data->where('tSummOfManagersAttendance.pay_month', '=', $pay_month_name);
             }
 
@@ -1387,21 +1387,20 @@ class ManagersAttendanceCtrl extends Controller
             ->get();
 
         if (count($excel_data) == 0) {
-            return response()->json(['message' => 'No data found for the selected month.'], 400);
+            return response()->json(['message' => 'No data found for the selected parameter.'], 400);
         }
 
-        return $excel_data;
         $excel = array();
-        
+
         foreach ($excel_data as &$value) {
 
             $date = DateTime::createFromFormat('F', $value->pay_month);
             $monthNumber = $date->format('n');
 
             $data_to_insert = (array) [
-                'name' => $value->Name,
-                'division' => $value->Branch,
-                'position' => $value->Position,
+                'name' => trim($value->Name),
+                'division' => trim($value->Branch),
+                'position' => trim($value->Position),
                 'pay_month' => DateTime::createFromFormat('!m', (intval($monthNumber) - 1))->format('F'),
                 'pay_year' => (intval($monthNumber) - 1) == 0 ? ($pay_year - 1) : $pay_year,
                 'required_hours' => $this->toHoursAndMinutes($value->required_hours_in_minutes),
