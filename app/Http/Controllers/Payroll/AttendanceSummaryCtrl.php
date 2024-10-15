@@ -37,6 +37,7 @@ class AttendanceSummaryCtrl extends Controller
 
         $is_processed = PayMaster::where('pmonth', '=', $pay_month_name)
             ->where('pyear', '=', $request->pay_year)
+            ->where('spay', '=', 1)
             ->first();
 
         if (!empty($is_processed)) {
