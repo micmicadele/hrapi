@@ -1377,11 +1377,11 @@ class ManagersAttendanceCtrl extends Controller
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSummOfManagersAttendance.empid')
             ->where('tEmployee.LevelID', '<=', 2);
 
-            if(trim($pay_month) != '99') {
-                $data->where('tSummOfManagersAttendance.pay_month', '=', $pay_month_name);
-            }
+        if (trim($pay_month) != '99') {
+            $data->where('tSummOfManagersAttendance.pay_month', '=', $pay_month_name);
+        }
 
-           $excel_data = $data->where('tSummOfManagersAttendance.pay_year', '=', $pay_year)
+        $excel_data = $data->where('tSummOfManagersAttendance.pay_year', '=', $pay_year)
             ->orderBy('tEmployee.Division')
             ->orderBy('tEmployee.Wname')
             ->get();
@@ -1403,10 +1403,10 @@ class ManagersAttendanceCtrl extends Controller
                 'position' => trim($value->Position),
                 'pay_month' => DateTime::createFromFormat('!m', (intval($monthNumber) - 1))->format('F'),
                 'pay_year' => (intval($monthNumber) - 1) == 0 ? ($pay_year - 1) : $pay_year,
-                'required_hours' => $this->toHoursAndMinutes($value->required_hours_in_minutes),
-                'rendered_hours' =>  $this->toHoursAndMinutes($value->total_rendered_in_minutes),
+                'required_hours' => ($value->required_hours_in_minutes),
+                'rendered_hours' => ($value->total_rendered_in_minutes),
             ];
-            
+
             array_push($excel, $data_to_insert);
         }
 
