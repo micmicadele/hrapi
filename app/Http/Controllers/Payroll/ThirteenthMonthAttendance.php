@@ -297,7 +297,7 @@ class ThirteenthMonthAttendance extends Controller
                     $division = trim($emp->division);
 
                     $remove_data = AttendanceSummaryThirtheent::where('pay_month', '=', $pay_month_name)
-                        ->where('pay_year', '=', $year)
+                        ->where('crediting_year', '=', $crediting_year)
                         ->where('EmpID', '=', $employee_id)
                         ->delete();
 
