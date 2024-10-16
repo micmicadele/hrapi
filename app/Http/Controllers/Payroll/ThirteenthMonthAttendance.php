@@ -324,20 +324,21 @@ class ThirteenthMonthAttendance extends Controller
                             'total_days' => $total_days_of_month,
                         ];
 
-                        $sum_val = DTRFinal::select(
-                            DB::raw("SUM(wsus) as sum_wsus"),
-                            DB::raw("SUM(ob) as sum_ob"),
-                            DB::raw("SUM(sus) as sum_sus"),
-                            DB::raw("SUM(absent) as sum_absent"),
-                            DB::raw("SUM(hol) as sum_hol"),
-                            DB::raw("SUM(el) as sum_el"),
-                            DB::raw("SUM(vl) as sum_vl"),
-                            DB::raw("SUM(sl) as sum_sl"),
-                            DB::raw("SUM(bl) as sum_bl"),
-                            DB::raw("SUM(pl) as sum_pl"),
-                            DB::raw("SUM(ml) as sum_ml"),
-                            DB::raw("SUM(wfh) as sum_wfh"),
-                        )->where('empid', '=', $employee_id)
+                        $sum_val = DTRFinal::distinct()
+                            ->select(
+                                DB::raw("SUM(wsus) as sum_wsus"),
+                                DB::raw("SUM(ob) as sum_ob"),
+                                DB::raw("SUM(sus) as sum_sus"),
+                                DB::raw("SUM(absent) as sum_absent"),
+                                DB::raw("SUM(hol) as sum_hol"),
+                                DB::raw("SUM(el) as sum_el"),
+                                DB::raw("SUM(vl) as sum_vl"),
+                                DB::raw("SUM(sl) as sum_sl"),
+                                DB::raw("SUM(bl) as sum_bl"),
+                                DB::raw("SUM(pl) as sum_pl"),
+                                DB::raw("SUM(ml) as sum_ml"),
+                                DB::raw("SUM(wfh) as sum_wfh"),
+                            )->where('empid', '=', $employee_id)
                             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
                             ->first();
 
