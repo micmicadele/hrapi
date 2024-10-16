@@ -31,14 +31,15 @@ class ThirteenthMonthAttendance extends Controller
             'tEmployee.payfreq',
             'tEmployee.payco',
             'zxbsamt.bsamt',
+            'tEmployee.LevelID',
             DB::raw('CAST(tEmployee.dHired as date) as dHired'),
         )
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSummOfThirtheenthMonth.EmpID')
             ->leftJoin('zxbsamt', 'zxbsamt.EmpID', '=', 'tEmployee.EmpID')
             ->where('crediting_year', '=', $request->year)
             ->where('pay_freq', '=', $request->pay_freq)
-            ->distinct('EmpID')
-            ->orderBy('EmpID', 'asc')
+            ->distinct('tEmployee.EmpID')
+            ->orderBy('tEmployee.EmpID', 'asc')
             ->get();
 
         foreach ($extracted_employees as $emp) {
@@ -49,7 +50,7 @@ class ThirteenthMonthAttendance extends Controller
             $date_hired = $emp['dHired'];
             $payco = (string) $emp['payco'];
             $basic_salary = (float) $emp['bsamt'];
-
+            $level_id = (int) $emp['LevelID'];
 
             $total = AttendanceSummaryThirtheent::select(DB::raw('SUM(days_worked) as days_worked'), DB::raw('SUM(absences) as absences'), DB::raw('SUM(suspensions) as suspensions'))
                 ->where('crediting_year', '=', $request->year)
@@ -77,7 +78,7 @@ class ThirteenthMonthAttendance extends Controller
                 'EmpID' => $employee_id,
                 'name' => $name,
                 'payco' => $payco,
-                'basic_salary' => $basic_salary,
+                'basic_salary' => $level_id >= 3 ? $basic_salary : 0,
                 'date_hired' => $date_hired,
                 'division' => $division,
                 'pay_freq' => $pay_freq,
@@ -153,10 +154,9 @@ class ThirteenthMonthAttendance extends Controller
             }
 
             if ($division == 'Eternal Gardens - Head Office') {
-
-                array_push($final_data['ho'], $final_details);
+                $final_data['ho'][] = $final_details;
             } else {
-                array_push($final_data['branch'], $final_details);
+                $final_data['branch'][] = $final_details;
             }
         }
 
@@ -176,13 +176,14 @@ class ThirteenthMonthAttendance extends Controller
             'tEmployee.payfreq',
             'tEmployee.payco',
             'zxbsamt.bsamt',
+            'tEmployee.LevelID',
             'tEmployee.dHired',
         )
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSummOfThirtheenthMonth.EmpID')
             ->leftJoin('zxbsamt', 'zxbsamt.EmpID', '=', 'tEmployee.EmpID')
             ->where('crediting_year', '=', $year)
-            ->distinct('EmpID')
-            ->orderBy('EmpID', 'asc')
+            ->distinct('tEmployee.EmpID')
+            ->orderBy('tEmployee.EmpID', 'asc')
             ->get();
 
         foreach ($extracted_employees as $emp) {
@@ -194,6 +195,7 @@ class ThirteenthMonthAttendance extends Controller
             $payco = (string) $emp['payco'];
             $basic_salary = (float) $emp['bsamt'];
 
+            $level_id = (int) $emp['LevelID'];
 
             $total = AttendanceSummaryThirtheent::select(DB::raw('SUM(days_worked) as days_worked'), DB::raw('SUM(absences) as absences'), DB::raw('SUM(suspensions) as suspensions'))
                 ->where('crediting_year', '=', $year)
@@ -221,7 +223,7 @@ class ThirteenthMonthAttendance extends Controller
                 'EmpID' => $employee_id,
                 'name' => $name,
                 'payco' => $payco,
-                'basic_salary' => $basic_salary,
+                'basic_salary' => $level_id >= 3 ? $basic_salary : 0,
                 'date_hired' => $date_hired,
                 'division' => $division,
                 'pay_freq' => $pay_freq,
@@ -305,7 +307,7 @@ class ThirteenthMonthAttendance extends Controller
                 ->get();
 
             //empty DTR Final
-            if (!empty($emp_included)) {
+            if (count($emp_included) > 0) {
                 //if dtr final has entries then loop through each individual employee
 
                 foreach ($emp_included as $emp) {
@@ -313,53 +315,53 @@ class ThirteenthMonthAttendance extends Controller
                     $employee_id = trim($emp->empid);
                     $division = trim($emp->division);
 
-                    $remove_data = AttendanceSummaryThirtheent::where('pay_month', '=', $pay_month_name)
+                    AttendanceSummaryThirtheent::where('pay_month', '=', $pay_month_name)
                         ->where('crediting_year', '=', $crediting_year)
                         ->where('EmpID', '=', $employee_id)
                         ->delete();
 
-                    if (($remove_data)) {
-                        //cut off and employee details
-                        $employee_details = (object) [
-                            'empid' => $employee_id,
-                            'division' => $division,
-                            'crediting_year' => $crediting_year,
-                            'pay_year' => $year,
-                            'pay_month' => trim($pay_month_name),
-                            'pay_freq' => $pay_freq,
-                            'updated_by' => $request->updated_by,
-                            'total_days' => $total_days_of_month,
-                        ];
+                    //cut off and employee details
+                    $employee_details = (object) [
+                        'empid' => $employee_id,
+                        'division' => $division,
+                        'crediting_year' => $crediting_year,
+                        'pay_year' => $year,
+                        'pay_month' => trim($pay_month_name),
+                        'pay_freq' => $pay_freq,
+                        'updated_by' => $request->updated_by,
+                        'total_days' => $total_days_of_month,
+                    ];
 
-                        $sum_val = DTRFinal::distinct()
-                            ->select(
-                                DB::raw("SUM(wsus) as sum_wsus"),
-                                DB::raw("SUM(ob) as sum_ob"),
-                                DB::raw("SUM(sus) as sum_sus"),
-                                DB::raw("SUM(absent) as sum_absent"),
-                                DB::raw("SUM(hol) as sum_hol"),
-                                DB::raw("SUM(el) as sum_el"),
-                                DB::raw("SUM(vl) as sum_vl"),
-                                DB::raw("SUM(sl) as sum_sl"),
-                                DB::raw("SUM(bl) as sum_bl"),
-                                DB::raw("SUM(pl) as sum_pl"),
-                                DB::raw("SUM(ml) as sum_ml"),
-                                DB::raw("SUM(wfh) as sum_wfh"),
-                            )->where('empid', '=', $employee_id)
-                            ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
-                            ->first();
+                    $sum_val = DTRFinal::distinct()
+                        ->select(
+                            DB::raw("SUM(wsus) as sum_wsus"),
+                            DB::raw("SUM(ob) as sum_ob"),
+                            DB::raw("SUM(sus) as sum_sus"),
+                            DB::raw("SUM(absent) as sum_absent"),
+                            DB::raw("SUM(hol) as sum_hol"),
+                            DB::raw("SUM(el) as sum_el"),
+                            DB::raw("SUM(vl) as sum_vl"),
+                            DB::raw("SUM(sl) as sum_sl"),
+                            DB::raw("SUM(bl) as sum_bl"),
+                            DB::raw("SUM(pl) as sum_pl"),
+                            DB::raw("SUM(ml) as sum_ml"),
+                            DB::raw("SUM(wfh) as sum_wfh"),
+                        )->where('empid', '=', $employee_id)
+                        ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+                        ->first();
 
-                        $final_data = $this->getDTRrecords($employee_id, $date_periods, $sum_val, $employee_details);
+                    $final_data = $this->getDTRrecords($employee_id, $date_periods, $sum_val, $employee_details);
 
-                        try {
-                            AttendanceSummaryThirtheent::create($final_data);
-                            DB::commit();
-                        } catch (\Illuminate\Database\QueryException $ex) {
-                            return response()->json(['message' => $ex->getMessage()], 400);
-                            // Note any method of class PDOException can be called on $ex.
-                        }
+                    try {
+                        AttendanceSummaryThirtheent::create($final_data);
+                        DB::commit();
+                    } catch (\Illuminate\Database\QueryException $ex) {
+                        return response()->json(['message' => $ex->getMessage()], 400);
+                        // Note any method of class PDOException can be called on $ex.
                     }
                 }
+            } else {
+                continue;
             }
         }
         return response()->json(['message' => '13th Month Summary has been successfully extracted for the year ' . $crediting_year . '!'], 200);
