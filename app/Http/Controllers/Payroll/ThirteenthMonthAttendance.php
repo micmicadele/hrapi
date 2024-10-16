@@ -154,10 +154,9 @@ class ThirteenthMonthAttendance extends Controller
             }
 
             if ($division == 'Eternal Gardens - Head Office') {
-
-                array_push($final_data['ho'], $final_details);
+                $final_data['ho'][] = $final_details;
             } else {
-                array_push($final_data['branch'], $final_details);
+                $final_data['branch'][] = $final_details;
             }
         }
 
