@@ -38,7 +38,7 @@ class ComputationCtrl extends Controller
             ->where('tEmployee.EmpID', '<', 4000)
             ->where(function ($query) use ($data) {
                 $query->where('tEmployee.separatedate', '=', null)
-                    ->orWhereDate('tEmployee.separatedate', '<', $data->start_period);
+                    ->orWhereDate('tEmployee.separatedate', '>', $data->start_period);
             })
             ->distinct('tDtrBranch.empid')
             ->orderBy('tEmployee.Wname', 'asc')
