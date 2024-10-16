@@ -311,7 +311,7 @@ class ThirteenthMonthAttendance extends Controller
                         ->where('EmpID', '=', $employee_id)
                         ->delete();
 
-                    if (empty($remove_data)) {
+                    if (($remove_data)) {
                         //cut off and employee details
                         $employee_details = (object) [
                             'empid' => $employee_id,
