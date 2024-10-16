@@ -97,6 +97,15 @@ class ThirteenthMonthAttendance extends Controller
 
                 $final_details->$property_name = $breakdown['days_worked'];
 
+                // Create a dynamic property name
+                $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-el';
+
+                // Check if the property exists, and if not, create it
+                if (!property_exists($final_details, $property_name)) {
+                    $final_details->$property_name = new stdClass();
+                }
+
+                $final_details->$property_name = $breakdown['emergency_leave'];
 
                 $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-vl';
 
@@ -193,7 +202,8 @@ class ThirteenthMonthAttendance extends Controller
                 'sick_leave',
                 'paternity_leave',
                 'maternity_leave',
-                'bereavement_leave'
+                'bereavement_leave',
+                'emergency_leave'
             )
                 ->where('crediting_year', '=', $year)
                 ->where('EmpID', '=', $employee_id)
@@ -549,11 +559,12 @@ class ThirteenthMonthAttendance extends Controller
             'days_worked' =>  $total_days_worked >= 0 ? $total_days_worked : 0,
             'absences' =>  $sum_val->sum_absent,
             'suspensions' =>  $sum_val->sum_sus,
-            'vacation_leave' =>  $sum_val->sum_vl + $sum_val->sum_el,
+            'vacation_leave' =>  $sum_val->sum_vl,
             'sick_leave' =>  $sum_val->sum_sl,
             'paternity_leave' => $sum_val->sum_pl,
             'maternity_leave' => $sum_val->sum_ml,
             'bereavement_leave' =>  $sum_val->sum_bl,
+            'emergency_leave' =>  $sum_val->sum_el,
             'updated_by' => $employee_details->updated_by,
         );
 
