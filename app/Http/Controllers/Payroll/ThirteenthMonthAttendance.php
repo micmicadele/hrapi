@@ -65,7 +65,8 @@ class ThirteenthMonthAttendance extends Controller
                 'sick_leave',
                 'paternity_leave',
                 'maternity_leave',
-                'bereavement_leave'
+                'bereavement_leave',
+                'emergency_leave',
             )
                 ->where('crediting_year', '=', $request->year)
                 ->where('EmpID', '=', $employee_id)
@@ -151,11 +152,17 @@ class ThirteenthMonthAttendance extends Controller
                 $final_details->$property_name = $breakdown['bereavement_leave'];
             }
 
-            array_push($final_data, $final_details);
+            if ($division == 'Eternal Gardens - Head Office') {
+
+                array_push($final_data['ho'], $final_details);
+            } else {
+                array_push($final_data['branch'], $final_details);
+            }
         }
 
         return response()->json($final_data, 200);
     }
+
     public function getYearlySummary(int $year)
     {
         set_time_limit(0);
