@@ -94,6 +94,21 @@ class PayrollAdjustmentCtrl extends Controller
         //get payroll period
         $date_periods = $this->getPayPeriod();
 
+        if ($data->LevelID >= 3) {
+            if ($data->PayFreq == 'Monthly') {
+                $data->daily_rate = round(($data->BSAmt * 12) / 365, 2);
+                $data->minute_rate = round(($data->daily_rate) / 8, 2);
+            } else {
+                $data->daily_rate = $data->BSAmt;
+                $data->minute_rate = round(($data->daily_rate) / 8, 2);
+            }
+        } else {
+            $data->BSAmt = 0;
+            $data->daily_rate = 0;
+            $data->minute_rate = 0;
+        }
+
+
         $data->month = $date_periods->month;
         $data->year = $date_periods->year;
         $data->pay_period = $date_periods->pay_period;
@@ -103,7 +118,7 @@ class PayrollAdjustmentCtrl extends Controller
 
     public function getPayPeriod()
     {
-        
+
 
         $month = date('F');
         $year = date('Y');
@@ -138,7 +153,7 @@ class PayrollAdjustmentCtrl extends Controller
 
     public function saveAdjustmentRequest(Request $request)
     {
-        
+
 
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
@@ -204,7 +219,7 @@ class PayrollAdjustmentCtrl extends Controller
 
     public function editAdjustmentRequest(Request $request, $adjid)
     {
-        
+
 
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
