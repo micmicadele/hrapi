@@ -21,7 +21,7 @@ class ThirteenthMonthAttendance extends Controller
     public function extractToExcel(Request $request)
     {
         set_time_limit(0);
-        
+
         $final_data = array();
 
         $extracted_employees = AttendanceSummaryThirtheent::select(
@@ -139,7 +139,7 @@ class ThirteenthMonthAttendance extends Controller
                 if (!property_exists($final_details, $property_name)) {
                     $final_details->$property_name = new stdClass();
                 }
-                $final_details->$property_name = $breakdown['bereavement_leave'] ;
+                $final_details->$property_name = $breakdown['bereavement_leave'];
             }
 
             array_push($final_data, $final_details);
@@ -150,7 +150,7 @@ class ThirteenthMonthAttendance extends Controller
     public function getYearlySummary(int $year)
     {
         set_time_limit(0);
-        
+
         $final_data = array();
 
         $extracted_employees = AttendanceSummaryThirtheent::select(
@@ -255,7 +255,6 @@ class ThirteenthMonthAttendance extends Controller
     public function extractionOfThirteenthMonth(Request $request)
     {
         set_time_limit(0);
-        
 
         //assume 2 pay_months where 1 is start of month and other is last day of month
         $start_period = new DateTime($request->pay_from);
@@ -279,9 +278,11 @@ class ThirteenthMonthAttendance extends Controller
             //fetch finalized data from tk to extract attendance summary
             $emp_included = DTRFinal::select('DtrFinal.empid', 'tEmployee.PayFreq', 'tEmployee.PayCo', 'tEmployee.dHired', 'tEmployee.division', 'zxbsamt.bsamt')
                 ->join('tEmployee', 'tEmployee.EmpID', '=', 'DtrFinal.empid')
-                ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee.empid')
+                ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee.EmpID')
                 ->where('tEmployee.PayFreq', '=', $request->PayFreq)
+                ->where('tEmployee.eRem', '=', 'Active')
                 ->whereBetween('DtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
+                ->where('tEmployee.EmpID', '<', 4000)
                 ->distinct('DtrFinal.empid')
                 ->orderBy('DtrFinal.empid', 'asc')
                 ->get();
@@ -295,13 +296,12 @@ class ThirteenthMonthAttendance extends Controller
                     $employee_id = trim($emp->empid);
                     $division = trim($emp->division);
 
-                    $check_if_extracted = AttendanceSummaryThirtheent::select('EmpID')
-                        ->where('pay_month', '=', $pay_month_name)
+                    $remove_data = AttendanceSummaryThirtheent::where('pay_month', '=', $pay_month_name)
                         ->where('pay_year', '=', $year)
                         ->where('EmpID', '=', $employee_id)
-                        ->first();
+                        ->delete();
 
-                    if (empty($check_if_extracted)) {
+                    if (empty($remove_data)) {
                         //cut off and employee details
                         $employee_details = (object) [
                             'empid' => $employee_id,
@@ -533,7 +533,7 @@ class ThirteenthMonthAttendance extends Controller
         $legal_holiday -=  $ot_rendered['legal_ot'];
 
         $discreps = $sum_val->sum_absent +  $sum_val->sum_sus +  $total_rest_days
-            +  $sum_val->sum_vl +  $sum_val->sum_sl  +  $sum_val->sum_bl +  $sum_val->sum_ml +
+            +  $sum_val->sum_vl + $sum_val->sum_el +  $sum_val->sum_sl  +  $sum_val->sum_bl +  $sum_val->sum_ml +
             $sum_val->sum_pl + $special_holiday + $legal_holiday + $sum_val->sum_wsus;
 
         //add up total days worked
@@ -549,7 +549,7 @@ class ThirteenthMonthAttendance extends Controller
             'days_worked' =>  $total_days_worked >= 0 ? $total_days_worked : 0,
             'absences' =>  $sum_val->sum_absent,
             'suspensions' =>  $sum_val->sum_sus,
-            'vacation_leave' =>  $sum_val->sum_vl,
+            'vacation_leave' =>  $sum_val->sum_vl + $sum_val->sum_el,
             'sick_leave' =>  $sum_val->sum_sl,
             'paternity_leave' => $sum_val->sum_pl,
             'maternity_leave' => $sum_val->sum_ml,
