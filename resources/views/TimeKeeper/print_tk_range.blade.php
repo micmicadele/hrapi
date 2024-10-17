@@ -671,7 +671,7 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                                         Rendered Hours
                                     </th>
                                     <th style="width: 25mm; text-align: right; padding: 1mm;">
-                                        {{ $manager['total_rendered_hours'] == 0 ? '-' :  toHoursAndMinutes($manager['total_rendered_hours'], 0) }}
+                                        {{ empty($manager) || $manager['total_rendered_hours'] == 0 ? '-' :  toHoursAndMinutes($manager['total_rendered_hours'], 0) }}
                                     </th>
                                 </tr>
 
@@ -680,7 +680,7 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                                         Required Hours
                                     </th>
                                     <th style="width: 25mm; text-align: right; padding: 1mm;">
-                                        {{ $manager['required_rendered_hours'] == 0 ? '-' :  toHoursAndMinutes($manager['required_rendered_hours'], 0) }}
+                                        {{ empty($manager) || $manager['required_rendered_hours'] == 0 ? '-' :  toHoursAndMinutes($manager['required_rendered_hours'], 0) }}
                                     </th>
                                 </tr>
 
@@ -689,7 +689,7 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                                         Lost Hours
                                     </th>
                                     <th style="width: 25mm; text-align: right; padding: 1mm;">
-                                        {{ $manager['lost_hours'] == 0 ? '-' :  toHoursAndMinutes($manager['lost_hours'], 0) }}
+                                        {{ empty($manager) || $manager['lost_hours'] == 0 ? '-' :  toHoursAndMinutes($manager['lost_hours'], 0) }}
                                     </th>
                                 </tr>
 
@@ -698,7 +698,7 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                                         Excess Hours
                                     </th>
                                     <th style="width: 25mm; text-align: right; padding: 1mm;">
-                                        {{ $manager['excess_hours'] == 0 ? '-' : toHoursAndMinutes($manager['excess_hours'], 0) }}
+                                        {{ empty($manager) || $manager['excess_hours'] == 0 ? '-' : toHoursAndMinutes($manager['excess_hours'], 0) }}
                                     </th>
                                 </tr>
                             </table>
