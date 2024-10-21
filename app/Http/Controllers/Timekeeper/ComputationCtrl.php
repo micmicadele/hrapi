@@ -770,14 +770,122 @@ class ComputationCtrl extends Controller
         $final_array = array();
         $data_fetch = new DataFetchCtrl();
 
-        $temp_dtr_final = TempDTRFinal::where('empid', '=', $employee_id)
+        $temp_dtr_final = TempDTRFinal::select(
+            'empid',
+            'in1',
+            'out1',
+            'in2',
+            'out2',
+            'trdate',
+            'late',
+            'ut',
+            'otcode',
+            'ot',
+            'nd',
+            'absent',
+            'sl',
+            'el',
+            'vl',
+            'bl',
+            'pl',
+            'ml',
+            'ob',
+            'wfh',
+            'sus',
+            'timeid',
+            'hol',
+            'pmonth',
+            'pyear',
+        )
+            ->where('empid', '=', $employee_id)
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->orderBy('trdate', 'asc')
+            ->groupBy(
+                'empid',
+                'in1',
+                'out1',
+                'in2',
+                'out2',
+                'trdate',
+                'late',
+                'ut',
+                'otcode',
+                'ot',
+                'nd',
+                'absent',
+                'sl',
+                'el',
+                'vl',
+                'bl',
+                'pl',
+                'ml',
+                'ob',
+                'wfh',
+                'sus',
+                'timeid',
+                'hol',
+                'pmonth',
+                'pyear',
+            )
             ->get();
 
-        $dtr_final = DTRFinal::where('empid', '=', $employee_id)
+        $dtr_final = DTRFinal::select(
+            'empid',
+            'in1',
+            'out1',
+            'in2',
+            'out2',
+            'trdate',
+            'late',
+            'ut',
+            'otcode',
+            'ot',
+            'nd',
+            'absent',
+            'sl',
+            'el',
+            'vl',
+            'bl',
+            'pl',
+            'ml',
+            'ob',
+            'wfh',
+            'sus',
+            'timeid',
+            'hol',
+            'pmonth',
+            'pyear',
+        )
+            ->where('empid', '=', $employee_id)
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->orderBy('trdate', 'asc')
+            ->groupBy(
+                'empid',
+                'in1',
+                'out1',
+                'in2',
+                'out2',
+                'trdate',
+                'late',
+                'ut',
+                'otcode',
+                'ot',
+                'nd',
+                'absent',
+                'sl',
+                'el',
+                'vl',
+                'bl',
+                'pl',
+                'ml',
+                'ob',
+                'wfh',
+                'sus',
+                'timeid',
+                'hol',
+                'pmonth',
+                'pyear',
+            )
             ->get();
 
         if ($temp_dtr_final->isNotEmpty() || $dtr_final->isNotEmpty()) {

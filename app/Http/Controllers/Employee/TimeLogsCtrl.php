@@ -385,7 +385,6 @@ class TimeLogsCtrl extends Controller
             $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, (object) $value);
             $official_business_trip = $data_fetch->getBusinessTrip($employee_details->EmpID, $value['trdate'], $employee_details->LevelID);
 
-
             //set logs
             $logs = [
                 !empty($value['in1']) ? new DateTime($value['in1']) : null,
@@ -415,9 +414,10 @@ class TimeLogsCtrl extends Controller
 
                 if ($value['ob'] > 0) {
 
-                    $ob_time1 = new DateTime($official_business_trip->dDepTime);
-                    $ob_time2 = new DateTime($official_business_trip->dArvTime);
-
+                    if (!empty($official_business_trip)) {
+                        $ob_time1 = new DateTime($official_business_trip->dDepTime);
+                        $ob_time2 = new DateTime($official_business_trip->dArvTime);
+                    }
                     // if ee have log1 and log2 and the rendered hours will be the log1 and log2
                     if (min($filtered_logs) != max($filtered_logs)) {
                         $total_hours = $this->getTotalHours($in, $out);
@@ -452,8 +452,10 @@ class TimeLogsCtrl extends Controller
                 }
             } elseif ($value['ob'] > 0) {
 
-                $ob_time1 = new DateTime($official_business_trip->dDepTime);
-                $ob_time2 = new DateTime($official_business_trip->dArvTime);
+                if (!empty($official_business_trip)) {
+                    $ob_time1 = new DateTime($official_business_trip->dDepTime);
+                    $ob_time2 = new DateTime($official_business_trip->dArvTime);
+                }
 
                 if ($value['ob'] == 1) {
                     $total_hours = $this->getTotalHours($ob_time1, $ob_time2);
