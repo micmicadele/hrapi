@@ -108,7 +108,6 @@ class PayrollAdjustmentCtrl extends Controller
             $data->minute_rate = 0;
         }
 
-
         $data->month = $date_periods->month;
         $data->year = $date_periods->year;
         $data->pay_period = $date_periods->pay_period;
@@ -118,7 +117,6 @@ class PayrollAdjustmentCtrl extends Controller
 
     public function getPayPeriod()
     {
-
 
         $month = date('F');
         $year = date('Y');
