@@ -157,7 +157,10 @@ class ManagersAttendanceCtrl extends Controller
 
         //date handling
         $pay_month_name = $month;
-        $month = date("m", strtotime($pay_month_name));
+        // issue: this code below return month as 01 because of strtotime -kerbs
+        // $month = date("m", strtotime($pay_month_name));
+        
+        $month = str_pad($month, 2, '0', STR_PAD_LEFT);
         $pay_year = $year;
 
         $date_periods = $helpers->dateRangeHandler($year, intval($month));
