@@ -527,7 +527,8 @@ class AttendanceSummaryCtrl extends Controller
 
         $date_periods = $this->dateRangeHandler($pay_year, $pay_month);
 
-        $start_period = $date_periods->start_period;
+        // -1 month on start period
+        $start_period = date('Y-m-d', strtotime('-1 month ' . $date_periods->start_period));
         $end_period = $date_periods->end_period;
 
         tEmployeeStatus::where(function ($query) use ($start_period, $end_period) {
