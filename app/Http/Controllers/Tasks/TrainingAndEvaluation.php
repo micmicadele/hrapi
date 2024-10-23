@@ -199,10 +199,45 @@ class TrainingAndEvaluation extends Controller
 
         TrainingAndEvalBody::create($req);
 
-        if ($request->with_bond == true) {
+        $bond_details = (array) [
+            'EmpID' => $attendee['EmpID'],
+            'SemDateFrom' => $request->event_date_time,
+            'SemDateTo' => $request->event_date_time_end,
+            'Subject' => $head->event_name,
+            'SemTitle' => $head->event_name,
+            'Address' =>  $request->location,
+            'Trainingcenter' => $request->type_of_event == 1 ? 'Via Zoom' : 'Face to Face',
+            'Remarks' => $request->bond_details['Remarks'],
+            'Speaker' => $trainor->trainor_name,
+            'StartBond' => $request->bond_details['StartBond'],
+            'EndBond' => $request->bond_details['EndBond'],
+            'Reportdate' =>  $request->bond_details['Reportdate'],
+            'Amount' => $request->bond_details['Amount'],
+            'copy' => $request->bond_details['copy'],
+        ];
+
+        if ($attendee->exclude_bond) {
+            $bond_details['StartBond'] = date('Y-m-d', strtotime($bond_details['SemDateFrom']));
+            $bond_details['EndBond'] = date('Y-m-d', strtotime($bond_details['SemDateFrom']));
+        }
+
+        $this->addBond($bond_details);
+    }
+
+    public function addAttendeesFromBranchSelection($attendees, $request, $head, $branch, $trainor)
+    {
+        foreach ($attendees as $ee) {
+            $req = [
+                'event_id' => $head->event_id,
+                'empid' => $ee->EmpID,
+                'BrCode' => $branch,
+            ];
+
+            TrainingAndEvalBody::create($req);
+
 
             $bond_details = (array) [
-                'EmpID' => $attendee['EmpID'],
+                'EmpID' => $ee->EmpID,
                 'SemDateFrom' => $request->event_date_time,
                 'SemDateTo' => $request->event_date_time_end,
                 'Subject' => $head->event_name,
@@ -218,52 +253,12 @@ class TrainingAndEvaluation extends Controller
                 'copy' => $request->bond_details['copy'],
             ];
 
-            if ($attendee->exclude_bond) {
+            if ($ee->exclude_bond) {
                 $bond_details['StartBond'] = date('Y-m-d', strtotime($bond_details['SemDateFrom']));
                 $bond_details['EndBond'] = date('Y-m-d', strtotime($bond_details['SemDateFrom']));
             }
 
             $this->addBond($bond_details);
-        }
-    }
-
-    public function addAttendeesFromBranchSelection($attendees, $request, $head, $branch, $trainor)
-    {
-        foreach ($attendees as $ee) {
-            $req = [
-                'event_id' => $head->event_id,
-                'empid' => $ee->EmpID,
-                'BrCode' => $branch,
-            ];
-
-            TrainingAndEvalBody::create($req);
-
-            if ($request->with_bond == true) {
-
-                $bond_details = (array) [
-                    'EmpID' => $ee->EmpID,
-                    'SemDateFrom' => $request->event_date_time,
-                    'SemDateTo' => $request->event_date_time_end,
-                    'Subject' => $head->event_name,
-                    'SemTitle' => $head->event_name,
-                    'Address' =>  $request->location,
-                    'Trainingcenter' => $request->type_of_event == 1 ? 'Via Zoom' : 'Face to Face',
-                    'Remarks' => $request->bond_details['Remarks'],
-                    'Speaker' => $trainor->trainor_name,
-                    'StartBond' => $request->bond_details['StartBond'],
-                    'EndBond' => $request->bond_details['EndBond'],
-                    'Reportdate' =>  $request->bond_details['Reportdate'],
-                    'Amount' => $request->bond_details['Amount'],
-                    'copy' => $request->bond_details['copy'],
-                ];
-
-                if ($ee->exclude_bond) {
-                    $bond_details['StartBond'] = date('Y-m-d', strtotime($bond_details['SemDateFrom']));
-                    $bond_details['EndBond'] = date('Y-m-d', strtotime($bond_details['SemDateFrom']));
-                }
-
-                $this->addBond($bond_details);
-            }
         }
     }
 
