@@ -251,7 +251,15 @@ class ManagersAttendanceCtrl extends Controller
                     $in = $min_max_logs['min'];
                     $out = $min_max_logs['max'];
 
-                    $total_hours = $this->getTotalHours($in, $out);
+                    if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5){
+                        if(date('N', strtotime($value['trdate'])) == 5){
+                            $total_hours = $this->getTotalHours($in->setTime(13,0,0), $out);
+                        }else{
+                            $total_hours = $this->getTotalHours($in->setTime(13, 30,0), $out);
+                        }
+                    }else{
+                        $total_hours = $this->getTotalHours($in, $out);
+                    }
 
                     $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ? ($total_hours->format('%h') * 60) + (($total_hours->format('%i') > 0 && count($logs) > 0) ? $total_hours->format('%i') : 0) : 0;
 
@@ -259,7 +267,16 @@ class ManagersAttendanceCtrl extends Controller
 
                         // if ee have log1 and log2 and the rendered hours will be the log1 and log2
                         if (min($filtered_logs) != max($filtered_logs)) {
-                            $total_hours = $this->getTotalHours($in, $out);
+
+                            if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5){
+                                if(date('N', strtotime($value['trdate'])) == 5){
+                                    $total_hours = $this->getTotalHours($in->setTime(13,0,0), $out);
+                                }else{
+                                    $total_hours = $this->getTotalHours($in->setTime(13, 30,0), $out);
+                                }
+                            }else{
+                                $total_hours = $this->getTotalHours($in, $out);
+                            }
 
                             $rendered_hours = $total_hours->format('%h') * 60;
                         }
@@ -282,7 +299,11 @@ class ManagersAttendanceCtrl extends Controller
                         }
                     }
 
-                    $rendered_hours = $rendered_hours > 0 ?  $rendered_hours - 60 : 0;
+                    if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5){
+                        $rendered_hours = $rendered_hours > 0 ?  $rendered_hours : 0;
+                    }else{
+                        $rendered_hours = $rendered_hours > 0 ?  $rendered_hours - 60 : 0;
+                    }
                 } elseif ($value['wfh'] > 0) {
                     if ($value['wfh'] == 1) {
                         $rendered_hours = 480;
@@ -325,8 +346,11 @@ class ManagersAttendanceCtrl extends Controller
                 }
 
                 if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5) {
-
-                    $required_hours = 240;
+                    if(date('N', strtotime($value['trdate'])) == 5){
+                        $required_hours = 240;
+                    }else{
+                        $required_hours = 270;
+                    }
                 }
 
                 $lost_hours = ((int)$required_hours > (int) $rendered_hours) ? (int)$required_hours - (int)$rendered_hours : 0;
@@ -537,7 +561,16 @@ class ManagersAttendanceCtrl extends Controller
                         $in = $min_max_logs['min'];
                         $out = $min_max_logs['max'];
 
-                        $total_hours = $this->getTotalHours($in, $out);
+                        if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5){
+
+                            if(date('N', strtotime($value['trdate'])) == 5){
+                                $total_hours = $this->getTotalHours($in->setTime(13,0,0), $out);
+                            }else{
+                                $total_hours = $this->getTotalHours($in->setTime(13,30,0), $out);
+                            }
+                        }else{
+                            $total_hours = $this->getTotalHours($in, $out);
+                        }
 
                         $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ? ($total_hours->format('%h') * 60) + (($total_hours->format('%i') > 0 && count($logs) > 0) ? $total_hours->format('%i') : 0) : 0;
 
@@ -545,7 +578,16 @@ class ManagersAttendanceCtrl extends Controller
 
                             // if ee have log1 and log2 and the rendered hours will be the log1 and log2
                             if (min($filtered_logs) != max($filtered_logs)) {
-                                $total_hours = $this->getTotalHours($in, $out);
+
+                                if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5){
+                                    if(date('N', strtotime($value['trdate'])) == 5){
+                                        $total_hours = $this->getTotalHours($in->setTime(13,0,0), $out);
+                                    }else{
+                                        $total_hours = $this->getTotalHours($in->setTime(13, 30,0), $out);
+                                    }
+                                }else{
+                                    $total_hours = $this->getTotalHours($in, $out);
+                                }
 
                                 $rendered_hours = $total_hours->format('%h') * 60;
                             }
@@ -568,7 +610,11 @@ class ManagersAttendanceCtrl extends Controller
                             }
                         }
 
-                        $rendered_hours = $rendered_hours > 0 ?  $rendered_hours - 60 : 0;
+                        if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5){
+                            $rendered_hours = $rendered_hours > 0 ?  $rendered_hours : 0;
+                        }else{
+                            $rendered_hours = $rendered_hours > 0 ?  $rendered_hours - 60 : 0;
+                        }
                     } elseif ($value['wfh'] > 0) {
                         if ($value['wfh'] == 1) {
                             $rendered_hours = 480;
@@ -611,8 +657,11 @@ class ManagersAttendanceCtrl extends Controller
                     }
 
                     if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5) {
-
-                        $required_hours = 240;
+                        if(date('N', strtotime($value['trdate'])) == 5){
+                            $required_hours = 240;
+                        }else{
+                            $required_hours = 270;
+                        }
                     }
 
                     $lost_hours = ((int)$required_hours > (int) $rendered_hours) ? (int)$required_hours - (int)$rendered_hours : 0;
@@ -889,7 +938,16 @@ class ManagersAttendanceCtrl extends Controller
                         $in = $min_max_logs['min'];
                         $out = $min_max_logs['max'];
 
-                        $total_hours = $this->getTotalHours($in, $out);
+                        if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5){
+
+                            if(date('N', strtotime($value['trdate'])) == 5){
+                                $total_hours = $this->getTotalHours($in->setTime(13,0,0), $out);
+                            }else{
+                                $total_hours = $this->getTotalHours($in->setTime(13,30,0), $out);
+                            }
+                        }else{
+                            $total_hours = $this->getTotalHours($in, $out);
+                        }
 
                         $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ? ($total_hours->format('%h') * 60) + (($total_hours->format('%i') > 0 && count($logs) > 0) ? $total_hours->format('%i') : 0) : 0;
 
@@ -900,7 +958,17 @@ class ManagersAttendanceCtrl extends Controller
 
                             // if ee have log1 and log2 and the rendered hours will be the log1 and log2
                             if (min($filtered_logs) != max($filtered_logs)) {
-                                $total_hours = $this->getTotalHours($in, $out);
+
+                                if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5){
+
+                                    if(date('N', strtotime($value['trdate'])) == 5){
+                                        $total_hours = $this->getTotalHours($in->setTime(13,0,0), $out);
+                                    }else{
+                                        $total_hours = $this->getTotalHours($in->setTime(13,30,0), $out);
+                                    }
+                                }else{
+                                    $total_hours = $this->getTotalHours($in, $out);
+                                }
 
                                 $rendered_hours = $total_hours->format('%h') * 60;
                             }
@@ -923,7 +991,12 @@ class ManagersAttendanceCtrl extends Controller
                             }
                         }
 
-                        $rendered_hours = $rendered_hours > 0 ?  $rendered_hours - 60 : 0;
+                        if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5){
+                            $rendered_hours = $rendered_hours > 0 ?  $rendered_hours : 0;
+                        }else{
+                            $rendered_hours = $rendered_hours > 0 ?  $rendered_hours - 60 : 0;
+                        }
+
                     } elseif ($value['wfh'] > 0) {
                         if ($value['wfh'] == 1) {
                             $rendered_hours = 480;
@@ -966,8 +1039,11 @@ class ManagersAttendanceCtrl extends Controller
                     }
 
                     if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5) {
-
-                        $required_hours = 240;
+                        if(date('N', strtotime($value['trdate'])) == 5){
+                            $required_hours = 240;
+                        }else{
+                            $required_hours = 270;
+                        }
                     }
 
                     $lost_hours = ((int)$required_hours > (int) $rendered_hours) ? (int)$required_hours - (int)$rendered_hours : 0;
@@ -1184,7 +1260,15 @@ class ManagersAttendanceCtrl extends Controller
                         $in = $min_max_logs['min'];
                         $out = $min_max_logs['max'];
 
-                        $total_hours = $this->getTotalHours($in, $out);
+                        if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5){
+                            if(date('N', strtotime($value['trdate'])) == 5){
+                                $total_hours = $this->getTotalHours($in->setTime(13,0,0), $out);
+                            }else{
+                                $total_hours = $this->getTotalHours($in->setTime(13, 30,0), $out);
+                            }
+                        }else{
+                            $total_hours = $this->getTotalHours($in, $out);
+                        }
 
                         $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ? ($total_hours->format('%h') * 60) + (($total_hours->format('%i') > 0 && count($logs) > 0) ? $total_hours->format('%i') : 0) : 0;
 
@@ -1195,7 +1279,16 @@ class ManagersAttendanceCtrl extends Controller
 
                             // if ee have log1 and log2 and the rendered hours will be the log1 and log2
                             if (min($filtered_logs) != max($filtered_logs)) {
-                                $total_hours = $this->getTotalHours($in, $out);
+
+                                if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5){
+                                    if(date('N', strtotime($value['trdate'])) == 5){
+                                        $total_hours = $this->getTotalHours($in->setTime(13,0,0), $out);
+                                    }else{
+                                        $total_hours = $this->getTotalHours($in->setTime(13, 30,0), $out);
+                                    }
+                                }else{
+                                    $total_hours = $this->getTotalHours($in, $out);
+                                }
 
                                 $rendered_hours = $total_hours->format('%h') * 60;
                             }
@@ -1217,8 +1310,12 @@ class ManagersAttendanceCtrl extends Controller
                                 }
                             }
                         }
-
-                        $rendered_hours = $rendered_hours > 0 ?  $rendered_hours - 60 : 0;
+                        
+                        if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5){
+                            $rendered_hours = $rendered_hours > 0 ?  $rendered_hours : 0;
+                        }else{
+                            $rendered_hours = $rendered_hours > 0 ?  $rendered_hours - 60 : 0;
+                        }
                     } elseif ($value['wfh'] > 0) {
                         if ($value['wfh'] == 1) {
                             $rendered_hours = 480;
@@ -1261,8 +1358,11 @@ class ManagersAttendanceCtrl extends Controller
                     }
 
                     if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5) {
-
-                        $required_hours = 240;
+                        if(date('N', strtotime($value['trdate'])) == 5){
+                            $required_hours = 240;
+                        }else{
+                            $required_hours = 270;
+                        }
                     }
 
                     $lost_hours = ((int)$required_hours > (int) $rendered_hours) ? (int)$required_hours - (int)$rendered_hours : 0;

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
 use App\Models\Tasks\AnnualPhysicalExam;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -227,5 +228,40 @@ class APECtrl extends Controller
             ->get();
 
         return $info;
+    }
+
+    public function excelEmployeesWithoutEncodedAPE(object $data)
+    {
+        $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tEmployee.division', 'tApe.*')
+            ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
+            ->where('tEmployee.division', '=', $data->division)
+            ->whereRaw('CAST(tApe.medical AS VARCHAR(MAX)) = ?', [$data->class])
+            ->whereBetween('tApe.year', [$data->yearFrom, $data->yearTo])
+            ->where('tEmployee.eRem', '=', 'Active')
+            ->orderByRaw('CAST(tApe.medical AS VARCHAR(MAX))', 'asc')
+            ->orderBy('tEmployee.wname', 'asc')
+            ->get();
+
+        return $info;
+    }
+
+    public function printAPEMemo($EmpID, $year)
+    {
+
+        $details = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tEmployee.division', 'tApe.*')
+            ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
+            ->where('tEmployee.EmpID', '=', $EmpID)
+            ->where('tApe.year', $year)
+            ->where('tEmployee.eRem', '=', 'Active')
+            ->first();
+
+        if (empty($details)) {
+            return response()->json(['message' => 'No Data Found, Failed to Print!'], 400);
+        }
+
+
+
+        $pdf = Pdf::loadView('APE.print_ape_follow_up_notice', ['details' => $details])->setPaper('legal', 'portrait');
+        return $pdf->stream("APE_NOTICE_" . $EmpID . "_" . $year . ".pdf");
     }
 }
