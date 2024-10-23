@@ -21,7 +21,8 @@ class AnnualPhysicalExam extends Model
         'addedBy',
         'status',
         'followUpClinical',
-        'followUpMedical'
+        'followUpMedical',
+        'deadlineMedical',
     ];
 
     public $timestamps = false;
