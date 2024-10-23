@@ -408,7 +408,7 @@ class TimeLogsCtrl extends Controller
                 $in = $min_max_logs['min'];
                 $out = $min_max_logs['max'];
 
-                if($in->format('H:i') > "10:00"){
+                if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5){
                     if(date('N', strtotime($value['trdate'])) == 5){
                         $total_hours = $this->getTotalHours($in->setTime(13,0,0), $out);
                     }else{
@@ -429,7 +429,7 @@ class TimeLogsCtrl extends Controller
                     // if ee have log1 and log2 and the rendered hours will be the log1 and log2
                     if (min($filtered_logs) != max($filtered_logs)) {
                        
-                        if($in->format('H:i') > "10:00"){
+                        if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5){
                             if(date('N', strtotime($value['trdate'])) == 5){
                                 $total_hours = $this->getTotalHours($in->setTime(13,0,0), $out);
                             }else{
@@ -460,10 +460,10 @@ class TimeLogsCtrl extends Controller
                     }
                 }
 
-                if($in->format('H:i') < "10:00"){
-                    $rendered_hours = $rendered_hours > 0 ?  $rendered_hours - 60 : 0;
-                }else{
+                if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5){
                     $rendered_hours = $rendered_hours > 0 ?  $rendered_hours : 0;
+                }else{
+                    $rendered_hours = $rendered_hours > 0 ?  $rendered_hours - 60 : 0;
                 }
             } elseif ($value['wfh'] > 0) {
                 if ($value['wfh'] == 1) {
