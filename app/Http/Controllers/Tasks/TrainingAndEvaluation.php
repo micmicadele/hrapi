@@ -272,7 +272,7 @@ class TrainingAndEvaluation extends Controller
     public function addBond($req)
     {
         TrainingBond::create(
-            ['uid' => $this->determineUIDSemAttend()] + $req
+            $req
         );
     }
 
