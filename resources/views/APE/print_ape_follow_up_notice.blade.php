@@ -86,7 +86,7 @@
             </span>
             </p>
             <p style="font-size: medium;">
-                <span style="margin-left:30mm;">Kindly</span> schedule your appointment at any accredited hospital of Medicard thru walk-in or using Medicard GO App on or before {{empty($details->deadlineMedical) ? date('F d, Y') : date('F d, Y', strtotime($details->deadlineMedical))}} and give us the result and feedback. See attached findings for your reference.
+                <span style="margin-left:30mm;">Kindly</span> schedule your appointment at any accredited hospital of Medicard thru walk-in or using Medicard GO App on or before {{empty($details->deadlineMedical) ? date('F d, Y') : date('F d, Y', strtotime(substr($details->deadlineMedical,0,11)))}} and give us the result and feedback. See attached findings for your reference.
             </p>
 
             <p style="font-size: medium; font-weight:bold;">
