@@ -461,6 +461,7 @@ Route::group(
         Route::get('/', [OrganizationalChartCtrl::class, 'index']);
         Route::get('/show/{head_uid}', [OrganizationalChartCtrl::class, 'getOrganizationData']);
         Route::get('/show-job-description/{employee_id}', [OrganizationalChartCtrl::class, 'getJobDescription']);
+        Route::get('/print-organizational-chart/{brcode}', [OrganizationalChartCtrl::class, 'printOrganizationalChart']);
         Route::post('/save', [OrganizationalChartCtrl::class, 'store']);
         Route::post('/fetch-organization-structure', [OrganizationalChartCtrl::class, 'setOrganizationalData']);
         Route::patch('/update/{head_uid}', [OrganizationalChartCtrl::class, 'update']);
@@ -654,5 +655,7 @@ Route::group(
         Route::get('/notifications/dashboard/{empid}/{type}', [NotificationsCtrl::class, 'index']);
         //mark notif as read
         Route::get('/notifications/read/{empid}', [NotificationsCtrl::class, 'seenNotif']);
+
+        // Route::post('/image-src/save', [HelpersCtrl::class, 'saveImages']);
     }
 );
