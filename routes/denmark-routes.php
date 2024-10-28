@@ -31,6 +31,7 @@ use App\Http\Controllers\Other\LoDAPI\EmployeeDataTransferCtrl;
 use App\Http\Controllers\Other\MenuCreatorCtrl;
 use App\Http\Controllers\Other\NotificationsCtrl;
 use App\Http\Controllers\Other\PHGeoCode\PhilGeoCodeCtrl;
+use App\Http\Controllers\Other\QrCode\QrCodeController;
 use App\Http\Controllers\Payroll\AttendanceSummaryCtrl;
 use App\Http\Controllers\Payroll\ThirteenthMonthAttendance;
 use App\Http\Controllers\Reports\AdvancesLedgerCtrl;
@@ -657,5 +658,14 @@ Route::group(
         Route::get('/notifications/read/{empid}', [NotificationsCtrl::class, 'seenNotif']);
 
         // Route::post('/image-src/save', [HelpersCtrl::class, 'saveImages']);
+    }
+);
+
+//qrcode
+Route::group(
+    ['prefix' => 'qr-code'],
+    function () {
+        Route::get('emp/{empid}', [QrCodeController::class, 'getEmpData']);
+        Route::post('generate', [QrCodeController::class, 'generateQrCode']);
     }
 );
