@@ -59,10 +59,10 @@ class LibraryCtrl extends Controller
     public function getActiveEmployees($type)
     {
         $employees = tEmployee::select(
-            DB::raw('RTRIM(wname) as wname'),
+            DB::raw("CASE WHEN eRem = 'Active' THEN RTRIM(wname) ELSE CONCAT(RTRIM(wname), ' - ', 'Inactive') END as wname"),
             'EmpID',
             DB::raw("
-        CASE 
+        CASE
             WHEN LevelID = 4 THEN 'Rank & File'
             WHEN LevelID = 3 THEN 'Supervisor'
             WHEN LevelID = 2 THEN 'Manager'
@@ -74,10 +74,10 @@ class LibraryCtrl extends Controller
             (DB::raw('RTRIM(PinCde) as PinCde'))
         );
 
-        if($type == 'Active') {
+        if ($type == 'Active') {
             $employees->where('eRem', '=', 'Active');
         }
-            
+
         $data = $employees->where('EmpID', '<', 4000)
             ->orderBy('wname')
             ->get();

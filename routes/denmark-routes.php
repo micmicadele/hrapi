@@ -31,12 +31,14 @@ use App\Http\Controllers\Other\LoDAPI\EmployeeDataTransferCtrl;
 use App\Http\Controllers\Other\MenuCreatorCtrl;
 use App\Http\Controllers\Other\NotificationsCtrl;
 use App\Http\Controllers\Other\PHGeoCode\PhilGeoCodeCtrl;
+use App\Http\Controllers\Other\QrCode\QrCodeController;
 use App\Http\Controllers\Payroll\AttendanceSummaryCtrl;
 use App\Http\Controllers\Payroll\ThirteenthMonthAttendance;
 use App\Http\Controllers\Reports\AdvancesLedgerCtrl;
 use App\Http\Controllers\Reports\AwardsCtrl;
 use App\Http\Controllers\Reports\EmployeeInformationExtractorCtrl;
 use App\Http\Controllers\Reports\LoanLedgerCtrl;
+use App\Http\Controllers\Reports\PayslipCtrl;
 use App\Http\Controllers\Tasks\AcknowledgementLetterCtrl;
 use App\Http\Controllers\Tasks\APECtrl;
 use App\Http\Controllers\Tasks\BoxToolsCtrl;
@@ -183,7 +185,7 @@ Route::group(
         Route::get('/employees-with-violations', [SuspensionEntryCtrl::class, 'getEmployeesWithViolation']);
         Route::get('/fetch-suspensions/{EmpID}', [SuspensionEntryCtrl::class, 'getViolationOfEmployee']);
         Route::post('/save-suspensions', [SuspensionEntryCtrl::class, 'store']);
-        Route::post('/remove-suspension-date',[SuspensionEntryCtrl::class, 'removeSusDate']);
+        Route::post('/remove-suspension-date', [SuspensionEntryCtrl::class, 'removeSusDate']);
     }
 );
 
@@ -222,7 +224,7 @@ Route::group(
     }
 );
 
-//schedule 
+//schedule
 Route::group(
     ['prefix' => 'employee/scheduled-leave'],
     function () {
@@ -320,6 +322,17 @@ Route::group(
     }
 );
 
+//payslip (posted)
+Route::group(
+    ['prefix' => 'reports/payslip'],
+    function () {
+        Route::get('/print-individual/{month}/{year}/{empid}/{UserID}/{type}', [PayslipCtrl::class, 'printPaySlip']);
+        Route::get('/print-batch/{month}/{year}/{division}/{pay_freq}/{UserID}', [PayslipCtrl::class, 'printBatchPaySlip']);
+        Route::post('/cutoffs', [PayslipCtrl::class, 'getIndividualPayrollCutoffs']);
+        Route::post('/send-email/{month}/{year}', [PayslipCtrl::class, 'sendEmail']);
+    }
+);
+
 //mrf
 Route::group(
     ['prefix' => 'tasks/mrf'],
@@ -386,6 +399,7 @@ Route::group(
         Route::get('/{year}', [APECtrl::class, 'index']);
         Route::get('/employee/{empid}', [APECtrl::class, 'getEmployee']);
         Route::get('/branch/{division}', [APECtrl::class, 'getBranch']);
+        Route::get('/print-notice/{EmpID}/{year}', [APECtrl::class, 'printAPEMemo']);
         Route::get('/show/{id}', [APECtrl::class, 'show']);
         Route::post('/save', [APECtrl::class, 'store']);
         Route::post('/generateExcel', [APECtrl::class, 'generateToExcel']);
@@ -448,6 +462,7 @@ Route::group(
         Route::get('/', [OrganizationalChartCtrl::class, 'index']);
         Route::get('/show/{head_uid}', [OrganizationalChartCtrl::class, 'getOrganizationData']);
         Route::get('/show-job-description/{employee_id}', [OrganizationalChartCtrl::class, 'getJobDescription']);
+        Route::get('/print-organizational-chart/{brcode}', [OrganizationalChartCtrl::class, 'printOrganizationalChart']);
         Route::post('/save', [OrganizationalChartCtrl::class, 'store']);
         Route::post('/fetch-organization-structure', [OrganizationalChartCtrl::class, 'setOrganizationalData']);
         Route::patch('/update/{head_uid}', [OrganizationalChartCtrl::class, 'update']);
@@ -641,5 +656,16 @@ Route::group(
         Route::get('/notifications/dashboard/{empid}/{type}', [NotificationsCtrl::class, 'index']);
         //mark notif as read
         Route::get('/notifications/read/{empid}', [NotificationsCtrl::class, 'seenNotif']);
+
+        // Route::post('/image-src/save', [HelpersCtrl::class, 'saveImages']);
+    }
+);
+
+//qrcode
+Route::group(
+    ['prefix' => 'qr-code'],
+    function () {
+        Route::get('emp/{empid}', [QrCodeController::class, 'getEmpData']);
+        Route::post('generate', [QrCodeController::class, 'generateQrCode']);
     }
 );

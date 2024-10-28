@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Tasks\AnnualPhysicalExam;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -134,7 +136,7 @@ class APECtrl extends Controller
 
     public function generateToExcel(Request $request)
     {
-        $data = (object) [
+        $params = (object) [
             'empid' => $request->empId,
             'yearFrom' => $request->yearFrom,
             'yearTo' => $request->yearTo,
@@ -143,22 +145,20 @@ class APECtrl extends Controller
         ];
 
         if ($request->type == 'Individual') {
-            $data = $this->excelInvidivual($data);
+            $data = $this->excelInvidivual($params);
         } elseif ($request->type == 'Division') {
-            $data = $this->excelPerDivision($data);
+            $data = $this->excelPerDivision($params);
         } elseif ($request->type == 'Class') {
-            $data = $this->excelPerClass($data);
+            $data = $this->excelPerClass($params);
         } elseif ($request->type == 'DivClass') {
-            $data = $this->excelDivisionClass($data);
+            $data = $this->excelDivisionClass($params);
         } elseif ($request->type == 'ALL') {
             $data = $this->extractAll();
+        } elseif ($request->type == 'NotEncoded') {
+            $data = $this->excelEmployeesWithoutEncodedAPE($params);
         }
 
-        if ($data) {
-            return response()->json($data, 200);
-        }
-
-        return response()->json([], 400);
+        return response()->json($data, 200);
     }
 
     public function extractAll()
@@ -179,7 +179,7 @@ class APECtrl extends Controller
             ->where('tApe.empId', '=', $data->empid)
             ->whereBetween('tApe.year', [$data->yearFrom, $data->yearTo])
             ->where('tEmployee.eRem', '=', 'Active')
-            ->orderByRaw('CAST(tApe.medical AS VARCHAR(MAX))', 'asc')
+            ->orderBy('tApe.medical', 'asc')
             ->orderBy('tEmployee.wname', 'asc')
             ->get();
 
@@ -193,7 +193,7 @@ class APECtrl extends Controller
             ->where('tEmployee.division', '=', $data->division)
             ->whereBetween('tApe.year', [$data->yearFrom, $data->yearTo])
             ->where('tEmployee.eRem', '=', 'Active')
-            ->orderByRaw('CAST(tApe.medical AS VARCHAR(MAX))', 'asc')
+            ->orderBy('tApe.medical', 'asc')
             ->orderBy('tEmployee.wname', 'asc')
             ->get();
 
@@ -204,10 +204,10 @@ class APECtrl extends Controller
     {
         $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tEmployee.division', 'tApe.*')
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
-            ->whereRaw('CAST(tApe.medical AS VARCHAR(MAX)) = ?', [$data->class])
+            ->where('tApe.medical', '=', $data->class)
             ->whereBetween('tApe.year', [$data->yearFrom, $data->yearTo])
             ->where('tEmployee.eRem', '=', 'Active')
-            ->orderByRaw('CAST(tApe.medical AS VARCHAR(MAX))', 'asc')
+            ->orderBy('tApe.medical', 'asc')
             ->orderBy('tEmployee.wname', 'asc')
             ->get();
 
@@ -219,13 +219,47 @@ class APECtrl extends Controller
         $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tEmployee.division', 'tApe.*')
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
             ->where('tEmployee.division', '=', $data->division)
-            ->whereRaw('CAST(tApe.medical AS VARCHAR(MAX)) = ?', [$data->class])
+            ->where('tApe.medical', '=', $data->class)
             ->whereBetween('tApe.year', [$data->yearFrom, $data->yearTo])
             ->where('tEmployee.eRem', '=', 'Active')
-            ->orderByRaw('CAST(tApe.medical AS VARCHAR(MAX))', 'asc')
+            ->orderBy('tApe.medical', 'asc')
             ->orderBy('tEmployee.wname', 'asc')
             ->get();
 
         return $info;
+    }
+
+    public function excelEmployeesWithoutEncodedAPE(object $data)
+    {
+        $info = EmployeeInformation::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tEmployee.division')
+            ->whereRaw('tEmployee.EmpID NOT IN (SELECT EmpID from tApe where tApe.year between ? and ? )', [$data->yearFrom, $data->yearTo])
+            ->where('tEmployee.eRem', '=', 'Active')
+            ->orderBy('tEmployee.wname', 'asc')
+            ->get();
+
+        return $info;
+    }
+
+    public function printAPEMemo($EmpID, $year)
+    {
+        $details = AnnualPhysicalExam::select(
+            DB::raw('RTRIM(tEmployee.wname) as wname'),
+            DB::raw('RTRIM(tEmployee.Positn) as positn'),
+            'tEmployee.division',
+            'tApe.clinical',
+            DB::raw('CAST(deadlineMedical as date) as deadlineMedical')
+        )
+            ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
+            ->where('tEmployee.EmpID', '=', $EmpID)
+            ->where('tApe.year', $year)
+            ->where('tEmployee.eRem', '=', 'Active')
+            ->first();
+
+        if (empty($details)) {
+            return response()->json(['message' => 'No Data Found, Failed to Print!'], 400);
+        }
+
+        $pdf = Pdf::loadView('APE.print_ape_follow_up_notice', ['details' => $details])->setPaper('legal', 'portrait');
+        return $pdf->stream("APE_NOTICE_" . $EmpID . "_" . $year . ".pdf");
     }
 }
