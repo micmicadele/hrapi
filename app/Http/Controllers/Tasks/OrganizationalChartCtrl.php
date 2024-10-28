@@ -10,6 +10,7 @@ use App\Models\Employee\EvaluatorHead;
 use App\Models\Tasks\OrgChart\OrgChartCol;
 use App\Models\Tasks\OrgChart\OrgChartHead;
 use App\Models\Tasks\OrgChart\OrgChartRow;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +29,8 @@ class OrganizationalChartCtrl extends Controller
     ];
 
     //
-    public function rowTitle($levelid) {
+    public function rowTitle($levelid)
+    {
         $arr = (array) [
             '1' => 'Executive',
             '2' => 'Manager',
@@ -76,39 +78,41 @@ class OrganizationalChartCtrl extends Controller
         if (!empty($head)) {
             $division = trim($head?->division);
             $department = trim($head?->Department);
-    
+
             //get unique rows available
             $rows = EmployeeInformation::select('LevelID as row')
                 ->where('eRem', '=', 'Active')
                 ->where('Division', '=', $division)
                 ->distinct('LevelID');
-    
+
             if ($division == 'Eternal Gardens - Head Office') {
                 $rows->where('Department', '=', $department);
             }
-    
+
             $row_data = $rows->orderBy('LevelID', 'asc')
                 ->get();
-    
+
             //set
             $employee_data = EmployeeInformation::selectRaw(
                 "tEmployee.EmpID as empid,
                 CONCAT(RTRIM(tEmployee.Lname), ', ', RTRIM(tEmployee.Fname), ' ', LEFT(tEmployee.Mname,1), '.' ) as Name,
                 RTRIM(tEmployee.Positn) as Position,
                 tLBT_Users.Supervisor as col,
-                tEmployee.LevelID as row"
+                tEmployee.LevelID as row,
+                (SELECT img_src from tEmployee where EmpID = tLBT_Users.Supervisor) as img_visor,
+                tEmployee.img_src"
             )
                 ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee.EmpID')
                 ->where('tEmployee.eRem', '=', 'Active')
                 ->where('tEmployee.Division', '=', $division);
-    
+
             if ($division == 'Eternal Gardens - Head Office') {
                 $employee_data->where('tEmployee.Department', '=', $department);
             }
-    
+
             $employees = $employee_data->orderBy('tEmployee.Wname', 'asc')
                 ->get();
-    
+
             return response()->json(['rows' => $row_data, 'cols' => $employees]);
         }
 
@@ -160,7 +164,7 @@ class OrganizationalChartCtrl extends Controller
                     ->get();
 
                 foreach ($row_data as $value) {
-              
+
                     $data_to_save = (array) [
                         'head_uid' => $org_head->head_uid,
                         'row' => $value['row'],
@@ -197,7 +201,7 @@ class OrganizationalChartCtrl extends Controller
                     OrgChartCol::create($data_to_save);
                 }
 
-                return response()->json(['message' => 'You have successfully profiled '. $request->org_name . ' for ' . $request->Branches]);
+                return response()->json(['message' => 'You have successfully profiled ' . $request->org_name . ' for ' . $request->Branches]);
             }
         } catch (QueryException $e) {
             // Something went wrong with the query
@@ -335,5 +339,57 @@ class OrganizationalChartCtrl extends Controller
             ->get();
 
         return response()->json(['rows' => $row_data, 'cols' => $employees]);
+    }
+
+    public function printOrganizationalChart($brcode)
+    {
+
+        $head = OrgChartHead::where('head_uid', '=', $brcode)
+            ->first();
+
+        if (empty($head)) {
+            return response()->json(['message' => 'No Data Found, Failed to Print!'], 400);
+        }
+
+        $division = trim($head?->division);
+        $department = trim($head?->Department);
+
+        //get unique rows available
+        $rows = EmployeeInformation::select('LevelID as row')
+            ->where('eRem', '=', 'Active')
+            ->where('Division', '=', $division)
+            ->distinct('LevelID');
+
+        if ($division == 'Eternal Gardens - Head Office') {
+            $rows->where('Department', '=', $department);
+        }
+
+        $row_data = $rows->orderBy('LevelID', 'asc')
+            ->get();
+
+        //set
+        $employee_data = EmployeeInformation::selectRaw(
+            "tEmployee.EmpID as empid,
+            CONCAT(RTRIM(tEmployee.Lname), ', ', RTRIM(tEmployee.Fname), ' ', LEFT(tEmployee.Mname,1), '.' ) as Name,
+            RTRIM(tEmployee.Positn) as Position,
+            tLBT_Users.Supervisor as col,
+            tEmployee.LevelID as row,
+            (SELECT img_src from tEmployee where EmpID = tLBT_Users.Supervisor) as img_visor,
+            tEmployee.img_src"
+        )
+            ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee.EmpID')
+            ->where('tEmployee.eRem', '=', 'Active')
+            ->where('tEmployee.Division', '=', $division);
+
+        if ($division == 'Eternal Gardens - Head Office') {
+            $employee_data->where('tEmployee.Department', '=', $department);
+        }
+
+        $employees = $employee_data->orderBy('tEmployee.Wname', 'asc')
+            ->get();
+
+
+        $pdf = Pdf::loadView('OrgChart.print-org-chart', ['head' => $head, 'rows' => $row_data, 'cols' => $employees])->setPaper('letter', 'landscape');
+        return $pdf->stream('Organizational_Chart_' . $brcode . '_pdf');
     }
 }

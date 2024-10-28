@@ -211,7 +211,7 @@ class HelpersCtrl extends Controller
             $empid = $value->empid;
 
             $get_leave_credits = LeaveHistory::find($empid);
-            
+
             $vl_balance = (float) $get_leave_credits->vlbalance;
             $vl_used = (float) $get_leave_credits->vlused;
 
@@ -316,4 +316,12 @@ class HelpersCtrl extends Controller
 
         return $questions[$language];
     }
+
+    // public function saveImages(Request $request)
+    // {
+    //     foreach ($request->body as $ee) {
+    //         EmployeeInformation::where('EmpID', '=', $ee['EmpID'])
+    //             ->update(['img_src' => $ee['img_src']]);
+    //     }
+    // }
 }

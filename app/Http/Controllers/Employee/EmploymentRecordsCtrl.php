@@ -193,7 +193,8 @@ class EmploymentRecordsCtrl extends Controller
             tEmployee.PAGNo,
             tEmployee.PhilHealthID,
             tEmployee.permanency,
-            tEmployee.separatedate
+            tEmployee.separatedate,
+            tEmployee.img_src
             '
         )
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
@@ -248,6 +249,4 @@ class EmploymentRecordsCtrl extends Controller
             }
         }
     }
-
-
 }
