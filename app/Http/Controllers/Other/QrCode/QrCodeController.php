@@ -34,16 +34,10 @@ class QrCodeController extends Controller
         $vcard .= "URL:{$request->website}\n";
         $vcard .= "END:VCARD";
 
-        // Generate the QR code and save it as a PNG file
-        $fileName = 'qr_codes/' . Str::random(10) . '.png';
-        $path = storage_path('app/public/' . $fileName);
-
-        QrCode::format('png')->size(300)->generate($vcard, $path);
         $qrcode = QrCode::format('png')->size(300)->generate($vcard);
         $base64Image = base64_encode($qrcode);
 
         return response()->json([
-            'url' => asset('storage/' . $fileName),
             'image' => 'data:image/png;base64,' . $base64Image,
         ], 200);
     }
