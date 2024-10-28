@@ -69,14 +69,7 @@
     4 => 'Rank & File'
     ];
 
-    function getImage($EmpID)
-    {
-    $Server_Host = 'http://172.28.1.2/Photo/'; //172.28.1.2/Photo/img.ext
-
-    return $Server_Host . trim($EmpID) . '.png';
-    }
-
-    $row_count = 0;
+    $row_count = 1;
 
     @endphp
 
@@ -85,7 +78,7 @@
             <!-- header -->
             @include('OrgChart.component.header')
             <!-- body -->
-            <div style='text-align:center; position:absolute; width:275mm; height:12mm; left:0mm; top:50mm; padding-bottom:5px;'>
+            <div style='position:absolute; width:275mm; height:12mm; left:0mm; top:50mm; padding:5px;'>
 
                 @foreach($rows as $row)
                 @php
@@ -93,26 +86,33 @@
                 $col_count = 0;
                 @endphp
                 <!-- row count break -->
-                <b style="font-size: large; padding:5px;">{{$ranks[$row['row']]}}</b>
+                <b style="font-size: large; padding:5px; font-family:'Courier New', Courier, monospace;">{{$ranks[$row['row']]}}</b>
                 <table width="100%">
+
                     <tr>
                         @foreach($cols as $col)
                         @if($col['row'] == $row['row'])
 
-                        <td style="text-align:center;">
+                        <td style="padding: 10px; text-align: center;">
+                            <!-- Centered container for image, name, and position -->
+                            <div style="display: flex; align-items: center; justify-content: center; gap: 15px;">
+                                <!-- Profile Image on the left -->
+                                <img src="{{ $col['img_src'] }}" alt="Profile Image" height="80" width="80" style="border-radius: 50%;" />
 
-                            <img src={{ getImage($col['col'])}} height="25"
-                                width="25" style="border-radius: 50%; padding:5px;" />
-                            <br />
-                            <img src={{ getImage($col['empid'])}} height="50"
-                                width="50" style="border-radius: 50%; padding:5px;" />
-                            <br />
-                            <span class="chip" style="background-color: #03b6fc; color: white;">{{$col['Name']}}</span>
-
+                                <!-- Text container on the right of the image -->
+                                <div style="text-align: left; line-height: 1.2;">
+                                    <span style="color: #4CAF50; font-weight: bold; font-size: 1.1em;">{{$col['Name']}}</span>
+                                    <div class="chip" style="background-color: #2196F3; color: white; font-weight: bold; display: inline-block; margin-top: 5px; padding: 5px 15px; border-radius: 12px;">
+                                        {{$col['Position']}}
+                                    </div>
+                                </div>
+                            </div>
                         </td>
+
 
                         @php
                         $col_count++;
+
                         @endphp
                         @if($col_count == 4)
                         @php
@@ -120,6 +120,22 @@
                         $col_count = 0;
                         @endphp
 
+                        @if($row_count >= 3)
+                        @php
+                        $row_count = 0;
+                        @endphp
+                    </tr>
+                </table>
+            </div>
+
+            <div style="page-break-after: always;"></div>
+
+            @include('OrgChart.component.header')
+            <div style='position:absolute; width:275mm; height:12mm; left:0mm; top:50mm; padding:5px;'>
+                <b style="font-size: large; padding:5px; font-family:'Courier New', Courier, monospace;">{{$ranks[$row['row']]}}</b>
+                <table width="100%">
+                    <tr>
+                        @endif
                     </tr>
                     <tr>
 
@@ -129,6 +145,18 @@
                         @endforeach
                     </tr>
                 </table>
+                @if($row_count >= 3)
+                @php
+                $row_count = 0;
+                @endphp
+            </div>
+
+            <div style="page-break-after: always;"></div>
+
+            @include('OrgChart.component.header')
+            <div style='position:absolute; width:275mm; height:12mm; left:0mm; top:50mm; padding:5px;'>
+
+                @endif
                 @endforeach
 
             </div>

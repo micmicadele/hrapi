@@ -98,7 +98,9 @@ class OrganizationalChartCtrl extends Controller
                 CONCAT(RTRIM(tEmployee.Lname), ', ', RTRIM(tEmployee.Fname), ' ', LEFT(tEmployee.Mname,1), '.' ) as Name,
                 RTRIM(tEmployee.Positn) as Position,
                 tLBT_Users.Supervisor as col,
-                tEmployee.LevelID as row"
+                tEmployee.LevelID as row,
+                (SELECT img_src from tEmployee where EmpID = tLBT_Users.Supervisor) as img_visor,
+                tEmployee.img_src"
             )
                 ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee.EmpID')
                 ->where('tEmployee.eRem', '=', 'Active')
@@ -371,7 +373,9 @@ class OrganizationalChartCtrl extends Controller
             CONCAT(RTRIM(tEmployee.Lname), ', ', RTRIM(tEmployee.Fname), ' ', LEFT(tEmployee.Mname,1), '.' ) as Name,
             RTRIM(tEmployee.Positn) as Position,
             tLBT_Users.Supervisor as col,
-            tEmployee.LevelID as row"
+            tEmployee.LevelID as row,
+            (SELECT img_src from tEmployee where EmpID = tLBT_Users.Supervisor) as img_visor,
+            tEmployee.img_src"
         )
             ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee.EmpID')
             ->where('tEmployee.eRem', '=', 'Active')
