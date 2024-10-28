@@ -59,7 +59,7 @@ class LibraryCtrl extends Controller
     public function getActiveEmployees($type)
     {
         $employees = tEmployee::select(
-            DB::raw("CASE WHEN eRem = 'Active' THEN RTRIM(wname) ELSE CONCAT(RTRIM(wname), ' - ', EmpID) END as wname"),
+            DB::raw("CASE WHEN eRem = 'Active' THEN RTRIM(wname) ELSE CONCAT(RTRIM(wname), ' - ', 'Inactive') END as wname"),
             'EmpID',
             DB::raw("
         CASE
