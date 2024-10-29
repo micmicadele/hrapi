@@ -257,7 +257,16 @@ class ManagersAttendanceCtrl extends Controller
                         }else{
                             $total_hours = $this->getTotalHours($in->setTime(13, 30,0), $out);
                         }
-                    }else{
+                    } else {
+                        // check if late
+                        if($in->format('H:i') > "10:00"){
+                            if(date('N', strtotime($value['trdate'])) == 5) {
+                                $in = $in->setTime(13,0,0);
+                            }else{
+                                $in = $in->setTime(0,0,0);
+                            }
+                        }
+
                         $total_hours = $this->getTotalHours($in, $out);
                     }
 
@@ -274,7 +283,16 @@ class ManagersAttendanceCtrl extends Controller
                                 }else{
                                     $total_hours = $this->getTotalHours($in->setTime(13, 30,0), $out);
                                 }
-                            }else{
+                            } else {
+                                // check if late
+                                if($in->format('H:i') > "10:00"){
+                                    if(date('N', strtotime($value['trdate'])) == 5) {
+                                        $in = $in->setTime(13,0,0);
+                                    }else{
+                                        $in = $in->setTime(0,0,0);
+                                    }
+                                }
+
                                 $total_hours = $this->getTotalHours($in, $out);
                             }
 
@@ -568,7 +586,16 @@ class ManagersAttendanceCtrl extends Controller
                             }else{
                                 $total_hours = $this->getTotalHours($in->setTime(13,30,0), $out);
                             }
-                        }else{
+                        } else {
+                            // check if late
+                            if($in->format('H:i') > "10:00"){
+                                if(date('N', strtotime($value['trdate'])) == 5) {
+                                    $in = $in->setTime(13,0,0);
+                                }else{
+                                    $in = $in->setTime(0,0,0);
+                                }
+                            }
+
                             $total_hours = $this->getTotalHours($in, $out);
                         }
 
@@ -585,7 +612,16 @@ class ManagersAttendanceCtrl extends Controller
                                     }else{
                                         $total_hours = $this->getTotalHours($in->setTime(13, 30,0), $out);
                                     }
-                                }else{
+                                } else {
+                                    // check if late
+                                    if($in->format('H:i') > "10:00"){
+                                        if(date('N', strtotime($value['trdate'])) == 5) {
+                                            $in = $in->setTime(13,0,0);
+                                        }else{
+                                            $in = $in->setTime(0,0,0);
+                                        }
+                                    }
+                                
                                     $total_hours = $this->getTotalHours($in, $out);
                                 }
 
@@ -945,7 +981,16 @@ class ManagersAttendanceCtrl extends Controller
                             }else{
                                 $total_hours = $this->getTotalHours($in->setTime(13,30,0), $out);
                             }
-                        }else{
+                        } else {
+                            // check if late
+                            if($in->format('H:i') > "10:00"){
+                                if(date('N', strtotime($value['trdate'])) == 5) {
+                                    $in = $in->setTime(13,0,0);
+                                }else{
+                                    $in = $in->setTime(0,0,0);
+                                }
+                            }
+
                             $total_hours = $this->getTotalHours($in, $out);
                         }
 
@@ -966,7 +1011,16 @@ class ManagersAttendanceCtrl extends Controller
                                     }else{
                                         $total_hours = $this->getTotalHours($in->setTime(13,30,0), $out);
                                     }
-                                }else{
+                                } else {
+                                    // check if late
+                                    if($in->format('H:i') > "10:00"){
+                                        if(date('N', strtotime($value['trdate'])) == 5) {
+                                            $in = $in->setTime(13,0,0);
+                                        }else{
+                                            $in = $in->setTime(0,0,0);
+                                        }
+                                    }
+
                                     $total_hours = $this->getTotalHours($in, $out);
                                 }
 
@@ -1266,7 +1320,16 @@ class ManagersAttendanceCtrl extends Controller
                             }else{
                                 $total_hours = $this->getTotalHours($in->setTime(13, 30,0), $out);
                             }
-                        }else{
+                        } else {
+                            // check if late
+                            if($in->format('H:i') > "10:00"){
+                                if(date('N', strtotime($value['trdate'])) == 5) {
+                                    $in = $in->setTime(13,0,0);
+                                }else{
+                                    $in = $in->setTime(0,0,0);
+                                }
+                            }
+
                             $total_hours = $this->getTotalHours($in, $out);
                         }
 
@@ -1286,7 +1349,16 @@ class ManagersAttendanceCtrl extends Controller
                                     }else{
                                         $total_hours = $this->getTotalHours($in->setTime(13, 30,0), $out);
                                     }
-                                }else{
+                                } else {
+                                    // check if late
+                                    if($in->format('H:i') > "10:00"){
+                                        if(date('N', strtotime($value['trdate'])) == 5) {
+                                            $in = $in->setTime(13,0,0);
+                                        }else{
+                                            $in = $in->setTime(0,0,0);
+                                        }
+                                    }
+
                                     $total_hours = $this->getTotalHours($in, $out);
                                 }
 
