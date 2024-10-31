@@ -420,7 +420,7 @@ class TimeLogsCtrl extends Controller
                         if(date('N', strtotime($value['trdate'])) == 5) {
                             $in = $in->setTime(13,0,0);
                         }else{
-                            $in = $in->setTime(0,0,0);
+                            $in = $in->setTime(13,30,0);
                         }
                     }
 
@@ -450,7 +450,7 @@ class TimeLogsCtrl extends Controller
                                 if(date('N', strtotime($value['trdate'])) == 5) {
                                     $in = $in->setTime(13,0,0);
                                 }else{
-                                    $in = $in->setTime(0,0,0);
+                                    $in = $in->setTime(13,30,0);
                                 }
                             }
                             
@@ -523,7 +523,7 @@ class TimeLogsCtrl extends Controller
                 }
             }
 
-            if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('D', strtotime($value['trdate'])) == 'Fri' && $value['sl'] <= 0 && $value['vl'] <= 0 && $value['el'] <= 0) {
+            if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('D', strtotime($value['trdate'])) == 'Fri' && $value['sl'] <= 0 && $value['vl'] <= 0 && $value['el'] <= 0 && $value['hol'] <= 0) {
                 $required_hours = 480;
             }
 
