@@ -261,13 +261,11 @@ class ManagersAttendanceCtrl extends Controller
                         // check if late
                         if($in->format('H:i') > "10:00"){
                             if(date('N', strtotime($value['trdate'])) == 5) {
-                                $in = $in->setTime(13,0,0);
+                                $total_hours = $this->getTotalHours($in->setTime(13,0,0), $out);
                             }else{
-                                $in = $in->setTime(0,0,0);
+                                $total_hours = $this->getTotalHours($in->setTime(13,30,0), $out);
                             }
                         }
-
-                        $total_hours = $this->getTotalHours($in, $out);
                     }
 
                     $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ? ($total_hours->format('%h') * 60) + (($total_hours->format('%i') > 0 && count($logs) > 0) ? $total_hours->format('%i') : 0) : 0;
@@ -287,13 +285,11 @@ class ManagersAttendanceCtrl extends Controller
                                 // check if late
                                 if($in->format('H:i') > "10:00"){
                                     if(date('N', strtotime($value['trdate'])) == 5) {
-                                        $in = $in->setTime(13,0,0);
+                                        $total_hours = $this->getTotalHours($in->setTime(13,0,0), $out);
                                     }else{
-                                        $in = $in->setTime(0,0,0);
+                                        $total_hours = $this->getTotalHours($in->setTime(13,30,0), $out);
                                     }
                                 }
-
-                                $total_hours = $this->getTotalHours($in, $out);
                             }
 
                             $rendered_hours = $total_hours->format('%h') * 60;
@@ -317,7 +313,7 @@ class ManagersAttendanceCtrl extends Controller
                         }
                     }
 
-                    if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5){
+                    if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5 || $in->format('H:i') > "10:00"){
                         $rendered_hours = $rendered_hours > 0 ?  $rendered_hours : 0;
                     }else{
                         $rendered_hours = $rendered_hours > 0 ?  $rendered_hours - 60 : 0;
@@ -359,7 +355,7 @@ class ManagersAttendanceCtrl extends Controller
                     }
                 }
 
-                if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('D', strtotime($value['trdate'])) == 'Fri' && $value['sl'] <= 0 && $value['vl'] <= 0 && $value['el'] <= 0) {
+                if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('D', strtotime($value['trdate'])) == 'Fri' && $value['sl'] <= 0 && $value['vl'] <= 0 && $value['el'] <= 0 && $value['hol'] <= 0) {
                     $required_hours = 480;
                 }
 
@@ -590,13 +586,11 @@ class ManagersAttendanceCtrl extends Controller
                             // check if late
                             if($in->format('H:i') > "10:00"){
                                 if(date('N', strtotime($value['trdate'])) == 5) {
-                                    $in = $in->setTime(13,0,0);
+                                    $total_hours = $this->getTotalHours($in->setTime(13,0,0), $out);
                                 }else{
-                                    $in = $in->setTime(0,0,0);
+                                    $total_hours = $this->getTotalHours($in->setTime(13,30,0), $out);
                                 }
                             }
-
-                            $total_hours = $this->getTotalHours($in, $out);
                         }
 
                         $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ? ($total_hours->format('%h') * 60) + (($total_hours->format('%i') > 0 && count($logs) > 0) ? $total_hours->format('%i') : 0) : 0;
@@ -616,13 +610,11 @@ class ManagersAttendanceCtrl extends Controller
                                     // check if late
                                     if($in->format('H:i') > "10:00"){
                                         if(date('N', strtotime($value['trdate'])) == 5) {
-                                            $in = $in->setTime(13,0,0);
+                                            $total_hours = $this->getTotalHours($in->setTime(13,0,0), $out);
                                         }else{
-                                            $in = $in->setTime(0,0,0);
+                                            $total_hours = $this->getTotalHours($in->setTime(13,30,0), $out);
                                         }
                                     }
-                                
-                                    $total_hours = $this->getTotalHours($in, $out);
                                 }
 
                                 $rendered_hours = $total_hours->format('%h') * 60;
@@ -646,7 +638,7 @@ class ManagersAttendanceCtrl extends Controller
                             }
                         }
 
-                        if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5){
+                        if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5 || $in->format('H:i') > "10:00"){
                             $rendered_hours = $rendered_hours > 0 ?  $rendered_hours : 0;
                         }else{
                             $rendered_hours = $rendered_hours > 0 ?  $rendered_hours - 60 : 0;
@@ -688,7 +680,7 @@ class ManagersAttendanceCtrl extends Controller
                         }
                     }
 
-                    if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('D', strtotime($value['trdate'])) == 'Fri' && $value['sl'] <= 0 && $value['vl'] <= 0 && $value['el'] <= 0) {
+                    if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('D', strtotime($value['trdate'])) == 'Fri' && $value['sl'] <= 0 && $value['vl'] <= 0 && $value['el'] <= 0 && $value['hol'] <= 0) {
                         $required_hours = 480;
                     }
 
@@ -985,13 +977,11 @@ class ManagersAttendanceCtrl extends Controller
                             // check if late
                             if($in->format('H:i') > "10:00"){
                                 if(date('N', strtotime($value['trdate'])) == 5) {
-                                    $in = $in->setTime(13,0,0);
+                                    $total_hours = $this->getTotalHours($in->setTime(13,0,0), $out);
                                 }else{
-                                    $in = $in->setTime(0,0,0);
+                                    $total_hours = $this->getTotalHours($in->setTime(13,30,0), $out);
                                 }
                             }
-
-                            $total_hours = $this->getTotalHours($in, $out);
                         }
 
                         $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ? ($total_hours->format('%h') * 60) + (($total_hours->format('%i') > 0 && count($logs) > 0) ? $total_hours->format('%i') : 0) : 0;
@@ -1015,13 +1005,11 @@ class ManagersAttendanceCtrl extends Controller
                                     // check if late
                                     if($in->format('H:i') > "10:00"){
                                         if(date('N', strtotime($value['trdate'])) == 5) {
-                                            $in = $in->setTime(13,0,0);
+                                            $total_hours = $this->getTotalHours($in->setTime(13,0,0), $out);
                                         }else{
-                                            $in = $in->setTime(0,0,0);
+                                            $total_hours = $this->getTotalHours($in->setTime(13,30,0), $out);
                                         }
                                     }
-
-                                    $total_hours = $this->getTotalHours($in, $out);
                                 }
 
                                 $rendered_hours = $total_hours->format('%h') * 60;
@@ -1045,7 +1033,7 @@ class ManagersAttendanceCtrl extends Controller
                             }
                         }
 
-                        if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5){
+                        if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5 || $in->format('H:i') > "10:00"){
                             $rendered_hours = $rendered_hours > 0 ?  $rendered_hours : 0;
                         }else{
                             $rendered_hours = $rendered_hours > 0 ?  $rendered_hours - 60 : 0;
@@ -1088,7 +1076,7 @@ class ManagersAttendanceCtrl extends Controller
                         }
                     }
 
-                    if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('D', strtotime($value['trdate'])) == 'Fri' && $value['sl'] <= 0 && $value['vl'] <= 0 && $value['el'] <= 0) {
+                    if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('D', strtotime($value['trdate'])) == 'Fri' && $value['sl'] <= 0 && $value['vl'] <= 0 && $value['el'] <= 0 && $value['hol'] <= 0) {
                         $required_hours = 480;
                     }
 
@@ -1324,13 +1312,11 @@ class ManagersAttendanceCtrl extends Controller
                             // check if late
                             if($in->format('H:i') > "10:00"){
                                 if(date('N', strtotime($value['trdate'])) == 5) {
-                                    $in = $in->setTime(13,0,0);
+                                    $total_hours = $this->getTotalHours($in->setTime(13,0,0), $out);
                                 }else{
-                                    $in = $in->setTime(0,0,0);
+                                    $total_hours = $this->getTotalHours($in->setTime(13,30,0), $out);
                                 }
                             }
-
-                            $total_hours = $this->getTotalHours($in, $out);
                         }
 
                         $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ? ($total_hours->format('%h') * 60) + (($total_hours->format('%i') > 0 && count($logs) > 0) ? $total_hours->format('%i') : 0) : 0;
@@ -1353,13 +1339,11 @@ class ManagersAttendanceCtrl extends Controller
                                     // check if late
                                     if($in->format('H:i') > "10:00"){
                                         if(date('N', strtotime($value['trdate'])) == 5) {
-                                            $in = $in->setTime(13,0,0);
+                                            $total_hours = $this->getTotalHours($in->setTime(13,0,0), $out);
                                         }else{
-                                            $in = $in->setTime(0,0,0);
+                                            $total_hours = $this->getTotalHours($in->setTime(13,30,0), $out);
                                         }
                                     }
-
-                                    $total_hours = $this->getTotalHours($in, $out);
                                 }
 
                                 $rendered_hours = $total_hours->format('%h') * 60;
@@ -1383,7 +1367,7 @@ class ManagersAttendanceCtrl extends Controller
                             }
                         }
                         
-                        if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5){
+                        if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5 || $in->format('H:i') > "10:00"){
                             $rendered_hours = $rendered_hours > 0 ?  $rendered_hours : 0;
                         }else{
                             $rendered_hours = $rendered_hours > 0 ?  $rendered_hours - 60 : 0;
@@ -1425,7 +1409,7 @@ class ManagersAttendanceCtrl extends Controller
                         }
                     }
 
-                    if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('D', strtotime($value['trdate'])) == 'Fri' && $value['sl'] <= 0 && $value['vl'] <= 0 && $value['el'] <= 0) {
+                    if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('D', strtotime($value['trdate'])) == 'Fri' && $value['sl'] <= 0 && $value['vl'] <= 0 && $value['el'] <= 0 && $value['hol'] <= 0) {
                         $required_hours = 480;
                     }
 
