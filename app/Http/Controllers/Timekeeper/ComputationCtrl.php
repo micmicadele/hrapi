@@ -438,15 +438,18 @@ class ComputationCtrl extends Controller
                     if ($late > 120 && $absent <= 0.5) {
                         $absent += 0.5;
                         $late = 0;
-                    }
 
+                        if(!empty($filed_time_adjustment) && $filed_time_adjustment?->status == 3){
+                            $absent = 0;
+                            $late = 120; 
+                        }
+                    }
 
                     if ($undertime > 120 && $absent <= 0.5) {
                         $absent += 0.5;
 
                         $undertime = 0;
                     }
-
 
                     if ($undertime == 120 && $absent == 0.5 && $total_hours_rendered >= 6) {
                         $absent = 0;
