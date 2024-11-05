@@ -12,6 +12,23 @@ use Illuminate\Support\Facades\Validator;
 
 class QrCodeController extends Controller
 {
+
+    public function rules()
+    {
+        return [
+            'fname' => 'required|max:150',
+            'phone1' => 'required|max:11',
+        ];
+    }
+
+    public function message()
+    {
+        return [
+            'fname.required' => "First Name is required.",
+            'phone1.required' => "Phone number is required.",
+        ];
+    }
+
     public function generateQrCode(Request $request)
     {
         $validate = Validator::make($request->all(), $this->rules(), $this->message());
@@ -20,25 +37,10 @@ class QrCodeController extends Controller
             return response()->json(['message' => $validate->errors()->first()], 400);
         }
 
-        $vcard = "BEGIN:VCARD\n";
-        $vcard .= "VERSION:3.0\n";
-        $vcard .= "N:{$request->lname};{$request->fname}\n";
-        $vcard .= "FN:{$request->fname} {$request->lname}\n";
-        $vcard .= "ORG:{$request->company}\n";
-        $vcard .= "TITLE:{$request->title}\n";
-        $vcard .= "ADR:;;;;;;\n";
-        $vcard .= "TEL;WORK;VOICE:{$request->phone1}\n";
-        $vcard .= "TEL;CELL:{$request->phone2}\n";
-        $vcard .= "TEL;FAX:\n";
-        $vcard .= "EMAIL;WORK;INTERNET:{$request->email}\n";
-        $vcard .= "URL:{$request->website}\n";
-        $vcard .= "END:VCARD";
-
-        $qrcode = QrCode::format('png')->size(300)->generate($vcard);
-        $base64Image = base64_encode($qrcode);
+        $image = $this->createVCard($request);
 
         return response()->json([
-            'image' => 'data:image/png;base64,' . $base64Image,
+            'image' => 'data:image/png;base64,' . $image,
         ], 200);
     }
 
@@ -62,19 +64,53 @@ class QrCodeController extends Controller
         return response()->json(['message' => 'No record found.'], 400);
     }
 
-    public function rules()
+    public function generateQRDetails($empid)
     {
-        return [
-            'fname' => 'required|max:150',
-            'phone1' => 'required|max:11',
-        ];
+
+        $empData = tEmployee::where('EmpID', $empid)
+            ->select(
+                DB::raw('RTRIM(Lname) as lname'),
+                DB::raw('RTRIM(Fname) as fname'),
+                DB::raw('RTRIM(HTelno) as phone1'),
+                DB::raw('RTRIM(Email) as email'),
+                DB::raw('RTRIM(Positn) as title'),
+                DB::raw('RTRIM(Division) as company'),
+                DB::raw("'' as phone2"),
+            )
+            ->first();
+
+        if (empty($empData)) {
+            return response()->json(['message' => 'Employee was not found!'], 400);
+        }
+
+        $empData->website = $empData->company == 'KIA - Batangas' ? 'kia-plmi.com.ph' : 'eternalgardens.ph';
+
+        $image = $this->createVCard($empData);
+
+        return response()->json([
+            'image' => 'data:image/png;base64,' . $image,
+        ], 200);
     }
 
-    public function message()
+    public function createVCard($request)
     {
-        return [
-            'fname.required' => "First Name is required.",
-            'phone1.required' => "Phone number is required.",
-        ];
+        $vcard = "BEGIN:VCARD\n";
+        $vcard .= "VERSION:3.0\n";
+        $vcard .= "N:{$request->lname};{$request->fname}\n";
+        $vcard .= "FN:{$request->fname} {$request->lname}\n";
+        $vcard .= "ORG:{$request->company}\n";
+        $vcard .= "TITLE:{$request->title}\n";
+        $vcard .= "ADR:;;;;;;\n";
+        $vcard .= "TEL;WORK;VOICE:{$request->phone1}\n";
+        $vcard .= "TEL;CELL:{$request->phone2}\n";
+        $vcard .= "TEL;FAX:\n";
+        $vcard .= "EMAIL;WORK;INTERNET:{$request->email}\n";
+        $vcard .= "URL:{$request->website}\n";
+        $vcard .= "END:VCARD";
+
+        $qrcode = QrCode::format('png')->size(300)->generate($vcard);
+        $base64Image = base64_encode($qrcode);
+
+        return $base64Image;
     }
 }

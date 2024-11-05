@@ -666,6 +666,7 @@ Route::group(
     ['prefix' => 'qr-code'],
     function () {
         Route::get('emp/{empid}', [QrCodeController::class, 'getEmpData']);
+        Route::get('generate-v-card/{empid}', [QrCodeController::class, 'generateQRDetails']);
         Route::post('generate', [QrCodeController::class, 'generateQrCode']);
     }
 );

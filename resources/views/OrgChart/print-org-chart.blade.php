@@ -94,27 +94,16 @@
                         @if($col['row'] == $row['row'])
 
                         <td style="padding: 10px; text-align: center;">
-                            <!-- Centered container for image, name, and position -->
-                            <div style="display: flex; align-items: center; justify-content: center; gap: 15px;">
-                                <!-- Profile Image on the left -->
-                                <img src="{{ $col['img_src'] }}" alt="Profile Image" height="80" width="80" style="border-radius: 50%;" />
 
-                                <!-- Text container on the right of the image -->
-                                <div style="text-align: left; line-height: 1.2;">
-                                    <span style="color: #4CAF50; font-weight: bold; font-size: 1.1em;">{{$col['Name']}}</span>
-                                    <div class="chip" style="background-color: #2196F3; color: white; font-weight: bold; display: inline-block; margin-top: 5px; padding: 5px 15px; border-radius: 12px;">
-                                        {{$col['Position']}}
-                                    </div>
-                                </div>
-                            </div>
+                            <img src="{{ $col['img_src'] ? $col['img_src'] : 'placeholder.png' }}" alt="Profile Image" height="100" width="100" style="border-radius: 50%;" />
+                            <span style="color: #4CAF50; font-weight: bold; font-size: 1.1em;">{{$col['Name']}}</span>
                         </td>
-
 
                         @php
                         $col_count++;
 
                         @endphp
-                        @if($col_count == 4)
+                        @if($col_count == 3)
                         @php
                         $row_count++;
                         $col_count = 0;

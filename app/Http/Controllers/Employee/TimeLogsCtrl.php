@@ -415,6 +415,8 @@ class TimeLogsCtrl extends Controller
                         $total_hours = $this->getTotalHours($in->setTime(13, 30,0), $out);
                     }
                 }else{
+                    $total_hours = $this->getTotalHours($in, $out);
+
                     // check if late
                     if($in->format('H:i') > "10:00"){
                         if(date('N', strtotime($value['trdate'])) == 5) {
@@ -443,6 +445,8 @@ class TimeLogsCtrl extends Controller
                                 $total_hours = $this->getTotalHours($in->setTime(13, 30,0), $out);
                             }
                         }else{
+                            $total_hours = $this->getTotalHours($in, $out);
+
                             // check if late
                             if($in->format('H:i') > "10:00"){
                                 if(date('N', strtotime($value['trdate'])) == 5) {
