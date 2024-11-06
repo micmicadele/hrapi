@@ -3229,6 +3229,13 @@ class ComputationCtrl extends Controller
         $isAbsent = $rendered_logs['no_of_logs'] == 0;
         $isNoLogOut = false;
 
+        // if kulang ng time sched si employee, for example timesched1 = 8am - timesched2 = null -krbs
+        if($time_id_details['no_of_logs'] == 1){
+            foreach($time_id_details['requiredLogs'] as $key => $logs){
+                $time_id_details['requiredLogs'][$key] = $time_id_details['min_and_max_logs']['min'];
+            }
+        }
+
         //if not absent check if there is logout
         if (!$isAbsent) {
             $isNoLogOut = $rendered_logs['min_and_max_logs']['min']->format('H:i m-d-y') == $rendered_logs['min_and_max_logs']['max']->format('H:i m-d-y');
@@ -3340,6 +3347,13 @@ class ComputationCtrl extends Controller
     {
 
         $totalLates = 0;
+
+        // if kulang ng time sched si employee, for example timesched1 = 8am - timesched2 = null -krbs
+        if($time_id_details['no_of_logs'] == 1){
+            foreach($time_id_details['requiredLogs'] as $key => $logs){
+                $time_id_details['requiredLogs'][$key] = $time_id_details['min_and_max_logs']['min'];
+            }
+        }
 
         if ($time_id_details['no_of_logs'] == 0 || $rendered_logs['no_of_logs'] <= 1 || ($holiday['is_holiday'])) {
             // If Restday
