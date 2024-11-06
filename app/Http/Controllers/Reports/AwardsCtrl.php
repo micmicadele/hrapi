@@ -54,7 +54,7 @@ class AwardsCtrl extends Controller
             ->where('EmpID', '<', 4000)
             ->orderBy('Wname')
             ->get();
-     
+
         foreach ($Employees as $ee) {
 
             //if with sl,el,ml,pl,bl do not include in attendance
@@ -156,7 +156,7 @@ class AwardsCtrl extends Controller
             }
         }
 
-        $awardees = EmployeeInformation::select(DB::raw('RTRIM(Wname) as Wname'), 'Division')
+        $awardees = EmployeeInformation::select(DB::raw('RTRIM(Wname) as Wname'), 'Division', DB::raw('RTRIM(hobby) as acct_code'))
             ->whereIn('EmpID', $final_emp)
             ->orderBy('Wname')
             ->get();

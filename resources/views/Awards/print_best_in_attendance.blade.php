@@ -51,37 +51,37 @@
             <div style='position:absolute; width:80mm; height:5mm; left:0mm; top:27mm; font-weight:bold;'>
                 <table style='font-size:11px;' width="100%">
                     <tr>
-                        <td width="25mm" style="text-align:left;'">
+                        <td width="25mm" style="text-align:left;">
                             TO
                         </td>
-                        <td width="5mm" style="text-align:left;'">
+                        <td width="5mm" style="text-align:left;">
                             <b>:</b>
                         </td>
-                        <td width="50mm" style="text-align:left;'">
+                        <td width="50mm" style="text-align:left;">
                             CENTRAL AUDIT GROUP
                         </td>
                     </tr>
                     <tr>
-                        <td width="25mm" style="text-align:left;'">
+                        <td width="25mm" style="text-align:left;">
                             SUBJECT
                         </td>
-                        <td width="5mm" style="text-align:left;'">
+                        <td width="5mm" style="text-align:left;">
                             <b>:</b>
                         </td>
-                        <td width="50mm" style="text-align:left;'">
+                        <td width="50mm" style="text-align:left;">
                             Q{{ $other_info->quarter }} BEST IN ATTENDANCE -
                             {{ date('Y', strtotime($other_info->date_period->start_period)) }}
                         </td>
                     </tr>
 
                     <tr>
-                        <td width="25mm" style="text-align:left;'">
+                        <td width="25mm" style="text-align:left;">
                             DATE
                         </td>
-                        <td width="5mm" style="text-align:left;'">
+                        <td width="5mm" style="text-align:left;">
                             <b>:</b>
                         </td>
-                        <td width="50mm" style="text-align:left;'">
+                        <td width="50mm" style="text-align:left;">
                             {{ date('m/d/Y') }}
                         </td>
                     </tr>
@@ -101,11 +101,14 @@
                 <div style='text-align:left; position:absolute; width:200mm; height:8mm; left:0mm; top:30mm; border:solid 0px; font-size:13px;'>
                     <table style='border:1px solid #7e7e7e; font-size:11px; margin-top:5mm;' width="100%">
                         <tr>
-                            <td width="60mm" style="height:6mm; text-align:left; color:#222222;" bgcolor='E3E3E3'>
+                            <td width="50mm" style="height:6mm; text-align:left; color:#222222;" bgcolor='E3E3E3'>
                                 <b>BRANCH</b>
                             </td>
-                            <td width="100mm" style="height:6mm; text-align:left; color:#222222;" bgcolor='E3E3E3'>
+                            <td width="75mm" style="height:6mm; text-align:left; color:#222222;" bgcolor='E3E3E3'>
                                 <b>NAME OF EMPLOYEE</b>
+                            </td>
+                            <td width="35mm" style="height:6mm; text-align:left; color:#222222;" bgcolor='E3E3E3'>
+                                <b>CODE</b>
                             </td>
                             <td width="40mm" style="height:6mm; text-align:right; color:#222222;" bgcolor='E3E3E3'>
                                 <b>AMOUNT</b>
@@ -123,11 +126,14 @@
                 @endphp
                 @foreach ($awardees as $row)
                 <tr>
-                    <td width="60mm" align="left" style="font-size:11px;">
+                    <td width="50mm" align="left" style="font-size:11px;">
                         {{ $row['Division'] }}
                     </td>
-                    <td width="100mm" align="left" style="padding:1px 0 1px 0 ; font-size:11px;">
+                    <td width="75mm" align="left" style="padding:1px 0 1px 0 ; font-size:11px;">
                         {{ $row['Wname'] }}
+                    </td>
+                    <td width="35mm" align="right" style="padding:1px 0 1px 0 ; font-size:11px;">
+                        {{ trim($row['acct_code']) }}
                     </td>
                     <td width="40mm" align="right" style="padding:1px 0 1px 0 ; font-size:11px;">
                         {{ number_format(1000) }}
@@ -149,8 +155,8 @@
             <div style="position: fixed; bottom: 10px; left: 0px; right: 0px; height: 50px;">
                 <table class='page_footer' style='width: 100%; font-size:12px;'>
                     <tr>
-                        <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php 
-                                                                                                
+                        <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
+
                                                                                                 echo date('j-F Y h:i a'); ?></b>
                         </td>
                         <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"></strong>
@@ -174,11 +180,14 @@
 
             <table width="100%" style='font-size:16px; position:relative; font-weight:bold;  font-size:11px; top:-45mm;'>
                 <tr>
-                    <td width="60mm" style="height:6mm; text-align:left; color:#222222;" bgcolor='E3E3E3'>
+                    <td width="50mm" style="height:6mm; text-align:left; color:#222222;" bgcolor='E3E3E3'>
                         <b>BRANCH</b>
                     </td>
-                    <td width="100mm" style="height:6mm; text-align:left; color:#222222;" bgcolor='E3E3E3'>
+                    <td width="75mm" style="height:6mm; text-align:left; color:#222222;" bgcolor='E3E3E3'>
                         <b>NAME OF EMPLOYEE</b>
+                    </td>
+                    <td width="35mm" style="height:6mm; text-align:left; color:#222222;" bgcolor='E3E3E3'>
+                        <b>CODE</b>
                     </td>
                     <td width="40mm" style="height:6mm; text-align:right; color:#222222;" bgcolor='E3E3E3'>
                         <b>AMOUNT</b>
@@ -227,7 +236,7 @@
 
                 <tr>
                     <td colspan="2" style='text-align: left; width: 50%; font-size:9px;'><b>Run
-                            date:<?php 
+                            date:<?php
                                     echo date('j-F Y h:i a'); ?></b></td>
                     <td colspan="2" style='text-align: right; width: 25%; font-size:9px;'><strong class="page-number"></strong></td>
                 </tr>
