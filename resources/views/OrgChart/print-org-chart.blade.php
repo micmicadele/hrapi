@@ -69,86 +69,88 @@
     4 => 'Rank & File'
     ];
 
-    $row_count = 1;
+    $row_count = 0;
 
     @endphp
+
 
     <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
         <div class="bg">
             <!-- header -->
             @include('OrgChart.component.header')
             <!-- body -->
-            <div style='position:absolute; width:275mm; height:12mm; left:0mm; top:50mm; padding:5px;'>
-
+            <div style="position: absolute; text-align: center; width: 275mm; left: 0mm; top: 50mm; padding: 5px;">
                 @foreach($rows as $row)
-                @php
-                $row_count++;
-                $col_count = 0;
-                @endphp
-                <!-- row count break -->
-                <b style="font-size: large; padding:5px; font-family:'Courier New', Courier, monospace;">{{$ranks[$row['row']]}}</b>
-                <table width="100%">
 
-                    <tr>
-                        @foreach($cols as $col)
-                        @if($col['row'] == $row['row'])
-
-                        <td style="padding: 10px; text-align: center;">
-
-                            <img src="{{ $col['img_src'] ? $col['img_src'] : 'placeholder.png' }}" alt="Profile Image" height="100" width="100" style="border-radius: 50%;" />
-                            <span style="color: #4CAF50; font-weight: bold; font-size: 1.1em;">{{$col['Name']}}</span>
-                        </td>
-
-                        @php
-                        $col_count++;
-
-                        @endphp
-                        @if($col_count == 3)
-                        @php
-                        $row_count++;
-                        $col_count = 0;
-                        @endphp
-
-                        @if($row_count >= 3)
-                        @php
-                        $row_count = 0;
-                        @endphp
-                    </tr>
-                </table>
+                <!-- break page if count is 4 -->
+                @if($row_count >= 4)
             </div>
 
             <div style="page-break-after: always;"></div>
-
             @include('OrgChart.component.header')
-            <div style='position:absolute; width:275mm; height:12mm; left:0mm; top:50mm; padding:5px;'>
-                <b style="font-size: large; padding:5px; font-family:'Courier New', Courier, monospace;">{{$ranks[$row['row']]}}</b>
-                <table width="100%">
-                    <tr>
-                        @endif
-                    </tr>
-                    <tr>
-
-                        @endif
-
-                        @endif
-                        @endforeach
-                    </tr>
-                </table>
-                @if($row_count >= 3)
+            <div style="position: absolute; text-align: center; width: 275mm; left: 0mm; top: 50mm; padding: 5px;">
                 @php
                 $row_count = 0;
                 @endphp
-            </div>
-
-            <div style="page-break-after: always;"></div>
-
-            @include('OrgChart.component.header')
-            <div style='position:absolute; width:275mm; height:12mm; left:0mm; top:50mm; padding:5px;'>
-
                 @endif
-                @endforeach
+                <!-- end break page -->
+                <!-- Rank Title -->
+                <b style="display: block; font-size: 1.2em; padding: 5px; font-family: 'Courier New', Courier, monospace;">
+                    {{$ranks[$row->level]}}
+                </b>
 
+                <!-- Table for Supervisors and their team members -->
+                <table width="100%" style="border-collapse: separate; border-spacing: 15px; margin-bottom: 10px;">
+                    <tr>
+                        @foreach ($row->row as $visor)
+
+                        <td style="padding: 10px; vertical-align: top; text-align: center;">
+
+                            <!-- Supervisor's Profile Image -->
+                            <div style="margin-bottom: 10px;">
+                                <img src="{{ $visor['img_visor'] ? $visor['img_visor'] : 'placeholder.png' }}" alt="Supervisor Image" height="25" width="25" style="border-radius: 50%; object-fit: cover; margin-bottom: 5px;" />
+                            </div>
+                            <div style="font-size: 0.9em; color: #4CAF50; font-weight: bold;">{{$visor['name']}}</div>
+                            <div style="font-size: 0.8em; color: #555;">{{$visor['position']}}</div>
+
+                            <!-- Team Members (Grid layout) -->
+                            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 20px; margin-top: 20px;">
+                                @foreach ($visor['under'] as $under)
+
+                                <div style="display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom:2px;">
+                                    <!-- Team Member Image -->
+                                    <img src="{{ $under['img_src'] ? $under['img_src'] : 'placeholder.png' }}" alt="Team Member Image" height="75" width="75" style="border-radius: 50%; object-fit: cover; margin-bottom: 10px;" />
+
+                                    <!-- Team Member Name and Position -->
+                                    <div style="font-size: 0.9em; color: #4CAF50; font-weight: bold;">
+                                        {{$under['name']}}
+                                    </div>
+                                    <div class="chip" style="font-size: 0.8em; color: white;">
+                                        {{$under['position']}}
+                                    </div>
+                                </div>
+                                @php
+                                $row_count++;
+                                @endphp
+
+
+                                @endforeach
+                            </div>
+                        </td>
+                        @php
+                        $row_count++;
+                        @endphp
+                        @endforeach
+                    </tr>
+                </table>
+                @php
+                $row_count++;
+                @endphp
+
+                @endforeach
             </div>
+
+
         </div>
 
     </page>
