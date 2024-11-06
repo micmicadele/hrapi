@@ -408,21 +408,21 @@ class TimeLogsCtrl extends Controller
                 $in = $min_max_logs['min'];
                 $out = $min_max_logs['max'];
 
-                if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5){
-                    if(date('N', strtotime($value['trdate'])) == 5){
-                        $total_hours = $this->getTotalHours($in->setTime(13,0,0), $out);
-                    }else{
-                        $total_hours = $this->getTotalHours($in->setTime(13, 30,0), $out);
+                if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5) {
+                    if (date('N', strtotime($value['trdate'])) == 5) {
+                        $total_hours = $this->getTotalHours($in->setTime(13, 0, 0), $out);
+                    } else {
+                        $total_hours = $this->getTotalHours($in->setTime(13, 30, 0), $out);
                     }
-                }else{
+                } else {
                     $total_hours = $this->getTotalHours($in, $out);
 
                     // check if late
-                    if($in->format('H:i') > "10:00"){
-                        if(date('N', strtotime($value['trdate'])) == 5) {
-                            $total_hours = $this->getTotalHours($in->setTime(13,0,0), $out);
-                        }else{
-                            $total_hours = $this->getTotalHours($in->setTime(13,30,0), $out);
+                    if ($in->format('H:i') > "10:00") {
+                        if (date('N', strtotime($value['trdate'])) == 5) {
+                            $total_hours = $this->getTotalHours($in->setTime(13, 0, 0), $out);
+                        } else {
+                            $total_hours = $this->getTotalHours($in->setTime(13, 30, 0), $out);
                         }
                     }
                 }
@@ -437,22 +437,22 @@ class TimeLogsCtrl extends Controller
                     }
                     // if ee have log1 and log2 and the rendered hours will be the log1 and log2
                     if (min($filtered_logs) != max($filtered_logs)) {
-                       
-                        if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5){
-                            if(date('N', strtotime($value['trdate'])) == 5){
-                                $total_hours = $this->getTotalHours($in->setTime(13,0,0), $out);
-                            }else{
-                                $total_hours = $this->getTotalHours($in->setTime(13, 30,0), $out);
+
+                        if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5) {
+                            if (date('N', strtotime($value['trdate'])) == 5) {
+                                $total_hours = $this->getTotalHours($in->setTime(13, 0, 0), $out);
+                            } else {
+                                $total_hours = $this->getTotalHours($in->setTime(13, 30, 0), $out);
                             }
-                        }else{
+                        } else {
                             $total_hours = $this->getTotalHours($in, $out);
 
                             // check if late
-                            if($in->format('H:i') > "10:00"){
-                                if(date('N', strtotime($value['trdate'])) == 5) {
-                                    $total_hours = $this->getTotalHours($in->setTime(13,0,0), $out);
-                                }else{
-                                    $total_hours = $this->getTotalHours($in->setTime(13,30,0), $out);
+                            if ($in->format('H:i') > "10:00") {
+                                if (date('N', strtotime($value['trdate'])) == 5) {
+                                    $total_hours = $this->getTotalHours($in->setTime(13, 0, 0), $out);
+                                } else {
+                                    $total_hours = $this->getTotalHours($in->setTime(13, 30, 0), $out);
                                 }
                             }
                         }
@@ -478,9 +478,9 @@ class TimeLogsCtrl extends Controller
                     }
                 }
 
-                if($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5 || $in->format('H:i') > "10:00"){
+                if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5 || $in->format('H:i') > "10:00") {
                     $rendered_hours = $rendered_hours > 0 ?  $rendered_hours : 0;
-                }else{
+                } else {
                     $rendered_hours = $rendered_hours > 0 ?  $rendered_hours - 60 : 0;
                 }
             } elseif ($value['wfh'] > 0) {
@@ -528,9 +528,9 @@ class TimeLogsCtrl extends Controller
             }
 
             if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5) {
-                if(date('N', strtotime($value['trdate'])) == 5){
+                if (date('N', strtotime($value['trdate'])) == 5) {
                     $required_hours = 240;
-                }else{
+                } else {
                     $required_hours = 270;
                 }
             }
