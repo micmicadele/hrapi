@@ -156,7 +156,7 @@ class AwardsCtrl extends Controller
             }
         }
 
-        $awardees = EmployeeInformation::select(DB::raw('RTRIM(Wname) as Wname'), 'Division', DB::raw('RTRIM(hobby) as acct_code'))
+        $awardees = EmployeeInformation::select(DB::raw('RTRIM(Wname) as Wname'), 'Division', DB::raw("REPLACE(RTRIM(hobby), CHAR(160), '') as acct_code"))
             ->whereIn('EmpID', $final_emp)
             ->orderBy('Wname')
             ->get();
