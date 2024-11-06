@@ -93,18 +93,5 @@ Route::group(
             }
         );
 
-        
-        // TEST
-        Route::group(
-            ['prefix' => '/dtr-extraction'],
-            function () {
-                Route::get('/overtime/{employee_id}/{tr_date}', [ComputationCtrl::class, 'computeOvertime']);
-                Route::get('/absent/{employee_id}/{tr_date}', [ComputationCtrl::class, 'computeAbsent']);
-                Route::get('/nightdiff/{employee_id}/{tr_date}', [ComputationCtrl::class, 'computeNightDiff']);
-                Route::get('/undertime/{employee_id}/{tr_date}', [ComputationCtrl::class, 'computeUndertime']);
-                Route::get('/lates/{employee_id}/{tr_date}', [ComputationCtrl::class, 'computeLates']);
-                Route::get('/test/{employee_id}/{month}/{year}/{UserID}', [ComputationCtrl::class, 'processDTR']);
-            }
-        );
     }
 );
