@@ -51,6 +51,7 @@ use App\Http\Controllers\Tasks\PayrollAdjustmentCtrl;
 use App\Http\Controllers\Tasks\SkeletalScheduleCtrl;
 use App\Http\Controllers\Tasks\SkipLevelCtrl;
 use App\Http\Controllers\Tasks\StaffToSupCtrl;
+use App\Http\Controllers\Tasks\TimeLogsExtractorCtrl;
 use App\Http\Controllers\Tasks\TrainingAndEvaluation;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use Illuminate\Support\Facades\Route;
@@ -535,6 +536,12 @@ Route::group(
         Route::delete('/delete/{id}/{UserID}', [WorkSuspensionCtrl::class, 'destroy']);
     }
 );
+
+// //timelogs
+// Route::group(['prefix' => 'tasks/time-logs-extraction'],
+// function() {
+//     Route::post('/extract-and-migrate', [TimeLogsExtractorCtrl::class, 'store']);
+// });
 
 //approver enrollment
 Route::group(
