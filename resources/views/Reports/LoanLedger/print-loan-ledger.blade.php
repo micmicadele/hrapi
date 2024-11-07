@@ -171,13 +171,11 @@
                             </table>
                         </td>
                         <td>
-
                             <table>
                                 <tr>
                                     <td width='50mm' style="text-align:left; font-size:12px; ">
                                         Term
                                     </td>
-
                                     <td width='5mm' style="text-align:left; font-size:12px; ">
                                         :</td>
                                     <td width='70mm' style="text-align:left; font-size:12px; ">
@@ -267,8 +265,8 @@
                         {{number_format($head->IntBal,2)}}
                     </td>
                 </tr>
-
                 @php
+                $counter = 0;
                 $Loan_Amount_Start = $head->LoanAmt + $head->Interest;
                 @endphp
                 <!-- w -->
@@ -285,6 +283,7 @@
                 $Loan_Amount_Start -= $val['LoanAmt'];
 
                 $Proper_Ending_Bal = $Loan_Amount_Start;
+
                 @endphp
 
                 <tr>
@@ -292,7 +291,7 @@
                         {{$RefDate}}
                     </td>
                     <td width='35%' style="text-align:left; font-size:10px;">
-                        {{$val['Remarks'] == '' ? 'Payroll' : $val['Remarks']}}
+                        {{$val['from_payroll'] == 1 ? 'Payroll' : $val['Remarks']}}
                     </td>
                     <td width='10%' style="text-align:right; font-size:10px;">
                         {{number_format($val['LoanAmt'],2)}}
@@ -305,17 +304,68 @@
                         {{number_format($Proper_Ending_Bal,2)}}
                     </td>
                 </tr>
-                @endforeach
+
+                
+                <!-- break page -->
+                @php $counter++; @endphp
+
+                @if($counter >= 45)
+
             </table>
         </div>
-
-
         <footer>
             <table class='page_footer' style='width: 100%; font-size:15px; '>
                 <tr style="border-top: solid 1px #A7A7A7;">
                     <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
-                                                                                            
+
                                                                                             echo date('j-F Y h:i a'); ?></b></td>
+                    <td colspan="2" style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"></strong>
+                    </td>
+                </tr>
+            </table>
+        </footer>
+        <div style="page-break-after:always;"></div>
+
+        <div id="table-container" style="position: relative; top:05mm; bottom:0mm; width:205mm; ">
+            <div style="border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; height: 8mm; font-weight:bold;">
+                <label style='color:#000000; padding:5px;'>PAYMENT DETAILS</label>
+            </div>
+
+            <table width="100%" style="margin-bottom:10px">
+                <tr>
+                    <th width='15%' style="border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
+                        Date
+                    </th>
+                    <th width='35%' style="border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
+                        Reference
+                    </th>
+                    <th width='10%' style="border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
+                        Amount
+                    </th>
+                    <th width='10%' style="border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
+                        Principal
+                    </th>
+                    <th width='10%' style="border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
+                        Interest
+                    </th>
+                    <th width='10%' style="border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
+                        Balance
+                    </th>
+                </tr>
+                @php $counter = 0; @endphp
+                @endif
+                <!-- page break end -->
+                @endforeach
+            </table>
+        </div>
+
+        <?php
+
+        ?>
+        <footer>
+            <table class='page_footer' style='width: 100%; font-size:15px; '>
+                <tr style="border-top: solid 1px #A7A7A7;">
+                    <td style='text-align: left; width: 50%; font-size:9px;'><b>Payrollv2 | Run date:<?php echo date('j-F Y h:i a'); ?> | LOAN-LEDGER</b></td>
                     <td colspan="2" style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"></strong>
                     </td>
                 </tr>
