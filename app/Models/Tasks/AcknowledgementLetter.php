@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class AcknowledgementLetter extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'tAl';
     protected $primaryKey = 'empId';

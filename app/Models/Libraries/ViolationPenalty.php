@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class ViolationPenalty extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'lbPenalty';
     protected $primaryKey = "uniqueid";

@@ -9,6 +9,7 @@ class CertificateOfEmployment extends Model
 {
     use HasFactory;
 
+    protected $connection = 'sqlsrv';
     protected $table = 'tCoe';
     protected $primaryKey = "id";
     protected $fillable = [

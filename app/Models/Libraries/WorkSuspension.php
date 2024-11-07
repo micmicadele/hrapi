@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class WorkSuspension extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
     protected $connection = 'sqlsrv';
     protected $table = 'lbWorkSuspended';
     protected $primaryKey = 'recordno';

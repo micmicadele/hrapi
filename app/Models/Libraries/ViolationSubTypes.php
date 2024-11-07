@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class ViolationSubTypes extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'lbViolationSubType';
     protected $primaryKey = "svid";

@@ -8,7 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 class TDTRBranch extends Model
 {
     use HasFactory;
-    
+protected $connection = 'sqlsrv';
+
     protected $table = 'tDtrBranch';
     protected $primaryKey = 'uniqueid';
 

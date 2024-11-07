@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class WeeklyAccomplishmentReport extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'tbl_war';
     protected $primaryKey = 'id';

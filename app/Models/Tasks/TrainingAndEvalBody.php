@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class TrainingAndEvalBody extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
     protected $table = 'table_training_and_eval_body';
     protected $primaryKey = "id";
     protected $fillable = [

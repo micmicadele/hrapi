@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class SkeletalSchedBody extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'tSkeletalbody';
     protected $fillable = [

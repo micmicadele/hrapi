@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class EntryInterview extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'tbl_entry_interview';
     protected $primaryKey = "id";

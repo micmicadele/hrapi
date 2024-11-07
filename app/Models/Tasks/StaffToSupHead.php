@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class StaffToSupHead extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'tStaffToSup';
 

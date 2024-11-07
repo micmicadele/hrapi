@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class RecognitionsAndAwards extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'tAwardsAndRecognition';
     protected $primaryKey ='uid';

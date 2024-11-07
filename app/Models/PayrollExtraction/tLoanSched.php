@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class tLoanSched extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
     protected $table = 'tLoanSched';
     protected $fillable =
     [

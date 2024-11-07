@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class TrainingAndEval extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
     protected $table = 'table_training_and_eval_head';
     protected $primaryKey = "event_id";
     protected $fillable = [

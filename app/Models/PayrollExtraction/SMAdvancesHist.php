@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class SMAdvancesHist extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'tSMAdvanceHist';
 }

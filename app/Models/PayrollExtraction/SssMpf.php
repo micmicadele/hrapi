@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 class SssMpf extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
     protected $table = 'lbSSSMpf';
-    protected $fillable = 
+    protected $fillable =
     [
         'range1',
         'range2',

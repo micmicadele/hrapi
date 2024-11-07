@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class PayslipMessage extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $fillable = [
         "to",

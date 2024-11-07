@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class BoxToolHead extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'tBoxToolHead';
 

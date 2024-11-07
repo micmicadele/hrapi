@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class ExitInterview extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'tEmployee_exit';
     protected $primaryKey = "Empid";

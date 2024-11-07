@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class SkipLevelHead extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'tSkipLevelHead';
     protected $primaryKey = "id";

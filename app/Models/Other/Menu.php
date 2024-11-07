@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class Menu extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'hr_user_access_menu';
 

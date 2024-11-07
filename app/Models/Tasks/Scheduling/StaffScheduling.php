@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class StaffScheduling extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'staff_scheduling';
     protected $primaryKey = 'schedule_id';

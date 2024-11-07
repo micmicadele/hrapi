@@ -8,10 +8,11 @@ use Illuminate\Database\Eloquent\Model;
 class TKRemarks extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'lbdateAdj';
     protected $primaryKey = 'empid';
-    
+
     protected $fillable =
     [
         'dateModified',

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class SMAdjustment extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
     protected $table = 'tSMAdj';
     protected $fillable =
     [

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class ScheduledLeave extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'tScheduledLeave';
     protected $primaryKey = 'id';

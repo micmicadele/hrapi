@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class ZXBSAmt extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
     protected $table = 'zxBSAmt';
     protected $primaryKey = 'EmpID';
 

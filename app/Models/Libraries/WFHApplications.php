@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class WFHApplications extends Model
 {
     use HasFactory;
-    
+protected $connection = 'sqlsrv';
+
     protected $table = 'tLBT_WfhHist';
 }

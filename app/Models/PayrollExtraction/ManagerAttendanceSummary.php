@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class ManagerAttendanceSummary extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'tSummOfManagersAttendance';
     protected $fillable =

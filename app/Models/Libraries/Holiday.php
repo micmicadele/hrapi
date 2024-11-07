@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class Holiday extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'lbHolCal';
     protected $primaryKey = 'HCalID';

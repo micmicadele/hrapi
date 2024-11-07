@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 class OTDetails extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
     protected $table = 'tOTdetails';
-    protected $fillable = 
+    protected $fillable =
     [
         'empid',
         'under_8',

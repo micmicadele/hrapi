@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 class ReFinalization extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
     protected $table = 'tReFinalization';
-    protected $fillable = 
+    protected $fillable =
     [
         'remarks',
         'pmonth',

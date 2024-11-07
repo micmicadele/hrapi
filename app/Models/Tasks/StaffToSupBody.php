@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class StaffToSupBody extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'tStaffToSupEval';
     protected $primaryKey = 'staff_to_sup_head_id';

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class tLoanHist extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
     protected $table = 'tLoanHist';
     protected $fillable =
     [

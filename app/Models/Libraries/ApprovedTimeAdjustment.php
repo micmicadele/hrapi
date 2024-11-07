@@ -8,5 +8,6 @@ use Illuminate\Database\Eloquent\Model;
 class ApprovedTimeAdjustment extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
     protected $table = 'tDtrAdj';
 }

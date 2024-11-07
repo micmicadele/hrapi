@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class HistoryTracker extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'tbl_history_actions';
 

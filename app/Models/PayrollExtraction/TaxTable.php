@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 class TaxTable extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
     protected $table = 'lbTaxtable';
-    protected $fillable = 
+    protected $fillable =
     [
         'empid',
         'wtax',

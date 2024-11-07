@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 class Sss extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
     protected $table = 'lbSSS';
-    protected $fillable = 
+    protected $fillable =
     [
         'salbr',
         'range1',

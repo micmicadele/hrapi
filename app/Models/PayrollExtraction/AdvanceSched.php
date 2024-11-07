@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 class AdvanceSched extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
     protected $table = 'tAdvanceSched';
-    protected $fillable = 
+    protected $fillable =
     [
         'empid',
         'Ma',

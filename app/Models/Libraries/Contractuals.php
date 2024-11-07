@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class Contractuals extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $connection = 'sqlsrv';
     protected $table = 'tContractual';

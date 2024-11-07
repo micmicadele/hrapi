@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class SkeletalApprover extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
     protected $table = 'tSkeletalApprover';
     protected $fillable = [
         'brcode',

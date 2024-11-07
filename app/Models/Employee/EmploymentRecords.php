@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class EmploymentRecords extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'tEmployment';
     protected $primaryKey = 'uid';

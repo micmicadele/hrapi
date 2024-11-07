@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class ManpowerRequest extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'tmrf';
     protected $primaryKey = "rsno";

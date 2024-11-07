@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class PhilGeoCode extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
     protected $table = 'lib_phil_geo_code';
     protected $primaryKey = 'code';
 

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class SalaryHistory extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'zxBSAmt_old';
     protected $primaryKey = "EmpID";

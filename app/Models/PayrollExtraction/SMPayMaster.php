@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class SMPayMaster extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
     protected $table = 'tSMPayMaster';
     protected $fillable =
     [

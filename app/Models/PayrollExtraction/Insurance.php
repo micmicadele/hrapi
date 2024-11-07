@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 class Insurance extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
     protected $table = 'tInsurance';
-    protected $fillable = 
+    protected $fillable =
     [
         'EmpID',
         'InsID',

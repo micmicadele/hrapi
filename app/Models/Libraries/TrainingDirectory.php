@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class TrainingDirectory extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'training_directories';
     protected $primaryKey = "id";

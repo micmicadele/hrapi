@@ -8,5 +8,6 @@ use Illuminate\Database\Eloquent\Model;
 class InsuranceLibrary extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
     protected $table = 'lbInsurance';
 }

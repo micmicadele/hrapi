@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class EvaluatorBody extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
     protected $table = 'tEvaluatorbody';
 
     public $timestamps = false;

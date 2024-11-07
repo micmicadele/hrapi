@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class TemporaryBranchAssignment extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'tbl_temporary_branch';
     protected $primaryKey = 'id';

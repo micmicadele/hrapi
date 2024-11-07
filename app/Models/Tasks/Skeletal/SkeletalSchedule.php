@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class SkeletalSchedule extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'tSkeletalhead';
     protected $primaryKey = "headuid";

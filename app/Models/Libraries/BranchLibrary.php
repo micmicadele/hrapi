@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class BranchLibrary extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'lbBranch';
     protected $primaryKey = 'BrCode';

@@ -8,10 +8,11 @@ use Illuminate\Database\Eloquent\Model;
 class SuspensionEntry extends Model
 {
     use HasFactory;
+protected $connection = 'sqlsrv';
 
     protected $table = 'tLBT_SuspensionHist';
     protected $primaryKey = "UniqueId";
-    
+
     protected $fillable = [
         "DateFiled",
         'RecordNo',
