@@ -28,8 +28,11 @@ class TimeLogsExtractorCtrl extends Controller
             ->where('tDtrBranch.empid', '<', 4000)
             ->where('tEmployee.Division', '=', $request->Division)
             ->where('tEmployee.PayFreq', '=', $request->PayFreq)
+            ->whereBetween('tDtrBranch.trdate', [$request->from, $request->to])
             ->orderBy('trdate', 'asc')
             ->get();
+
+        $affected = array();
 
         foreach ($employees as $ee) {
             $nitgen = TimeLogsNitGen::select('TransactionTime', 'UserID')
@@ -39,20 +42,26 @@ class TimeLogsExtractorCtrl extends Controller
                 ->get();
 
             foreach ($nitgen as $key => $logs) {
-                $cols = (array) [
-                    0 => 'in1',
-                    1 => 'out1',
-                    2 => 'in2',
-                    3 => 'out2',
-                ];
+                
+                if ($key <= 3) {
+                    $cols = (array) [
+                        0 => 'in1',
+                        1 => 'out1',
+                        2 => 'in2',
+                        3 => 'out2',
+                    ];
 
-                $tr_data = TDTRBranch::find($ee->uniqueid);
+                    $tr_data = TDTRBranch::find($ee->uniqueid);
 
-                if (is_null($ee->$cols[$key])) {
-                    $tr_data->update([$ee->$cols[$key] => $logs->TransactionTime]);
+                    if (is_null($ee[$cols[$key]])) {
+                        $tr_data->update([$cols[$key] => $logs->TransactionTime]);
+                        array_push($affected, ['date' => $tr_data->trdate, 'empid' => $tr_data->empid, 'key' => $key, 'log_col' => $cols[$key], 'log_new' => $logs->TransactionTime]);
+                    }
                 }
             }
         }
+
+        return response()->json($affected);
     }
 
     /**
