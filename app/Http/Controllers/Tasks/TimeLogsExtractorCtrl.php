@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
+use App\Models\PayrollExtraction\TDTRBranch;
+use App\Models\Tasks\TimeLogsNitGen;
 use Illuminate\Http\Request;
 
 class TimeLogsExtractorCtrl extends Controller
@@ -20,7 +22,37 @@ class TimeLogsExtractorCtrl extends Controller
      */
     public function store(Request $request)
     {
-        //
+        $employees = TDTRBranch::select('tDtrBranch.*', 'tEmployee.TimeID')
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tDtrBranch.empid')
+            ->where('eRem', '=', 'Active')
+            ->where('tDtrBranch.empid', '<', 4000)
+            ->where('tEmployee.Division', '=', $request->Division)
+            ->where('tEmployee.PayFreq', '=', $request->PayFreq)
+            ->orderBy('trdate', 'asc')
+            ->get();
+
+        foreach ($employees as $ee) {
+            $nitgen = TimeLogsNitGen::select('TransactionTime', 'UserID')
+                ->whereDate('TransactionTime', '=', $ee->trdate)
+                ->where('UserID', '=', $ee->empid)
+                ->orderBy('TransactionTime', 'asc')
+                ->get();
+
+            foreach ($nitgen as $key => $logs) {
+                $cols = (array) [
+                    0 => 'in1',
+                    1 => 'out1',
+                    2 => 'in2',
+                    3 => 'out2',
+                ];
+
+                $tr_data = TDTRBranch::find($ee->uniqueid);
+
+                if (is_null($ee->$cols[$key])) {
+                    $tr_data->update([$ee->$cols[$key] => $logs->TransactionTime]);
+                }
+            }
+        }
     }
 
     /**
