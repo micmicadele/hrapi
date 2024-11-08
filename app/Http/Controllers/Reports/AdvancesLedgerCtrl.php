@@ -68,9 +68,14 @@ class AdvancesLedgerCtrl extends Controller
         }
 
         $semi_data = SMAdvancesHist::select(
-            '*',
-            'advpay as amount_due',
-            'endperiod as Date',
+            'tSMAdvanceHist.AdvId as AdvNumber',
+            'tSMAdvanceHist.descript',
+            'tSMAdvanceHist.advpay as amount_due',
+            'tSMAdvanceHist.advbal',
+            'tSMAdvanceHist.Remarks',
+            'tSMAdvanceHist.RefDate',
+            'tSMAdvanceHist.endperiod as Date',
+            'tSMAdvanceHist.from_payroll',
         )
             ->where('empid', '=', $employee_id)
             ->where('AdvId', '=', $advances_id)
@@ -79,15 +84,21 @@ class AdvancesLedgerCtrl extends Controller
             ->toArray();
 
         $monthly_data = AdvancesHist::select(
-            '*',
-            'advdue as amount_due',
-            DB::raw("CONCAT(RTRIM(pmonth), ' 15,', pyear) as Da te")
+            'tAdvancesHist.AdvId as AdvNumber',
+            'tAdvancesHist.descript',
+            'tAdvancesHist.advdue as amount_due',
+            'tAdvancesHist.advbal',
+            'tAdvancesHist.Remarks',
+            'tAdvancesHist.RefDate',
+            DB::raw("CONCAT(RTRIM(pmonth), ' 15,', pyear) as Date"),
+            'tAdvancesHist.from_payroll',
         )
             ->where('empid', '=', $employee_id)
             ->where('AdvId', '=', $advances_id)
-            ->orderBy('AdvNumber', 'asc')
+            ->orderBy('tAdvancesHist.AdvNumber', 'asc')
             ->get()
             ->toArray();
+
 
         //add interest
         $interest = (float) $emp_data->IntBal - (float) $emp_data->LoanAmt;
