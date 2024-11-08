@@ -1225,6 +1225,21 @@ class ComputationCtrl extends Controller
                             }
                         }
 
+                        if ($rendered_logs['no_of_logs'] == 0) {
+                            if (empty($ob)) {
+                                return $total;
+                            }
+
+                            $ob_from = new DateTime($ob->dDepTime);
+                            $ob_to = new DateTime($ob->dArvTime);
+
+                            $date1 = $ob_from >= $ot_from ? $ob_from : $ot_from;
+                            // no need to check if below start night diff
+                            // because it's already indicated that this is early ot nd - kerbs
+
+                            $date2 = $ot_to <= $ob_to ? $ot_to : $ob_to;
+                        }
+
                         $total += $this->computeFullOT($date1, $date2, 'ND', $required_logs, $isHoliday);
                     }
 
@@ -1403,6 +1418,21 @@ class ComputationCtrl extends Controller
                             if ($ot_to < $date2) {
                                 $date2 = $ot_to;
                             }
+                        }
+
+                        if ($rendered_logs['no_of_logs'] == 0) {
+                            if (empty($ob)) {
+                                return $total;
+                            }
+
+                            $ob_from = new DateTime($ob->dDepTime);
+                            $ob_to = new DateTime($ob->dArvTime);
+
+                            $date1 = $ob_from >= $ot_from ? $ob_from : $ot_from;
+                            // no need to check if below start night diff
+                            // because it's already indicated that this is early ot nd - kerbs
+
+                            $date2 = $ot_to <= $ob_to ? $ot_to : $ob_to;
                         }
 
                         $total += $this->computeFullOT($date1, $date2, 'ND', $required_logs, $isHoliday);
@@ -3328,6 +3358,10 @@ class ComputationCtrl extends Controller
             // if walang log2 and log3 si ee -krbx
             elseif (!$rendered_logs['renderedLogs']['LOG2'] && !$rendered_logs['renderedLogs']['LOG3']) {
                 $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['renderedLogs']['LOG4'], 2);
+            } 
+            // if walang log2, jump to log3 -krbs
+            else if ($time_id_details['no_of_logs'] == 2 && !$rendered_logs['renderedLogs']['LOG2']) {
+                $totalUnderTime += $this->computeMinutes($time_id_details['requiredLogs']['LOG2'], $rendered_logs['renderedLogs']['LOG3'], 2);
             } else {
                 $totalUnderTime += $this->computeMinutes($time_id_details['requiredLogs']['LOG2'], $rendered_logs['renderedLogs']['LOG2'], 2);
             }
