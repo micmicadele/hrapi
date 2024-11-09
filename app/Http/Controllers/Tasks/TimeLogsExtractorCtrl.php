@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\Tasks\TimeLogsNitGen;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class TimeLogsExtractorCtrl extends Controller
 {
@@ -37,7 +38,7 @@ class TimeLogsExtractorCtrl extends Controller
         foreach ($employees as $ee) {
             $nitgen = TimeLogsNitGen::select('TransactionTime', 'UserID')
                 ->whereDate('TransactionTime', '=', $ee->trdate)
-                ->where('UserID', '=', $ee->empid)
+                ->where(DB::raw('CAST(UserID as int)'), '=', $ee->empid)
                 ->orderBy('TransactionTime', 'asc')
                 ->get();
 
@@ -53,7 +54,7 @@ class TimeLogsExtractorCtrl extends Controller
 
                     $tr_data = TDTRBranch::find($ee->uniqueid);
 
-                    if (is_null($ee[$cols[$key]])) {
+                    if (is_null($ee[$cols[$key]]) && !empty($tr_data)) {
                         $tr_data->update([$cols[$key] => $logs->TransactionTime]);
                         array_push($affected, ['date' => $tr_data->trdate, 'empid' => $tr_data->empid, 'key' => $key, 'log_col' => $cols[$key], 'log_new' => $logs->TransactionTime]);
                     }

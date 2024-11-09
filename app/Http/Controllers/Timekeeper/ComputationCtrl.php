@@ -439,9 +439,9 @@ class ComputationCtrl extends Controller
                         $absent += 0.5;
                         $late = 0;
 
-                        if(!empty($filed_time_adjustment) && $filed_time_adjustment?->status == 3){
+                        if (!empty($filed_time_adjustment) && $filed_time_adjustment?->status == 3) {
                             $absent = 0;
-                            $late = 120; 
+                            $late = 120;
                         }
                     }
 
@@ -733,8 +733,8 @@ class ComputationCtrl extends Controller
                     "wfhInfo" => $filed_wfh, // Newly Added Jp
                     "timeid" => $rendered_logs['dtr_info']->timeid,
                     "hol" => (float) $holiday['is_holiday'] == true ? 1 : 0,
-                    "pmonth" => $pay_month_and_year->modify('+1 month')->format('F'),
-                    "pyear" => $pay_month_and_year->modify('+1 month')->format('Y'),
+                    "pmonth" => $pay_month_and_year->modify('first day of next month')->format('F'),
+                    "pyear" => $pay_month_and_year->modify('first day of next month')->format('Y'),
                     "Remarks" => $rendered_logs['dtr_info']?->Remarks,
                     'worksus' => is_null($work_suspension) ? 0 : 1,
                     'wsus' => is_null($work_suspension) ? 0 : 1,
@@ -3260,8 +3260,8 @@ class ComputationCtrl extends Controller
         $isNoLogOut = false;
 
         // if kulang ng time sched si employee, for example timesched1 = 8am - timesched2 = null -krbs
-        if($time_id_details['no_of_logs'] == 1){
-            foreach($time_id_details['requiredLogs'] as $key => $logs){
+        if ($time_id_details['no_of_logs'] == 1) {
+            foreach ($time_id_details['requiredLogs'] as $key => $logs) {
                 $time_id_details['requiredLogs'][$key] = $time_id_details['min_and_max_logs']['min'];
             }
         }
@@ -3358,7 +3358,7 @@ class ComputationCtrl extends Controller
             // if walang log2 and log3 si ee -krbx
             elseif (!$rendered_logs['renderedLogs']['LOG2'] && !$rendered_logs['renderedLogs']['LOG3']) {
                 $totalUnderTime += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_logs['renderedLogs']['LOG4'], 2);
-            } 
+            }
             // if walang log2, jump to log3 -krbs
             else if ($time_id_details['no_of_logs'] == 2 && !$rendered_logs['renderedLogs']['LOG2']) {
                 $totalUnderTime += $this->computeMinutes($time_id_details['requiredLogs']['LOG2'], $rendered_logs['renderedLogs']['LOG3'], 2);
@@ -3383,8 +3383,8 @@ class ComputationCtrl extends Controller
         $totalLates = 0;
 
         // if kulang ng time sched si employee, for example timesched1 = 8am - timesched2 = null -krbs
-        if($time_id_details['no_of_logs'] == 1){
-            foreach($time_id_details['requiredLogs'] as $key => $logs){
+        if ($time_id_details['no_of_logs'] == 1) {
+            foreach ($time_id_details['requiredLogs'] as $key => $logs) {
                 $time_id_details['requiredLogs'][$key] = $time_id_details['min_and_max_logs']['min'];
             }
         }

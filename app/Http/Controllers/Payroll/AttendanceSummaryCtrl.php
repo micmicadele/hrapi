@@ -62,7 +62,7 @@ class AttendanceSummaryCtrl extends Controller
         $new_date = strtotime('+1 month', strtotime($end_period));
 
         //fetch finalized data from tk to extract attendance summary
-        $emp_included = TempDTRFinal::select('tempDtrFinal.empid', 'tEmployee.wname', 'tEmployee.PayFreq', 'tEmployee.Division')
+        $emp_included = TempDTRFinal::select('tempDtrFinal.empid', 'tEmployee.wname', 'tEmployee.PayFreq', 'tEmployee.Division', 'tEmployee.TimeID')
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tempDtrFinal.empid')
             ->where('tEmployee.eRem', 'Active')
             ->where('tEmployee.division', '=', trim($request->division))
@@ -98,6 +98,7 @@ class AttendanceSummaryCtrl extends Controller
             $employee_name = trim($emp->wname);
             $employee_payfreq = trim($emp->PayFreq);
             $employee_id = trim($emp->empid);
+            $time_id = $emp->TimeID;
 
             $sum_val = TempDTRFinal::select(
                 DB::raw("SUM(wsus) as sum_wsus"),
@@ -121,7 +122,7 @@ class AttendanceSummaryCtrl extends Controller
                 ->first();
 
             //cut off and employee details
-            $employee_details = (object) ['empid' => $employee_id, 'wname' => $employee_name, 'pay_freq' => trim($employee_payfreq), 'pyear' => trim($request->pay_year), 'pmonth' => trim($pay_month_name), 'total_days' => $total_days_of_month, 'division' => trim($division), 'month_number' => $request->pay_month, 'date_periods' => $date_periods];
+            $employee_details = (object) ['empid' => $employee_id, 'time_id' => $time_id, 'wname' => $employee_name, 'pay_freq' => trim($employee_payfreq), 'pyear' => trim($request->pay_year), 'pmonth' => trim($pay_month_name), 'total_days' => $total_days_of_month, 'division' => trim($division), 'month_number' => $request->pay_month, 'date_periods' => $date_periods];
 
             //Review all sum val and adjust according to rd/hol/ob/wfh/abs/sus
             $this->getOvertimeDetails($employee_id, $date_periods, $request->pay_year, $pay_month_name, $request->division);
@@ -286,7 +287,12 @@ class AttendanceSummaryCtrl extends Controller
 
             //get rest day based on time id
             if ($absent <= 0.5) {
+
                 $time_schedule = TimeSchedLibrary::where('timeid', '=', $dtr->timeid)->first();
+
+                if (empty($time_schedule)) {
+                    $time_schedule = TimeSchedLibrary::where('timeid', '=', $employee_details->time_id)->first();
+                }
 
                 $rest_day = (object) [
                     'Sunday' => is_null($time_schedule->timeinsun1) && is_null($time_schedule->timeoutsun1) ? 0 : 10,

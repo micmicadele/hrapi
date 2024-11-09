@@ -538,10 +538,10 @@ Route::group(
 );
 
 // //timelogs
-// Route::group(['prefix' => 'tasks/time-logs-extraction'],
-// function() {
-//     Route::post('/extract-and-migrate', [TimeLogsExtractorCtrl::class, 'store']);
-// });
+Route::group(['prefix' => 'tasks/time-logs-extraction'],
+function() {
+    Route::post('/extract-and-migrate', [TimeLogsExtractorCtrl::class, 'store']);
+});
 
 //approver enrollment
 Route::group(
