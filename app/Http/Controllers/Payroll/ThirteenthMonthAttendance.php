@@ -295,7 +295,7 @@ class ThirteenthMonthAttendance extends Controller
             $total_days_of_month = date('t', strtotime($date_periods->start_period));
 
             //fetch finalized data from tk to extract attendance summary
-            $emp_included = DTRFinal::select('DtrFinal.empid', 'tEmployee.PayFreq', 'tEmployee.PayCo', 'tEmployee.dHired', 'tEmployee.division', 'zxbsamt.bsamt')
+            $emp_included = DTRFinal::select('DtrFinal.empid', 'tEmployee.PayFreq', 'tEmployee.PayCo', 'tEmployee.dHired', 'tEmployee.division', 'tEmployee.TimeID', 'zxbsamt.bsamt')
                 ->join('tEmployee', 'tEmployee.EmpID', '=', 'DtrFinal.empid')
                 ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee.EmpID')
                 ->where('tEmployee.PayFreq', '=', $request->PayFreq)
@@ -330,6 +330,7 @@ class ThirteenthMonthAttendance extends Controller
                         'pay_freq' => $pay_freq,
                         'updated_by' => $request->updated_by,
                         'total_days' => $total_days_of_month,
+                        'time_id' => $emp->TimeID,
                     ];
 
                     $sum_val = DTRFinal::distinct()
@@ -365,7 +366,7 @@ class ThirteenthMonthAttendance extends Controller
                         } else {
                             AttendanceSummaryThirtheent::create($final_data);
                         }
-                        
+
                         DB::commit();
                     } catch (\Illuminate\Database\QueryException $ex) {
                         return response()->json(['message' => $ex->getMessage()], 400);
@@ -480,6 +481,10 @@ class ThirteenthMonthAttendance extends Controller
             if ($absent <= 0.5) {
                 $time_schedule = TimeSchedLibrary::where('timeid', '=', $dtr->timeid)->first();
 
+                if (empty($time_schedule)) {
+                    $time_schedule = TimeSchedLibrary::where('timeid', '=', $employee_details->time_id)->first();
+                }
+
                 $rest_day = (object) [
                     'Sunday' => is_null($time_schedule->timeinsun1) && is_null($time_schedule->timeoutsun1) ? 0 : 10,
                     'Monday' => is_null($time_schedule->timein1) && is_null($time_schedule->timeout1) ? 1 : 10,
@@ -579,14 +584,14 @@ class ThirteenthMonthAttendance extends Controller
             'pay_year' => $employee_details->pay_year,
             'pay_month' => $employee_details->pay_month,
             'days_worked' =>  $total_days_worked >= 0 ? $total_days_worked : 0,
-            'absences' =>  $sum_val->sum_absent,
-            'suspensions' =>  $sum_val->sum_sus,
-            'vacation_leave' =>  $sum_val->sum_vl,
-            'sick_leave' =>  $sum_val->sum_sl,
-            'paternity_leave' => $sum_val->sum_pl,
-            'maternity_leave' => $sum_val->sum_ml,
-            'bereavement_leave' =>  $sum_val->sum_bl,
-            'emergency_leave' =>  $sum_val->sum_el,
+            'absences' =>  $sum_val->sum_absent ? $sum_val->sum_absent : 0,
+            'suspensions' =>  $sum_val->sum_sus ? $sum_val->sum_sus : 0,
+            'vacation_leave' =>  $sum_val->sum_vl ? $sum_val->sum_vl : 0,
+            'sick_leave' =>  $sum_val->sum_sl ? $sum_val->sum_sl : 0,
+            'paternity_leave' => $sum_val->sum_pl ? $sum_val->sum_pl : 0,
+            'maternity_leave' => $sum_val->sum_ml ? $sum_val->sum_ml : 0,
+            'bereavement_leave' =>  $sum_val->sum_bl ? $sum_val->sum_bl : 0,
+            'emergency_leave' =>  $sum_val->sum_el ? $sum_val->sum_el : 0 ,
             'updated_by' => $employee_details->updated_by,
         );
 
