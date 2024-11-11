@@ -382,9 +382,65 @@ class ThirteenthMonthAttendance extends Controller
 
     public function getDTRrecords($employee_id, object $date_periods, object $sum_val, object $employee_details)
     {
-        $dtr_records = DTRFinal::where('empid', '=', $employee_id)
+        $dtr_records = DTRFinal::select(
+            DB::raw('SUM(uniqueid) as id'),
+            'empid',
+            'in1',
+            'out1',
+            'in2',
+            'out2',
+            'trdate',
+            'late',
+            'ut',
+            'ot',
+            'otcode',
+            'ut',
+            'nd',
+            'absent',
+            'sl',
+            'el',
+            'vl',
+            'bl',
+            'pl',
+            'ml',
+            'ob',
+            'wfh',
+            'sus',
+            'timeid',
+            'hol',
+            'wsus',
+        )
+            ->where('empid', '=', $employee_id)
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
-            ->orderBy('trdate', 'asc')->get();
+            ->groupBy(
+                'empid',
+                'in1',
+                'out1',
+                'in2',
+                'out2',
+                'trdate',
+                'late',
+                'ut',
+                'ot',
+                'otcode',
+                'ut',
+                'nd',
+                'absent',
+                'sl',
+                'el',
+                'vl',
+                'bl',
+                'pl',
+                'ml',
+                'ob',
+                'wfh',
+                'sus',
+                'timeid',
+                'hol',
+                'wsus',
+            )
+            ->orderBy('DtrFinal.trdate', 'asc')
+            ->get();
 
         $additional_data = $this->getDaysWorked($dtr_records, $sum_val, $employee_details, $date_periods);
 
