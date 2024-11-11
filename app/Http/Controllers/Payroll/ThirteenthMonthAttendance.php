@@ -347,42 +347,57 @@ class ThirteenthMonthAttendance extends Controller
                         'time_id' => $emp->TimeID,
                     ];
 
-                    $sum_val = DTRFinal::distinct()
-                        ->select(
-                            DB::raw("SUM(wsus) as sum_wsus"),
-                            DB::raw("SUM(ob) as sum_ob"),
-                            DB::raw("SUM(sus) as sum_sus"),
-                            DB::raw("SUM(absent) as sum_absent"),
-                            DB::raw("SUM(hol) as sum_hol"),
-                            DB::raw("SUM(el) as sum_el"),
-                            DB::raw("SUM(vl) as sum_vl"),
-                            DB::raw("SUM(sl) as sum_sl"),
-                            DB::raw("SUM(bl) as sum_bl"),
-                            DB::raw("SUM(pl) as sum_pl"),
-                            DB::raw("SUM(ml) as sum_ml"),
-                            DB::raw("SUM(wfh) as sum_wfh"),
-                        )->where('empid', '=', $employee_id)
-                        ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
-                        ->first();
+                    $sum_val = DTRFinal::select("
+                    SELECT 
+                        SUM(wsus) as sum_wsus,
+                        SUM(ob) as sum_ob,
+                        SUM(sus) as sum_sus,
+                        SUM(absent) as sum_absent,
+                        SUM(hol) as sum_hol,
+                        SUM(el) as sum_el,
+                        SUM(vl) as sum_vl,
+                        SUM(sl) as sum_sl,
+                        SUM(bl) as sum_bl,
+                        SUM(pl) as sum_pl,
+                        SUM(ml) as sum_ml,
+                        SUM(wfh) as sum_wfh
+                    FROM (
+                        SELECT DISTINCT 
+                            empid, trdate, wsus, ob, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh
+                        FROM 
+                            DTRFinal
+                        WHERE 
+                            empid = ? 
+                            AND trdate BETWEEN ? AND ?
+                    ) AS unique_entries
+                ", [$employee_id, $date_periods->start_period, $date_periods->end_period]);
 
                     if (empty($sum_val)) {
-                        $sum_val = TempDTRFinal::distinct()
-                            ->select(
-                                DB::raw("SUM(wsus) as sum_wsus"),
-                                DB::raw("SUM(ob) as sum_ob"),
-                                DB::raw("SUM(sus) as sum_sus"),
-                                DB::raw("SUM(absent) as sum_absent"),
-                                DB::raw("SUM(hol) as sum_hol"),
-                                DB::raw("SUM(el) as sum_el"),
-                                DB::raw("SUM(vl) as sum_vl"),
-                                DB::raw("SUM(sl) as sum_sl"),
-                                DB::raw("SUM(bl) as sum_bl"),
-                                DB::raw("SUM(pl) as sum_pl"),
-                                DB::raw("SUM(ml) as sum_ml"),
-                                DB::raw("SUM(wfh) as sum_wfh"),
-                            )->where('empid', '=', $employee_id)
-                            ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
-                            ->first();
+                        $sum_val = TempDTRFinal::select("
+                        SELECT 
+                            SUM(wsus) as sum_wsus,
+                            SUM(ob) as sum_ob,
+                            SUM(sus) as sum_sus,
+                            SUM(absent) as sum_absent,
+                            SUM(hol) as sum_hol,
+                            SUM(el) as sum_el,
+                            SUM(vl) as sum_vl,
+                            SUM(sl) as sum_sl,
+                            SUM(bl) as sum_bl,
+                            SUM(pl) as sum_pl,
+                            SUM(ml) as sum_ml,
+                            SUM(wfh) as sum_wfh
+                        FROM (
+                            SELECT DISTINCT 
+                                empid, trdate, wsus, ob, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh
+                            FROM 
+                                tempDTRFinal
+                            WHERE 
+                                empid = ? 
+                                AND trdate BETWEEN ? AND ?
+                        ) AS unique_entries
+                    ", [$employee_id, $date_periods->start_period, $date_periods->end_period]);
+                    
                     }
 
                     $final_data = $this->getDTRrecords($employee_id, $date_periods, $sum_val, $employee_details);
@@ -701,7 +716,6 @@ class ThirteenthMonthAttendance extends Controller
                     'Saturday' => is_null($time_schedule->timeinsat1) && is_null($time_schedule->timeoutsat1) ? 6 : 10,
                 ];
 
-
                 if ($rest_day->Sunday == $today) {
                     $rest_days = 0;
                     $total_rest_days++;
@@ -792,7 +806,7 @@ class ThirteenthMonthAttendance extends Controller
             'days_worked' =>  $total_days_worked >= 0 ? $total_days_worked : 0,
             'absences' =>  $sum_val->sum_absent ? $sum_val->sum_absent : 0,
             'suspensions' =>  $sum_val->sum_sus ? $sum_val->sum_sus : 0,
-            'vacation_leave' =>  $sum_val->sum_vl ? $sum_val->sum_vl : 0,
+            'vacation_leave' =>  $sum_val->sum_vl || $sum_val->sum_el ? $sum_val->sum_vl + $sum_val->sum_el : 0,
             'sick_leave' =>  $sum_val->sum_sl ? $sum_val->sum_sl : 0,
             'paternity_leave' => $sum_val->sum_pl ? $sum_val->sum_pl : 0,
             'maternity_leave' => $sum_val->sum_ml ? $sum_val->sum_ml : 0,
