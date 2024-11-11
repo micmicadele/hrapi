@@ -8,6 +8,7 @@ use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Other\HistoryTracker;
 use App\Models\PayrollExtraction\AttendanceSummaryThirtheent;
 use App\Models\PayrollExtraction\DTRFinal;
+use App\Models\PayrollExtraction\TempDTRFinal;
 use DateInterval;
 use DatePeriod;
 use DateTime;
@@ -306,6 +307,19 @@ class ThirteenthMonthAttendance extends Controller
                 ->orderBy('DtrFinal.empid', 'asc')
                 ->get();
 
+            if (count($emp_included) == 0) {
+                $emp_included = TempDTRFinal::select('tempDtrFinal.empid', 'tEmployee.PayFreq', 'tEmployee.PayCo', 'tEmployee.dHired', 'tEmployee.division', 'tEmployee.TimeID', 'zxbsamt.bsamt')
+                    ->join('tEmployee', 'tEmployee.EmpID', '=', 'tempDtrFinal.empid')
+                    ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee.EmpID')
+                    ->where('tEmployee.PayFreq', '=', $request->PayFreq)
+                    ->where('tEmployee.eRem', '=', 'Active')
+                    ->whereBetween('tempDtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
+                    ->where('tEmployee.EmpID', '<', 4000)
+                    ->distinct('tempDtrFinal.empid')
+                    ->orderBy('tempDtrFinal.empid', 'asc')
+                    ->get();
+            }
+
             //empty DTR Final
             if (count($emp_included) > 0) {
                 //if dtr final has entries then loop through each individual employee
@@ -350,6 +364,26 @@ class ThirteenthMonthAttendance extends Controller
                         )->where('empid', '=', $employee_id)
                         ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
                         ->first();
+
+                    if (empty($sum_val)) {
+                        $sum_val = TempDTRFinal::distinct()
+                            ->select(
+                                DB::raw("SUM(wsus) as sum_wsus"),
+                                DB::raw("SUM(ob) as sum_ob"),
+                                DB::raw("SUM(sus) as sum_sus"),
+                                DB::raw("SUM(absent) as sum_absent"),
+                                DB::raw("SUM(hol) as sum_hol"),
+                                DB::raw("SUM(el) as sum_el"),
+                                DB::raw("SUM(vl) as sum_vl"),
+                                DB::raw("SUM(sl) as sum_sl"),
+                                DB::raw("SUM(bl) as sum_bl"),
+                                DB::raw("SUM(pl) as sum_pl"),
+                                DB::raw("SUM(ml) as sum_ml"),
+                                DB::raw("SUM(wfh) as sum_wfh"),
+                            )->where('empid', '=', $employee_id)
+                            ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+                            ->first();
+                    }
 
                     $final_data = $this->getDTRrecords($employee_id, $date_periods, $sum_val, $employee_details);
 
@@ -442,6 +476,68 @@ class ThirteenthMonthAttendance extends Controller
             ->orderBy('DtrFinal.trdate', 'asc')
             ->get();
 
+        if (count($dtr_records) == 0) {
+            $dtr_records = TempDTRFinal::select(
+                DB::raw('SUM(uniqueid) as id'),
+                'empid',
+                'in1',
+                'out1',
+                'in2',
+                'out2',
+                'trdate',
+                'late',
+                'ut',
+                'ot',
+                'otcode',
+                'ut',
+                'nd',
+                'absent',
+                'sl',
+                'el',
+                'vl',
+                'bl',
+                'pl',
+                'ml',
+                'ob',
+                'wfh',
+                'sus',
+                'timeid',
+                'hol',
+                'wsus',
+            )
+                ->where('empid', '=', $employee_id)
+                ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+                ->groupBy(
+                    'empid',
+                    'in1',
+                    'out1',
+                    'in2',
+                    'out2',
+                    'trdate',
+                    'late',
+                    'ut',
+                    'ot',
+                    'otcode',
+                    'ut',
+                    'nd',
+                    'absent',
+                    'sl',
+                    'el',
+                    'vl',
+                    'bl',
+                    'pl',
+                    'ml',
+                    'ob',
+                    'wfh',
+                    'sus',
+                    'timeid',
+                    'hol',
+                    'wsus',
+                )
+                ->orderBy('DtrFinal.trdate', 'asc')
+                ->get();
+        }
+
         $additional_data = $this->getDaysWorked($dtr_records, $sum_val, $employee_details, $date_periods);
 
         return $additional_data;
@@ -465,6 +561,15 @@ class ThirteenthMonthAttendance extends Controller
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->whereIn('otcode', [2])->count();
 
+        if ($rd_ot == 0) {
+            $rd_ot = TempDTRFinal::select('otcode as rd_ot')
+                ->where('ot', '>=', 480)
+                ->where('ob', '=', 0)
+                ->where('empid', '=', $empid)
+                ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+                ->whereIn('otcode', [2])->count();
+        }
+
         $legal_ot = DTRFinal::select('otcode as legal_ot')
             ->where('empid', '=', $empid)
             ->where('ob', '=', 0)
@@ -472,12 +577,30 @@ class ThirteenthMonthAttendance extends Controller
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->whereIn('otcode', [8, 7, 4, 3])->count();
 
+        if ($legal_ot == 0) {
+            $legal_ot =  TempDTRFinal::select('otcode as legal_ot')
+                ->where('ot', '>=', 480)
+                ->where('ob', '=', 0)
+                ->where('empid', '=', $empid)
+                ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+                ->whereIn('otcode', [8, 7, 4, 3])->count();
+        }
+
         $special_ot = DTRFinal::select('otcode as special_ot')
             ->where('empid', '=', $empid)
             ->where('ob', '=', 0)
             ->where('ot', '>=', 480)
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->whereIn('otcode', [5, 6, 7, 8])->count();
+
+        if ($special_ot == 0) {
+            $special_ot = TempDTRFinal::select('otcode as special_ot')
+                ->where('ot', '>=', 480)
+                ->where('ob', '=', 0)
+                ->where('empid', '=', $empid)
+                ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+                ->whereIn('otcode', [5, 6, 7, 8])->count();
+        }
 
         //less than 8 hours
         //count overtime on each type
@@ -488,6 +611,15 @@ class ThirteenthMonthAttendance extends Controller
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->whereIn('otcode', [2])->count();
 
+        if ($rd_less_8_ot == 0) {
+            $rd_less_8_ot = TempDTRFinal::select('otcode as rd_ot')
+                ->where('ot', '<', 480)
+                ->where('ob', '=', 0)
+                ->where('empid', '=', $empid)
+                ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+                ->whereIn('otcode', [2])->count();
+        }
+
         $legal_less_8_ot = DTRFinal::select('otcode as legal_ot')
             ->where('empid', '=', $empid)
             ->where('ob', '=', 0)
@@ -495,12 +627,30 @@ class ThirteenthMonthAttendance extends Controller
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->whereIn('otcode', [8, 7, 4, 3])->count();
 
+        if ($legal_less_8_ot == 0) {
+            $legal_less_8_ot = TempDTRFinal::select('otcode as legal_ot')
+                ->where('ot', '<', 480)
+                ->where('ob', '=', 0)
+                ->where('empid', '=', $empid)
+                ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+                ->whereIn('otcode', [8, 7, 4, 3])->count();
+        }
+
         $special_less_8_ot = DTRFinal::select('otcode as special_ot')
             ->where('empid', '=', $empid)
             ->where('ob', '=', 0)
             ->where('ot', '<', 480)
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->whereIn('otcode', [5, 6, 7, 8])->count();
+
+        if ($special_less_8_ot == 0) {
+            $special_less_8_ot = TempDTRFinal::select('otcode as special_ot')
+                ->where('ot', '<', 480)
+                ->where('ob', '=', 0)
+                ->where('empid', '=', $empid)
+                ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+                ->whereIn('otcode', [5, 6, 7, 8])->count();
+        }
 
         return ['rd_ot' =>  $rd_ot, 'special_ot' =>  $special_ot, 'legal_ot' =>  $legal_ot, 'rd_less_8_ot' => $rd_less_8_ot, 'legal_less_8_ot' => $legal_less_8_ot, 'special_less_8_ot' => $special_less_8_ot];
     }
@@ -647,7 +797,7 @@ class ThirteenthMonthAttendance extends Controller
             'paternity_leave' => $sum_val->sum_pl ? $sum_val->sum_pl : 0,
             'maternity_leave' => $sum_val->sum_ml ? $sum_val->sum_ml : 0,
             'bereavement_leave' =>  $sum_val->sum_bl ? $sum_val->sum_bl : 0,
-            'emergency_leave' =>  $sum_val->sum_el ? $sum_val->sum_el : 0 ,
+            'emergency_leave' =>  $sum_val->sum_el ? $sum_val->sum_el : 0,
             'updated_by' => $employee_details->updated_by,
         );
 
