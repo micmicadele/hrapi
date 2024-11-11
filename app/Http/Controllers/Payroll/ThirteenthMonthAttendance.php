@@ -347,57 +347,48 @@ class ThirteenthMonthAttendance extends Controller
                         'time_id' => $emp->TimeID,
                     ];
 
-                    $sum_val = DTRFinal::select("
-                    SELECT 
-                        SUM(wsus) as sum_wsus,
-                        SUM(ob) as sum_ob,
-                        SUM(sus) as sum_sus,
-                        SUM(absent) as sum_absent,
-                        SUM(hol) as sum_hol,
-                        SUM(el) as sum_el,
-                        SUM(vl) as sum_vl,
-                        SUM(sl) as sum_sl,
-                        SUM(bl) as sum_bl,
-                        SUM(pl) as sum_pl,
-                        SUM(ml) as sum_ml,
-                        SUM(wfh) as sum_wfh
-                    FROM (
-                        SELECT DISTINCT 
-                            empid, trdate, wsus, ob, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh
-                        FROM 
-                            DTRFinal
-                        WHERE 
-                            empid = ? 
-                            AND trdate BETWEEN ? AND ?
-                    ) AS unique_entries
-                ", [$employee_id, $date_periods->start_period, $date_periods->end_period]);
+                    $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh 
+                    FROM DTRFinal 
+                    WHERE empid = ? 
+                    AND trdate BETWEEN ? AND ?) as unique_entries"))
+                        ->select(
+                            DB::raw("SUM(wsus) as sum_wsus"),
+                            DB::raw("SUM(ob) as sum_ob"),
+                            DB::raw("SUM(sus) as sum_sus"),
+                            DB::raw("SUM(absent) as sum_absent"),
+                            DB::raw("SUM(hol) as sum_hol"),
+                            DB::raw("SUM(el) as sum_el"),
+                            DB::raw("SUM(vl) as sum_vl"),
+                            DB::raw("SUM(sl) as sum_sl"),
+                            DB::raw("SUM(bl) as sum_bl"),
+                            DB::raw("SUM(pl) as sum_pl"),
+                            DB::raw("SUM(ml) as sum_ml"),
+                            DB::raw("SUM(wfh) as sum_wfh")
+                        )
+                        ->setBindings([$employee_id, $date_periods->start_period, $date_periods->end_period])
+                        ->first();
 
                     if (empty($sum_val)) {
-                        $sum_val = TempDTRFinal::select("
-                        SELECT 
-                            SUM(wsus) as sum_wsus,
-                            SUM(ob) as sum_ob,
-                            SUM(sus) as sum_sus,
-                            SUM(absent) as sum_absent,
-                            SUM(hol) as sum_hol,
-                            SUM(el) as sum_el,
-                            SUM(vl) as sum_vl,
-                            SUM(sl) as sum_sl,
-                            SUM(bl) as sum_bl,
-                            SUM(pl) as sum_pl,
-                            SUM(ml) as sum_ml,
-                            SUM(wfh) as sum_wfh
-                        FROM (
-                            SELECT DISTINCT 
-                                empid, trdate, wsus, ob, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh
-                            FROM 
-                                tempDTRFinal
-                            WHERE 
-                                empid = ? 
-                                AND trdate BETWEEN ? AND ?
-                        ) AS unique_entries
-                    ", [$employee_id, $date_periods->start_period, $date_periods->end_period]);
-                    
+                        $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh 
+                        FROM tempDTRFinal 
+                        WHERE empid = ? 
+                        AND trdate BETWEEN ? AND ?) as unique_entries"))
+                            ->select(
+                                DB::raw("SUM(wsus) as sum_wsus"),
+                                DB::raw("SUM(ob) as sum_ob"),
+                                DB::raw("SUM(sus) as sum_sus"),
+                                DB::raw("SUM(absent) as sum_absent"),
+                                DB::raw("SUM(hol) as sum_hol"),
+                                DB::raw("SUM(el) as sum_el"),
+                                DB::raw("SUM(vl) as sum_vl"),
+                                DB::raw("SUM(sl) as sum_sl"),
+                                DB::raw("SUM(bl) as sum_bl"),
+                                DB::raw("SUM(pl) as sum_pl"),
+                                DB::raw("SUM(ml) as sum_ml"),
+                                DB::raw("SUM(wfh) as sum_wfh")
+                            )
+                            ->setBindings([$employee_id, $date_periods->start_period, $date_periods->end_period])
+                            ->first();
                     }
 
                     $final_data = $this->getDTRrecords($employee_id, $date_periods, $sum_val, $employee_details);
