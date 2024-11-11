@@ -22,7 +22,7 @@ class LibraryCtrl extends Controller
     public function getBranches()
     {
         $branches = BranchLibrary::select('brloc', 'brcode')
-            ->whereIn('Company', ['EGMPC', 'CREMATORY', 'MORTUARY', 'VENTURES', 'KIA'])
+            ->whereIn('Company', ['EGMPC', 'CREMATORY', 'MORTUARY', 'VENTURES', 'KIA', 'GARDEN PAWS'])
             ->orderBy('brloc', 'asc')
             ->get();
 
