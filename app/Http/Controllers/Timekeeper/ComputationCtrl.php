@@ -3477,7 +3477,7 @@ class ComputationCtrl extends Controller
     public function isBetweenNightDiff($tr_date)
     {
 
-        $nightdiff_time = [1, 2, 3, 4, 5, 6, 22, 23, 00];
+        $nightdiff_time = [1, 2, 3, 4, 5, 22, 23, 00];
 
         $date = new DateTime($tr_date);
         $time = $date->format('H');
