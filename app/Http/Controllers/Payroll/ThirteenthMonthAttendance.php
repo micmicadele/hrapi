@@ -534,7 +534,7 @@ class ThirteenthMonthAttendance extends Controller
                     'hol',
                     'wsus',
                 )
-                ->orderBy('DtrFinal.trdate', 'asc')
+                ->orderBy('tempDtrFinal.trdate', 'asc')
                 ->get();
         }
 
