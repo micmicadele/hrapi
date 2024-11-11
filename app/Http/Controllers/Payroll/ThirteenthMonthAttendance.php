@@ -353,7 +353,19 @@ class ThirteenthMonthAttendance extends Controller
                     $final_data = $this->getDTRrecords($employee_id, $date_periods, $sum_val, $employee_details);
 
                     try {
-                        AttendanceSummaryThirtheent::create($final_data);
+
+                        $attendance = AttendanceSummaryThirtheent::where('pay_year', '=', $employee_details->pay_year)
+                            ->where('pay_month', '=', $employee_details->pay_month)
+                            ->where('EmpID', '=', $employee_details->empid);
+
+                        $is_created = $attendance->first();
+
+                        if (!empty($is_created)) {
+                            $attendance->update($final_data);
+                        } else {
+                            AttendanceSummaryThirtheent::create($final_data);
+                        }
+                        
                         DB::commit();
                     } catch (\Illuminate\Database\QueryException $ex) {
                         return response()->json(['message' => $ex->getMessage()], 400);
