@@ -632,7 +632,7 @@ class DataFetchCtrl extends Controller
 
         $no_of_logs = 0;
 
-        $log = TDTRBranch::select('empid')
+        $log = TDTRBranch::select('empid', 'timeid', 'trdate')
             ->where('empid', '=', $employee_info->EmpID)
             ->whereDate('trdate', '=', $date->format('Y-m-d'));
 
