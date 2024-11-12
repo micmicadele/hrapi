@@ -504,4 +504,29 @@ class EmployeeInformationCtrl extends Controller
             ]);
         }
     }
+
+    public function resetPassword(Request $request)
+    {
+
+        if (is_null($request?->EmpID)) {
+            return response()->json(['message' => 'Employee ID is invalid, please try again!'], 400);
+        }
+
+        $info_sheet = EmployeeInformation::find($request->EmpID);
+
+        if (empty($info_sheet)) {
+            return response()->json(['message' => 'Employee ID was not found, please try again!'], 400);
+        }
+
+        try {
+            $info_sheet->update(['PinCde' => '123456']);
+
+            return response()->json(['message' => 'Reset password successful!']);
+        } catch (QueryException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+            ]);
+        }
+    }
 }

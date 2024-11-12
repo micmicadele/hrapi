@@ -28,7 +28,6 @@ class TimeLogsExtractorCtrl extends Controller
             ->where('eRem', '=', 'Active')
             ->where('tDtrBranch.empid', '<', 4000)
             ->where('tEmployee.Division', '=', $request->Division)
-            ->where('tEmployee.PayFreq', '=', $request->PayFreq)
             ->whereBetween('tDtrBranch.trdate', [$request->from, $request->to])
             ->orderBy('trdate', 'asc')
             ->get();

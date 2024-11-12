@@ -347,6 +347,7 @@ class ThirteenthMonthAttendance extends Controller
                         'time_id' => $emp->TimeID,
                     ];
 
+                    //create imaginary table then fetch correct values
                     $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh 
                     FROM DTRFinal 
                     WHERE empid = ? 

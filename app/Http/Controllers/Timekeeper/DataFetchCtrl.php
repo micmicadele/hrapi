@@ -632,10 +632,11 @@ class DataFetchCtrl extends Controller
 
         $no_of_logs = 0;
 
-        $check_log = TDTRBranch::select('empid')
+        $log = TDTRBranch::select('empid')
             ->where('empid', '=', $employee_info->EmpID)
-            ->whereDate('trdate', '=', $date->format('Y-m-d'))
-            ->orderBy('trdate')
+            ->whereDate('trdate', '=', $date->format('Y-m-d'));
+
+        $check_log = $log->orderBy('trdate')
             ->first();
 
         if (empty($check_log)) {
@@ -650,6 +651,10 @@ class DataFetchCtrl extends Controller
             ];
 
             TDTRBranch::create($data);
+        } else {
+            if ($check_log->timeid == 0) {
+                $log->update(['timeid' => $employee_info->TimeID]);
+            }
         }
         ////added remarks to the selection to retrieve it
         $raw_logs = TDTRBranch::select('in1', 'out1', 'in2', 'out2', 'trdate', 'timeid', DB::raw('RTRIM(Remarks) as Remarks'), 'uniqueid')

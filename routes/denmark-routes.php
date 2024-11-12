@@ -99,6 +99,7 @@ Route::group(
         Route::get('/show/{EmpID}', [EmployeeInformationCtrl::class, 'show']);
         Route::get('/fetch-non-hr-data/{EmpID}', [EmployeeInformationCtrl::class, 'dataForNonHR']);
         Route::post('/store', [EmployeeInformationCtrl::class, 'store']);
+        Route::post('/reset-password', [EmployeeInformationCtrl::class, 'resetPassword']);
         Route::post('/upload-image', [EmployeeInformationCtrl::class, 'saveImage']);
         Route::patch('/change-contribution-status/{EmpID}', [EmployeeInformationCtrl::class, 'changeContriStatus']);
         Route::patch('/update/{EmpID}', [EmployeeInformationCtrl::class, 'update']);
