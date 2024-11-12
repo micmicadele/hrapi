@@ -151,8 +151,6 @@ class PayrollAdjustmentCtrl extends Controller
 
     public function saveAdjustmentRequest(Request $request)
     {
-
-
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
         if ($validator->fails()) {
@@ -217,8 +215,6 @@ class PayrollAdjustmentCtrl extends Controller
 
     public function editAdjustmentRequest(Request $request, $adjid)
     {
-
-
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
         if ($validator->fails()) {
