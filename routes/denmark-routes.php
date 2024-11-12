@@ -38,6 +38,7 @@ use App\Http\Controllers\Reports\AdvancesLedgerCtrl;
 use App\Http\Controllers\Reports\AwardsCtrl;
 use App\Http\Controllers\Reports\EmployeeInformationExtractorCtrl;
 use App\Http\Controllers\Reports\LoanLedgerCtrl;
+use App\Http\Controllers\Reports\OvertimeAuthorizationCtrl;
 use App\Http\Controllers\Reports\PayslipCtrl;
 use App\Http\Controllers\Tasks\AcknowledgementLetterCtrl;
 use App\Http\Controllers\Tasks\APECtrl;
@@ -335,6 +336,14 @@ Route::group(
     }
 );
 
+//ot (overtime authorization)
+Route::group(
+    ['prefix' => 'reports/overtime-authorization'],
+    function () {
+        Route::get('/print/{params}', [OvertimeAuthorizationCtrl::class, 'printOvertimeAuthorization']);
+    }
+);
+
 //mrf
 Route::group(
     ['prefix' => 'tasks/mrf'],
@@ -539,10 +548,12 @@ Route::group(
 );
 
 // //timelogs
-Route::group(['prefix' => 'tasks/time-logs-extraction'],
-function() {
-    Route::post('/extract-and-migrate', [TimeLogsExtractorCtrl::class, 'store']);
-});
+Route::group(
+    ['prefix' => 'tasks/time-logs-extraction'],
+    function () {
+        Route::post('/extract-and-migrate', [TimeLogsExtractorCtrl::class, 'store']);
+    }
+);
 
 //approver enrollment
 Route::group(
