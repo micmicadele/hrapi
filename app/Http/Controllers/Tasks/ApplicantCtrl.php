@@ -33,7 +33,8 @@ class ApplicantCtrl extends Controller
      */
     public function index($mrfID)
     {
-        return ApplicantMonitoring::where('mrfID', $mrfID)->get();
+        $data = ApplicantMonitoring::where('mrfID', $mrfID)->get();
+        return response()->json($data);
     }
 
     /**
@@ -161,7 +162,6 @@ class ApplicantCtrl extends Controller
                 ->update(['status' => $request->status]);
 
             $applicant->update($request->all() + ['modifiedDate' => date('Y-m-d')]);
-
 
             return response()->json(['message' => 'Applicant has been updated successfully'], 200);
         } catch (Exception $e) {

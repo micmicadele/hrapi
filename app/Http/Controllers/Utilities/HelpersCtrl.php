@@ -146,6 +146,7 @@ class HelpersCtrl extends Controller
             DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),
             'Positn',
             'Division',
+            'LevelID',
         )
             ->where('EmpID', $EmpID)
             ->first();

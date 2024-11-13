@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Libraries\BranchLibrary;
 use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
@@ -205,13 +206,31 @@ class ManpowerRequestCtrl extends Controller
 
     public function getManpowerRequestByRequestor($id)
     {
-        return ManpowerRequest::select(DB::raw('COUNT(tApplicant.mrfID) as applicants'), DB::raw("STUFF((SELECT ', ' + RTRIM(firstName) + ' ' + RTRIM(lastName) FROM tApplicant where tApplicant.mrfid = tmrf.rsno FOR XML PATH('') ), 1, 2, '') AS applicant_names"), 'tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno')
-            ->leftJoin('tApplicant', 'tApplicant.mrfID', '=', 'tMrf.rsno')
-            ->groupBy('tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno')
-            ->orderBy('rsno', 'desc')
-            ->where('requested_empid', $id)
-            ->where('active', 1)
-            ->get();
+        $util = new HelpersCtrl();
+
+        $id_details = $util->getEmployeeDetails($id);
+
+        if (!empty($id_details)) {
+
+            $query =  ManpowerRequest::select(DB::raw('COUNT(tApplicant.mrfID) as applicants'), DB::raw("STUFF((SELECT ', ' + RTRIM(firstName) + ' ' + RTRIM(lastName) FROM tApplicant where tApplicant.mrfid = tmrf.rsno FOR XML PATH('') ), 1, 2, '') AS applicant_names"), 'tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno')
+                ->leftJoin('tApplicant', 'tApplicant.mrfID', '=', 'tMrf.rsno')
+                ->groupBy('tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno')
+                ->orderBy('rsno', 'desc')
+                ->where('active', 1);
+
+
+            if ($id_details->Division != 'Eternal Gardens - Head Office' && $id_details->LevelID <= 2) {
+                $data =
+                    $query->where('branch', $id_details->Division)
+                    ->get();
+            } else {
+                $data = $query->where('requested_empid', $id)
+                    ->get();
+            }
+            return response()->json($data);
+        }
+
+        return response()->json(['message' => ''], 400);
     }
 
     public function printManpowerRequest($id)

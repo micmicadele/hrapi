@@ -97,7 +97,7 @@ class PayrollAdjustmentCtrl extends Controller
         if ($data->LevelID >= 3) {
             if ($data->PayFreq == 'Monthly') {
                 $data->daily_rate = round(($data->BSAmt * 12) / 365, 2);
-                $data->minute_rate = round(($data->daily_rate) / 8, 2);
+                $data->minute_rate = round((($data->daily_rate) / 8) / 60, 2);
             } else {
                 $data->daily_rate = $data->BSAmt;
                 $data->minute_rate = round(($data->daily_rate) / 8, 2);

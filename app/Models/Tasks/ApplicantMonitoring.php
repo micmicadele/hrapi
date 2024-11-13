@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class ApplicantMonitoring extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+    protected $connection = 'sqlsrv';
 
     protected $table = 'tApplicant';
     protected $primaryKey = "id";
@@ -24,6 +24,7 @@ protected $connection = 'sqlsrv';
         'interviewDate',
         'presidentApprovalDate',
         'preEmpDate',
+        'preEmpDateTo',
         'preEmpStatus',
         'BIreport',
         'targetHiringdate',
