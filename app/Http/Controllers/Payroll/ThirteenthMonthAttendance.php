@@ -53,7 +53,17 @@ class ThirteenthMonthAttendance extends Controller
             $basic_salary = (float) $emp['bsamt'];
             $level_id = (int) $emp['LevelID'];
 
-            $total = AttendanceSummaryThirtheent::select(DB::raw('SUM(days_worked) as days_worked'), DB::raw('SUM(absences) as absences'), DB::raw('SUM(suspensions) as suspensions'))
+            $total = AttendanceSummaryThirtheent::select(
+                DB::raw('SUM(days_worked) as days_worked'), 
+                DB::raw('SUM(absences) as absences'), 
+                DB::raw('SUM(suspensions) as suspensions'),
+                DB::raw('SUM(vacation_leave) as vacation_leave'),
+                DB::raw('SUM(sick_leave) as sick_leave'),
+                DB::raw('SUM(paternity_leave) as paternity_leave'),
+                DB::raw('SUM(maternity_leave) as maternity_leave'),
+                DB::raw('SUM(bereavement_leave) as bereavement_leave'),
+                DB::raw('SUM(emergency_leave) as emergency_leave'),
+            )
                 ->where('crediting_year', '=', $request->year)
                 ->where('EmpID', '=', $employee_id)
                 ->first();
@@ -84,7 +94,14 @@ class ThirteenthMonthAttendance extends Controller
                 'division' => $division,
                 'pay_freq' => $pay_freq,
                 'absences' => (float) $total->absences,
-                'total_days_worked' => (float) $total->days_worked,
+                'total_days_worked' => (float) $total->days_worked + 
+                    (float) $total->emergency_leave + 
+                    (float) $total->bereavement_leave + 
+                    (float) $total->paternity_leave + 
+                    (float) $total->maternity_leave + 
+                    (float) $total->paternity_leave + 
+                    (float) $total->sick_leave +
+                    (float) $total->vacation_leave,
                 'total_suspensions' => (float) $total->suspensions,
                 'crediting_year' => $request->year,
             ];
@@ -198,7 +215,17 @@ class ThirteenthMonthAttendance extends Controller
 
             $level_id = (int) $emp['LevelID'];
 
-            $total = AttendanceSummaryThirtheent::select(DB::raw('SUM(days_worked) as days_worked'), DB::raw('SUM(absences) as absences'), DB::raw('SUM(suspensions) as suspensions'))
+            $total = AttendanceSummaryThirtheent::select(
+                DB::raw('SUM(days_worked) as days_worked'), 
+                DB::raw('SUM(absences) as absences'), 
+                DB::raw('SUM(suspensions) as suspensions'),
+                DB::raw('SUM(vacation_leave) as vacation_leave'),
+                DB::raw('SUM(sick_leave) as sick_leave'),
+                DB::raw('SUM(paternity_leave) as paternity_leave'),
+                DB::raw('SUM(maternity_leave) as maternity_leave'),
+                DB::raw('SUM(bereavement_leave) as bereavement_leave'),
+                DB::raw('SUM(emergency_leave) as emergency_leave'),
+            )
                 ->where('crediting_year', '=', $year)
                 ->where('EmpID', '=', $employee_id)
                 ->first();
@@ -230,7 +257,13 @@ class ThirteenthMonthAttendance extends Controller
                 'pay_freq' => $pay_freq,
                 'absences' => (float) $total->absences,
                 'total_suspensions' => (float) $total->suspensions,
-                'total_days_worked' => (float) $total->days_worked,
+                'total_days_worked' => (float) $total->days_worked + 
+                    (float) $total->emergency_leave + 
+                    (float) $total->bereavement_leave + 
+                    (float) $total->maternity_leave + 
+                    (float) $total->paternity_leave + 
+                    (float) $total->sick_leave +
+                    (float) $total->vacation_leave,
                 'crediting_year' => $year,
                 'breakdown' => $monthly_breakdown,
             ];
