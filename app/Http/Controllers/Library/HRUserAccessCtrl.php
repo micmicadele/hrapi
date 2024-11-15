@@ -16,18 +16,18 @@ class HRUserAccessCtrl extends Controller
      */
 
     protected $rules = [
-        'empid' => ['required', 'string'],
+        'emp_id' => ['required', 'string'],
         'divisions' => ['required', 'string'],
     ];
 
     protected $messages = [
-        'empid.required' => 'Please indicate Employee!',
+        'emp_id.required' => 'Please indicate Employee!',
         'divisions.required' => 'Please indicate division!',
     ];
 
     public function index()
     {
-        $data = Menu::orderBy('empid', 'asc')->get();
+        $data = Menu::orderBy('emp_id', 'asc')->get();
 
         return response()->json($data);
     }
