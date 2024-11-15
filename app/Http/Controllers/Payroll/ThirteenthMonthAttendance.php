@@ -783,7 +783,9 @@ class ThirteenthMonthAttendance extends Controller
 
         $discreps = $sum_val->sum_absent +  $sum_val->sum_sus +  $total_rest_days
             +  $sum_val->sum_vl + $sum_val->sum_el +  $sum_val->sum_sl  +  $sum_val->sum_bl +  $sum_val->sum_ml +
-            $sum_val->sum_pl + $special_holiday + $legal_holiday + $sum_val->sum_wsus;
+            $sum_val->sum_pl + $special_holiday + $legal_holiday + $sum_val->sum_wsus +  $ot_rendered['special_ot']
+            +  $ot_rendered['legal_ot'] +  $ot_rendered['rd_ot'] +  $ot_rendered['rd_less_8_ot'] +  $ot_rendered['special_less_8_ot']
+            +  $ot_rendered['legal_less_8_ot'];
 
         //add up total days worked
         $total_days_worked = (float) $employee_details->total_days - (float) $discreps;
