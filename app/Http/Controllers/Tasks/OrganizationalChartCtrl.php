@@ -386,11 +386,11 @@ class OrganizationalChartCtrl extends Controller
 
             $ee_data = $employees->distinct('Supervisor')
                 ->get();
-            
+
             $value->row = $ee_data;
 
-            foreach($value->row as &$employees_under) {
-                 $under = EmployeeInformation::select(
+            foreach ($value->row as &$employees_under) {
+                $under = EmployeeInformation::select(
                     DB::raw("RTRIM(CONCAT(Lname, ', ', Fname, ' ', LEFT(Mname,1), '.')) as name"),
                     DB::raw("RTRIM(tEmployee.Positn) as position"),
                     "img_src",
@@ -399,15 +399,16 @@ class OrganizationalChartCtrl extends Controller
                     ->where('tLBT_Users.Supervisor', '=', $employees_under->Supervisor)
                     ->where('LevelID', '=', $Level)
                     ->where('eRem', '=', 'Active');
-    
+
                 if ($division == 'Eternal Gardens - Head Office') {
                     $under->where('Department', '=', $department);
                 }
-    
+
                 $employees_under->under = $under->get();
             }
         }
-       
+
+
         $pdf = Pdf::loadView('OrgChart.print-org-chart', ['head' => $head, 'rows' => $row_data])->setPaper('letter', 'landscape');
         return $pdf->stream('Organizational_Chart_' . $brcode . '_pdf');
     }

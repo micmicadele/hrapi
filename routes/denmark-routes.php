@@ -340,6 +340,7 @@ Route::group(
 Route::group(
     ['prefix' => 'reports/overtime-authorization'],
     function () {
+        Route::get('/extract/{params}', [OvertimeAuthorizationCtrl::class, 'extractOvertime']);
         Route::get('/print/{params}', [OvertimeAuthorizationCtrl::class, 'printOvertimeAuthorization']);
     }
 );
