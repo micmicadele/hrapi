@@ -27,7 +27,7 @@ class OvertimeAuthorizationCtrl extends Controller
 
         $head = $library->getBranch($BrCode);
 
-        $data = OTHist::select(DB::raw('RTRIM(tLBT_OtHist.purpose) as purpose'), 'tLBT_OtHist.starttime', 'tLBT_OtHist.endtime', DB::raw("CONCAT(RTRIM(tEmployee.Lname), ', ', RTRIM(tEmployee.Fname), ' ', LEFT(tEmployee.Mname,1)) as Wname"), DB::raw('RTRIM(tEmployee.Department) as Department'))
+        $data = OTHist::select(DB::raw('RTRIM(tLBT_OtHist.purpose) as purpose'), 'tLBT_OtHist.starttime', 'tLBT_OtHist.FinalStatus', 'tLBT_OtHist.endtime', DB::raw("CONCAT(RTRIM(tEmployee.Lname), ', ', RTRIM(tEmployee.Fname), ' ', LEFT(tEmployee.Mname,1)) as Wname"), DB::raw('RTRIM(tEmployee.Department) as Department'))
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tLBT_OtHist.EmpId')
             ->where('tEmployee.Division', '=', $head->BrLoc)
             ->where('tEmployee.eRem', '=', 'Active')

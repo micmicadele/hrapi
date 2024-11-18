@@ -52,6 +52,11 @@
     $logo = 'eg_logo.png';
     }
 
+    $status = (array) [
+    '0' => 'Pending',
+    '1' => 'Approved',
+    '2' => 'Disapproved',
+    ];
     @endphp
 
     <body>
@@ -145,10 +150,11 @@
                     <tr style="border:1px solid #A7A7A7; text-align:center;">
                         <th width="5%" style="color:white;">No.</th>
                         <th width="25%" style="color:white;">Name of Employee</th>
-                        <th width="25%" style="color:white;">Department</th>
-                        <th width="25%" style="color:white;">Purpose</th>
+                        <th width="20%" style="color:white;">Department</th>
+                        <th width="20%" style="color:white;">Purpose</th>
                         <th width="10%" style="color:white;">From</th>
                         <th width="10%" style="color:white;">To</th>
+                        <th width="10%" style="color:white;">Status</th>
                     </tr>
                 </table>
 
@@ -171,10 +177,11 @@
 
                         <td width=" 5%" style="text-align: center;  padding-top:5px; padding-bottom:5px;">{{$row_count}}</td>
                         <td width="25%" style="text-align: left;  padding-top:5px; padding-bottom:5px;">{{$ot_details->Wname}}</td>
-                        <td width="25%" style="text-align: left;  padding-top:5px; padding-bottom:5px;">{{$ot_details->Department}}</td>
-                        <td width="25%" style="text-align: left;  padding-top:5px; padding-bottom:5px;">{{$ot_details->purpose}}</td>
+                        <td width="20%" style="text-align: left;  padding-top:5px; padding-bottom:5px;">{{$ot_details->Department}}</td>
+                        <td width="20%" style="text-align: left;  padding-top:5px; padding-bottom:5px;">{{$ot_details->purpose}}</td>
                         <td width="10%" style="text-align: center;  padding-top:5px; padding-bottom:5px;">{{date('n-j h:i A',strtotime($ot_details->starttime))}}</td>
                         <td width="10%" style="text-align: center;  padding-top:5px; padding-bottom:5px;">{{date('n-j h:i A',strtotime($ot_details->endtime))}}</td>
+                        <td width="10%" style="text-align: center;  padding-top:5px; padding-bottom:5px;">{{$status[$ot_details->FinalStatus]}}</td>
                     </tr>
 
                     <!-- PAGE BREAK -->
@@ -196,10 +203,11 @@
                     <tr style="border:1px solid #A7A7A7; text-align:center;">
                         <th width="5%" style="color:white;">No.</th>
                         <th width="25%" style="color:white;">Name of Employee</th>
-                        <th width="25%" style="color:white;">Department</th>
-                        <th width="25%" style="color:white;">Purpose</th>
+                        <th width="20%" style="color:white;">Department</th>
+                        <th width="20%" style="color:white;">Purpose</th>
                         <th width="10%" style="color:white;">From</th>
                         <th width="10%" style="color:white;">To</th>
+                        <th width="10%" style="color:white;">Status</th>
                     </tr>
                 </table>
 
