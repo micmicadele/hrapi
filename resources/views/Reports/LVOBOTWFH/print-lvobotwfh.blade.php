@@ -32,6 +32,20 @@
         .page-number:before {
             content: "Page: " counter(page);
         }
+
+
+        .chip {
+            display: inline-block;
+            padding: 0 12px;
+            height: 30px;
+            font-size: 12px;
+            line-height: 22px;
+            border-radius: 16px;
+            background-color: #03b6fc;
+            color: black;
+            text-align: center;
+            white-space: nowrap;
+        }
     </style>
 </head>
 
@@ -39,17 +53,17 @@
     <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
 
         @php
-            $logo = 'eg_group_new.png';
+        $logo = 'eg_group_new.png';
 
-            $types = (array) [
-                'LV' => 'LEAVE',
-                'OT' => 'OVERTIME',
-                'UT' => 'UNDERTIME',
-                'OBT' => 'OFFICIAL BUSINESS TRIP',
-                'OBL' => 'OFFICIAL BUSINESS LUNCH',
-                'CRD' => 'CHANGE REST DAY',
-                'WFH' => 'WORK FROM HOME',
-            ];
+        $types = (array) [
+        'LV' => 'LEAVE',
+        'OT' => 'OVERTIME',
+        'UT' => 'UNDERTIME',
+        'OBT' => 'OFFICIAL BUSINESS TRIP',
+        'OBL' => 'OFFICIAL BUSINESS LUNCH',
+        'CRD' => 'CHANGE REST DAY',
+        'WFH' => 'WORK FROM HOME',
+        ];
 
         @endphp
         <!-- Define header and footer blocks before your content -->
@@ -96,49 +110,58 @@
                         Status</th>
                 </tr>
                 @php
-                    $total_rows = 0;
+                $total_rows = 0;
 
-                    $status = (array) [
-                        '0' => 'Pending',
-                        '1' => 'Done',
-                        '2' => 'Disapproved',
-                    ];
+                $status = (array) [
+                '0' => 'Pending',
+                '1' => 'Approved',
+                '2' => 'Disapproved',
+                ];
                 @endphp
                 @foreach ($data as $details)
-                    <tr>
-                        <td width='28mm' height='15' style=" text-align:center; font-size:12px; ">
-                            {{ date('F d, Y', strtotime($details->date_filed)) }}</td>
-                        <td width='41mm' height='15' style=" text-align:center; font-size:12px; ">
-                            {{ $details->first_date }} </br> {{ $details->second_date == null ? '' : $details->second_date }}</td>
-                        <td width='43mm' height='15' style=" text-align:left; font-size:12px; ">
-                            {{ $details->particulars }}</td>
-                        <td width='25mm' height='15' style=" text-align:center; font-size:12px; ">
-                            {{ trim($details->first_approver) == '0 |' ? '-' : $details->first_approver }}</td>
-                        <td width='25mm' height='15' style=" text-align:center; font-size:12px; ">
-                            {{ trim($details->second_approver) == '0 |' ? '-' : $details->second_approver }}</td>
-                        <td width='25mm' height='15' style=" text-align:center; font-size:12px; ">
-                            {{ trim($details->third_approver) == '0 |' ? '-' : $details->third_approver }}</td>
-                        <td width='25mm' height='15' style=" text-align:center; font-size:12px; ">
-                            {{ trim($details->fourth_approver) == '0 |' ? '-' : $details->fourth_approver }}</td>
-                        <td width='25mm' height='15' style=" text-align:center; font-size:12px; ">
-                            {{ trim($details->fifth_approver) == '0 |' ? '-' : $details->fifth_approver }}</td>
-                        <td width='15mm' height='15' style=" text-align:center; font-size:12px; ">
-                            {{ $status[$details->status] }}</td>
-                    </tr>
+                <tr>
+                    <td width='28mm' height='15' style=" text-align:center; font-size:12px; ">
+                        {{ date('F d, Y', strtotime($details->date_filed)) }}
+                    </td>
+                    <td width='41mm' height='15' style=" text-align:center; font-size:12px; ">
+                        {{ $details->first_date }} </br> {{ $details->second_date == null ? '' : $details->second_date }}
+                    </td>
+                    <td width='43mm' height='15' style=" text-align:left; font-size:12px; ">
+                        {{ $details->particulars }}
+                    </td>
+                    <td width='25mm' height='15' style=" text-align:center; font-size:12px; ">
+                        {{ trim($details->first_approver) == '0 |' ? '-' : $details->first_approver }}
+                    </td>
+                    <td width='25mm' height='15' style=" text-align:center; font-size:12px; ">
+                        {{ trim($details->second_approver) == '0 |' ? '-' : $details->second_approver }}
+                    </td>
+                    <td width='25mm' height='15' style=" text-align:center; font-size:12px; ">
+                        {{ trim($details->third_approver) == '0 |' ? '-' : $details->third_approver }}
+                    </td>
+                    <td width='25mm' height='15' style=" text-align:center; font-size:12px; ">
+                        {{ trim($details->fourth_approver) == '0 |' ? '-' : $details->fourth_approver }}
+                    </td>
+                    <td width='25mm' height='15' style=" text-align:center; font-size:12px; ">
+                        {{ trim($details->fifth_approver) == '0 |' ? '-' : $details->fifth_approver }}
+                    </td>
+                    <td width='15mm' height='15' style=" text-align:center; font-size:12px; color: white; ">
+                        <div class="chip"> {{ $status[$details->status] }}</div>
+                    </td>
+                </tr>
 
-                    @php
-                        $total_rows++;
+                @php
+                $total_rows++;
 
-                        if(strlen($details->particulars) > 55) {   
-                        $total_rows++;
-                        }
+                if(strlen($details->particulars) > 55) {
+                $total_rows++;
+                }
 
-                    @endphp
+                @endphp
 
-                    @if ($total_rows == 15)
-                        @php
-                            $total_rows = 0;
-                        @endphp
+                @if ($total_rows == 15)
+                @php
+                $total_rows = 0;
+                @endphp
             </table>
         </div>
         <footer>

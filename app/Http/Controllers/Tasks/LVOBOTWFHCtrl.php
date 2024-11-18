@@ -61,10 +61,13 @@ class LVOBOTWFHCtrl extends Controller
     public function delete(Request $request)
     {
 
+        $month = date('F', strtotime($request->first_date));
+        $year = date('Y', strtotime($request->first_date));
+
         //check if payroll is posted
         $is_posted = PayMaster::select('empid')
-            ->where('pmonth', '=', '')
-            ->where('pyear', '=', '')
+            ->where('pmonth', '=', $month)
+            ->where('pyear', '=', $year)
             ->first();
 
         if (!empty($is_posted)) {
@@ -73,14 +76,23 @@ class LVOBOTWFHCtrl extends Controller
 
         //check if with finalized dtr
         $is_finalized = DTRFinal::select('empid')
-            ->where('pmonth', '=', '')
-            ->where('pyear', '=', '')
+            ->where('pmonth', '=', $month)
+            ->where('pyear', '=', $year)
             ->first();
 
         if (!empty($is_finalized)) {
             return response()->json(['message' => 'Action is cancelled, DTR is already finalized!']);
         }
 
+        $tables = (array) [
+            'LV' => (object) ['hist' => "tLBT_LvHist", 'approved' => ''],
+            'OBT' => (object) ['hist' => "tLBT_ObHist", 'approved' => ''],
+            'OT' => (object) ['hist' => "tLBT_OtHist", 'approved' => ''],
+            'UT' => (object) ['hist' => "tLBT_UtHist", 'approved' => ''],
+            'CRD' => (object) ['hist' => "tLBT_CdrHist", 'approved' => ''],
+            'OBL' => (object) ['hist' => "tLBT_ObLunch", 'approved' => ''],
+            'WFH' => (object) ['hist' => "tLBT_WfhHist", 'approved' => ''],
+        ];
 
         //check all necessary.
         //add history
@@ -150,7 +162,7 @@ class LVOBOTWFHCtrl extends Controller
 
         //view
         $pdf = Pdf::loadView('Reports.LVOBOTWFH.print-lvobotwfh', ['data' => $data, 'header' => $parameters])->setPaper('letter', 'landscape');
-        return $pdf->stream('Record_LIST_'.$parameters->Employee.'_'.$parameters->Type.'_' . $parameters->start_date.'-'.$parameters->end_date . '.pdf');
+        return $pdf->stream('Record_LIST_' . $parameters->Employee . '_' . $parameters->Type . '_' . $parameters->start_date . '-' . $parameters->end_date . '.pdf');
     }
 
     public function getSignatories($EmpID)

@@ -8,13 +8,15 @@ use Illuminate\Database\Eloquent\Model;
 class Menu extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+    protected $connection = 'sqlsrv';
 
     protected $table = 'hr_user_access_menu';
 
     protected $fillable = [
         'emp_id',
         'menu_id',
+        'division',
+        'pay_freq',
         'added_by',
         'modified_at',
     ];
