@@ -13,6 +13,9 @@ return new class extends Migration
     {
         Schema::create('staff_scheduling_body', function (Blueprint $table) {
             $table->id();
+            $table->string('head_id');
+            $table->string('EmpID');
+            $table->string('');
             $table->timestamps();
         });
     }
