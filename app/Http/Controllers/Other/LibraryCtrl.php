@@ -114,7 +114,7 @@ class LibraryCtrl extends Controller
     public function getEmployeesOfBranch(Request $request)
     {
         $year = $request->year;
-        $employees = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+        $employees = tEmployee::select(DB::raw('RTRIM(Wname) as wname'), 'EmpID')
             ->where('eRem', '=', 'Active')
             ->where('Division', '=', $request->branch)
             ->whereNotIn('EmpID', function ($query) use ($year) {
@@ -129,6 +129,18 @@ class LibraryCtrl extends Controller
         if ($employees) {
             return response()->json($employees);
         }
+    }
+
+    public function getEmployeesByBranch(Request $request)
+    {
+        $employees = tEmployee::select(DB::raw('RTRIM(Wname) as wname'), 'EmpID')
+            ->where('eRem', '=', 'Active')
+            ->where('Division', '=', $request->Branches)
+            ->where('EmpID', '<', 4000)
+            ->orderBy('wname')
+            ->get();
+
+        return response()->json($employees);
     }
 
     public function getCutoffs()

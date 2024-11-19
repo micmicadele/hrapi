@@ -10,42 +10,50 @@ use Illuminate\Http\Request;
 class StaffSchedulingCtrl extends Controller
 {
     //
-    public function getAllSchedules(Request $request)
-    {
-        $query_param = (array) [
-            $request->start_period,
-            $request->end_period,
-        ];
+    protected $rules = [
+        'division' => ['required'],
+        'period_from' => ['required'],
+        'period_to' => ['required'],
+    ];
 
+    protected $messages = [
+        'division.required' => 'Please select division!',
+        'period_from.required' => 'Please indicate start period!',
+        'period_to.required' => 'Please indicate end period!',
+    ];
+
+    public function index()
+    {
         $staff_schedules = StaffScheduling::select('*')
-            ->whereIn('schedule_start', $query_param)
-            ->where('status', '!=', 3)
+            ->orderBy('period_to', 'desc')
             ->get();
-        //3 is cancelled
 
         return response()->json($staff_schedules);
     }
 
-    public function save(Request $request)
-    {
-    }
+    public function store(Request $request) {}
 
-    public function show($empid, $sched_id)
-    {
+    public function update(Request $request, $id) {}
 
-        $schedule = StaffScheduling::where('EmpID', $empid)
-            ->where('sched_id', $sched_id)
-            ->first();
+    public function show($id)
+    {
+        $schedule = StaffScheduling::find($id);
 
         if (!empty($schedule)) {
 
-            $sched_body = StaffSchedulingBody::where('sched_id', $sched_id)
-                ->orderBy('trdate')
+            $sched_body = StaffSchedulingBody::where('head_id', $id)
+                ->orderBy('EmpID')
                 ->get();
 
-            return response()->json(['head' => $schedule, 'body' => $sched_body]);
+            $schedule->body = $sched_body;
+
+            return response()->json($schedule);
         }
 
         return response()->json(['message' => 'Schedule does not exist.'], 400);
     }
+
+    public function delete($id) {}
+
+    public function approveSchedule(Request $request) {}
 }

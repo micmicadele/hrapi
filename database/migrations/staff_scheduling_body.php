@@ -15,7 +15,14 @@ return new class extends Migration
             $table->id();
             $table->string('head_id');
             $table->string('EmpID');
-            $table->string('');
+            $table->integer('mondayID')->default(0);
+            $table->integer('tuesdayID')->default(0);
+            $table->integer('wednesdayID')->default(0);
+            $table->integer('thursdayID')->default(0);
+            $table->integer('fridayID')->default(0);
+            $table->integer('saturdayID')->default(0);
+            $table->integer('sundayID')->default(0);
+            $table->integer('status')->default(0);
             $table->timestamps();
         });
     }
