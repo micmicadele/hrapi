@@ -18,6 +18,7 @@ use App\Http\Controllers\Employee\TimeLogsCtrl;
 use App\Http\Controllers\Employee\TrainingBondCtrl;
 use App\Http\Controllers\Library\DepartmentCtrl;
 use App\Http\Controllers\Library\DivisionCtrl;
+use App\Http\Controllers\Library\LogsEncoderCtrl;
 use App\Http\Controllers\Tasks\ApplicantCtrl;
 use App\Http\Controllers\Library\HolidayCtrl;
 use App\Http\Controllers\Library\LeaveLedgerCtrl;
@@ -589,6 +590,19 @@ Route::group(
         Route::post('/load-holidays', [HolidayCtrl::class, 'loadLegalHolidays']);
         Route::patch('/{id}', [HolidayCtrl::class, 'update']);
         Route::delete('/{UserID}/{id}', [HolidayCtrl::class, 'destroy']);
+    }
+);
+
+//logs-encoder
+Route::group(
+    ['prefix' => 'libraries/logs-encoder'],
+    function () {
+        Route::get('/', [LogsEncoderCtrl::class, 'index']);
+        Route::get('/{id}', [LogsEncoderCtrl::class, 'show']);
+        Route::get('/fetch-managers/{encoder_id}/{is_hr}', [LogsEncoderCtrl::class, 'fetchManager']);
+        Route::post('/', [LogsEncoderCtrl::class, 'store']);
+        Route::patch('/{id}', [LogsEncoderCtrl::class, 'update']);
+        Route::delete('/{id}', [LogsEncoderCtrl::class, 'delete']);
     }
 );
 

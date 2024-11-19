@@ -5,9 +5,20 @@ namespace App\Http\Controllers\Tasks;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
-use App\Models\Libraries\LeaveHistory;
+use App\Models\Libraries\ApprovedCRD;
+use App\Models\Libraries\ApprovedOB;
+use App\Models\Libraries\ApprovedOBL;
+use App\Models\Libraries\ApprovedOvertime;
+use App\Models\Libraries\ApprovedWFH;
+use App\Models\Libraries\LeaveHist;
+use App\Models\Libraries\OBApplications;
+use App\Models\Libraries\OTHist;
+use App\Models\Libraries\UTHist;
+use App\Models\Libraries\WFHApplications;
 use App\Models\PayrollExtraction\DTRFinal;
+use App\Models\PayrollExtraction\LVMgt;
 use App\Models\PayrollExtraction\PayMaster;
+use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\Tasks\EmployeeEnrollment;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
@@ -60,6 +71,16 @@ class LVOBOTWFHCtrl extends Controller
 
     public function delete(Request $request)
     {
+        $helper = new HelpersCtrl();
+
+        $history_data = (object) [
+            'program_name' => 'HRv2 LVOBOTWFH Monitoring',
+            'action_type' => 'Removal of Record',
+            'UserID' => $request?->UserID,
+            'employee' => null,
+        ];
+
+        $helper->saveTransactionHistory($history_data);
 
         $month = date('F', strtotime($request->first_date));
         $year = date('Y', strtotime($request->first_date));
@@ -68,6 +89,7 @@ class LVOBOTWFHCtrl extends Controller
         $is_posted = PayMaster::select('empid')
             ->where('pmonth', '=', $month)
             ->where('pyear', '=', $year)
+            ->where('spay', '1')
             ->first();
 
         if (!empty($is_posted)) {
@@ -80,23 +102,43 @@ class LVOBOTWFHCtrl extends Controller
             ->where('pyear', '=', $year)
             ->first();
 
-        if (!empty($is_finalized)) {
+        $is_temp_finalized = TempDTRFinal::select('empid')
+            ->where('pmonth', '=', $month)
+            ->where('pyear', '=', $year)
+            ->first();
+
+        if (!empty($is_finalized) || !empty($is_temp_finalized)) {
             return response()->json(['message' => 'Action is cancelled, DTR is already finalized!']);
         }
 
         $tables = (array) [
-            'LV' => (object) ['hist' => "tLBT_LvHist", 'approved' => ''],
-            'OBT' => (object) ['hist' => "tLBT_ObHist", 'approved' => ''],
-            'OT' => (object) ['hist' => "tLBT_OtHist", 'approved' => ''],
-            'UT' => (object) ['hist' => "tLBT_UtHist", 'approved' => ''],
-            'CRD' => (object) ['hist' => "tLBT_CdrHist", 'approved' => ''],
-            'OBL' => (object) ['hist' => "tLBT_ObLunch", 'approved' => ''],
-            'WFH' => (object) ['hist' => "tLBT_WfhHist", 'approved' => ''],
+            'LV' => (object) ['hist' => LeaveHist::class, 'approved' =>  LVMgt::class],
+            'OBT' => (object) ['hist' => OBApplications::class, 'approved' => ApprovedOB::class],
+            'OT' => (object) ['hist' => OTHist::class, 'approved' => ApprovedOvertime::class],
+            'UT' => (object) ['hist' => UTHist::class, 'approved' => UTHist::class],
+            'CRD' => (object) ['hist' => ApprovedCRD::class, 'approved' => ApprovedCRD::class],
+            'OBL' => (object) ['hist' => ApprovedOBL::class, 'approved' => ApprovedOBL::class],
+            'WFH' => (object) ['hist' => WFHApplications::class, 'approved' => ApprovedWFH::class],
         ];
 
         //check all necessary.
         //add history
-        //remove from lvmgt and lvhistory
+        $approvedModel = $tables[$request->type]->approved;
+        $histModel = $tables[$request->type]->hist;
+
+        $approvedInstance = new $approvedModel();
+        $histInstance = new $histModel();
+
+        try {
+
+            $hist_data = $histInstance::find($request->RecordNo);
+
+            if (!empty($hist_data)) {
+                $approved_data = $approvedInstance::where();
+            }
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 400);
+        }
     }
 
     public function show(Request $request)
