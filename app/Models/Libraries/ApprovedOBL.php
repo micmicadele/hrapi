@@ -8,6 +8,26 @@ use Illuminate\Database\Eloquent\Model;
 class ApprovedOBL extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+    protected $connection = 'sqlsrv';
     protected $table = 'tLBT_ObLunch';
+
+    protected $primaryKey = 'RecordNo';
+
+    protected $fillable = [
+        'EmpID',
+        'OBDate',
+        'DateFiled',
+        'Purpose',
+        'Approved1',
+        'Approved2',
+        'Approved3',
+        'Approved4',
+        'FinalStatus',
+        'Remarks',
+        'Cancelled',
+        'uid',
+        'fowardto',
+    ];
+
+    public $timestamps = false;
 }

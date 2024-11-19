@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class LeaveHistory extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+    protected $connection = 'sqlsrv';
 
     protected $table = 'hr_tbl_leavehist';
     protected $primaryKey = 'empid';

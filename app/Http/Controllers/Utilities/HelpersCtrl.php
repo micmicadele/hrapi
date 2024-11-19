@@ -144,8 +144,12 @@ class HelpersCtrl extends Controller
         $data = tEmployee::select(
             'EmpID',
             DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),
-            'Positn',
-            'Division',
+            DB::raw(
+                'RTRIM(Positn) as Positn'
+            ),
+            DB::raw(
+                'RTRIM(Division) as Division'
+            ),
             'LevelID',
         )
             ->where('EmpID', $EmpID)
