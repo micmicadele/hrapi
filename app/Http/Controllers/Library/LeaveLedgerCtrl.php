@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class LeaveLedgerCtrl extends Controller
-{   
+{
     protected $rules = [
         'vlearned' => ['required', 'numeric'],
         'slearned' => ['required', 'numeric'],
@@ -33,7 +33,7 @@ class LeaveLedgerCtrl extends Controller
      */
     public function index($year)
     {
-        
+
 
         $table = $year < date('Y') ? 'hr_tbl_leavehist_hist' : 'hr_tbl_leavehist';
 
@@ -107,7 +107,7 @@ class LeaveLedgerCtrl extends Controller
             $data = Adjustment::select('minday as total', 'adjnumber', 'adjid', 'descript', 'uid', 'pmonth as date')
                 ->where('empid', '=', $empid)
                 ->where('pyear', '=', $year)
-                ->whereIn('adjid', ['5','6'])
+                ->whereIn('adjid', ['5', '6'])
                 ->orderBy('uid')
                 ->get();
 
@@ -116,7 +116,7 @@ class LeaveLedgerCtrl extends Controller
             $data = SMAdjustment::select('minday as total', 'adjid', 'adjnumber', 'descript', 'startperiod as date')
                 ->where('startperiod', '=', $date_periods->start_period)
                 ->where('endperiod', '=', $date_periods->end_period)
-                ->whereIn('adjid', ['5','6'])
+                ->whereIn('adjid', ['5', '6'])
                 ->orderBy('startperiod')
                 ->get();
 
@@ -133,7 +133,7 @@ class LeaveLedgerCtrl extends Controller
     public function show($EmpID, $year)
     {
         try {
-            
+
 
             $table = $year < date('Y') ? 'hr_tbl_leavehist_hist' : 'hr_tbl_leavehist';
 
@@ -173,7 +173,7 @@ class LeaveLedgerCtrl extends Controller
     public function getLeaveCreditsOfAllEmployees(Request $request)
     {
         set_time_limit(0);
-        
+
         $helper = new HelpersCtrl();
         $date_periods = $this->dateRangeHandler($request->year, 1);
 
@@ -225,7 +225,6 @@ class LeaveLedgerCtrl extends Controller
     public function getLeaveCreditsOnDateRange(Request $request)
     {
         set_time_limit(0);
-        
 
         $date_periods = $this->dateRangeHandler($request->year, 1);
 
@@ -234,8 +233,6 @@ class LeaveLedgerCtrl extends Controller
         $ee_data = tEmployee::select('EmpID', 'wname', 'dHired', 'Positn', 'Division')
             ->whereBetween('dHired', [$date_periods->start_period, $date_periods->end_period])
             ->where('eRem', '=', 'Active')
-            ->where('PayFreq', '=', 'Monthly')
-            ->where('Division', '!=', 'Eternal Gardens - Head Office')
             ->orderBy('wname', 'asc')
             ->get();
 
@@ -295,10 +292,10 @@ class LeaveLedgerCtrl extends Controller
     {
         //define post data
         $pay_year = (int) $pay_year;
-        $pay_month = $pay_month;
+        $pmonth = $pay_month;
 
         //date range (start and end) on chosen month
-        $start_period = $pay_year . '-' . $pay_month . '-' . '01';
+        $start_period = $pay_year . '-' . $pmonth . '-' . '01';
         $end_period =  date('Y-m-t', strtotime($pay_year . '-12-31'));
 
         //return object
