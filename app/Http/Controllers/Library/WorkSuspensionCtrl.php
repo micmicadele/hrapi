@@ -115,7 +115,7 @@ class WorkSuspensionCtrl extends Controller
             $data = WorkSuspension::find($id);
 
             return response()->json($data);
-        } catch (\Illuminate\Database\QueryException $ex) {
+        } catch (QueryException $ex) {
             return response()->json(['message' => $ex->getMessage()], 400);
             // Note any method of class PDOException can be called on $ex.
         }
@@ -154,7 +154,7 @@ class WorkSuspensionCtrl extends Controller
             }
 
             return response()->json(['message' => 'Unable to proceed, action was cancelled. please try again.'], 400);
-        } catch (\Illuminate\Database\QueryException $ex) {
+        } catch (QueryException $ex) {
             return response()->json(['message' => $ex->getMessage()], 400);
             // Note any method of class PDOException can be called on $ex.
         }
