@@ -77,7 +77,7 @@ class TimeSchedCtrl extends Controller
             $data = TimeSchedLibrary::find($id);
 
             return response()->json($data);
-        } catch (\Illuminate\Database\QueryException $ex) {
+        } catch (QueryException $ex) {
             return response()->json(['message' => $ex->getMessage()], 400);
             // Note any method of class PDOException can be called on $ex.
         }
@@ -109,6 +109,26 @@ class TimeSchedCtrl extends Controller
                 'success' => false,
                 'message' => 'Error: ' . $e->getMessage()
             ]);
+        }
+    }
+
+    public function changeStatus($id)
+    {
+        try {
+            $data = TimeSchedLibrary::find($id);
+
+            if (!empty($data)) {
+                $status = ($data->time_status == 0) ? 1 : 0;
+
+                $data->update(['time_status' => $status]);
+
+                return response()->json(['message' => 'Status has been changed!']);
+            }
+
+            return response()->json(['message' => 'Time ID does not exist, please try again!'], 400);
+        } catch (QueryException $ex) {
+            return response()->json(['message' => $ex->getMessage()], 400);
+            // Note any method of class PDOException can be called on $ex.
         }
     }
 }

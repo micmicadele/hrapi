@@ -39,14 +39,14 @@
     <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
 
         @php
-            // initialize
-            date_default_timezone_set('Asia/Hong_Kong');
-            $now = new DateTime();
-            $hired_date = new DateTime($head->dHired);
-            $interval = $now->diff($hired_date);
+        // initialize
+        date_default_timezone_set('Asia/Hong_Kong');
+        $now = new DateTime();
+        $hired_date = new DateTime($head->dHired);
+        $interval = $now->diff($hired_date);
 
-            // Calculate the total number of months
-            $total_months = $interval->y * 12 + $interval->m;
+        // Calculate the total number of months
+        $total_months = $interval->y * 12 + $interval->m;
         @endphp
         <!-- Define header and footer blocks before your content -->
         <header>
@@ -126,37 +126,37 @@
 
             {{-- check if prob or regular --}}
             @if ($total_months >= 6)
-                <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
-                    Furthermore, upon your separation from the company, you shall have the privilege of converting your
-                    group life insurance into an individual permanent policy under the following conditions;
-                </p>
-                <ol type="a" style="text-align: justify; margin-left: 28px; width:182mm;">
-                    <li>
-                        Written applications for the policy and payment of the first premium thereon, must be made
-                        within thirty-one (31) days from the date of your separation from Fortune Life.
-                    </li>
-                    <li>
-                        The individual policy shall be in any of the policy plans then customarily issued by the Company
-                        except term preferred risk plans and without supplementary benefits.
-                    </li>
-                    <li>
-                        The individual policy shall be effective at the end of the thirty-one (31) days period after
-                        your separation.
-                    </li>
-                    <li>
-                        The amount of insurance shall be equal to or less than the amount of your insurance under the
-                        group plan, and
-                    </li>
-                    <li>
-                        The premium rate shall be based upon the Company’s rate applicable to both the class of risk to
-                        which you belong and your attained age.
-                    </li>
-                </ol>
+            <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
+                Furthermore, upon your separation from the company, you shall have the privilege of converting your
+                group life insurance into an individual permanent policy under the following conditions;
+            </p>
+            <ol type="a" style="text-align: justify; margin-left: 28px; width:182mm;">
+                <li>
+                    Written applications for the policy and payment of the first premium thereon, must be made
+                    within thirty-one (31) days from the date of your separation from Fortune Life.
+                </li>
+                <li>
+                    The individual policy shall be in any of the policy plans then customarily issued by the Company
+                    except term preferred risk plans and without supplementary benefits.
+                </li>
+                <li>
+                    The individual policy shall be effective at the end of the thirty-one (31) days period after
+                    your separation.
+                </li>
+                <li>
+                    The amount of insurance shall be equal to or less than the amount of your insurance under the
+                    group plan, and
+                </li>
+                <li>
+                    The premium rate shall be based upon the Company’s rate applicable to both the class of risk to
+                    which you belong and your attained age.
+                </li>
+            </ol>
             @endif
 
             @php
-                $meeting_date = date('F d, Y', strtotime($head->interviewdate));
-                $meeting_time = date('h:i a', strtotime($head->interviewdate));
+            $meeting_date = date('F d, Y', strtotime($head->interviewdate));
+            $meeting_time = date('h:i a', strtotime($head->interviewdate));
             @endphp
             <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
                 Lastly, you are invited for a
