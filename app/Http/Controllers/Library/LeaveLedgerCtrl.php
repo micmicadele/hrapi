@@ -33,8 +33,6 @@ class LeaveLedgerCtrl extends Controller
      */
     public function index($year)
     {
-
-
         $table = $year < date('Y') ? 'hr_tbl_leavehist_hist' : 'hr_tbl_leavehist';
 
         $data = tEmployee::select(
@@ -110,8 +108,6 @@ class LeaveLedgerCtrl extends Controller
                 ->whereIn('adjid', ['5', '6'])
                 ->orderBy('uid')
                 ->get();
-
-            return $data;
         } else {
             $data = SMAdjustment::select('minday as total', 'adjid', 'adjnumber', 'descript', 'startperiod as date')
                 ->where('startperiod', '=', $date_periods->start_period)
@@ -119,9 +115,9 @@ class LeaveLedgerCtrl extends Controller
                 ->whereIn('adjid', ['5', '6'])
                 ->orderBy('startperiod')
                 ->get();
-
-            return $data;
         }
+
+        return response()->json($data);
     }
 
     /**
@@ -133,7 +129,6 @@ class LeaveLedgerCtrl extends Controller
     public function show($EmpID, $year)
     {
         try {
-
 
             $table = $year < date('Y') ? 'hr_tbl_leavehist_hist' : 'hr_tbl_leavehist';
 
@@ -158,13 +153,13 @@ class LeaveLedgerCtrl extends Controller
                 ->get();
 
             if (count($data) > 0) {
-                foreach ($data as $value) {
+                foreach ($data as &$value) {
                     $value['adj'] = $this->getAdjustedLeave($EmpID, $year, $value['PayFreq']);
                 }
             }
 
-            return $data;
-        } catch (\Illuminate\Database\QueryException $ex) {
+            return response()->json($data);
+        } catch (QueryException $ex) {
             return response()->json(['message' => $ex->getMessage()], 400);
             // Note any method of class PDOException can be called on $ex.
         }

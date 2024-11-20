@@ -386,6 +386,7 @@ Route::group(
         Route::get('/print/{empid}/{interview_status}/{interview_date}/{meeting_id}/{meeting_passcode}/{language}/{notice}', [AcknowledgementLetterCtrl::class, 'printAL']);
         Route::get('/employees/resigned', [AcknowledgementLetterCtrl::class, 'getResignedEmployees']);
         Route::get('/generate-clearance-forms/{empid}', [AcknowledgementLetterCtrl::class, 'printClearanceForms']);
+        Route::get('/generate-summary-of-accountability-forms/{empid}', [AcknowledgementLetterCtrl::class, 'printAccountabilityForms']);
     }
 );
 
@@ -638,7 +639,13 @@ Route::resource('libraries/paying-company', PayingCompanyCtrl::class);
 Route::resource('libraries/department', DepartmentCtrl::class);
 
 //time schedule
-Route::resource('libraries/time-schedule', TimeSchedCtrl::class);
+Route::group(
+    ['prefix' => 'libraries/time-schedule'],
+    function () {
+        Route::resource('', TimeSchedCtrl::class);
+        Route::patch('/change-status/{id}', [TimeSchedCtrl::class, 'changeStatus']);
+    }
+);
 
 //geocode
 Route::group(

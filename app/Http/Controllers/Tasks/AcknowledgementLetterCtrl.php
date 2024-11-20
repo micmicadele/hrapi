@@ -65,6 +65,38 @@ class AcknowledgementLetterCtrl extends Controller
         return $pdf->stream("Acknowledgement_Letter_" . $employee_info->Fname . "_" . $empid . ".pdf"); // ->download
     }
 
+    public function printAccountabilityForms($empid)
+    {
+
+        $employee_info = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Lname),', ', RTRIM(Fname), ' ', RTRIM(Mname)) as Wname"), 'Sex', 'Lname', 'Mname', 'Fname', 'Positn', 'Division', 'eStatus', 'Company',  'PAddr', DB::raw('CAST(dHired as date) as dHired'))
+            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
+            ->where('EmpID', '=', $empid)
+            ->first();
+
+        $separation_date = tEmployeeStatus::select('separation', 'reason')
+            ->where('EmpID', '=', $empid)
+            ->whereNotNull('separation')
+            ->orderBy('uid', 'desc')
+            ->first();
+
+        if (empty($separation_date)) {
+            return response()->json(['message' => 'No payroll status with separation date encoded.'], 400);
+        }
+
+        $file_name = 'branch';
+        $paper = 'legal';
+        $orientation = 'portrait';
+
+        if (trim($employee_info->Division) == 'Eternal Gardens - Head Office') {
+            $file_name = 'ho';
+            $paper = 'letter';
+            $orientation = 'landscape';
+        }
+
+        $pdf = Pdf::loadView('ExitInterview.AccountabilityForm.print_accountability_form_' . $file_name, ['head' => $employee_info, 'status' => $separation_date])->setPaper($paper, $orientation);
+        return $pdf->stream("Accountability_Form_" . $employee_info->Fname . "_" . $empid . ".pdf"); // ->download
+    }
+
     public function printClearanceForms(string $empid)
     {
         $employee_info = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Fname),' ', RTRIM(LEFT(Mname,1)), '. ', RTRIM(Lname)) as Wname"), 'Fname', 'Positn', 'Division')
