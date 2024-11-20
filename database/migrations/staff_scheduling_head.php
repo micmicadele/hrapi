@@ -13,6 +13,11 @@ return new class extends Migration
     {
         Schema::create('staff_scheduling', function (Blueprint $table) {
             $table->id('schedule_id');
+            $table->string('division');
+            $table->date('period_from');
+            $table->date('period_to');
+            $table->integer('status')->default(0);
+            $table->string('approver')->nullable();
             $table->timestamps();
         });
     }

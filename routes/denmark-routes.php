@@ -52,6 +52,7 @@ use App\Http\Controllers\Tasks\OrganizationalChartCtrl;
 use App\Http\Controllers\Tasks\PayrollAdjustmentCtrl;
 use App\Http\Controllers\Tasks\SkeletalScheduleCtrl;
 use App\Http\Controllers\Tasks\SkipLevelCtrl;
+use App\Http\Controllers\Tasks\StaffSchedulingCtrl;
 use App\Http\Controllers\Tasks\StaffToSupCtrl;
 use App\Http\Controllers\Tasks\TimeLogsExtractorCtrl;
 use App\Http\Controllers\Tasks\TrainingAndEvaluation;
@@ -346,6 +347,18 @@ Route::group(
     }
 );
 
+//
+Route::group(
+    ['prefix' => 'tasks/staff-scheduling'],
+    function () {
+        Route::get('', [StaffSchedulingCtrl::class, 'index']);
+        Route::get('/{id}', [StaffSchedulingCtrl::class, 'show']);
+        Route::post('/save', [StaffSchedulingCtrl::class, 'store']);
+        Route::post('/branch/employees', [LibraryCtrl::class, 'getEmployeesByBranch']);
+        Route::patch('/update/{id}', [StaffSchedulingCtrl::class, 'update']);
+    }
+);
+
 //mrf
 Route::group(
     ['prefix' => 'tasks/mrf'],
@@ -597,7 +610,7 @@ Route::group(
 Route::group(
     ['prefix' => 'libraries/logs-encoder'],
     function () {
-        Route::get('/', [LogsEncoderCtrl::class, 'index']);
+        Route::get('', [LogsEncoderCtrl::class, 'index']);
         Route::get('/{id}', [LogsEncoderCtrl::class, 'show']);
         Route::get('/fetch-managers/{encoder_id}/{is_hr}', [LogsEncoderCtrl::class, 'fetchManager']);
         Route::post('/', [LogsEncoderCtrl::class, 'store']);
@@ -658,6 +671,7 @@ Route::group(
         Route::get('/branch/list', [EmployeeDataTransferCtrl::class, 'branch']);
         Route::get('/employees/list', [EmployeeDataTransferCtrl::class, 'index']);
         Route::post('/branch/employees', [LibraryCtrl::class, 'getEmployeesOfBranch']);
+
         Route::get('/employees/{type}', [LibraryCtrl::class, 'getActiveEmployees']);
         //jd
         Route::get('/jd/{id}', [LibraryCtrl::class, 'getJobDescription']);
