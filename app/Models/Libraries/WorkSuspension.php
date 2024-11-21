@@ -20,6 +20,8 @@ class WorkSuspension extends Model
         'removedby',
         'status',
         'posted',
+        'from',
+        'to',
     ];
 
     public $timestamps = false;

@@ -4,6 +4,7 @@ use App\Http\Controllers\Payroll\ManagersAttendanceCtrl;
 use App\Http\Controllers\Timekeeper\ComputationCtrl;
 use App\Http\Controllers\Timekeeper\DataFetchCtrl;
 use App\Http\Controllers\Timekeeper\FaceRecogCtrl;
+use App\Http\Controllers\Timekeeper\ManagersLogsEncodingCtrl;
 use App\Http\Controllers\Timekeeper\UtilityCtrl;
 use Illuminate\Support\Facades\Route;
 
@@ -80,6 +81,16 @@ Route::group(
             }
         );
 
+        //managers logs
+        Route::group(
+            ['prefix' => '/managers-logs'],
+            function () {
+                Route::get('/get-listed-managers/{empid}/{is_hr}', [ManagersLogsEncodingCtrl::class, 'getManagers']);
+                Route::post('/initialize-form', [ManagersLogsEncodingCtrl::class, 'initializeForm']);
+                Route::post('/save-logs', [ManagersLogsEncodingCtrl::class, 'store']);
+            }
+        );
+
         //printing dtr
         Route::group(
             ['prefix' => '/print'],
@@ -92,6 +103,5 @@ Route::group(
                 Route::get('/generate-final-report/{employee_id}/{start_period}/{end_period}', [UtilityCtrl::class, 'printFinalReport']);
             }
         );
-
     }
 );

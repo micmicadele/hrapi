@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Libraries\LeaveHistory;
 use App\Models\PayrollExtraction\Adjustment;
+use App\Models\PayrollExtraction\AdjustmentRequest;
 use App\Models\PayrollExtraction\SMAdjustment;
 use App\Models\PayrollExtraction\tEmployee;
 use DateTime;
@@ -129,9 +130,7 @@ class LeaveLedgerCtrl extends Controller
     public function show($EmpID, $year)
     {
         try {
-
             $table = $year < date('Y') ? 'hr_tbl_leavehist_hist' : 'hr_tbl_leavehist';
-
 
             $data = tEmployee::select(
                 'tEmployee.EmpID',
@@ -295,5 +294,112 @@ class LeaveLedgerCtrl extends Controller
 
         //return object
         return (object) ['start_period' => $start_period, 'end_period' => $end_period];
+    }
+
+    public function getPaidLeave(Request $request, $type)
+    {
+
+        if (($type == 'detailed') || ($type == 'total')) {
+            $data = $this->totalQuery($request, $type);
+        } else {
+            $data = $this->adjustedLeave($request);
+        }
+
+        return response()->json($data);
+    }
+
+    public function adjustedLeave($request)
+    {
+        $date_periods = (object) [
+            'start_period' => $request->from,
+            'end_period' => $request->to,
+        ];
+
+        if ($request->from > $request->to) {
+            return response()->json(['message' => 'Invalid date range, please try again!'], 400);
+        }
+
+        $query = AdjustmentRequest::selectRaw("tAdjRequest.empid, RTRIM(Lname)+' ' + RTRIM(Fname)+' '+LEFT(Mname,1) AS Wname, tEmployee.Division, REPLACE(REPLACE(tAdjRequest.adjustment, '6', 'Vacation Leave'), '5', 'Sick Leave') as adjustment,  CAST(tAdjRequest.adjdate as date) adjdate, tAdjRequest.day, reason, remarks, CAST(startperiod as date) startperiod")
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tAdjRequest.empid')
+            ->where('eRem', '=', $request->employment_status)
+            ->whereIn('tAdjRequest.adjustment', [5, 6])
+            ->where('tEmployee.PayFreq', '=', $request->pay_freq)
+            ->where('tAdjRequest.status', '=', 6)
+            ->whereBetween('tAdjRequest.startperiod', [$date_periods->start_period, $date_periods->end_period]);
+
+        if (empty($request->Branches)) {
+            //do nothing
+        } else {
+            $query->where('tEmployee.Division', '=', $request->Branches);
+        }
+
+        $data = $query->orderBy('tEmployee.Division')
+            ->orderBy('tEmployee.Wname')
+            ->orderBy('tAdjRequest.adjdate')
+            ->get();
+
+        return $data;
+    }
+
+    public function totalQuery($request, $type)
+    {
+        $date_periods = (object) [
+            'start_period' => $request->from,
+            'end_period' => $request->to,
+        ];
+
+        if ($request->from > $request->to) {
+            return response()->json(['message' => 'Invalid date range, please try again!'], 400);
+        }
+
+        $condition = '=';
+
+        if (empty($request->Branches)) {
+            $condition = "!=";
+            $request['Branches'] = 'All';
+        }
+
+        $query = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT 
+                        DTRFinal.empid, 
+                        RTRIM(Lname) + ' ' + RTRIM(Fname) + ' ' + LEFT(Mname, 1) as Wname, 
+                        tEmployee.Division, 
+                        DTRFinal.trdate, 
+                        COALESCE(DTRFinal.el, 0) as el, 
+                        COALESCE(DTRFinal.vl, 0) as vl, 
+                        COALESCE(DTRFinal.sl, 0) as sl
+                  FROM DTRFinal
+                  LEFT JOIN tEmployee 
+                  ON DTRFinal.empid = tEmployee.EmpID
+                  WHERE tEmployee.PayFreq = ? 
+                  AND tEmployee.Division " . $condition . " ?
+                  AND tEmployee.eRem = ? 
+                  AND DTRFinal.trdate BETWEEN ? AND ? 
+                  AND (DTRFinal.vl > 0 OR DTRFinal.el > 0 OR DTRFinal.sl > 0)
+                ) as unique_entries"));
+
+        if ($type == 'total') {
+            $query->select(
+                'Wname',
+                'Division',
+                DB::raw("SUM(el) as sum_el"),
+                DB::raw("SUM(vl) as sum_vl"),
+                DB::raw("SUM(sl) as sum_sl")
+            )
+                ->groupBy('Wname', 'Division');
+        } else {
+            $query->select(
+                'Wname',
+                'Division',
+                DB::raw('CAST(trdate as date) as trdate'),
+                'el',
+                'vl',
+                'sl'
+            );
+        }
+
+        $data = $query->setBindings([$request->pay_freq, $request->Branches, $request->employment_status, $date_periods->start_period, $date_periods->end_period])
+            ->get();
+
+        return $data;
     }
 }
