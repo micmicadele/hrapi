@@ -386,7 +386,7 @@ class LeaveLedgerCtrl extends Controller
                 DB::raw("SUM(vl) as sum_vl"),
                 DB::raw("SUM(sl) as sum_sl")
             )
-                ->groupBy('Wname', 'Division');
+                ->groupBy('empid,Wname', 'Division');
         } else {
             $query->select(
                 'empid',
