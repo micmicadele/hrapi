@@ -45,7 +45,7 @@ class ManagersLogsEncodingCtrl extends Controller
             ->where('eRem', 'Active')
             ->where('LevelID', '<=', 2);
 
-        if ($is_hr) {
+        if ($is_hr == 1) {
             $managers = $query->orderBy('Wname', 'asc')
                 ->get();
         } else {
@@ -89,7 +89,7 @@ class ManagersLogsEncodingCtrl extends Controller
         $days = new DatePeriod(
             $start_period,
             new DateInterval('P1D'),
-            $end_period->modify('+1 day'),
+            $end_period,
         );
 
         $employee_details = $data_fetch->getEmployeeInformation($request?->EmpID)->getData();
@@ -124,11 +124,13 @@ class ManagersLogsEncodingCtrl extends Controller
             }
         }
 
-        $raw_logs = TDTRBranch::select('in1', 'out1', 'in2', 'out2', 'trdate', 'timeid', DB::raw('RTRIM(Remarks) as Remarks'), 'uniqueid')
+        $employee_details->raw_logs =
+            TDTRBranch::select('in1', 'out1', 'in2', 'out2', DB::raw('CAST(trdate as date) as trdate'),  'uniqueid')
             ->where('empid', '=', $employee_details->EmpID)
             ->whereBetween('trdate', [$start_period->format('Y-m-d'), $end_period->format('Y-m-d')])
             ->orderBy('trdate')
             ->get();
+
 
         //history
         $data = (object) [
@@ -139,7 +141,7 @@ class ManagersLogsEncodingCtrl extends Controller
 
         $helper->saveTransactionHistory($data);
 
-        return response()->json($raw_logs);
+        return response()->json($employee_details);
     }
 
     public function store(Request $request)

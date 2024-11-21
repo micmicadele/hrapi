@@ -54,8 +54,8 @@ class ThirteenthMonthAttendance extends Controller
             $level_id = (int) $emp['LevelID'];
 
             $total = AttendanceSummaryThirtheent::select(
-                DB::raw('SUM(days_worked) as days_worked'), 
-                DB::raw('SUM(absences) as absences'), 
+                DB::raw('SUM(days_worked) as days_worked'),
+                DB::raw('SUM(absences) as absences'),
                 DB::raw('SUM(suspensions) as suspensions'),
                 DB::raw('SUM(vacation_leave) as vacation_leave'),
                 DB::raw('SUM(sick_leave) as sick_leave'),
@@ -94,12 +94,12 @@ class ThirteenthMonthAttendance extends Controller
                 'division' => $division,
                 'pay_freq' => $pay_freq,
                 'absences' => (float) $total->absences,
-                'total_days_worked' => (float) $total->days_worked + 
-                    (float) $total->emergency_leave + 
-                    (float) $total->bereavement_leave + 
-                    (float) $total->paternity_leave + 
-                    (float) $total->maternity_leave + 
-                    (float) $total->paternity_leave + 
+                'total_days_worked' => (float) $total->days_worked +
+                    (float) $total->emergency_leave +
+                    (float) $total->bereavement_leave +
+                    (float) $total->paternity_leave +
+                    (float) $total->maternity_leave +
+                    (float) $total->paternity_leave +
                     (float) $total->sick_leave +
                     (float) $total->vacation_leave,
                 'total_suspensions' => (float) $total->suspensions,
@@ -216,8 +216,8 @@ class ThirteenthMonthAttendance extends Controller
             $level_id = (int) $emp['LevelID'];
 
             $total = AttendanceSummaryThirtheent::select(
-                DB::raw('SUM(days_worked) as days_worked'), 
-                DB::raw('SUM(absences) as absences'), 
+                DB::raw('SUM(days_worked) as days_worked'),
+                DB::raw('SUM(absences) as absences'),
                 DB::raw('SUM(suspensions) as suspensions'),
                 DB::raw('SUM(vacation_leave) as vacation_leave'),
                 DB::raw('SUM(sick_leave) as sick_leave'),
@@ -257,11 +257,11 @@ class ThirteenthMonthAttendance extends Controller
                 'pay_freq' => $pay_freq,
                 'absences' => (float) $total->absences,
                 'total_suspensions' => (float) $total->suspensions,
-                'total_days_worked' => (float) $total->days_worked + 
-                    (float) $total->emergency_leave + 
-                    (float) $total->bereavement_leave + 
-                    (float) $total->maternity_leave + 
-                    (float) $total->paternity_leave + 
+                'total_days_worked' => (float) $total->days_worked +
+                    (float) $total->emergency_leave +
+                    (float) $total->bereavement_leave +
+                    (float) $total->maternity_leave +
+                    (float) $total->paternity_leave +
                     (float) $total->sick_leave +
                     (float) $total->vacation_leave,
                 'crediting_year' => $year,
