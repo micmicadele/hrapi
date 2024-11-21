@@ -379,6 +379,7 @@ class LeaveLedgerCtrl extends Controller
 
         if ($type == 'total') {
             $query->select(
+                'empid',
                 'Wname',
                 'Division',
                 DB::raw("SUM(el) as sum_el"),
@@ -388,6 +389,7 @@ class LeaveLedgerCtrl extends Controller
                 ->groupBy('Wname', 'Division');
         } else {
             $query->select(
+                'empid',
                 'Wname',
                 'Division',
                 DB::raw('CAST(trdate as date) as trdate'),
