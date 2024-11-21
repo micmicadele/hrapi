@@ -38,16 +38,12 @@ class LeaveLedgerCtrl extends Controller
 
         $data = tEmployee::select(
             'tEmployee.EmpID',
-            'tEmployee.wname',
-            'tEmployee.division',
-            'tEmployee.department',
-            'tEmployee.PayFreq',
-            DB::raw("SUM(" . $table . ".vlused)  as Used_VL"),
-            DB::raw("SUM(" . $table . ".slused)  as Used_SL"),
+            DB::raw('RTRIM(tEmployee.wname) as wname'),
+            DB::raw('RTRIM(tEmployee.division) as division'),
+            DB::raw('RTRIM(tEmployee.department) as department'),
+            DB::raw('RTRIM(tEmployee.PayFreq) as PayFreq'),
             DB::raw("SUM(" . $table . ".vlearned)  as Earned_VL"),
             DB::raw("SUM(" . $table . ".slearned)  as Earned_SL"),
-            DB::raw("SUM(" . $table . ".vlbalance)  as Remaining_VL"),
-            DB::raw("SUM(" . $table . ".slbalance)  as Remaining_SL"),
         )
             ->leftJoin($table, $table . '.empid', '=', 'tEmployee.EmpID')
             ->where($table . '.nyear', '=', $year)
@@ -57,13 +53,53 @@ class LeaveLedgerCtrl extends Controller
 
 
         if (count($data) > 0) {
-            foreach ($data as $value) {
-                $value['adj'] = $this->getAdjustedLeave($value['EmpID'], $year, $value['PayFreq']);
+            foreach ($data as &$value) {
+
+                $used_leave = $this->getUserLeave($year, $value['EmpID']);
+
+                $earned_vl  = $value['Earned_VL'] ? $value['Earned_VL'] : 0;
+                $earned_sl = $value['Earned_SL'] ? $value['Earned_SL'] : 0;
+
+                $value['Used_VL'] = floatval($used_leave->sum_vl) +  floatval($used_leave->sum_el);
+                $value['Used_SL'] = floatval($used_leave->sum_sl);
+
+                $value['Remaining_VL'] = floatval($earned_vl) - (floatval($used_leave->sum_vl) +  floatval($used_leave->sum_el));
+                $value['Remaining_SL'] = floatval($earned_sl) - (floatval($used_leave->sum_sl));
+
+                $value['adj'] = $this->getAdjustedLeave($value['EmpID'], $year, $value['PayFreq'])->getData();
             }
         }
 
 
         return response()->json($data);
+    }
+
+    public function getUserLeave($year, $empid)
+    {
+        $query = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT 
+                        DTRFinal.empid as empid, 
+                        RTRIM(Lname) + ' ' + RTRIM(Fname) + ' ' + LEFT(Mname, 1) as Wname, 
+                        tEmployee.Division, 
+                        DTRFinal.trdate, 
+                        COALESCE(DTRFinal.el, 0) as el, 
+                        COALESCE(DTRFinal.vl, 0) as vl, 
+                        COALESCE(DTRFinal.sl, 0) as sl
+                  FROM DTRFinal
+                  LEFT JOIN tEmployee 
+                  ON DTRFinal.empid = tEmployee.EmpID
+                  WHERE tEmployee.EmpID = ? 
+                  AND YEAR(DTRFinal.trdate) = ? 
+                  AND (DTRFinal.vl > 0 OR DTRFinal.el > 0 OR DTRFinal.sl > 0)
+                ) as unique_entries"));
+
+        $data = $query->select(
+            DB::raw("SUM(el) as sum_el"),
+            DB::raw("SUM(vl) as sum_vl"),
+            DB::raw("SUM(sl) as sum_sl")
+        )->setBindings([$empid, $year])
+            ->first();
+
+        return $data;
     }
 
     /**
