@@ -360,7 +360,7 @@ class LeaveLedgerCtrl extends Controller
         }
 
         $query = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT 
-                        DTRFinal.empid, 
+                        DTRFinal.empid as empid, 
                         RTRIM(Lname) + ' ' + RTRIM(Fname) + ' ' + LEFT(Mname, 1) as Wname, 
                         tEmployee.Division, 
                         DTRFinal.trdate, 
@@ -379,17 +379,17 @@ class LeaveLedgerCtrl extends Controller
 
         if ($type == 'total') {
             $query->select(
-                'DTRFinal.empid',
+                'empid',
                 'Wname',
                 'Division',
                 DB::raw("SUM(el) as sum_el"),
                 DB::raw("SUM(vl) as sum_vl"),
                 DB::raw("SUM(sl) as sum_sl")
             )
-                ->groupBy('DTRFinal.empid', 'Wname', 'Division');
+                ->groupBy('empid', 'Wname', 'Division');
         } else {
             $query->select(
-                'DTRFinal.empid',
+                'empid',
                 'Wname',
                 'Division',
                 DB::raw('CAST(trdate as date) as trdate'),
