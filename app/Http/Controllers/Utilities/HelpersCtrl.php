@@ -5,15 +5,14 @@ namespace App\Http\Controllers\Utilities;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\LBUsers;
-use App\Models\Libraries\LeaveHist;
 use App\Models\Libraries\LeaveHistory;
 use App\Models\Other\HistoryTracker;
 use App\Models\PayrollExtraction\DTRFinal;
-use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\tEmployee;
 use DateTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
 
 class HelpersCtrl extends Controller
 {
@@ -329,4 +328,24 @@ class HelpersCtrl extends Controller
     //             ->update(['img_src' => $ee['img_src']]);
     //     }
     // }
+
+    public function extractExcel(Request $request)
+    {
+        $file = $request->file('file');
+
+        // Resolve the Excel service
+        $excel = app(Excel::class);
+
+        // Use the toArray method
+        $data = $excel->toArray([], $file);
+
+        return $data;
+
+        // Map each row to an associative array using the headers
+        $formattedData = collect($sheetData)->map(function ($row) use ($headers) {
+            return array_combine($headers, $row); // Map headers to row values
+        });
+
+        return $formattedData;
+    }
 }

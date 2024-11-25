@@ -666,6 +666,7 @@ Route::group(
     function () {
         //training and eval
         Route::post('/get-branch-employees', [LibraryCtrl::class, 'getEmployeesOfMultiBranch']);
+        Route::post('/extract-excel-file', [HelpersCtrl::class, 'extractExcel']);
 
         //payrolladj
         Route::get('/adjustment-types', [PayrollAdjustmentCtrl::class, 'getAdjustmentTypes']);
