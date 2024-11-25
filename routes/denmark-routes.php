@@ -369,7 +369,7 @@ Route::group(
         Route::get('/print/{id}', [ManpowerRequestCtrl::class, 'printManpowerRequest']);
         Route::get('/requestor/{id}', [ManpowerRequestCtrl::class, 'getManpowerRequestByRequestor']);
         Route::get('/approve/{mrf_no}', [ManpowerRequestCtrl::class, 'approveMRF']);
-        Route::get('/extractPositions', [ManpowerRequestCtrl::class, 'getPositions']);
+        Route::post('/extract-positions', [ManpowerRequestCtrl::class, 'getPositions']);
         Route::post('/generate', [ManpowerRequestCtrl::class, 'generateExcel']);
         Route::post('/save', [ManpowerRequestCtrl::class, 'store']);
         Route::patch('/delete/{id}', [ManpowerRequestCtrl::class, 'destroy']);
@@ -666,6 +666,7 @@ Route::group(
     function () {
         //training and eval
         Route::post('/get-branch-employees', [LibraryCtrl::class, 'getEmployeesOfMultiBranch']);
+        Route::post('/extract-excel-file', [HelpersCtrl::class, 'extractExcel']);
 
         //payrolladj
         Route::get('/adjustment-types', [PayrollAdjustmentCtrl::class, 'getAdjustmentTypes']);

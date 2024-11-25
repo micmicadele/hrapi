@@ -12,6 +12,7 @@
         "laravel/sanctum": "^3.2",
         "laravel/tinker": "^2.8",
         "league/flysystem-sftp-v3": "^3.0",
+        "phpoffice/phpspreadsheet": "^3.5",
         "simplesoftwareio/simple-qrcode": "^4.2"
     },
     "require-dev": {

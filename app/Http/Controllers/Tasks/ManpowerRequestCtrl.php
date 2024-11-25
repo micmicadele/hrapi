@@ -106,9 +106,8 @@ class ManpowerRequestCtrl extends Controller
                     'status' => 0,
                 ]);
             }
-
-            return response()->json(['message' => 'MRF has been saved']);
             DB::commit();
+            return response()->json(['message' => 'MRF has been saved']);
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();
@@ -172,9 +171,8 @@ class ManpowerRequestCtrl extends Controller
                     'status' => 0,
                 ]);
             }
-
-            return response()->json(['message' => 'Manpower Request has been updated successfully'], 200);
             DB::commit();
+            return response()->json(['message' => 'Manpower Request has been updated successfully'], 200);
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();
@@ -523,9 +521,8 @@ class ManpowerRequestCtrl extends Controller
         $mrf = ManpowerRequest::find($mrfID);
         try {
             $mrf->update(['status' => 0]);
-
-            return response()->json(['message' => 'Manpower Request has been approved!'], 200);
             DB::commit();
+            return response()->json(['message' => 'Manpower Request has been approved!'], 200);
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();

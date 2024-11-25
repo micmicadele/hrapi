@@ -5,15 +5,15 @@ namespace App\Http\Controllers\Utilities;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\LBUsers;
-use App\Models\Libraries\LeaveHist;
 use App\Models\Libraries\LeaveHistory;
 use App\Models\Other\HistoryTracker;
 use App\Models\PayrollExtraction\DTRFinal;
-use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\tEmployee;
 use DateTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class HelpersCtrl extends Controller
 {
@@ -322,11 +322,27 @@ class HelpersCtrl extends Controller
         return $questions[$language];
     }
 
-    // public function saveImages(Request $request)
-    // {
-    //     foreach ($request->body as $ee) {
-    //         EmployeeInformation::where('EmpID', '=', $ee['EmpID'])
-    //             ->update(['img_src' => $ee['img_src']]);
-    //     }
-    // }
+
+    public function extractExcel(Request $request)
+    {
+        // Get the uploaded file
+        $file = $request->file('file');
+
+        // Load the Excel file
+        $spreadsheet = IOFactory::load($file);
+
+        $sheet = $spreadsheet->getActiveSheet();
+
+        $data = $sheet->toArray(null, true, true, true);  // null to include all rows, true for headers as keys
+
+        $headers = array_shift($data);
+
+        // Combine each row with headers
+        $associativeData = array_map(function ($row) use ($headers) {
+            return array_combine($headers, $row);
+        }, $data);
+
+
+        return response()->json($associativeData);
+    }
 }
