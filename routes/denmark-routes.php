@@ -19,6 +19,7 @@ use App\Http\Controllers\Employee\TrainingBondCtrl;
 use App\Http\Controllers\Library\DepartmentCtrl;
 use App\Http\Controllers\Library\DivisionCtrl;
 use App\Http\Controllers\Library\LogsEncoderCtrl;
+use App\Http\Controllers\Library\QuestionnaireLibraryCtrl;
 use App\Http\Controllers\Tasks\ApplicantCtrl;
 use App\Http\Controllers\Library\HolidayCtrl;
 use App\Http\Controllers\Library\LeaveLedgerCtrl;
@@ -648,6 +649,15 @@ Route::group(
     }
 );
 
+//Questionnaire - profiling
+Route::group(
+    ['prefix' => 'libraries/questionnaire-profiling'],
+    function () {
+        Route::resource('', QuestionnaireLibraryCtrl::class);
+        Route::patch('/change-status/{id}', [QuestionnaireLibraryCtrl::class, 'changeStatus']);
+    }
+);
+
 //geocode
 Route::group(
     ['prefix' => 'libraries/phil-geo-code'],
@@ -694,6 +704,8 @@ Route::group(
         Route::get('/departments', [LibraryCtrl::class, 'getDepartments']);
         //posit
         Route::get('/positions', [LibraryCtrl::class, 'getPositions']);
+        //report types
+        Route::get('/distinct-report-types', [QuestionnaireLibraryCtrl::class, "getDistinctTypes"]);
         //payco
         Route::get('/paying-company', [LibraryCtrl::class, 'getPayCo']);
         //time id

@@ -20,7 +20,7 @@ class QuestionnaireLibraryCtrl extends Controller
     ];
 
     protected $messages = [
-        'name.required' => 'Please indicate name of quesionnaire!',
+        'name.required' => 'Please indicate name of questionnaire!',
         'report_type.required' => 'Please indicate report type!',
 
     ];
@@ -41,11 +41,11 @@ class QuestionnaireLibraryCtrl extends Controller
             return response()->json(['message' => 'No data found, please try again!'], 400);
         }
 
-        $data->body = QuestionnaireBody::where('head_uid', '=', $data->head_uid)
+        $body = QuestionnaireBody::where('head_uid', '=', $data->head_uid)
             ->orderBy('order', 'asc')
             ->get();
 
-        return response()->json($data);
+        return response()->json(['head' => $data, 'body' => $body]);
     }
 
     public function store(Request $request)
@@ -176,5 +176,15 @@ class QuestionnaireLibraryCtrl extends Controller
         }
 
         return $state;
+    }
+
+    public function getDistinctTypes()
+    {
+        $data = QuestionnaireHead::select('report_type')
+            ->distinct('report_type')
+            ->orderBy('report_type', 'asc')
+            ->get();
+
+        return response()->json($data);
     }
 }
