@@ -13,6 +13,7 @@ use DateTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class HelpersCtrl extends Controller
 {
@@ -321,31 +322,27 @@ class HelpersCtrl extends Controller
         return $questions[$language];
     }
 
-    // public function saveImages(Request $request)
-    // {
-    //     foreach ($request->body as $ee) {
-    //         EmployeeInformation::where('EmpID', '=', $ee['EmpID'])
-    //             ->update(['img_src' => $ee['img_src']]);
-    //     }
-    // }
 
     public function extractExcel(Request $request)
     {
+        // Get the uploaded file
         $file = $request->file('file');
 
-        // Resolve the Excel service
-        $excel = app(Excel::class);
+        // Load the Excel file
+        $spreadsheet = IOFactory::load($file);
 
-        // Use the toArray method
-        $data = $excel->toArray([], $file);
+        $sheet = $spreadsheet->getActiveSheet();
 
-        return $data;
+        $data = $sheet->toArray(null, true, true, true);  // null to include all rows, true for headers as keys
 
-        // Map each row to an associative array using the headers
-        $formattedData = collect($sheetData)->map(function ($row) use ($headers) {
-            return array_combine($headers, $row); // Map headers to row values
-        });
+        $headers = array_shift($data);
 
-        return $formattedData;
+        // Combine each row with headers
+        $associativeData = array_map(function ($row) use ($headers) {
+            return array_combine($headers, $row);
+        }, $data);
+
+
+        return response()->json($associativeData);
     }
 }
