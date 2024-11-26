@@ -19,12 +19,21 @@ use Illuminate\Support\Facades\Validator;
 class TrainingAndEvaluation extends Controller
 {
     protected $rules = [
-        'event_name' => ['required', 'string'],
-        'event_date_time' => ['required'],
-        'event_date_time_end' => ['required'],
-        'type_of_event' => ['required', 'numeric'],
-        'location' => ['required', 'string'],
-        'Trainor' => ['required'],
+        'head' => [
+            'event_name' => ['required', 'string'],
+            'event_date_time' => ['required'],
+            'event_date_time_end' => ['required'],
+            'type_of_event' => ['required', 'numeric'],
+            'location' => ['required', 'string'],
+            'questionnaire_id' => ['required'],
+            'Trainor' => ['required'],
+        ],
+        'body' => [
+            'event_id' => ['required'],
+            'empid' => ['required'],
+            'question_body_id' => ['required'],
+            'answer' => ['required', 'string', 'max:255', 'min:4',],
+        ]
     ];
 
     protected $messages = [
@@ -34,30 +43,8 @@ class TrainingAndEvaluation extends Controller
         'type_of_event.required' => 'Please indicate event type!',
         'location.required' => 'Please indicate event location!',
         'Trainor.required' => 'Please indicate trainor!',
-    ];
-
-    protected $posting_rules = [
-        'event_id' => ['required'],
-        'empid' => ['required'],
-        'g1q1' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g1q2' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g1q3' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g2q1' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g2q2' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g2q3' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g3q1' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g3q2' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g3q3' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g4q1' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g4q2' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g4q3' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g4q4' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g5q1' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g5q2' => ['required', 'numeric', 'min:1', 'max:5'],
-        'comments' => ['required', 'string', 'max:255', 'min:4',],
-    ];
-
-    protected $posting_messages = [
+        'questionnaire_id.required' => 'Please indicate which questionnaire to use!',
+        //
         'required' => 'Please complete the feedback form!',
         'event_id.required' => 'This feedback form does not exist!',
         'empid.required' => 'You are not authorized to do this!',
@@ -70,7 +57,6 @@ class TrainingAndEvaluation extends Controller
         $data = TrainingAndEval::orderBy('event_id', 'desc')
             ->whereYear('event_date_time', $year)
             ->get();
-
 
         if (count($data) > 0) {
             foreach ($data as $value) {
@@ -89,7 +75,7 @@ class TrainingAndEvaluation extends Controller
             }
         }
 
-        return response()->json($data, 200);
+        return response()->json($data);
     }
     /**
      * Store a newly created resource in storage.
@@ -235,7 +221,6 @@ class TrainingAndEvaluation extends Controller
 
             TrainingAndEvalBody::create($req);
 
-
             $bond_details = (array) [
                 'EmpID' => $ee->EmpID,
                 'SemDateFrom' => $request->event_date_time,
@@ -276,7 +261,6 @@ class TrainingAndEvaluation extends Controller
         );
     }
 
-
     public function checkForDuplicate(object $data)
     {
         $is_existing = TrainingAndEval::where('event_name', '=', $data->event_name)
@@ -316,7 +300,7 @@ class TrainingAndEvaluation extends Controller
 
     public function update(Request $request, string $event_id)
     {
-        $validator = Validator::make($request->all(), $this->posting_rules, $this->posting_messages);
+        $validator = Validator::make($request->all(), $this->rules['body'], $this->messages);
 
         if ($validator->fails()) {
             return response()->json(['message' => $validator->errors()->first()], 400);
@@ -467,12 +451,19 @@ class TrainingAndEvaluation extends Controller
 
         try {
             if (!empty($assessment)) {
-                $check_if_posted = TrainingAndEvalBody::where('event_id', '=', $event_id)
-                    ->where('status', '=', 0)
+                $check_if_posted = TrainingAndEvalBody::selectRaw(
+                    'table_training_and_eval_body.id,
+                    RTRIM(tEmployee.Wname) as Wname,
+                    table_training_and_eval_body.event_id'
+                )
+                    ->leftJoin('tEmployee', 'table_training_and_eval_body.empid', '=', 'tEmployee.EmpID')
+                    ->where('table_training_and_eval_body.event_id', '=', $event_id)
+                    ->where('table_training_and_eval_body.status', '=', 0)
+                    ->orderBy('tEmployee.Wname', 'asc')
                     ->get();
 
                 if (count($check_if_posted) > 0) {
-                    return response()->json(['message' => 'Feedback forms are not yet posted.'], 400);
+                    return response()->json(['message' => 'Feedback forms are not yet posted.', 'affected' => $check_if_posted], 400);
                 } else {
                     $assessment->update(['status' => 1]);
                     TrainingAndEvalBody::where('event_id', '=', $event_id)
@@ -480,6 +471,43 @@ class TrainingAndEvaluation extends Controller
                 }
             }
             return response()->json(['message' => 'Feedback scores has been successfully posted'], 200);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function overrideAssessmentPosting(string $event_id)
+    {
+        try {
+            $assessment = TrainingAndEval::find($event_id);
+            if (!empty($assessment)) {
+                $assessment->update(['status' => 1]);
+                TrainingAndEvalBody::where('event_id', '=', $event_id)
+                    ->update(['status' => 1]);
+                return response()->json(['message' => 'The selected assessments for this training has been successfully posted'], 200);
+            } else {
+                return response()->json(['message' => 'The event/training does not exist, please try again!'], 400);
+            }
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function removeAttendee(string $attendee_id)
+    {
+        $details = TrainingAndEvalBody::select('table_training_and_eval_head.*', 'table_training_and_eval_body.empid')
+            ->leftJoin('table_training_and_eval_head', 'table_training_and_eval_body.event_id', '=', 'table_training_and_eval_head.event_id')
+            ->where('table_training_and_eval_body.id', '=', $attendee_id)
+            ->first();
+
+        if (empty($details)) {
+            return response()->json(['message' => 'Failed to remove attendee, no data was found. Please try again!'], 400);
+        }
+
+        try {
+
+
+            return response()->json(['message' => 'Employee has been successfully removed'], 200);
         } catch (QueryException $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }

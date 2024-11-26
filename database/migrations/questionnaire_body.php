@@ -17,7 +17,7 @@ return new class extends Migration
             $table->integer('order')->default(0);
             $table->string('type');
             $table->string('question');
-            $table->string('options');
+            $table->string('options')->nullable();
             $table->timestamps();
         });
     }

@@ -510,6 +510,8 @@ Route::group(
         Route::get('/get-branches-included/{event_id}', [TrainingAndEvaluation::class, 'getBranches']);
         Route::get('/evaluators/{event_id}/{br_code}', [TrainingAndEvaluation::class, 'showEvaluators']);
         Route::post('/save', [TrainingAndEvaluation::class, 'store']);
+        Route::patch('/remove-attendee/{attendee_id}', [TrainingAndEvaluation::class, 'removeAttendee']);
+        Route::patch('/force-post/{event_id}', [TrainingAndEvaluation::class, 'overrideAssessmentPosting']);
         Route::patch('/post/{event_id}', [TrainingAndEvaluation::class, 'postAssessment']);
         Route::patch('/update/{event_id}', [TrainingAndEvaluation::class, 'update']);
     }
@@ -653,7 +655,10 @@ Route::group(
 Route::group(
     ['prefix' => 'libraries/questionnaire-profiling'],
     function () {
-        Route::resource('', QuestionnaireLibraryCtrl::class);
+        Route::get('', [QuestionnaireLibraryCtrl::class, 'index']);
+        Route::get('/{id}', [QuestionnaireLibraryCtrl::class, 'show']);
+        Route::post('', [QuestionnaireLibraryCtrl::class, 'store']);
+        Route::patch('/{id}', [QuestionnaireLibraryCtrl::class, 'update']);
         Route::patch('/change-status/{id}', [QuestionnaireLibraryCtrl::class, 'changeStatus']);
     }
 );
@@ -681,7 +686,8 @@ Route::group(
         //payrolladj
         Route::get('/adjustment-types', [PayrollAdjustmentCtrl::class, 'getAdjustmentTypes']);
         Route::get('/overtime-types', [PayrollAdjustmentCtrl::class, 'getOvertimeTypes']);
-
+        //questionnaire-list
+        Route::get('/questionnaire-list', [QuestionnaireLibraryCtrl::class, 'getActiveQuestionnaires']);
         //loans
         Route::get('/loan-types', [LoanLedgerCtrl::class, 'getLoanTypes']);
         Route::get('/loan-sub-types/{type}', [LoanLedgerCtrl::class, 'getLoanSubTypes']);
