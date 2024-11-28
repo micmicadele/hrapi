@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class TrainingBond extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+    protected $connection = 'sqlsrv';
     protected $table = 'tSemAttend';
 
     protected $primaryKey = 'uid';

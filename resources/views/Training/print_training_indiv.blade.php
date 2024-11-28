@@ -66,12 +66,12 @@
                 <tr>
                     <td style='text-align: left; width: 50%; font-size:9px;'><b>Run
                             date:<?php
-                            echo date('j-F Y h:i a'); ?></b>
+                                    echo date('j-F Y h:i a'); ?></b>
                     </td>
                     <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"></strong>
                     </td>
                 </tr>
-               
+
             </table>
         </footer>
         <div>
@@ -100,14 +100,7 @@
                     <tr>
                         <td colspan="1"
                             style="font-size: 13px!important; font-weight:bold; text-align:left!important;">
-                            <p>Scoring</p>
-                            <ul>
-                                <li>Excellent - (5).</li>
-                                <li>Very Good - (4). </li>
-                                <li>Good - (3).</li>
-                                <li>Fair - (2). </li>
-                                <li>Poor - (1).</li>
-                            </ul>
+                            &nbsp;
                         </td>
                         <td colspan="1" style="font-size: 13px!important;  text-align:left!important;">
                             <p style="font-weight: bold;">Training Details</p>
@@ -134,209 +127,37 @@
                             <span>Questions</span>
                         </td>
                         <td style="border: 1px solid black; font-size: 15px!important; font-weight:bold; padding:2px ">
-                            Score:
+                            Answer:
                         </td>
                     </tr>
-                    <tr >
 
-                        <td style="text-align:left!important; border: 1px solid black; font-size: 15px!important; font-weight:bold; padding:2px " colspan="2">
-                            I. Objective:
-                        </td>
-                      
-                    </tr>
                     {{-- group 1 --}}
-                    <tr style="font-size: 13px!important;   border: 1px solid black; ">
-
-                        <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            1. To what extent did the event achieve its stated objectives?
-                        </td>
-                        <td style="border: 1px solid black;">
-                            {{ $head->g1q1 }}
-                        </td>
-                    </tr>
-                    <tr style="font-size: 13px!important;   border: 1px solid black; ">
-
-                        <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            2. Did the event provide valuable experiences?
-                        </td>
-                        <td style="border: 1px solid black;">
-                            {{ $head->g1q2 }}
-                        </td>
-                    </tr>
-                    <tr style="font-size: 13px!important;   border: 1px solid black; ">
-
-                        <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            3. How relevant was the event to your expectations?
-                        </td>
-                        <td style="border: 1px solid black;">
-                            {{ $head->g1q3 }}
-                        </td>
-                    </tr>
-                    <tr >
-
-                        <td style="text-align:left!important; border: 1px solid black; font-size: 15px!important; font-weight:bold; padding:2px " colspan="2">
-                            II. Program:
-                        </td>
-                      
-                    </tr>
+                    @foreach ($body as $key => $questions)
 
                     <tr style="font-size: 13px!important;   border: 1px solid black; ">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            1. How would you rate the overall flow and organization of the event program?
+                            <b>{{ $key+1 }}.</b> {{ $questions->question }}
                         </td>
                         <td style="border: 1px solid black;">
-                            {{ $head->g2q1 }}
+                            {{ $questions->answer }}
                         </td>
                     </tr>
-
-                    <tr style="font-size: 13px!important;   border: 1px solid black; ">
-
-                        <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            2. Were the timing of activities appropriate and well-managed?
-                        </td>
-                        <td style="border: 1px solid black;">
-                            {{ $head->g2q2 }}
-                        </td>
-                    </tr>   
-
-                    <tr style="font-size: 13px!important;   border: 1px solid black; ">
-
-                        <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            3. Did the variety of presentations meet your expectations?
-                        </td>
-                        <td style="border: 1px solid black;">
-                            {{ $head->g2q3 }}
-                        </td>
-                    </tr>
-
-                    {{-- 3rd --}}
-                    <tr >
-
-                        <td style="text-align:left!important; border: 1px solid black; font-size: 15px!important; font-weight:bold; padding:2px " colspan="2">
-                            III. Hosts:
-                        </td>
-                      
-                    </tr>
-
-                    <tr style="font-size: 13px!important;   border: 1px solid black; ">
-
-                        <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            1. How engaging was the host in guiding the event?
-                        </td>
-                        <td style="border: 1px solid black;">
-                            {{ $head->g3q1 }}
-                        </td>
-                    </tr>
-
-                    <tr style="font-size: 13px!important;   border: 1px solid black; ">
-
-                        <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            2. Did the host maintain a lively and interactive atmosphere?
-                        </td>
-                        <td style="border: 1px solid black;">
-                            {{ $head->g3q2 }}
-                        </td>
-                    </tr>   
-
-                    <tr style="font-size: 13px!important;   border: 1px solid black; ">
-
-                        <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            3. How effective was the host in communicating information or facilitating program?
-                        </td>
-                        <td style="border: 1px solid black;">
-                            {{ $head->g3q3 }}
-                        </td>
-                    </tr>
-                    {{-- 4th --}}
-                    <tr >
-
-                        <td style="text-align:left!important; border: 1px solid black; font-size: 15px!important; font-weight:bold; padding:2px " colspan="2">
-                            IV. Venue & Accomodation:
-                        </td>
-                      
-                    </tr>
-
-                    <tr style="font-size: 13px!important;   border: 1px solid black; ">
-
-                        <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            1. How would you rate the venue's suitability for the event?
-                        </td>
-                        <td style="border: 1px solid black;">
-                            {{ $head->g4q1 }}
-                        </td>
-                    </tr>
-
-                    <tr style="font-size: 13px!important;   border: 1px solid black; ">
-
-                        <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            2. How comfortable were the venue's amenities?
-                        </td>
-                        <td style="border: 1px solid black;">
-                            {{ $head->g4q2 }}
-                        </td>
-                    </tr>   
-
-                    <tr style="font-size: 13px!important;   border: 1px solid black; ">
-
-                        <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            3. How would you rate the quality of accommodation provided?
-                        </td>
-                        <td style="border: 1px solid black;">
-                            {{ $head->g4q3 }}
-                        </td>
-                    </tr>
-                    <tr style="font-size: 13px!important;   border: 1px solid black; ">
-
-                        <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            4. Did the accommodation meet your expectations?
-                        </td>
-                        <td style="border: 1px solid black;">
-                            {{ $head->g4q4 }}
-                        </td>
-                    </tr>
-                    {{-- 5th --}}
-                    <tr >
-
-                        <td style="text-align:left!important; border: 1px solid black; font-size: 15px!important; font-weight:bold; padding:2px " colspan="2">
-                            V. Food:
-                        </td>
-                      
-                    </tr>
-
-                    <tr style="font-size: 13px!important;   border: 1px solid black; ">
-
-                        <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            1. How would you rate the quality of the food provided?
-                        </td>
-                        <td style="border: 1px solid black;">
-                            {{ $head->g5q1 }}
-                        </td>
-                    </tr>
-
-                    <tr style="font-size: 13px!important;   border: 1px solid black; ">
-
-                        <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            2. How would you rate the service of the caterer?
-                        </td>
-                        <td style="border: 1px solid black;">
-                            {{ $head->g5q2 }}
-                        </td>
-                    </tr>   
+                    @endforeach
 
                     {{-- comments --}}
-                    <tr >
+                    <tr>
 
                         <td style="text-align:left!important; border: 1px solid black; font-size: 15px!important; font-weight:bold; padding:2px " colspan="2">
                             Additional Comments and Feedback:
                         </td>
-                      
+
                     </tr>
                     <tr style="font-size: 13px!important;   border: 1px solid black; ">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;"
                             colspan="2">
-                        
+
                             <p> &nbsp; - {{ $head->comments }} </p>
                         </td>
 

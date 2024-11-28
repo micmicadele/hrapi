@@ -14,20 +14,36 @@ class QuestionnaireLibraryCtrl extends Controller
 {
     //
     protected $rules = [
-        'name' => ['required'],
-        'report_type' => ['required'],
-
+        'head' => [
+            'name' => ['required'],
+            'report_type' => ['required']
+        ],
+        'body' => [
+            'question' => ['required'],
+            'type' => ['required']
+        ],
     ];
 
     protected $messages = [
-        'name.required' => 'Please indicate name of quesionnaire!',
+        'name.required' => 'Please indicate name of questionnaire!',
         'report_type.required' => 'Please indicate report type!',
-
+        'question.required' => 'Please complete question details!',
+        'type.required' => 'Please indicate question type!',
     ];
 
     public function index()
     {
         $data = QuestionnaireHead::orderBy('name', 'asc')
+            ->get();
+
+        return response()->json($data);
+    }
+
+
+    public function getActiveQuestionnaires()
+    {
+        $data = QuestionnaireHead::where('status', '=', 0)
+            ->orderBy('name', 'asc')
             ->get();
 
         return response()->json($data);
@@ -41,19 +57,30 @@ class QuestionnaireLibraryCtrl extends Controller
             return response()->json(['message' => 'No data found, please try again!'], 400);
         }
 
-        $data->body = QuestionnaireBody::where('head_uid', '=', $data->head_uid)
+        $body = QuestionnaireBody::selectRaw("*, cast(0 as bit) as is_removable")
+            ->where('head_uid', '=', $data->head_uid)
             ->orderBy('order', 'asc')
             ->get();
 
-        return response()->json($data);
+        return response()->json(['head' => $data, 'body' => $body]);
     }
 
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+        $validator = Validator::make((array) $request->head, $this->rules['head'], $this->messages);
 
+        //head
         if ($validator->fails()) {
             return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        //body
+        foreach ($request->body as $val) {
+            $body_validation = Validator::make($val, $this->rules['body'], $this->messages);
+
+            if ($body_validation->fails()) {
+                return response()->json(['message' => $body_validation->errors()->first()], 400);
+            }
         }
 
         $is_existing = $this->checkIfDuplicate($request->head, null);
@@ -90,10 +117,20 @@ class QuestionnaireLibraryCtrl extends Controller
 
     public function update(Request $request, $id)
     {
-        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+        $validator = Validator::make((array) $request->head, $this->rules['head'], $this->messages);
 
+        //head
         if ($validator->fails()) {
             return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        //body
+        foreach ($request->body as $val) {
+            $body_validation = Validator::make($val, $this->rules['body'], $this->messages);
+
+            if ($body_validation->fails()) {
+                return response()->json(['message' => $body_validation->errors()->first()], 400);
+            }
         }
 
         $is_existing = $this->checkIfDuplicate($request->head, $id);
@@ -103,16 +140,12 @@ class QuestionnaireLibraryCtrl extends Controller
         }
 
         try {
-            $head = QuestionnaireHead::updaeOrCreate(['head_uid' => $id], $request->head);
+            $head = QuestionnaireHead::updateOrCreate(['head_uid' => $id], $request->head);
 
             if (!empty($head)) {
 
-                //remove body then add new
-                QuestionnaireBody::where('head_uid', '=', $head->head_uid)
-                    ->delete();
-
                 foreach ($request->body as $val) {
-                    QuestionnaireBody::create([
+                    QuestionnaireBody::updateOrCreate(['id' => $val['id']], [
                         'head_uid' => $head->head_uid,
                     ] +
                         $val);
@@ -166,8 +199,8 @@ class QuestionnaireLibraryCtrl extends Controller
         $state = false;
 
         $head = QuestionnaireHead::select('head_uid')
-            ->where('name', '=', $data->name)
-            ->where('report_type', '=', $data->report_type)
+            ->where('name', '=', $data['name'])
+            ->where('report_type', '=', $data['report_type'])
             ->where('head_uid', '!=', $id)
             ->first();
 
@@ -176,5 +209,15 @@ class QuestionnaireLibraryCtrl extends Controller
         }
 
         return $state;
+    }
+
+    public function getDistinctTypes()
+    {
+        $data = QuestionnaireHead::select('report_type')
+            ->distinct('report_type')
+            ->orderBy('report_type', 'asc')
+            ->get();
+
+        return response()->json($data);
     }
 }

@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Libraries\QuestionnaireBody;
 use App\Models\Libraries\TrainingDirectory;
 use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
 use App\Models\Tasks\TrainingAndEval;
+use App\Models\Tasks\TrainingAndEvalAnswers;
 use App\Models\Tasks\TrainingAndEvalBody;
 use App\Models\Tasks\TrainingBond;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -19,12 +22,18 @@ use Illuminate\Support\Facades\Validator;
 class TrainingAndEvaluation extends Controller
 {
     protected $rules = [
-        'event_name' => ['required', 'string'],
-        'event_date_time' => ['required'],
-        'event_date_time_end' => ['required'],
-        'type_of_event' => ['required', 'numeric'],
-        'location' => ['required', 'string'],
-        'Trainor' => ['required'],
+        'head' => [
+            'event_name' => ['required', 'string'],
+            'event_date_time' => ['required'],
+            'event_date_time_end' => ['required'],
+            'type_of_event' => ['required', 'numeric'],
+            'location' => ['required', 'string'],
+            'questionnaire_id' => ['required'],
+            'Trainor' => ['required'],
+        ],
+        'body' => [
+            'answer' => ['required', 'string', 'max:255'],
+        ]
     ];
 
     protected $messages = [
@@ -34,31 +43,9 @@ class TrainingAndEvaluation extends Controller
         'type_of_event.required' => 'Please indicate event type!',
         'location.required' => 'Please indicate event location!',
         'Trainor.required' => 'Please indicate trainor!',
-    ];
-
-    protected $posting_rules = [
-        'event_id' => ['required'],
-        'empid' => ['required'],
-        'g1q1' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g1q2' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g1q3' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g2q1' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g2q2' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g2q3' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g3q1' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g3q2' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g3q3' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g4q1' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g4q2' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g4q3' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g4q4' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g5q1' => ['required', 'numeric', 'min:1', 'max:5'],
-        'g5q2' => ['required', 'numeric', 'min:1', 'max:5'],
-        'comments' => ['required', 'string', 'max:255', 'min:4',],
-    ];
-
-    protected $posting_messages = [
-        'required' => 'Please complete the feedback form!',
+        'questionnaire_id.required' => 'Please indicate which questionnaire to use!',
+        //
+        'answer.required' => 'Please complete the form!',
         'event_id.required' => 'This feedback form does not exist!',
         'empid.required' => 'You are not authorized to do this!',
         'min' => 'Please complete the feedback form, kindly check your scores/comments.',
@@ -70,7 +57,6 @@ class TrainingAndEvaluation extends Controller
         $data = TrainingAndEval::orderBy('event_id', 'desc')
             ->whereYear('event_date_time', $year)
             ->get();
-
 
         if (count($data) > 0) {
             foreach ($data as $value) {
@@ -89,14 +75,14 @@ class TrainingAndEvaluation extends Controller
             }
         }
 
-        return response()->json($data, 200);
+        return response()->json($data);
     }
     /**
      * Store a newly created resource in storage.
      */
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+        $validator = Validator::make($request->all(), $this->rules['head'], $this->messages);
 
         if ($validator->fails()) {
             return response()->json(['message' => $validator->errors()->first()], 400);
@@ -190,7 +176,6 @@ class TrainingAndEvaluation extends Controller
 
     public function addAttendeesFromEESelection($attendee, $request, $head, $branch, $trainor)
     {
-
         $req = [
             'event_id' => $head->event_id,
             'empid' => $attendee['EmpID'],
@@ -235,7 +220,6 @@ class TrainingAndEvaluation extends Controller
 
             TrainingAndEvalBody::create($req);
 
-
             $bond_details = (array) [
                 'EmpID' => $ee->EmpID,
                 'SemDateFrom' => $request->event_date_time,
@@ -276,7 +260,6 @@ class TrainingAndEvaluation extends Controller
         );
     }
 
-
     public function checkForDuplicate(object $data)
     {
         $is_existing = TrainingAndEval::where('event_name', '=', $data->event_name)
@@ -294,13 +277,43 @@ class TrainingAndEvaluation extends Controller
 
     public function show(string $event_id, string $empid)
     {
-        $data = TrainingAndEval::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), 'tEmployee.Division', 'table_training_and_eval_head.event_name', 'table_training_and_eval_head.event_date_time', 'table_training_and_eval_head.location', 'table_training_and_eval_head.speaker', 'table_training_and_eval_head.speaker_designation', 'table_training_and_eval_head.location', 'tEmployee.positn as position', 'table_training_and_eval_body.*')
+        $data = TrainingAndEval::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), 'tEmployee.Division', 'table_training_and_eval_head.event_name', 'table_training_and_eval_head.event_date_time', 'table_training_and_eval_head.location', 'table_training_and_eval_head.questionnaire_id', 'table_training_and_eval_head.speaker', 'table_training_and_eval_head.speaker_designation', 'table_training_and_eval_head.location', 'tEmployee.positn as position', 'table_training_and_eval_body.*')
             ->join('table_training_and_eval_body', 'table_training_and_eval_body.event_id', '=', 'table_training_and_eval_head.event_id')
             ->join('tEmployee', 'tEmployee.empid', '=', 'table_training_and_eval_body.empid')
             ->where('table_training_and_eval_head.event_id', '=', $event_id)
             ->where('table_training_and_eval_body.empid', '=', $empid)
             ->where('table_training_and_eval_body.status', '=', 0)
             ->first();
+
+        if (empty($data)) {
+            return response(['message' => 'Training not found!'], 400);
+        }
+
+        $query = QuestionnaireBody::select(
+            'tbl_questionnaire_body.question',
+            'tbl_questionnaire_body.type',
+            'tbl_questionnaire_body.options',
+            'tbl_questionnaire_body.order',
+            DB::raw('tbl_questionnaire_body.id as question_body_id'),
+            DB::raw('tbl_questionnaire_body.head_uid as question_head_id'),
+            'table_training_and_eval_evaluation.id',
+            DB::raw($data->id . ' as training_body_id'),
+            'table_training_and_eval_evaluation.answer'
+        )
+            ->leftJoin('table_training_and_eval_evaluation', 'tbl_questionnaire_body.id', '=', 'table_training_and_eval_evaluation.question_body_id')
+            ->where('tbl_questionnaire_body.head_uid', '=', $data->questionnaire_id);
+
+        $check_if_saved = (clone $query)
+            ->where('table_training_and_eval_evaluation.training_body_id', '=', $data->id)
+            ->orderBy('order', 'asc')
+            ->get();
+
+        if (count($check_if_saved) > 0) {
+            $data->question = $check_if_saved;
+        } else {
+            $data->question = $query->orderBy('order', 'asc')
+                ->get();
+        }
 
         return response()->json($data, 200);
     }
@@ -316,18 +329,29 @@ class TrainingAndEvaluation extends Controller
 
     public function update(Request $request, string $event_id)
     {
-        $validator = Validator::make($request->all(), $this->posting_rules, $this->posting_messages);
+        $head = TrainingAndEval::find($event_id);
 
-        if ($validator->fails()) {
-            return response()->json(['message' => $validator->errors()->first()], 400);
+        if (empty($head)) {
+            return response()->json(['message' => 'Failed to remove training, no data was found. Please try again!'], 400);
         }
 
-        $assessment = TrainingAndEvalBody::where('event_id', '=', $event_id)
-            ->where('empid', '=', $request->empid)
-            ->first();
+        foreach ($request->question as $value) {
+            $validator = Validator::make($value, $this->rules['body'], $this->messages);
+
+            if ($validator->fails()) {
+                return response()->json(['message' => $validator->errors()->first()], 400);
+            }
+        }
 
         try {
-            $assessment->update($request->all());
+            foreach ($request->question as $value) {
+                //answers
+                TrainingAndEvalAnswers::updateOrCreate(['id' => $value['id']], $value);
+            }
+
+            //tag status
+            $tag = TrainingAndEvalBody::find($request->id);
+            $tag->update(['status' => 1, 'comments' => $request->comments]);
 
             $assessment_head = TrainingAndEval::find($event_id);
             if (!empty($assessment_head)) {
@@ -392,7 +416,7 @@ class TrainingAndEvaluation extends Controller
 
     public function printIndividualResult(string $id)
     {
-        $data = TrainingAndEval::select('tEmployee.Wname', 'tEmployee.positn as position', 'table_training_and_eval_head.event_name', 'table_training_and_eval_head.type_of_event', 'table_training_and_eval_head.speaker', 'table_training_and_eval_head.location', 'table_training_and_eval_head.event_date_time', 'table_training_and_eval_head.event_date_time_end', 'table_training_and_eval_body.*')
+        $data = TrainingAndEval::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), 'tEmployee.Division', 'table_training_and_eval_head.event_name', 'table_training_and_eval_head.event_date_time', 'table_training_and_eval_head.location', 'table_training_and_eval_head.questionnaire_id', 'table_training_and_eval_head.speaker', 'table_training_and_eval_head.speaker_designation', 'table_training_and_eval_head.location', 'tEmployee.positn as position', 'table_training_and_eval_body.*')
             ->join('table_training_and_eval_body', 'table_training_and_eval_body.event_id', '=', 'table_training_and_eval_head.event_id')
             ->join('tEmployee', 'tEmployee.empid', '=', 'table_training_and_eval_body.empid')
             ->where('table_training_and_eval_body.id', '=', $id)
@@ -400,65 +424,76 @@ class TrainingAndEvaluation extends Controller
             ->first();
 
         if (empty($data)) {
-            return response()->json(['message' => 'No Data.'], 400);
+            return response(['message' => 'Training not found!'], 400);
         }
 
-        $pdf = Pdf::loadView('Training.print_training_indiv', ['head' => $data])->setPaper('legal', 'portrait');
+        $query = QuestionnaireBody::select(
+            'tbl_questionnaire_body.question',
+            'tbl_questionnaire_body.type',
+            'tbl_questionnaire_body.options',
+            'tbl_questionnaire_body.order',
+            DB::raw('tbl_questionnaire_body.id as question_body_id'),
+            DB::raw('tbl_questionnaire_body.head_uid as question_head_id'),
+            'table_training_and_eval_evaluation.id',
+            DB::raw($data->id . ' as training_body_id'),
+            'table_training_and_eval_evaluation.answer'
+        )
+            ->leftJoin('table_training_and_eval_evaluation', 'tbl_questionnaire_body.id', '=', 'table_training_and_eval_evaluation.question_body_id')
+            ->where('tbl_questionnaire_body.head_uid', '=', $data->questionnaire_id);
+
+        $check_if_saved = (clone $query)
+            ->where('table_training_and_eval_evaluation.training_body_id', '=', $data->id)
+            ->orderBy('order', 'asc')
+            ->get();
+
+        if (count($check_if_saved) > 0) {
+            $body = $check_if_saved;
+        } else {
+            $body = $query->orderBy('order', 'asc')
+                ->get();
+        }
+
+        $pdf = Pdf::loadView('Training.print_training_indiv', ['head' => $data, 'body' => $body])->setPaper('legal', 'portrait');
         return $pdf->stream('training_feedback_results_with_eventid_' . $id . '_' . $data->Wname . ".pdf"); // ->download
     }
 
     public function printAllResult(string $event_id)
     {
-        $data = TrainingAndEval::select(
-            'table_training_and_eval_head.event_name',
-            'table_training_and_eval_head.event_date_time',
-            'table_training_and_eval_head.event_date_time_end',
-            'speaker',
-            'speaker_designation',
-            'type_of_event',
-            'location',
-            DB::raw("AVG(g1q1) as g1q1"),
-            DB::raw("AVG(g1q2) as g1q2"),
-            DB::raw("AVG(g1q3) as g1q3"),
-            DB::raw("AVG(g2q1) as g2q1"),
-            DB::raw("AVG(g2q2) as g2q2"),
-            DB::raw("AVG(g2q3) as g2q3"),
-            DB::raw("AVG(g3q1) as g3q1"),
-            DB::raw("AVG(g3q2) as g3q2"),
-            DB::raw("AVG(g3q3) as g3q3"),
-            DB::raw("AVG(g4q1) as g4q1"),
-            DB::raw("AVG(g4q2) as g4q2"),
-            DB::raw("AVG(g4q3) as g4q3"),
-            DB::raw("AVG(g4q4) as g4q4"),
-            DB::raw("AVG(g5q1) as g5q1"),
-            DB::raw("AVG(g5q2) as g5q2"),
-            DB::raw("STUFF((SELECT TOP(10) ', ' + RTRIM(table_training_and_eval_body.comments) FROM table_training_and_eval_body where table_training_and_eval_body.event_id = " . $event_id . " FOR XML PATH('') ), 1, 2, '') AS comments"),
-        )
-            ->join('table_training_and_eval_body', 'table_training_and_eval_body.event_id', '=', 'table_training_and_eval_head.event_id')
-            ->where('table_training_and_eval_head.event_id', '=', $event_id)
-            ->where('table_training_and_eval_body.status', '=', 1)
-            ->groupBy(
-                'table_training_and_eval_head.event_name',
-                'table_training_and_eval_head.event_date_time',
-                'table_training_and_eval_head.event_date_time_end',
-                'speaker',
-                'speaker_designation',
-                'type_of_event',
-                'location'
-            )
-            ->first();
+        $data = TrainingAndEval::find($event_id);
 
         if (empty($data)) {
             return response()->json(['message' => 'No Data.'], 400);
         }
 
-        $data->all_comments = TrainingAndEvalBody::select('comments')
-            ->where('table_training_and_eval_body.event_id', '=', $event_id)
-            ->where('table_training_and_eval_body.status', '=', 1)
+        $all_attendees = TrainingAndEvalBody::select('table_training_and_eval_body.id', 'table_training_and_eval_body.comments', DB::raw("CONCAT(RTRIM(tEmployee.Fname), ' ', LEFT(tEmployee.Mname,1),'. ', RTRIM(tEmployee.Lname)) as Whole_name"), DB::raw('RTRIM(tEmployee.Positn) as Position'))
+            ->join('tEmployee', 'tEmployee.empid', '=', 'table_training_and_eval_body.empid')
+            ->where('table_training_and_eval_body.event_id', '=', $data->event_id)
+            ->orderBy('tEmployee.Wname', 'asc')
             ->get();
 
-        $pdf = Pdf::loadView('Training.print_training_overall', ['head' => $data])->setPaper('legal', 'portrait');
-        return $pdf->stream('training_feedback_results_overall_with_eventid_' . $event_id . '.pdf'); // ->download
+        foreach ($all_attendees as &$value) {
+
+            $answers = QuestionnaireBody::select(
+                'tbl_questionnaire_body.order',
+                'tbl_questionnaire_body.question',
+                'table_training_and_eval_evaluation.answer'
+            )
+                ->leftJoin('table_training_and_eval_evaluation', 'tbl_questionnaire_body.id', '=', 'table_training_and_eval_evaluation.question_body_id')
+                ->where('tbl_questionnaire_body.head_uid', '=', $data->questionnaire_id)
+                ->where('table_training_and_eval_evaluation.training_body_id', '=', $value['id'])
+                ->orderBy('tbl_questionnaire_body.order', 'asc')
+                ->get();
+
+            //assign keys
+            foreach ($answers as $answer) {
+                $value['Question' . $answer->order] = $answer->answer;
+            }
+        }
+
+        return response()->json(['head' => $data, 'body' => $all_attendees]);
+
+        // $pdf = Pdf::loadView('Training.print_training_overall', ['head' => $data])->setPaper('legal', 'portrait');
+        // return $pdf->stream('training_feedback_results_overall_with_eventid_' . $event_id . '.pdf'); // ->download
     }
 
     public function postAssessment(string $event_id)
@@ -467,12 +502,19 @@ class TrainingAndEvaluation extends Controller
 
         try {
             if (!empty($assessment)) {
-                $check_if_posted = TrainingAndEvalBody::where('event_id', '=', $event_id)
-                    ->where('status', '=', 0)
+                $check_if_posted = TrainingAndEvalBody::selectRaw(
+                    'table_training_and_eval_body.id,
+                    RTRIM(tEmployee.Wname) as Wname,
+                    table_training_and_eval_body.event_id'
+                )
+                    ->leftJoin('tEmployee', 'table_training_and_eval_body.empid', '=', 'tEmployee.EmpID')
+                    ->where('table_training_and_eval_body.event_id', '=', $event_id)
+                    ->where('table_training_and_eval_body.status', '=', 0)
+                    ->orderBy('tEmployee.Wname', 'asc')
                     ->get();
 
                 if (count($check_if_posted) > 0) {
-                    return response()->json(['message' => 'Feedback forms are not yet posted.'], 400);
+                    return response()->json(['message' => 'Feedback forms are not yet posted.', 'affected' => $check_if_posted], 400);
                 } else {
                     $assessment->update(['status' => 1]);
                     TrainingAndEvalBody::where('event_id', '=', $event_id)
@@ -480,6 +522,169 @@ class TrainingAndEvaluation extends Controller
                 }
             }
             return response()->json(['message' => 'Feedback scores has been successfully posted'], 200);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function overrideAssessmentPosting(string $event_id)
+    {
+        try {
+            $assessment = TrainingAndEval::find($event_id);
+            if (!empty($assessment)) {
+                $assessment->update(['status' => 1]);
+                TrainingAndEvalBody::where('event_id', '=', $event_id)
+                    ->update(['status' => 1]);
+                return response()->json(['message' => 'The selected assessments for this training has been successfully posted'], 200);
+            } else {
+                return response()->json(['message' => 'The event/training does not exist, please try again!'], 400);
+            }
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function removeAttendee(string $attendee_id)
+    {
+        $details = TrainingAndEvalBody::select('table_training_and_eval_head.*', 'table_training_and_eval_body.empid', 'table_training_and_eval_body.id')
+            ->leftJoin('table_training_and_eval_head', 'table_training_and_eval_body.event_id', '=', 'table_training_and_eval_head.event_id')
+            ->where('table_training_and_eval_body.id', '=', $attendee_id)
+            ->first();
+
+        if (empty($details)) {
+            return response()->json(['message' => 'Failed to remove attendee, no data was found. Please try again!'], 400);
+        }
+
+        try {
+            TrainingBond::where('EmpID', '=', $details->empid)
+                ->where('SemDateFrom', '=', $details->event_date_time)
+                ->where('SemTitle', '=', $details->event_name)
+                ->delete();
+
+            $body = TrainingAndEvalBody::find($details->id);
+
+            if ($body) {
+
+                $check_if_posted = TrainingAndEvalBody::select(
+                    'table_training_and_eval_body.id'
+                )
+                    ->where('table_training_and_eval_body.event_id', '=', $details->event_id)
+                    ->where('table_training_and_eval_body.id', '!=', $body->id)
+                    ->where('table_training_and_eval_body.status', '=', 0)
+                    ->get();
+
+                if (count($check_if_posted) == 0) {
+
+                    $head = TrainingAndEval::find($details->event_id);
+                    $head->update(['status' => 1]);
+                }
+
+                $body->delete();
+            }
+
+            return response()->json(['message' => 'Employee has been successfully removed'], 200);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+    public function deleteTraining($event_id)
+    {
+        $head = TrainingAndEval::find($event_id);
+
+        if (empty($head)) {
+            return response()->json(['message' => 'Failed to remove training, no data was found. Please try again!'], 400);
+        }
+
+        try {
+            $head->delete();
+            return response()->json(['message' => 'Training has been successfully removed'], 200);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function addAttendee(Request $request)
+    {
+        $head = TrainingAndEval::find($request->event_id);
+
+        if (empty($head)) {
+            return response()->json(['message' => 'Failed to add new attendees, training does not exist. Please try again!'], 400);
+        }
+
+        try {
+            $event_date = date('Y-m-d', strtotime($head->event_date_time));
+
+            foreach ($request->selected_attendees as $value) {
+                $attendee = EmployeeInformation::select('EmpID', 'BrCode')
+                    ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
+                    ->where('EmpID', '=', $value['EmpID'])
+                    ->where('eRem', 'Active')
+                    ->where(function ($query) use ($event_date) {
+                        $query->where('tEmployee.separatedate', '=', null)
+                            ->orWhereDate('tEmployee.separatedate', '>', $event_date);
+                    })
+                    ->first();
+
+                if (empty($attendee)) {
+                    continue;
+                }
+
+                $body = TrainingAndEvalBody::select('id')
+                    ->where('empid', '=', $value['EmpID'])
+                    ->where('event_id', '=', $request->event_id)
+                    ->first();
+
+                if (!empty($body)) {
+                    continue;
+                }
+
+                TrainingAndEvalBody::create([
+                    'event_id' => $head->event_id,
+                    'empid' => $attendee->EmpID,
+                    'BrCode' => $attendee->BrCode,
+                ]);
+
+                $bond_data = TrainingBond::where('SemDateFrom', '=', $head->event_date_time)
+                    ->where('SemTitle', '=', $head->event_name)
+                    ->first();
+
+                if (empty($bond_data)) {
+                    $bond_data = (object) [
+                        'Remarks' => null,
+                        'StartBond' => date('Y-m-d', strtotime($head->event_date_time)),
+                        'EndBond' => date('Y-m-d', strtotime($head->event_date_time)),
+                        'Reportdate' => date('Y-m-d'),
+                        'Amount' => 0,
+                        'copy' => '201 File/',
+                    ];
+                }
+
+                $bond_details = (array) [
+                    'EmpID' => $attendee['EmpID'],
+                    'SemDateFrom' => $head->event_date_time,
+                    'SemDateTo' => $head->event_date_time_end,
+                    'Subject' => $head->event_name,
+                    'SemTitle' => $head->event_name,
+                    'Address' =>  $head->location,
+                    'Trainingcenter' => $head->type_of_event == 1 ? 'Via Zoom' : 'Face to Face',
+                    'Remarks' => $bond_data->Remarks,
+                    'Speaker' => $head->speaker,
+                    'StartBond' => $bond_data->StartBond,
+                    'EndBond' => $bond_data->EndBond,
+                    'Reportdate' =>  $bond_data->Reportdate,
+                    'Amount' => $bond_data->Amount,
+                    'copy' => $bond_data->copy,
+                ];
+
+                if ($head->with_bond != 1 || ($head->with_bond == 1 && $value['exclude_bond'])) {
+                    $bond_details['StartBond'] = date('Y-m-d', strtotime($bond_details['SemDateFrom']));
+                    $bond_details['EndBond'] = date('Y-m-d', strtotime($bond_details['SemDateFrom']));
+                }
+
+                $this->addBond($bond_details);
+            }
+
+            return response()->json(['message' => 'Training has been updated!'], 200);
         } catch (QueryException $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }

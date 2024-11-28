@@ -20,6 +20,7 @@ return new class extends Migration
             $table->string('speaker_designation');
             $table->integer('type_of_event');
             $table->string('location');
+            $table->string('questionnaire_id');
             $table->boolean('select_attendees')->default(false);
             $table->boolean('with_bond')->default(false);
             $table->string('meeting_id')->nullable();
