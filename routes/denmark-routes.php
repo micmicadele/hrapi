@@ -509,8 +509,10 @@ Route::group(
         Route::get('/print/overall/{event_id}', [TrainingAndEvaluation::class, 'printAllResult']);
         Route::get('/get-branches-included/{event_id}', [TrainingAndEvaluation::class, 'getBranches']);
         Route::get('/evaluators/{event_id}/{br_code}', [TrainingAndEvaluation::class, 'showEvaluators']);
+        Route::post('/add-attendees', [TrainingAndEvaluation::class, 'addAttendee']);
         Route::post('/save', [TrainingAndEvaluation::class, 'store']);
         Route::patch('/remove-attendee/{attendee_id}', [TrainingAndEvaluation::class, 'removeAttendee']);
+        Route::patch('/delete-training/{event_id}', [TrainingAndEvaluation::class, 'deleteTraining']);
         Route::patch('/force-post/{event_id}', [TrainingAndEvaluation::class, 'overrideAssessmentPosting']);
         Route::patch('/post/{event_id}', [TrainingAndEvaluation::class, 'postAssessment']);
         Route::patch('/update/{event_id}', [TrainingAndEvaluation::class, 'update']);

@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('head_uid');
             $table->integer('order')->default(0);
-            $table->string('type');
+            $table->string('type')->nullable();
             $table->string('question');
             $table->string('options')->nullable();
             $table->timestamps();
