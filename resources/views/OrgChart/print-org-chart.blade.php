@@ -62,12 +62,12 @@
 
     @php
 
-    $ranks = (array) [
-    1 => 'Executive',
-    2 => 'Manager',
-    3 => 'Supervisor',
-    4 => 'Rank & File'
-    ];
+        $ranks = (array) [
+            1 => 'Executive',
+            2 => 'Manager',
+            3 => 'Supervisor',
+            4 => 'Rank & File',
+        ];
 
     @endphp
 
@@ -77,59 +77,92 @@
             <!-- header -->
             @include('OrgChart.component.header')
 
-            <div style="text-align: center; width: 275mm; padding: 5px; ">
-                @foreach($rows as $row)
+            <div style="text-align: center; width: 275mm; padding: 5px; margin-top: 200px;">
 
-                <table width="100%" style="border-collapse: separate; border-spacing: 15px; margin-top:20px; margin-bottom: 20px;">
-                    <!-- Rank Title -->
-                    <tr>
-                        <th colspan="{{ count($row->row) }}" style="text-align: center; padding: 10px;">
-                            <b style="font-size: 1.5em; font-family: 'Courier New', Courier, monospace;">
-                                {{ $ranks[$row->level] }}
-                            </b>
-                        </th>
-                    </tr>
+                @php
+                    $prev_rank = '';
+                    $counter = 0;
+                    $rows_counter = 1;
+                @endphp
 
-                    <!-- Supervisors  -->
-                    <tr>
-                        @foreach ($row->row as $visor)
-                        <td style="padding: 5px; text-align: center;">
+                @foreach ($rows as $row)
+                    <table border=1 width="100%"
+                        style="border-collapse: separate; border-spacing: 15px; margin-top:20px; margin-bottom: 20px;">
+                        @php
+                            $chunk_arr = $row->row->toArray();
+                            if (count($chunk_arr) > 3) {
+                                $row_chunk = array_chunk($chunk_arr, 3);
+                            } else {
+                                $row_chunk = [$chunk_arr];
+                            }
+                        @endphp
 
-                            <div>
-                                <img src="{{ $visor['img_visor'] ?? 'placeholder.png' }}"
-                                    alt="Supervisor Image"
-                                    height="25" width="25"
-                                    style="border-radius: 50%; object-fit: cover; margin-bottom: 10px;" />
-                            </div>
+                        @foreach ($row_chunk as $chunk)
+                            <!-- Rank Title -->
+                            <tr>
+                                <th colspan="{{ count($chunk_arr) > 3 ? 3 : count($chunk_arr) }}"
+                                    style="text-align: center; padding: 10px;">
+                                    <b style="font-size: 1.2em; font-family: 'Courier New', Courier, monospace;">
+                                        {{ $ranks[$row->level] }}
+                                    </b>
+                                </th>
+                            </tr>
 
-                        </td>
+                            <!-- Supervisors  -->
+                            <tr>
+                                @foreach ($chunk as $visor)
+                                    <td style="padding: 5px; text-align: center;">
+                                        <div>
+                                            <!-- Your content here for each item -->
+                                            <img src="{{ 'placeholder.png' }}" alt="{{ $visor['Supervisor'] }}"
+                                                width="25" height="25">
+                                        </div>
+                                    </td>
+                                @endforeach
+                            </tr>
+
+                            <!-- Team Members  -->
+                            <tr>
+                                @foreach ($chunk as $visor)
+                                    <td style="padding: 5px; text-align: center;">
+                                        @foreach ($visor['under'] as $under)
+                                            <div style="margin-bottom: 5px;">
+                                                <img src="{{ 'placeholder.png' }}" alt="Team Member Image"
+                                                    height="60" width="60"
+                                                    style="border-radius: 50%; object-fit: cover; display: block; margin: 0 auto;" />
+                                                <div style="font-size: 0.7em; color: #53dd57; font-weight: bold;">
+                                                    {{ $under['name'] }}
+                                                </div>
+                                                <div class="chip" style="font-size: 0.6em; color: white;">
+                                                    {{ $under['position'] }}
+                                                    {{ $counter }}</div>
+                                            </div>
+                                        @endforeach
+                                    </td>
+                                @endforeach
+                            </tr>
+
+
+                            @if ($counter < count($row_chunk))
+                                <div style="page-break-after: always; "></div>
+                            @endif
                         @endforeach
-                    </tr>
+                    </table>
 
-                    <!-- Team Members  -->
-                    <tr>
-                        @foreach ($row->row as $visor)
-                        <td style="padding: 5px; text-align: center;">
-                            @foreach ($visor['under'] as $under)
-                            <div style="margin-bottom: 5px;">
+                    @php
+                        $counter++;
+                        $rows_counter++;
+                    @endphp
 
-                                <img src="{{ $under['img_src'] ?? 'placeholder.png' }}"
-                                    alt="Team Member Image"
-                                    height="75" width="75"
-                                    style="border-radius: 50%; object-fit: cover; display: block; margin: 0 auto;" />
-                                <div style="font-size: 0.9em; color: #4CAF50; font-weight: bold;">
-                                    {{$under['name']}}
-                                </div>
-                                <div class="chip" style="font-size: 0.8em; color: white;">
-                                    {{$under['position']}}
-                                </div>
-                            </div>
-                            @endforeach
-                        </td>
-                        @endforeach
-                    </tr>
-                </table>
+
+                    @if ($prev_rank != $ranks[$row->level] && $rows_counter < count($rows))
+                        @php
+                            $prev_rank = $ranks[$row->level];
+                        @endphp
+                        <div style="page-break-after: always; "></div>
+                    @endif
                 @endforeach
+
             </div>
 
         </div>
