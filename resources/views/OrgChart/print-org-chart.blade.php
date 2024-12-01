@@ -90,8 +90,8 @@
                         style="border-collapse: separate; border-spacing: 15px; margin-top:20px; margin-bottom: 20px;">
                         @php
                             $chunk_arr = $row->row->toArray();
-                            if (count($chunk_arr) > 3) {
-                                $row_chunk = array_chunk($chunk_arr, 3);
+                            if (count($chunk_arr) > 4) {
+                                $row_chunk = array_chunk($chunk_arr, 4);
                             } else {
                                 $row_chunk = [$chunk_arr];
                             }
@@ -100,7 +100,7 @@
                         @foreach ($row_chunk as $chunk)
                             <!-- Rank Title -->
                             <tr>
-                                <th colspan="{{ count($chunk_arr) > 3 ? 3 : count($chunk_arr) }}"
+                                <th colspan="{{ count($chunk_arr) > 4 ? 4 : count($chunk_arr) }}"
                                     style="text-align: center; padding: 10px;">
                                     <b style="font-size: 1.2em; font-family: 'Courier New', Courier, monospace;">
                                         {{ $ranks[$row->level] }}
