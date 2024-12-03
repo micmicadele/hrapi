@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class DTRFinal extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+    protected $connection = 'sqlsrv';
     protected $table = 'DtrFinal';
     protected $fillable =
     [
