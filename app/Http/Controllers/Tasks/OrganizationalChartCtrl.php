@@ -343,6 +343,7 @@ class OrganizationalChartCtrl extends Controller
 
     public function printOrganizationalChart($brcode)
     {
+        set_time_limit(0);
 
         $head = OrgChartHead::where('head_uid', '=', $brcode)
             ->first();
@@ -407,6 +408,10 @@ class OrganizationalChartCtrl extends Controller
                 $employees_under->under = $under->get();
             }
         }
+
+
+
+        // return $row_chunk;
 
 
         $pdf = Pdf::loadView('OrgChart.print-org-chart', ['head' => $head, 'rows' => $row_data])->setPaper('letter', 'landscape');
