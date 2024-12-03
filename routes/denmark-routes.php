@@ -192,6 +192,7 @@ Route::group(
         Route::get('/fetch-suspensions/{EmpID}', [SuspensionEntryCtrl::class, 'getViolationOfEmployee']);
         Route::post('/save-suspensions', [SuspensionEntryCtrl::class, 'store']);
         Route::post('/remove-suspension-date', [SuspensionEntryCtrl::class, 'removeSusDate']);
+        Route::post('/extract-unrendered-suspensions', [SuspensionEntryCtrl::class, 'extractUnrenderedDates']);
     }
 );
 
