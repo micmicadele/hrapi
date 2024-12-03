@@ -684,6 +684,16 @@ class TrainingAndEvaluation extends Controller
                 $this->addBond($bond_details);
             }
 
+            if ($head->status == 1) {
+                $count = TrainingAndEvalBody::where('event_id', '=', $head->event_id)
+                    ->where('status', '=', '0')
+                    ->count();
+
+                if ($count > 0) {
+                    $head->update(['status' => 0]);
+                }
+            }
+
             return response()->json(['message' => 'Training has been updated!'], 200);
         } catch (QueryException $e) {
             return response()->json(['error' => $e->getMessage()], 500);
