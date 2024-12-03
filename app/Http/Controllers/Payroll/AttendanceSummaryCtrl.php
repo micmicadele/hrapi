@@ -516,10 +516,10 @@ class AttendanceSummaryCtrl extends Controller
     {
         //define post data
         $pay_year = (int) $pay_year;
-        $pay_month = $pay_month;
+        $pmonth = $pay_month;
 
         //date range (start and end) on chosen month
-        $start_period = $pay_year . '-' . $pay_month . '-' . '01';
+        $start_period = date('Y-m-d', strtotime($pay_year . '-' . $pmonth . '-' . '01'));
         $end_period =  date('Y-m-t', strtotime($start_period));
 
         //return object
@@ -606,7 +606,7 @@ class AttendanceSummaryCtrl extends Controller
     {
         $history_data = (object) [
             'program_name' => 'HRv2',
-            'action_type' => 'ATTENDANCE OF ABSENCES',
+            'action_type' => 'EXTRACTED SUMMARY OF ABSENCES',
             'UserID' => $UserID,
         ];
 
@@ -614,18 +614,141 @@ class AttendanceSummaryCtrl extends Controller
 
         $helper->saveTransactionHistory($history_data);
 
-        $date_periods = $this->dateRangeHandler($year, $month);
-
-        $data = DTRFinal::select(
-            DB::raw("RTRIM(tEmployee.Division) as Division"),
-            DB::raw("SUM(DtrFinal.absent) as sum_absent"),
+        $data = AttendanceSummary::select(
+            DB::raw("RTRIM(tSummOfAttendance.Division) as Division"),
+            DB::raw("SUM(tSummOfAttendance.absent) as sum_absent"),
+            DB::raw("SUM(tSummOfAttendance.suspension) as sum_suspension"),
         )
-            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'DtrFinal.empid')
-            ->where('tEmployee.eRem', '=', 'Active')
-            ->whereBetween('DtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
-            ->groupBy('tEmployee.Division')
-            ->orderBy('tEmployee.Division')
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSummOfAttendance.empid')
+            ->where('tEmployee.eRem', 'Active')
+            ->where('tSummOfAttendance.pmonth', $month)
+            ->where('tSummOfAttendance.pyear', $year)
+            ->groupBy('tSummOfAttendance.Division')
+            ->orderBy('tSummOfAttendance.Division')
             ->get();
+
+        return response()->json($data);
+    }
+
+    public function getTMANEReport($month, $year, $UserID)
+    {
+        $pay_month_name = DateTime::createFromFormat('!m', intval($month))->format('F');
+
+        $date_periods = $this->dateRangeHandler($month <= 1 ? $year - 1 : $year, $month <= 1 ? 12 : $month - 1);
+
+        $history_data = (object) [
+            'program_name' => 'HRv2',
+            'action_type' => 'EXTRACTED TOTAL MONTHLY AVG NO. OF EMPLOYEES ' . $pay_month_name . ' - ' . $year,
+            'UserID' => $UserID,
+        ];
+
+        $helper = new HelpersCtrl();
+
+        $helper->saveTransactionHistory($history_data);
+
+        $report_details = (array) [
+            'TARDINESS' => (array) [
+                'ho' => [],
+                'branch' => [],
+            ],
+            'SUSPENSION' => (array) [
+                'ho' => [],
+                'branch' => [],
+            ],
+            'ABSENTEEISM' => (array) [
+                'ho' => [],
+                'branch' => [],
+            ],
+            'SICK LEAVE' => (array) [
+                'ho' => [],
+                'branch' => [],
+            ],
+            'VACATION LEAVE' => (array) [
+                'ho' => [],
+                'branch' => [],
+            ],
+            'MATERNITY LEAVE' => (array) [
+                'ho' => [],
+                'branch' => [],
+            ],
+            'PATERNITY LEAVE' => (array) [
+                'ho' => [],
+                'branch' => [],
+            ],
+            'BEREAVEMENT LEAVE' => (array) [
+                'ho' => [],
+                'branch' => [],
+            ],
+            'PERFECT ATTENDANCE' => (array) [
+                'ho' => [],
+                'branch' => [],
+            ],
+            'OVERTIME' => (array) [
+                'ho' => [],
+                'branch' => [],
+            ],
+        ];
+
+        foreach ($report_details as $type_key => $types) {
+            //type
+            //send array of monthly and semi to query builder
+            foreach ($types as $key => &$value) {
+                $result = $this->queryBuilder($type_key, $date_periods, $key);
+
+                $value[] = $result; // Append the result
+                var_dump($type_key . $key, $value); // Verify update
+            }
+        }
+
+        return $report_details;
+    }
+
+    public function queryBuilder($type, $date_periods, $key)
+    {
+        $queries = (array) [
+            'TARDINESS' => (object) ['query' => 'DtrFinal.late > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(late) as freq, SUM(late) as total'],
+            'SUSPENSION' => (object) ['query' => 'DtrFinal.sus > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(sus) as freq, SUM(sus) as total'],
+            'ABSENTEEISM' => (object) ['query' => 'DtrFinal.absent>0 and DtrFinal.Excused=0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(absent) as freq, SUM(absent) as total'],
+            'SICK LEAVE' => (object) ['query' => 'DtrFinal.sl > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(sl) as freq, SUM(sl) as total'],
+            'VACATION LEAVE' => (object) ['query' => 'DtrFinal.vl > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(vl) as freq, SUM(vl) as total'],
+            'MATERNITY LEAVE' => (object) ['query' => 'DtrFinal.ml > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(ml) as freq, SUM(ml) as total'],
+            'PATERNITY LEAVE' => (object) ['query' => 'DtrFinal.pl > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(pl) as freq, SUM(pl) as total'],
+            'BEREAVEMENT LEAVE' => (object) ['query' => 'DtrFinal.bl > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(bl) as freq, SUM(bl) as total'],
+            'PERFECT ATTENDANCE' => (object) ['query' => 'DtrFinal.late = 0 and DtrFinal.sl = 0 and DTRFinal.el = 0', 'select' => "COUNT(DISTINCT(empid)) as ee_count,  '0' as freq, '0' as total"],
+            'OVERTIME' => (object) ['query' => 'DtrFinal.ot > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(ot) as freq, SUM(ot) as total'],
+        ];
+
+
+        $query = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT 
+                        DTRFinal.empid as empid, 
+                        tEmployee.Division, 
+                        DTRFinal.trdate,
+                        COALESCE(DTRFinal.late, 0) as late,  
+                        COALESCE(DTRFinal.sus, 0) as sus,
+                        COALESCE(DTRFinal.absent, 0) as absent,
+                        COALESCE(DTRFinal.sl, 0) as sl, 
+                        COALESCE(DTRFinal.el, 0) as el, 
+                        COALESCE(DTRFinal.vl, 0) as vl, 
+                        COALESCE(DTRFinal.pl, 0) as pl, 
+                        COALESCE(DTRFinal.ml, 0) as ml,
+                        COALESCE(DTRFinal.bl, 0) as bl,  
+                        COALESCE(DTRFinal.ot, 0) as ot
+                  FROM DTRFinal
+                  LEFT JOIN tEmployee 
+                  ON DTRFinal.empid = tEmployee.EmpID
+                  WHERE DTRFinal.trdate between ? and ? 
+                  AND (" . $queries[$type]->query . ")
+                ) as unique_entries"));
+
+
+        $query->selectRaw(
+            $queries[$type]->select
+        );
+
+        $data = $query->setBindings([$date_periods->start_period, $date_periods->end_period])
+            ->where('Division', $key == 'ho' ? '=' : '!=', 'Eternal Gardens - Head Office')
+            ->first();
+
 
         return $data;
     }

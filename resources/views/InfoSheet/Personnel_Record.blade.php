@@ -224,9 +224,9 @@ $company_logos = (array) [
         <table width="100%" style="font-size: 12px;">
             <tr>
                 <td width="25%">SSS:{{ $head->SSSNo }}</td>
-                <td width="25%">PHILHEALTH:{{ $head->TIN }}</td>
+                <td width="25%">PHILHEALTH:{{ $head->PhilHealthID }}</td>
                 <td width="25%">PAG-IBIG:{{ $head->PAGNo }}</td>
-                <td width="25%">TIN:{{ $head->PhilHealthID }}</td>
+                <td width="25%">TIN:{{ $head->TIN }}</td>
             </tr>
         </table>
         <hr />
