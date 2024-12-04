@@ -56,6 +56,8 @@
             white-space: nowrap;
         }
 
+        /* ADDED TWO CHIPS DEPENDS ON HOW MANY MEMBERS UNDER THE THE PERSON */
+        /* FOR MEDIUM ARRAY DATA */
         .chip1 {
             display: inline-block;
             padding: 0 12px;
@@ -64,12 +66,13 @@
             font-size: 10px;
             line-height: 12px;
             border-radius: 16px;
-            background-color: #fcc203;
+            background-color: #03b6fc;
             color: black;
             text-align: center;
             white-space: nowrap;
         }
 
+        /* FOR LARGE ARRAY DATA */
         .chip2 {
             display: inline-block;
             padding: 0 12px;
@@ -78,7 +81,7 @@
             font-size: 7px;
             line-height: 12px;
             border-radius: 16px;
-            background-color: #f403fc;
+            background-color: #03b6fc;
             color: black;
             text-align: center;
             white-space: nowrap;
@@ -107,33 +110,51 @@
 
             <div style="text-align: center; width: 275mm; padding: 5px; margin-top: 200px;">
 
+                {{-- THIS IS INITIALIZATION --}}
                 @php
                     $prev_rank = '';
-                    $counter = 0;
+                    $data_count = 0;
                 @endphp
 
-                <table border=1 width="100%"
-                    style="border-collapse: separate; border-spacing: 5px; margin-top:10px; ">
-
+                <table width="100%" style="border-collapse: separate; border-spacing: 5px; margin-top:10px; ">
                     @foreach ($rows as $row)
                         @php
-
+                            // THIS WILL DIVIDE THE DATA INTO TWO PER ARRAY FOR PAGING PURPOSES
                             $row_chunk = $row->row->toArray();
 
                             if (count($row_chunk) > 2) {
-                                $visor_chunk = array_chunk($row_chunk, 2);
+                                $data_chunk = array_chunk($row_chunk, 2);
                             } else {
-                                $visor_chunk = [$row_chunk];
+                                $data_chunk = [$row_chunk];
                             }
+
+                            // THIS WILL COUNT THE CHUNKED DATA THAT USE FOR DATA COUNTING PER PAGE
+                            $total_visor = count($data_chunk);
                         @endphp
 
-                        @foreach ($visor_chunk as $chunk)
-                            @php $counter++; @endphp
+                        {{-- STARTS TO PRINT THE DIVIDED CHUNK --}}
+                        @foreach ($data_chunk as $chunk)
+                            {{-- CUT THE PAGE PER CHUNK --}}
+                            @if ($data_count < $total_visor && !empty($prev_rank))
+                                @include('OrgChart.component.page-cut')
+                            @endif
+
+                            {{-- CHECK IF PREVRANK IF EMPTY, THEN ASSIGN NEW RANK --}}
+                            @if (empty($prev_rank))
+                                @php $prev_rank = $ranks[$row->level]; @endphp
+                            @endif
+
+                            {{-- INC.  --}}
+                            @php $data_count++; @endphp
+
+                            @if ($data_count >= $total_visor)
+                                @php $data_count = 0 @endphp
+                            @endif
+
                             <!-- Rank Title -->
                             <tr>
-                                <th colspan="{{ count($visor_chunk) > 2 ? 2 : count($visor_chunk) }}"
-                                    style="text-align: center; padding: 10px;">
-                                    <b style="font-size: 1em; font-family: 'Courier New', Courier, monospace;">
+                                <th colspan="2" style="border:1px dashed black; text-align: center; padding: 10px;">
+                                    <b style="font-size: 1.2em; font-family: 'Courier New', Courier, monospace;">
                                         {{ $ranks[$row->level] }}
                                     </b>
                                 </th>
@@ -142,10 +163,12 @@
                             <!-- Supervisors  -->
                             <tr>
                                 @foreach ($chunk as $visor)
-                                    <td style="padding: 5px; text-align: center;">
+                                    <td style="border:1px dashed black; padding: 5px; text-align: center;"
+                                        colspan="{{ count($chunk) == 1 ? '2' : '1' }}">
                                         <div>
-                                            <img src="{{ 'placeholder.png' }}" alt="{{ $visor['Supervisor'] }}"
-                                                width="25" height="25">
+                                            <img src="{{ $visor['img_visor'] ?? 'placeholder.png' }}"
+                                                alt="{{ $visor['Supervisor'] }}" height="50" width="50"
+                                                style="border-radius: 50%; object-fit: cover; margin-bottom: 10px;" />
                                         </div>
                                     </td>
                                 @endforeach
@@ -155,11 +178,12 @@
                             <tr>
                                 @foreach ($chunk as $visor)
                                     @if (count($visor['under']) < 5)
-                                        <td style="padding: 5px; text-align: center;">
+                                        <td style="border:1px dashed black; padding: 5px; text-align: center;"
+                                            colspan="{{ count($chunk) == 1 ? '2' : '1' }}">
                                             @foreach ($visor['under'] as $under)
                                                 <div style="margin-bottom: 5px;">
-                                                    <img src="{{ 'placeholder.png' }}" alt="Team Member Image"
-                                                        height="60" width="60"
+                                                    <img src="{{ $under['img_src'] ?? 'placeholder.png' }}"
+                                                        alt="Team Member Image" height="80" width="80"
                                                         style="border-radius: 50%; object-fit: cover; display: block; margin: 0 auto;" />
                                                     <div style="font-size: 0.6em; color: #53dd57; font-weight: bold;">
                                                         {{ $under['name'] }}
@@ -172,18 +196,19 @@
                                         </td>
                                     @elseif (count($visor['under']) < 10)
                                         @php $under_counter = 0; @endphp
-                                        <td style="padding: 5px; text-align: center;">
+                                        <td style="border:1px dashed black; padding: 5px; text-align: center;"
+                                            colspan="{{ count($chunk) == 1 ? '2' : '1' }}">
                                             <table width="100%" style="top: 0; position:relative;">
                                                 @php $under_counter = 0; @endphp
                                                 @foreach ($visor['under'] as $under)
-                                                    @if ($under_counter % 2 == 0)
+                                                    @if ($under_counter % 3 == 0)
                                                         <tr>
                                                     @endif
 
                                                     <td style="padding: 5px; text-align: center;">
                                                         <div style="margin-bottom: 5px;">
-                                                            <img src="{{ 'placeholder.png' }}" alt="Team Member Image"
-                                                                height="50" width="50"
+                                                            <img src="{{ $under['img_src'] ?? 'placeholder.png' }}"
+                                                                alt="Team Member Image" height="60" width="60"
                                                                 style="border-radius: 50%; object-fit: cover; display: block; margin: 0 auto;" />
                                                             <div
                                                                 style="font-size: 0.6em; color: #53dd57; font-weight: bold;">
@@ -218,18 +243,19 @@
 
                                                     @php $under_counter++; @endphp
 
-                                                    @if ($under_counter % 2 == 0)
+                                                    @if ($under_counter % 3 == 0)
                                                     @endif
                                                 @endforeach
 
-                                                @if ($under_counter % 2 != 0)
+                                                @if ($under_counter % 3 != 0)
                                                 @endif
                                             </table>
                                         </td>
                                     @else
                                         @php $under_counter = 0; @endphp
-                                        <td style="padding: 5px; text-align: center;">
-                                            <table width="100%" style="top: 0; position:relative;">
+                                        <td style="border:1px dashed black; padding: 5px; vertical-align: top;"
+                                            colspan="{{ count($chunk) == 1 ? '2' : '1' }}">
+                                            <table width="100%" height="100%">
                                                 @php $under_counter = 0; @endphp
                                                 @foreach ($visor['under'] as $under)
                                                     @if ($under_counter % 4 == 0)
@@ -238,8 +264,8 @@
 
                                                     <td style="padding: 5px; text-align: center;">
                                                         <div style="margin-bottom: 5px;">
-                                                            <img src="{{ 'placeholder.png' }}" alt="Team Member Image"
-                                                                height="40" width="40"
+                                                            <img src="{{ $under['img_src'] ?? 'placeholder.png' }}"
+                                                                alt="Team Member Image" height="40" width="40"
                                                                 style="border-radius: 50%; object-fit: cover; display: block; margin: 0 auto;" />
                                                             <div
                                                                 style="font-size: 0.5em; color: #53dd57; font-weight: bold;">
@@ -281,20 +307,12 @@
                                     @endif
                                 @endforeach
                             </tr>
-
-                            @if ($counter <= count($visor_chunk))
-                                @include('OrgChart.component.page-cut')
-                            @endif
                         @endforeach
                     @endforeach
                 </table>
-
             </div>
-
         </div>
-
     </page>
-
 </body>
 
 </html>
