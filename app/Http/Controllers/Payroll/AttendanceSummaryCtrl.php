@@ -14,6 +14,7 @@ use App\Models\PayrollExtraction\PayMaster;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\PayrollExtraction\tEmployee;
 use App\Models\PayrollExtraction\tEmployeeStatus;
+use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -648,65 +649,130 @@ class AttendanceSummaryCtrl extends Controller
 
         $report_details = (array) [
             'TARDINESS' => (array) [
-                'ho' => [],
-                'branch' => [],
+                'categ' => (array) [
+                    'ee_count' => 'Number of late employees',
+                    'freq' => 'Frequency',
+                    'total' => 'Total man-hours-lost'
+                ],
+                'details' => (array) [
+                    'ho' => [],
+                    'branch' => [],
+                ]
             ],
             'SUSPENSION' => (array) [
-                'ho' => [],
-                'branch' => [],
+                'categ' => (array) [
+                    'ee_count' => 'Number of suspended employees',
+                    'total' => 'Total man-hours-lost'
+                ],
+                'details' => (array) [
+                    'ho' => [],
+                    'branch' => [],
+                ]
             ],
             'ABSENTEEISM' => (array) [
-                'ho' => [],
-                'branch' => [],
+                'categ' => (array) [
+                    'ee_count' => 'Number of absent employees',
+                    'total' => 'Total man-hours-lost'
+                ],
+                'details' => (array) [
+                    'ho' => [],
+                    'branch' => [],
+                ]
             ],
             'SICK LEAVE' => (array) [
-                'ho' => [],
-                'branch' => [],
+                'categ' => (array) [
+                    'ee_count' => 'Number of employees who availed',
+                    'total' => 'Number of man-days availed'
+                ],
+                'details' => (array) [
+                    'ho' => [],
+                    'branch' => [],
+                ]
             ],
             'VACATION LEAVE' => (array) [
-                'ho' => [],
-                'branch' => [],
+                'categ' => (array) [
+                    'ee_count' => 'Number of employees who availed',
+                    'total' => 'Number of man-days availed'
+                ],
+                'details' => (array) [
+                    'ho' => [],
+                    'branch' => [],
+                ]
             ],
             'MATERNITY LEAVE' => (array) [
-                'ho' => [],
-                'branch' => [],
+                'categ' => (array) [
+                    'ee_count' => 'Number of employees who availed',
+                    'total' => 'Number of man-days availed'
+                ],
+                'details' => (array) [
+                    'ho' => [],
+                    'branch' => [],
+                ]
             ],
             'PATERNITY LEAVE' => (array) [
-                'ho' => [],
-                'branch' => [],
+                'categ' => (array) [
+                    'ee_count' => 'Number of employees who availed',
+                    'total' => 'Number of man-days availed'
+                ],
+                'details' => (array) [
+                    'ho' => [],
+                    'branch' => [],
+                ]
             ],
             'BEREAVEMENT LEAVE' => (array) [
-                'ho' => [],
-                'branch' => [],
+                'categ' => (array) [
+                    'ee_count' => 'Number of employees who availed',
+                    'total' => 'Number of man-days availed'
+                ],
+                'details' => (array) [
+                    'ho' => [],
+                    'branch' => [],
+                ]
             ],
             'PERFECT ATTENDANCE' => (array) [
-                'ho' => [],
-                'branch' => [],
+                'categ' => (array) [
+                    'ee_count' => 'Number of employees',
+                ],
+                'details' => (array) [
+                    'ho' => [],
+                    'branch' => [],
+                ]
             ],
             'OVERTIME' => (array) [
-                'ho' => [],
-                'branch' => [],
+                'categ' => (array) [
+                    'ee_count' => 'Number of employees who worked overtime',
+                    'total' => 'Total O.T hours worked'
+                ],
+                'details' => (array) [
+                    'ho' => [],
+                    'branch' => [],
+                ]
             ],
         ];
 
         foreach ($report_details as $type_key => $types) {
             //type
             //send array of monthly and semi to query builder
-            foreach ($types as $key => &$value) {
+            foreach ($types['details'] as $key => $value) {
                 $result = $this->queryBuilder($type_key, $date_periods, $key);
 
-                $value[] = $result; // Append the result
-                var_dump($type_key . $key, $value); // Verify update
+                $report_details[$type_key]['details'][$key] = $result;
             }
         }
 
-        return $report_details;
+        $signatories = (object) [
+            'prepared' => $helper->getEmployeeDetails($UserID),
+            'noted' => $helper->getEmployeeDetails(350),
+        ];
+
+        $pdf = Pdf::loadView('TimeKeeper.print_tmane_report', ['all' => $report_details, 'date_period' => $date_periods, 'signatories' => $signatories])->setPaper('letter', 'portrait');
+        return $pdf->stream('TMANE_REPORT-.' . $pay_month_name . '-' . $year . ".pdf"); // ->download
     }
 
     public function queryBuilder($type, $date_periods, $key)
     {
         $queries = (array) [
-            'TARDINESS' => (object) ['query' => 'DtrFinal.late > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(late) as freq, SUM(late) as total'],
+            'TARDINESS' => (object) ['query' => 'DtrFinal.late > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(late) as freq, FLOOR(SUM(late) / 60) as total'],
             'SUSPENSION' => (object) ['query' => 'DtrFinal.sus > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(sus) as freq, SUM(sus) as total'],
             'ABSENTEEISM' => (object) ['query' => 'DtrFinal.absent>0 and DtrFinal.Excused=0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(absent) as freq, SUM(absent) as total'],
             'SICK LEAVE' => (object) ['query' => 'DtrFinal.sl > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(sl) as freq, SUM(sl) as total'],
@@ -715,7 +781,7 @@ class AttendanceSummaryCtrl extends Controller
             'PATERNITY LEAVE' => (object) ['query' => 'DtrFinal.pl > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(pl) as freq, SUM(pl) as total'],
             'BEREAVEMENT LEAVE' => (object) ['query' => 'DtrFinal.bl > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(bl) as freq, SUM(bl) as total'],
             'PERFECT ATTENDANCE' => (object) ['query' => 'DtrFinal.late = 0 and DtrFinal.sl = 0 and DTRFinal.el = 0', 'select' => "COUNT(DISTINCT(empid)) as ee_count,  '0' as freq, '0' as total"],
-            'OVERTIME' => (object) ['query' => 'DtrFinal.ot > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(ot) as freq, SUM(ot) as total'],
+            'OVERTIME' => (object) ['query' => 'DtrFinal.ot > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(ot) as freq, FLOOR(SUM(ot) / 60) as total'],
         ];
 
 
