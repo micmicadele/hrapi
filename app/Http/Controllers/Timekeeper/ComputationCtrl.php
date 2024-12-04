@@ -359,14 +359,14 @@ class ComputationCtrl extends Controller
                     $noEL = 1;
                 }
 
+                if ($total_emergency_leave >= 6 && $emergency_leave > 0) {
+                    $noEL = 1;
+                }
+
                 if ($total_emergency_leave > 5 || $total_vacation_leave <= 0) {
                     $emergency_leave = 0;
                 } elseif (($total_emergency_leave == 0.5 || $total_vacation_leave == 0.5)) {
                     $emergency_leave = 0.5;
-                }
-
-                if ($total_emergency_leave >= 6 && $emergency_leave > 0) {
-                    $noEL = 1;
                 }
 
                 if ($total_emergency_leave > 5) {
