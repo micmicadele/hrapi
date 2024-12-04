@@ -192,6 +192,7 @@ Route::group(
         Route::get('/fetch-suspensions/{EmpID}', [SuspensionEntryCtrl::class, 'getViolationOfEmployee']);
         Route::post('/save-suspensions', [SuspensionEntryCtrl::class, 'store']);
         Route::post('/remove-suspension-date', [SuspensionEntryCtrl::class, 'removeSusDate']);
+        Route::post('/extract-unrendered-suspensions', [SuspensionEntryCtrl::class, 'extractUnrenderedDates']);
     }
 );
 
@@ -592,6 +593,7 @@ Route::group(
     function () {
         Route::get('/cutoff/{year}', [AttendanceSummaryCtrl::class, 'getCutOff']);
         Route::get('/yearlySummary/{year}', [ThirteenthMonthAttendance::class, 'getYearlySummary']);
+        Route::get('/print-tmane-report/{month}/{year}/{UserID}', [AttendanceSummaryCtrl::class, 'getTMANEReport']);
         Route::get('/breakDown/{EmpID}/{year}', [ThirteenthMonthAttendance::class, 'showBreakdown']);
         Route::get('/absences-report/{month}/{year}/{UserID}', [AttendanceSummaryCtrl::class, 'getAbsencesReport']);
         Route::post('/generateExcel', [ThirteenthMonthAttendance::class, 'extractToExcel']);

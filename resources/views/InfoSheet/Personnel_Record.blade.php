@@ -64,30 +64,11 @@ $company_logos = (array) [
     '4' => 'Rank & File',
     ];
 
-    function getImage($EmpID)
+    function getImage($imgsrc_png)
     {
-    $Server_Host = '\\\\172.28.1.2'; //172.28.1.2/Photo/img.ext
-
-    $imgsrc_png = $Server_Host . '\\Photo\\' . trim($EmpID) . '.png';
-    $imgsrc_jpg = $Server_Host . '\\Photo\\' . trim($EmpID) . '.jpg';
-    $imgsrc_jpeg = $Server_Host . '\\Photo\\' . trim($EmpID) . '.jpeg';
-
-    // Check for PNG
-
-    if (file_exists($imgsrc_png)) {
+    if (!empty($imgsrc_png) && $imgsrc_png != null) {
     return $imgsrc_png;
     }
-
-    // Check for JPG
-    if (file_exists($imgsrc_jpg)) {
-    return $imgsrc_jpg;
-    }
-
-    // Check for JPEG
-    if (file_exists($imgsrc_jpeg)) {
-    return $imgsrc_jpeg;
-    }
-
     // Default to NoUser.png if none are found
     return 'NoUser.png';
     }
@@ -126,7 +107,7 @@ $company_logos = (array) [
                     <td width="25%" align="right">
                         <table>
                             <tr>
-                                <td rowspan="5"> <img src={{ $head->img_src }} height="175"
+                                <td rowspan="5"> <img src={{ getImage($head->img_src) }} height="175"
                                         width="175" /></td>
                             </tr>
                         </table>
@@ -224,9 +205,9 @@ $company_logos = (array) [
         <table width="100%" style="font-size: 12px;">
             <tr>
                 <td width="25%">SSS:{{ $head->SSSNo }}</td>
-                <td width="25%">PHILHEALTH:{{ $head->TIN }}</td>
+                <td width="25%">PHILHEALTH:{{ $head->PhilHealthID }}</td>
                 <td width="25%">PAG-IBIG:{{ $head->PAGNo }}</td>
-                <td width="25%">TIN:{{ $head->PhilHealthID }}</td>
+                <td width="25%">TIN:{{ $head->TIN }}</td>
             </tr>
         </table>
         <hr />

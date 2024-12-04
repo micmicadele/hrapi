@@ -198,8 +198,15 @@ class EmployeeInformationCtrl extends Controller
             $file = $request->file('image');
             $extension = $file->getClientOriginalExtension();
             $filename = $request->EmpID . '.' . $extension;
+            $full_path = 'http://172.28.1.16:8181/images/info-sheet/';
 
             $file->storeAs('public', $filename);
+
+            $ee_info = EmployeeInformation::find($request->EmpID);
+
+            if ($ee_info) {
+                $ee_info->update(['img_src' => $full_path . $filename]);
+            }
 
             return response()->json(['message' => 'Image has been uploaded']);
         }
