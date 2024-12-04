@@ -11,6 +11,7 @@ use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\OTDetails;
 use App\Models\PayrollExtraction\PayMaster;
+use App\Models\PayrollExtraction\SMPayMaster;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\PayrollExtraction\tEmployee;
 use App\Models\PayrollExtraction\tEmployeeStatus;
@@ -647,6 +648,8 @@ class AttendanceSummaryCtrl extends Controller
 
         $helper->saveTransactionHistory($history_data);
 
+        $total = $this->getTMANE($pay_month_name, $year);
+
         $report_details = (array) [
             'TARDINESS' => (array) [
                 'categ' => (array) [
@@ -765,7 +768,7 @@ class AttendanceSummaryCtrl extends Controller
             'noted' => $helper->getEmployeeDetails(350),
         ];
 
-        $pdf = Pdf::loadView('TimeKeeper.print_tmane_report', ['all' => $report_details, 'date_period' => $date_periods, 'signatories' => $signatories])->setPaper('letter', 'portrait');
+        $pdf = Pdf::loadView('TimeKeeper.print_tmane_report', ['tmane' => $total, 'all' => $report_details, 'date_period' => $date_periods, 'signatories' => $signatories])->setPaper('letter', 'portrait');
         return $pdf->stream('TMANE_REPORT-.' . $pay_month_name . '-' . $year . ".pdf"); // ->download
     }
 
@@ -815,6 +818,30 @@ class AttendanceSummaryCtrl extends Controller
             ->where('Division', $key == 'ho' ? '=' : '!=', 'Eternal Gardens - Head Office')
             ->first();
 
+
+        return $data;
+    }
+
+    public function getTMANE($month, $year)
+    {
+        $data = (array) ['ho' => '', 'branch' => ''];
+
+        foreach ($data as $key => &$value) {
+            $monthlies = PayMaster::selectRaw("count(DISTINCT(tPayMaster.empid)) as count")
+                ->where('tPayMaster.Division', $key == 'ho' ? '=' : '!=', 'Eternal Gardens - Head Office')
+                ->where('pmonth', '=', $month)
+                ->where('pyear', '=', $year)
+                ->first();
+
+            $semi = SMPayMaster::selectRaw("count(DISTINCT(tSMPayMaster.empid)) as count")
+                ->leftJoin('tEmployee', 'tSMPayMaster.empid', '=', 'tEmployee.EmpID')
+                ->where('tEmployee.Division', $key == 'ho' ? '=' : '!=', 'Eternal Gardens - Head Office')
+                ->where('pmonth', '=', $month)
+                ->where('pyear', '=', $year)
+                ->first();
+
+            $value = $monthlies->count + $semi->count;
+        }
 
         return $data;
     }

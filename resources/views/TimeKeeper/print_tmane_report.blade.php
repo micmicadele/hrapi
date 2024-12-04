@@ -90,13 +90,13 @@
                     </td>
 
                     <td width='13%' style="padding-right:3px; border: 1px solid black; text-align:right; font-size:10px;">
-                        0
+                        {{ $tmane['ho'] }}
                     </td>
                     <td width='13%' style="padding-right:3px; border: 1px solid black; text-align:right; font-size:10px;">
-                        0
+                        {{ $tmane['branch'] }}
                     </td>
                     <td width='13%' style="padding-right:3px; border: 1px solid black; text-align:right; font-size:10px;">
-                        0
+                        {{ $tmane['ho'] +  $tmane['branch'] }}
                     </td>
 
                 </tr>
