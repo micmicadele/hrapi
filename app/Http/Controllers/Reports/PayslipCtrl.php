@@ -309,7 +309,7 @@ class PayslipCtrl extends Controller
         // return $pay_data->advances_list;
         //add  hist
         HistoryTracker::create([
-            'program_name' => 'PAYROLLv2',
+            'program_name' => 'HRv2',
             'action_type' => 'Printing of Payslip with for the month of ' . $data->pay_month . ' year ' . $data->pay_year,
             'dateandtime' => date('Y-m-d h:i:s'),
             'empid' => $UserID,
@@ -459,7 +459,7 @@ class PayslipCtrl extends Controller
 
         //add  hist
         HistoryTracker::create([
-            'program_name' => 'PAYROLLv2',
+            'program_name' => 'HRv2',
             'action_type' => 'Printing of Payslip for ' . $division . ' | month of ' . $month . ' year ' . $year . ' for ' . $division,
             'dateandtime' => date('Y-m-d h:i:s'),
             'empid' => $UserID,

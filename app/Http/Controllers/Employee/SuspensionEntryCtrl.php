@@ -350,8 +350,8 @@ class SuspensionEntryCtrl extends Controller
             CAST(tViolation.vdate as date) as violation_date,
             RTRIM(tViolation.penalty) as penalty,
             CAST(SUBSTRING(penalty, 1, PATINDEX('%[^0-9]%', tViolation.penalty + ' ') - 1) AS INT) as total_suspensions,
-            (select count(tSuspension.uid) from tSuspension where tSuspension.uid = tViolation.UniqueId and tSuspension.done = 1) as rendered_suspensions,
-            (CAST(SUBSTRING(penalty, 1, PATINDEX('%[^0-9]%', tViolation.penalty + ' ') - 1) AS INT) - CAST( (select count(tSuspension.uid) from tSuspension where tSuspension.uid = tViolation.UniqueId and tSuspension.done = 1) as INT)) as remaining_suspensions_unrendered
+            (select count(tSuspension.uid) from tSuspension where tSuspension.headuid = tViolation.UniqueId and tSuspension.done = 1) as rendered_suspensions,
+            (CAST(SUBSTRING(penalty, 1, PATINDEX('%[^0-9]%', tViolation.penalty + ' ') - 1) AS INT) - CAST( (select count(tSuspension.uid) from tSuspension where tSuspension.headuid = tViolation.UniqueId and tSuspension.done = 1) as INT)) as remaining_suspensions_unrendered
         ")
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tViolation.empid')
             ->whereRaw("CAST(SUBSTRING(penalty, 1, PATINDEX('%[^0-9]%', tViolation.penalty + ' ') - 1) AS INT) > ?", [0])
@@ -360,10 +360,21 @@ class SuspensionEntryCtrl extends Controller
             ->where('tViolation.done', '=', 0)
             ->where('tEmployee.eRem', '=', 'Active')
             ->where('tEmployee.Division', '=', trim($request->Branch))
-            ->whereRaw("(CAST(SUBSTRING(penalty, 1, PATINDEX('%[^0-9]%', tViolation.penalty + ' ') - 1) AS INT) - CAST( (select count(tSuspension.uid) from tSuspension where tSuspension.uid = tViolation.UniqueId and tSuspension.done = 1) as INT)) > ?", [0])
+            ->whereRaw("(CAST(SUBSTRING(penalty, 1, PATINDEX('%[^0-9]%', tViolation.penalty + ' ') - 1) AS INT) - CAST( (select count(tSuspension.uid) from tSuspension where tSuspension.headuid = tViolation.UniqueId and tSuspension.done = 1) as INT)) > ?", [0])
             ->orderBy('tEmployee.Wname', 'asc')
             ->get();
 
         return response()->json($data);
+    }
+
+    public function extractRenderedDates($UniqueId)
+    {
+        $sus_details = EmployeeSuspensions::selectRaw('dFrom as date')
+            ->where('headuid', '=', $UniqueId)
+            ->where('done', '=', 1)
+            ->orderBy('dFrom', 'asc')
+            ->get();
+
+        return response()->json($sus_details);
     }
 }

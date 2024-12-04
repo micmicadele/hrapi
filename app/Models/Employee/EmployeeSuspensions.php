@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class EmployeeSuspensions extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+    protected $connection = 'sqlsrv';
 
     protected $table = 'tSuspension';
     protected $primaryKey = "headuid";

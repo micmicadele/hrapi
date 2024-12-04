@@ -62,7 +62,7 @@ class ScheduledLeaveCtrl extends Controller
         return response()->json($data);
     }
 
-    public function getEmployeeDetails($EmpID)
+    public function getEmployeeDetails($EmpID, $year)
     {
         $utilities = new HelpersCtrl();
 
@@ -79,15 +79,15 @@ class ScheduledLeaveCtrl extends Controller
 
         $data->year_in_service = $service_data->y;
         $data->rest_days = $this->getTimeSchedule($data->TimeID);
-        $data->dates_with_events = $this->getRestDaysAndHolidays($data->Division, $data->TimeID);
+        $data->dates_with_events = $this->getRestDaysAndHolidays($data->Division, $data->TimeID, $year);
 
         return response()->json($data);
     }
 
-    public function getRestDaysAndHolidays($Division, $TimeID)
+    public function getRestDaysAndHolidays($Division, $TimeID, $year)
     {
-        $startDate = new DateTime(date('Y') . '-01-01');
-        $endDate = new DateTime(date('Y') . '-12-31');
+        $startDate = new DateTime($year . '-01-01');
+        $endDate = new DateTime($year . '-12-31');
         $endDate->modify('+1 day');
 
         $time_schedule = TimeSchedLibrary::find($TimeID);
@@ -465,7 +465,7 @@ class ScheduledLeaveCtrl extends Controller
         $endDate = new DateTime($year . '-12-31');
         $endDate->modify('+1 day');
 
-        $employee_information = EmployeeInformation::select('EmpID', 'LevelID', 'Department', 'Division')
+        $employee_information = EmployeeInformation::select('EmpID', 'LevelID', 'Department', 'Division', 'img_src')
             ->where('eRem', '=', 'Active')
             ->where('EmpID', '=', $UserID)
             ->first();

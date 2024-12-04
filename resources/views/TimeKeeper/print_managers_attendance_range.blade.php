@@ -60,7 +60,7 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
 </head>
 
 <body>
-    @php 
+    @php
     $total_count = count($all);
     $curr = 1;
     $page_break = 'always';
@@ -68,22 +68,22 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
     @foreach ($all as $month_range)
 
     @php
-    $raw = $month_range['raw'];   
+    $raw = $month_range['raw'];
 
     $summary = $month_range['summary'];
 
     $curr++;
 
     if($curr == ($total_count + 1)) {
-        $page_break = 'never';
+    $page_break = 'never';
     }
     @endphp
 
     <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
 
         @php
-            // initialize
-            date_default_timezone_set('Asia/Hong_Kong');
+        // initialize
+        date_default_timezone_set('Asia/Hong_Kong');
 
         @endphp
 
@@ -215,12 +215,12 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
             </div>
         </header>
 
-        <footer >
+        <footer>
             <table class='page_footer' style='width: 100%; font-size:15px; '>
                 <tr style="border-top: solid 1px #A7A7A7;">
                     <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
-                    
-                    echo date('j-F Y h:i a'); ?></b></td>
+
+                                                                                            echo date('j-F Y h:i a'); ?></b></td>
                     <td colspan="2" style='text-align: right; width: 50%; font-size:9px;'><strong
                             class="page-number"></strong>
                     </td>
@@ -231,54 +231,54 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
         <div style="position: relative; top:20mm;">
             <table cellspacing='0' cellpadding='0' width="100%" style='font-size:15px; position:relative; '>
                 @foreach ($raw as $row)
-                    <tr style="border:1px solid #A7A7A7">
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:9px;">
-                            {{ date('j D', strtotime($row['trdate'])) }}
-                        </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:9px;">
-                            {{ $row['in1'] ? date('h:i A', strtotime($row['in1'])) : '-- : --' }}
-                        </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:9px; ">
-                            {{ $row['out1'] ? date('h:i A', strtotime($row['out1'])) : '-- : --' }}
-                        </td>
+                <tr style="border:1px solid #A7A7A7">
+                    <td width="14mm" align="center" style="padding-top:1mm; font-size:9px;">
+                        {{ date('j D', strtotime($row['trdate'])) }}
+                    </td>
+                    <td width="14mm" align="center" style="padding-top:1mm; font-size:9px;">
+                        {{ $row['in1'] ? date('h:i A', strtotime($row['in1'])) : '-- : --' }}
+                    </td>
+                    <td width="14mm" align="center" style="padding-top:1mm; font-size:9px; ">
+                        {{ $row['out1'] ? date('h:i A', strtotime($row['out1'])) : '-- : --' }}
+                    </td>
 
-                        <td width="30mm" align="center" style="padding-top:1mm; font-size:9px; ">
-                            {{ $row['rendered_hours'] == 0 ? '-' : toHoursAndMinutes($row['rendered_hours'], 0) }}
-                        </td>
-                        <td width="45mm" align="center" style="padding-top:1mm; font-size:9px; ">
-                            {{ $row['required_hours'] == 0 ? '-' : toHoursAndMinutes($row['required_hours'], 0) }}
-                        </td>
-                        <td width="30mm" align="center" style="padding-top:1mm; font-size:9px; ">
-                            {{ $row['lost_hours'] == 0 ? '-' : toHoursAndMinutes($row['lost_hours'], 0) }}
-                        </td>
-                        <td width="30mm" align="center" style="padding-top:1mm; font-size:9px; ">
-                            {{ $row['excess_hours'] == 0 ? '-' : toHoursAndMinutes($row['excess_hours'], 0) }}
-                        </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:9px; ">
-                            {{ $row['el'] == 0 ? '-' : $row['el'] }}
-                        </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:9px; ">
-                            {{ $row['vl'] == 0 ? '-' : $row['vl'] }}
-                        </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:9px; ">
-                            {{ $row['sl'] == 0 ? '-' : $row['sl'] }}
-                        </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:9px; ">
-                            {{ $row['ob'] == 0 ? '-' : $row['ob'] }}
-                        </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:9px; ">
-                            {{ $row['wfh'] == 0 ? '-' : $row['wfh'] }}
-                        </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:9px; ">
-                            {{ $row['is_rest_day'] == 0 ? '-' : $row['is_rest_day'] }}
-                        </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:9px; ">
-                            {{ $row['hol'] == 0 ? '-' : $row['hol'] }}
-                        </td>
-                        <td align="center" style="padding-top:1mm; font-size:9px; ">
-                            {{ $row['timeid'] }}
-                        </td>
-                    </tr>
+                    <td width="30mm" align="center" style="padding-top:1mm; font-size:9px; ">
+                        {{ $row['rendered_hours'] == 0 ? '-' : toHoursAndMinutes($row['rendered_hours'], 0) }}
+                    </td>
+                    <td width="45mm" align="center" style="padding-top:1mm; font-size:9px; ">
+                        {{ $row['required_hours'] == 0 ? '-' : toHoursAndMinutes($row['required_hours'], 0) }}
+                    </td>
+                    <td width="30mm" align="center" style="padding-top:1mm; font-size:9px; ">
+                        {{ $row['lost_hours'] == 0 ? '-' : toHoursAndMinutes($row['lost_hours'], 0) }}
+                    </td>
+                    <td width="30mm" align="center" style="padding-top:1mm; font-size:9px; ">
+                        {{ $row['excess_hours'] == 0 ? '-' : toHoursAndMinutes($row['excess_hours'], 0) }}
+                    </td>
+                    <td width="14mm" align="center" style="padding-top:1mm; font-size:9px; ">
+                        {{ $row['el'] == 0 ? '-' : $row['el'] }}
+                    </td>
+                    <td width="14mm" align="center" style="padding-top:1mm; font-size:9px; ">
+                        {{ $row['vl'] == 0 ? '-' : $row['vl'] }}
+                    </td>
+                    <td width="14mm" align="center" style="padding-top:1mm; font-size:9px; ">
+                        {{ $row['sl'] == 0 ? '-' : $row['sl'] }}
+                    </td>
+                    <td width="14mm" align="center" style="padding-top:1mm; font-size:9px; ">
+                        {{ $row['ob'] == 0 ? '-' : $row['ob'] }}
+                    </td>
+                    <td width="14mm" align="center" style="padding-top:1mm; font-size:9px; ">
+                        {{ $row['wfh'] == 0 ? '-' : $row['wfh'] }}
+                    </td>
+                    <td width="14mm" align="center" style="padding-top:1mm; font-size:9px; ">
+                        {{ $row['is_rest_day'] == 0 ? '-' : $row['is_rest_day'] }}
+                    </td>
+                    <td width="14mm" align="center" style="padding-top:1mm; font-size:9px; ">
+                        {{ $row['hol'] == 0 ? '-' : $row['hol'] }}
+                    </td>
+                    <td align="center" style="padding-top:1mm; font-size:9px; ">
+                        {{ $row['timeid'] }}
+                    </td>
+                </tr>
                 @endforeach
 
         </div>
