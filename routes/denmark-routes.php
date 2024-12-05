@@ -446,8 +446,8 @@ Route::group(
         Route::get('/{year}', [SkipLevelCtrl::class, 'index']);
         Route::get('/show/{headid}/{empid}', [SkipLevelCtrl::class, 'show']);
         Route::get('/print/individual/{id}', [SkipLevelCtrl::class, 'printIndividualResult']);
-        Route::get('/print/overall/{id}', [SkipLevelCtrl::class, 'printOverAllResult']);
         Route::get('/evaluators/{headid}', [SkipLevelCtrl::class, 'showEvaluators']);
+        Route::get('/print/overall/{id}', [SkipLevelCtrl::class, 'printOverAllResult']);
         Route::patch('/post/{id}', [SkipLevelCtrl::class, 'postAssessment']);
         Route::post('/save', [SkipLevelCtrl::class, 'store']);
         Route::patch('/update/{headid}', [SkipLevelCtrl::class, 'update']);

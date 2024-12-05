@@ -15,6 +15,7 @@ use App\Models\PayrollExtraction\SMPayMaster;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\PayrollExtraction\tEmployee;
 use App\Models\PayrollExtraction\tEmployeeStatus;
+use App\Models\Reports\HRTmane;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
 use Illuminate\Http\Request;
@@ -649,6 +650,15 @@ class AttendanceSummaryCtrl extends Controller
         $helper->saveTransactionHistory($history_data);
 
         $total = $this->getTMANE($pay_month_name, $year);
+
+        $tmane_table = HRTmane::where('pmonth', '=', $pay_month_name)
+            ->where('pyear', '=', $year);
+
+        if (!empty($tmane_table->first())) {
+            $tmane_table->update(['ho' => $total['ho'], 'branch' => $total['branch']]);
+        } else {
+            HRTmane::create(['ho' => $total['ho'], 'branch' => $total['branch'], 'pmonth' => $pay_month_name, 'pyear' => $year]);
+        }
 
         $report_details = (array) [
             'TARDINESS' => (array) [

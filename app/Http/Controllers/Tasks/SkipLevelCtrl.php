@@ -7,6 +7,7 @@ use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
 use App\Models\Tasks\SkipLevelBody;
 use App\Models\Tasks\SkipLevelHead;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -118,7 +119,7 @@ class SkipLevelCtrl extends Controller
      */
     public function store(Request $request)
     {
-        
+
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
         if ($validator->fails()) {
@@ -203,7 +204,7 @@ class SkipLevelCtrl extends Controller
 
     public function update(Request $request, string $headid)
     {
-        
+
 
         if ($request->is_posting == true) {
             $validator = Validator::make($request->all(), $this->posting_rules, $this->posting_messages);
@@ -289,14 +290,15 @@ class SkipLevelCtrl extends Controller
             ->where('tSkipLevelEvaluation.posted', '=', 1)
             ->first();
 
+        if (empty($head)) {
+            return response()->json(['message' => 'No data found, skip level is either posted or not existing.'], 400);
+        }
+
         $head->evaluator_name = $evaluator->name;
         $head->evaluator_position = $evaluator->positn;
 
-        if (!empty($head)) {
-            return response()->json($head, 200);
-        }
-
-        return response()->json([], 200);
+        $pdf = Pdf::loadView('SkipLevel.print_skip_level_indiv', ['head' => $head, 'evaluator' => $evaluator])->setPaper('legal', 'portrait');
+        return $pdf->stream('skip_level_results_' . trim($head->evaluee_name) . ".pdf"); // ->download
     }
 
     public function printOverAllResult(string $id)
@@ -307,6 +309,7 @@ class SkipLevelCtrl extends Controller
             'tSkipLevelHead.updated_at',
             'tSkipLevelHead.period',
             'tSkipLevelHead.year',
+            DB::raw("COUNT(tSkipLevelEvaluation.id) as TOTAL_COUNT"),
             // g1
             DB::raw("SUM(CASE WHEN G1Q1 = 'A' THEN 1 ELSE 0 END) as G1Q1_count_A"),
             DB::raw("SUM(CASE WHEN G1Q1 = 'B' THEN 1 ELSE 0 END) as G1Q1_count_B"),
@@ -357,24 +360,125 @@ class SkipLevelCtrl extends Controller
             DB::raw("SUM(CASE WHEN G3Q4 = 'C' THEN 1 ELSE 0 END) as G3Q4_count_C"),
             DB::raw("SUM(CASE WHEN G3Q5 = 'A' THEN 1 ELSE 0 END) as G3Q5_count_A"),
             DB::raw("SUM(CASE WHEN G3Q5 = 'B' THEN 1 ELSE 0 END) as G3Q5_count_B"),
-            DB::raw("SUM(CASE WHEN G3Q5 = 'C' THEN 1 ELSE 0 END) as G3Q5_count_C")
+            DB::raw("SUM(CASE WHEN G3Q5 = 'C' THEN 1 ELSE 0 END) as G3Q5_count_C"),
+            // g1
+            DB::raw("SUM(CASE 
+                WHEN G1Q1 = 'A' THEN 3 
+                WHEN G1Q1 = 'B' THEN 2 
+                WHEN G1Q1 = 'C' THEN 1 
+                ELSE 0 
+            END) as G1Q1_sum"),
+            DB::raw("SUM(CASE 
+                WHEN G1Q2 = 'A' THEN 3 
+                WHEN G1Q2 = 'B' THEN 2 
+                WHEN G1Q2 = 'C' THEN 1 
+                ELSE 0 
+            END) as G1Q2_sum"),
+            DB::raw("SUM(CASE 
+                WHEN G1Q3 = 'A' THEN 3 
+                WHEN G1Q3 = 'B' THEN 2 
+                WHEN G1Q3 = 'C' THEN 1 
+                ELSE 0 
+            END) as G1Q3_sum"),
+            DB::raw("SUM(CASE 
+                WHEN G1Q4 = 'A' THEN 3 
+                WHEN G1Q4 = 'B' THEN 2 
+                WHEN G1Q4 = 'C' THEN 1 
+                ELSE 0 
+            END) as G1Q4_sum"),
+            DB::raw("SUM(CASE 
+                WHEN G1Q5 = 'A' THEN 3 
+                WHEN G1Q5 = 'B' THEN 2 
+                WHEN G1Q5 = 'C' THEN 1 
+                ELSE 0 
+            END) as G1Q5_sum"),
+            DB::raw("SUM(CASE 
+                WHEN G1Q6 = 'A' THEN 3 
+                WHEN G1Q6 = 'B' THEN 2 
+                WHEN G1Q6 = 'C' THEN 1 
+                ELSE 0 
+            END) as G1Q6_sum"),
+            // g2
+            DB::raw("SUM(CASE 
+                WHEN G2Q1 = 'A' THEN 3 
+                WHEN G2Q1 = 'B' THEN 2 
+                WHEN G2Q1 = 'C' THEN 1 
+                ELSE 0 
+            END) as G2Q1_sum"),
+            DB::raw("SUM(CASE 
+                WHEN G2Q2 = 'A' THEN 3 
+                WHEN G2Q2 = 'B' THEN 2 
+                WHEN G2Q2 = 'C' THEN 1 
+                ELSE 0 
+            END) as G2Q2_sum"),
+            DB::raw("SUM(CASE 
+                WHEN G2Q3 = 'A' THEN 3 
+                WHEN G2Q3 = 'B' THEN 2 
+                WHEN G2Q3 = 'C' THEN 1 
+                ELSE 0 
+            END) as G2Q3_sum"),
+            DB::raw("SUM(CASE 
+                WHEN G2Q4 = 'A' THEN 3 
+                WHEN G2Q4 = 'B' THEN 2 
+                WHEN G2Q4 = 'C' THEN 1 
+                ELSE 0 
+            END) as G2Q4_sum"),
+            DB::raw("SUM(CASE 
+                WHEN G2Q5 = 'A' THEN 3 
+                WHEN G2Q5 = 'B' THEN 2 
+                WHEN G2Q5 = 'C' THEN 1 
+                ELSE 0 
+            END) as G2Q5_sum"),
+            // g3
+            DB::raw("SUM(CASE 
+                WHEN G3Q1 = 'A' THEN 3 
+                WHEN G3Q1 = 'B' THEN 2 
+                WHEN G3Q1 = 'C' THEN 1 
+                ELSE 0 
+            END) as G3Q1_sum"),
+            DB::raw("SUM(CASE 
+                WHEN G3Q2 = 'A' THEN 3 
+                WHEN G3Q2 = 'B' THEN 2 
+                WHEN G3Q2 = 'C' THEN 1 
+                ELSE 0 
+            END) as G3Q2_sum"),
+            DB::raw("SUM(CASE 
+                WHEN G3Q3 = 'A' THEN 3 
+                WHEN G3Q3 = 'B' THEN 2 
+                WHEN G3Q3 = 'C' THEN 1 
+                ELSE 0 
+            END) as G3Q3_sum"),
+            DB::raw("SUM(CASE 
+                WHEN G3Q4 = 'A' THEN 3 
+                WHEN G3Q4 = 'B' THEN 2 
+                WHEN G3Q4 = 'C' THEN 1 
+                ELSE 0 
+            END) as G3Q4_sum"),
+            DB::raw("SUM(CASE 
+                WHEN G3Q5 = 'A' THEN 3 
+                WHEN G3Q5 = 'B' THEN 2 
+                WHEN G3Q5 = 'C' THEN 1 
+                ELSE 0 
+            END) as G3Q5_sum")
         )
             ->join('tSkipLevelEvaluation', 'tSkipLevelEvaluation.skip_level_head_id', '=', 'tSkipLevelHead.id')
             ->join('tEmployee', 'tEmployee.empid', '=', 'tSkipLevelHead.evaluee')
             ->where('tSkipLevelHead.id', '=', $id)
+            ->where('tSkipLevelEvaluation.posted', '=', 1)
             ->groupBy('tEmployee.wname', 'tSkipLevelHead.updated_at', 'tEmployee.positn', 'tSkipLevelHead.period', 'tSkipLevelHead.year')
             ->first();
 
-        if (!empty($data)) {
-            return response()->json($data, 200);
+        if (empty($data)) {
+            return response()->json(['message' => 'No data found, skip level is either posted or not existing.'], 400);
         }
 
-        return response()->json([], 200);
+        $pdf = Pdf::loadView('SkipLevel.print_skip_level_all', ['head' => $data])->setPaper('legal', 'portrait');
+        return $pdf->stream('skip_level_overall_results_' . trim($data->evaluee_name) . ".pdf"); // ->download
     }
 
     public function postAssessment(string $id)
     {
-        
+
         $assessment = SkipLevelHead::find($id);
 
         try {
