@@ -105,6 +105,7 @@
 
     <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
         <div class="bg">
+
             <!-- header -->
             @include('OrgChart.component.header')
 
@@ -153,7 +154,7 @@
 
                             <!-- Rank Title -->
                             <tr>
-                                <th colspan="2" style="border:1px dashed black; text-align: center; padding: 10px;">
+                                <th colspan="2" style="text-align: center; padding: 10px;">
                                     <b style="font-size: 1.2em; font-family: 'Courier New', Courier, monospace;">
                                         {{ $ranks[$row->level] }}
                                     </b>
@@ -163,7 +164,7 @@
                             <!-- Supervisors  -->
                             <tr>
                                 @foreach ($chunk as $visor)
-                                    <td style="border:1px dashed black; padding: 5px; text-align: center;"
+                                    <td style="padding: 5px; text-align: center;"
                                         colspan="{{ count($chunk) == 1 ? '2' : '1' }}">
                                         <div>
                                             <img src="{{ $visor['img_visor'] ?? 'placeholder.png' }}"
@@ -178,12 +179,12 @@
                             <tr>
                                 @foreach ($chunk as $visor)
                                     @if (count($visor['under']) < 5)
-                                        <td style="border:1px dashed black; padding: 5px; text-align: center;"
+                                        <td style="padding: 5px; text-align: center;"
                                             colspan="{{ count($chunk) == 1 ? '2' : '1' }}">
                                             @foreach ($visor['under'] as $under)
                                                 <div style="margin-bottom: 5px;">
                                                     <img src="{{ $under['img_src'] ?? 'placeholder.png' }}"
-                                                        alt="Team Member Image" height="80" width="80"
+                                                        alt="Team Member Image" height="75" width="75"
                                                         style="border-radius: 50%; object-fit: cover; display: block; margin: 0 auto;" />
                                                     <div style="font-size: 0.6em; color: #53dd57; font-weight: bold;">
                                                         {{ $under['name'] }}
@@ -196,7 +197,7 @@
                                         </td>
                                     @elseif (count($visor['under']) < 10)
                                         @php $under_counter = 0; @endphp
-                                        <td style="border:1px dashed black; padding: 5px; text-align: center;"
+                                        <td style="padding: 5px; vertical-align: top;"
                                             colspan="{{ count($chunk) == 1 ? '2' : '1' }}">
                                             <table width="100%" style="top: 0; position:relative;">
                                                 @php $under_counter = 0; @endphp
@@ -253,7 +254,7 @@
                                         </td>
                                     @else
                                         @php $under_counter = 0; @endphp
-                                        <td style="border:1px dashed black; padding: 5px; vertical-align: top;"
+                                        <td style="vertical-align: top;"
                                             colspan="{{ count($chunk) == 1 ? '2' : '1' }}">
                                             <table width="100%" height="100%">
                                                 @php $under_counter = 0; @endphp
