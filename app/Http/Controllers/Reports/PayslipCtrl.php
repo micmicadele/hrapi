@@ -223,12 +223,11 @@ class PayslipCtrl extends Controller
         $pay_frequency = 'Monthly';
 
         $employee = EmployeeInformation::select('EmpID', 'NickN', 'Wname', 'Email', 'payslippin', 'Positn', 'Department',  'Division', 'PayFreq', 'dHired', 'separatedate')
-            ->where('eRem', 'Active')
             ->where('EmpID', $empid)
             ->first();
 
         if (empty($employee)) {
-            return response()->json(['message' => 'Employee not found!']);
+            return response()->json(['message' => 'Employee not found!'], 400);
         }
 
         $pay_data = DB::connection('sqlsrv')
@@ -345,7 +344,6 @@ class PayslipCtrl extends Controller
         $employee_payroll_data = array();
 
         $all_employees = EmployeeInformation::select('EmpID', 'NickN', 'Wname', 'Email', 'payslippin', 'Positn', 'Department',  'Division', 'PayFreq', 'dHired', 'separatedate')
-            ->where('eRem', 'Active')
             ->where('Division', trim($division))
             ->where('PayFreq', $pay_freq)
             ->where('EmpID', '<', 4000)

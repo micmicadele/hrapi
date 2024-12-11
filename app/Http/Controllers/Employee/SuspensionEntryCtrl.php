@@ -256,7 +256,7 @@ class SuspensionEntryCtrl extends Controller
                 $status = 0;
                 $approver = $value['approver'];
 
-                if (is_null($next_approver[$approver]) && $value['action'] == 'Approved') {
+                if (is_null($next_approver[$approver]) && $value['action'] == 'Approved' && !empty($sus_details)) {
                     $status = 1;
 
                     $suspensionDates = explode(',', $sus_details->susDates);
