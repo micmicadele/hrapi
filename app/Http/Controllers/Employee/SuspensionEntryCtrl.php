@@ -120,13 +120,21 @@ class SuspensionEntryCtrl extends Controller
 
     public function getEmployeesWithViolation()
     {
-        $violators = EmployeeViolations::select('tViolation.empid', DB::raw('RTRIM(tEmployee.wname) as name'))
-            ->leftJoin('tEmployee', 'tViolation.empid', '=', 'tEmployee.EmpID')
-            ->where('penalty', 'like', '%SUSPENSION%')
+        $violators = EmployeeViolations::select(
+            "tEmployee.EmpID",
+            'tEmployee.Wname',
+            DB::raw("RTRIM(tEmployee.Wname) as name"),
+        )
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tViolation.empid')
+            ->whereRaw("CAST(SUBSTRING(penalty, 1, PATINDEX('%[^0-9]%', tViolation.penalty + ' ') - 1) AS INT) > ?", [0])
+            ->whereRaw("(tViolation.penalty like '%WDS%' or tViolation.penalty like '%CDS%' or tViolation.penalty like '%Suspension%' or tViolation.penalty like '%Sus%')", [])
+            ->where('tViolation.cancel', '=', '0')
+            ->where('tViolation.done', '=', 0)
             ->where('tEmployee.eRem', '=', 'Active')
-            ->where('tViolation.cancel', '!=', 1)
-            ->distinct('tViolation.empid')
-            ->orderBy('name', 'asc')
+            ->whereRaw("(CAST(SUBSTRING(penalty, 1, PATINDEX('%[^0-9]%', tViolation.penalty + ' ') - 1) AS INT) - CAST( (select count(tSuspension.uid) from tSuspension where tSuspension.headuid = tViolation.UniqueId and tSuspension.done = 1) as INT)) > ?", [0])
+            ->distinct('tEmployee.EmpID')
+            ->distinct('tEmployee.Wname')
+            ->orderBy('tEmployee.Wname', 'asc')
             ->get();
 
         return response()->json($violators, 200);
@@ -136,29 +144,37 @@ class SuspensionEntryCtrl extends Controller
     {
         $final_array = array();
 
-        $violations = EmployeeViolations::select('UniqueId', DB::raw("CONCAT(RTRIM(penalty), ' - ', RTRIM(violationtype)) as penalty"), 'violationtype', 'description', 'vdate')
-            ->leftJoin('tEmployee', 'tViolation.empid', '=', 'tEmployee.EmpID')
-            ->where('tViolation.empid', '=', $EmpID)
-            ->where('penalty', 'like', '%SUSPENSION%')
-            ->whereDate('memoserved', '<', date('Y-m-d'))
-            ->where('cancel', '!=', 1)
-            ->orderBy('vdate', 'desc')
+        $violations = EmployeeViolations::selectRaw("
+            tViolation.UniqueId as violation_id,
+            RTRIM(tViolation.violationtype) as violation_type,
+            CAST(tViolation.vdate as date) as violation_date,
+            RTRIM(tViolation.penalty) as penalty,
+            CAST(SUBSTRING(penalty, 1, PATINDEX('%[^0-9]%', tViolation.penalty + ' ') - 1) AS INT) as total_suspensions,
+            (select count(tSuspension.uid) from tSuspension where tSuspension.headuid = tViolation.UniqueId and tSuspension.done = 1) as rendered_suspensions
+       ")
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tViolation.empid')
+            ->whereRaw("CAST(SUBSTRING(penalty, 1, PATINDEX('%[^0-9]%', tViolation.penalty + ' ') - 1) AS INT) > ?", [0])
+            ->whereRaw("(tViolation.penalty like '%WDS%' or tViolation.penalty like '%CDS%' or tViolation.penalty like '%Suspension%' or tViolation.penalty like '%Sus%')", [])
+            ->where('tViolation.cancel', '=', '0')
+            ->where('tViolation.done', '=', 0)
+            ->whereDate('tViolation.memoserved', '<', date('Y-m-d'))
+            ->where('tEmployee.eRem', '=', 'Active')
+            ->where('tEmployee.EmpID', '=', $EmpID)
+            ->whereRaw("(CAST(SUBSTRING(penalty, 1, PATINDEX('%[^0-9]%', tViolation.penalty + ' ') - 1) AS INT) - CAST( (select count(tSuspension.uid) from tSuspension where tSuspension.headuid = tViolation.UniqueId and tSuspension.done = 1) as INT)) > ?", [0])
+            ->orderBy('tEmployee.Wname', 'asc')
             ->get();
 
         foreach ($violations as $viol) {
             $filed_suspensions = EmployeeSuspensions::select(DB::raw('CAST(dFrom as date) as date'), 'uid as id', 'done')
-                ->where('headuid', '=', $viol->UniqueId)
+                ->where('headuid', '=', $viol->violation_id)
                 ->where('empid', '=', $EmpID)
                 ->orderBy('dFrom', 'asc')
                 ->get();
 
-            $penalty = explode(' ', $viol->penalty);
+            $penalty = (int) $viol->total_suspensions;
+            $rendered = (int) $viol->rendered_suspensions;
 
-            if (!is_numeric($penalty[0])) {
-                continue;
-            }
-
-            if (((int) $penalty[0] > count($filed_suspensions)) || count($filed_suspensions) == 0) {
+            if (((int) $penalty > (int) $rendered) || count($filed_suspensions) == 0) {
                 $viol->SuspensionDates = $filed_suspensions;
 
                 array_push($final_array, $viol);
@@ -270,7 +286,6 @@ class SuspensionEntryCtrl extends Controller
                 $sus_details->update(['FinalStatus' => $status, 'forwardto' => $approver]);
             }
 
-
             return response()->json(['message' => 'Suspension Requests has been ' . $request->action]);
         } catch (QueryException $e) {
             return response()->json(['error' => $e->getMessage()], 500);
@@ -315,7 +330,6 @@ class SuspensionEntryCtrl extends Controller
         }
 
         try {
-
             $sus_details = EmployeeSuspensions::where('empid', '=', $request->empid)
                 ->whereDate('dFrom', '=', date('Y-m-d', strtotime($request->date)))
                 ->where('uid', '=', $request->id)
@@ -328,6 +342,8 @@ class SuspensionEntryCtrl extends Controller
                 EmployeeViolations::where('UniqueId', '=',  $data->headuid)
                     ->where('empid', '=', $request->empid)
                     ->update(['susDates' => join(',', $request->susDates)]);
+
+                $sus_details->delete();
             }
 
             return response()->json(['message' => 'Suspension date was removed!'], 200);

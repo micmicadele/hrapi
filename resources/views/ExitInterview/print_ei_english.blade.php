@@ -212,16 +212,15 @@
             </p>
 
             {{-- signatory --}}
-
             <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
                 <b>{{ $hr_manager->Wname }} </b>
                 <br />
                 {{ trim($hr_manager->Positn) }}
             </p>
             <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
-                <b>NUMERIANO B. RODRIN</b>
+                   <b>{{ !empty($president) ? $president->Wname : 'NUMERIANO B. RODRIN' }}</b>
                 <br />
-                President & COO
+                {{ !empty($president) ? trim($president->position) : 'President & COO' }}
             </p>
             <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
                 <b>Conforme:</b> <br />
