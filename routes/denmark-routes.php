@@ -189,11 +189,14 @@ Route::group(
         Route::get('/extract-rendered-suspensions/{UniqueId}', [SuspensionEntryCtrl::class, 'extractRenderedDates']);
         Route::get('/details/{headuid}', [SuspensionEntryCtrl::class, 'getSuspensionDetails']);
         Route::get('/non-hr/{empid}', [SuspensionEntryCtrl::class, 'getSusAppr']);
+        Route::get('/for-approval/{empid}', [SuspensionEntryCtrl::class, 'forApproval']);
         Route::get('/employees-with-violations', [SuspensionEntryCtrl::class, 'getEmployeesWithViolation']);
         Route::get('/fetch-suspensions/{EmpID}', [SuspensionEntryCtrl::class, 'getViolationOfEmployee']);
-        Route::post('/save-suspensions', [SuspensionEntryCtrl::class, 'store']);
-        Route::post('/remove-suspension-date', [SuspensionEntryCtrl::class, 'removeSusDate']);
         Route::post('/extract-unrendered-suspensions', [SuspensionEntryCtrl::class, 'extractUnrenderedDates']);
+        Route::post('/remove-suspension-date', [SuspensionEntryCtrl::class, 'removeSusDate']);
+        Route::post('/tag-suspension/{id}', [SuspensionEntryCtrl::class, 'tagSuspension']);
+        Route::post('/save-suspensions', [SuspensionEntryCtrl::class, 'store']);
+        Route::patch('/approve', [SuspensionEntryCtrl::class, 'approveSuspensionEntry']);
     }
 );
 
