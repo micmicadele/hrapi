@@ -57,12 +57,22 @@ class SuspensionEntryCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
+        $helper = new HelpersCtrl();
+        $history_data = (object) [
+            'program_name' => 'HRv2 DTR PER EMP',
+            'action_type' => 'Encode Suspension for VID # ' . $request->ViolationID['UniqueId'] . ' -  EE #' . $request->EmpID,
+            'UserID' => $request->UserID,
+            'employee' => $request->EmpID,
+        ];
+
+        $helper->saveTransactionHistory($history_data);
+
         $approver_details = EmployeeEnrollment::select('Supervisor', 'Manager', 'Executive1', 'Executive2', 'Executive3')
             ->where('EmpId', '=', $request->EmpID)
             ->first();
 
         $data = (array) [
-            'DateFiled' => date('Y-m-d h:i:s'),
+            'DateFiled' => date('Y-m-d'),
             'susDates' => join(',', $request->susDates),
             'Reason' => $request->ViolationID['description'],
             'RecordNo' => $request->ViolationID['UniqueId'],
@@ -99,7 +109,7 @@ class SuspensionEntryCtrl extends Controller
                         'empid' => $request->EmpID,
                         'dFrom' => date('Y-m-d', strtotime($value['date'])),
                         'dTo' => date('Y-m-d', strtotime($value['date'])),
-                        'remarks' => 'Encoded by HR with ID ' . $request->hr_emp_id,
+                        'remarks' => 'Encoded by HR with ID ' . $request->hr_emp_id . ' on ' . date('Y-m-d H:i A'),
                         'done' => 0,
                         'headuid' => $request->ViolationID['UniqueId'],
                     ];

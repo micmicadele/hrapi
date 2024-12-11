@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\QuestionnaireBody;
 use App\Models\Libraries\TrainingDirectory;
@@ -111,7 +110,7 @@ class TrainingAndEvaluation extends Controller
 
             $branches_arr = '';
 
-            if (($request->selected_attendees) == 0 && empty($request->Branch)) {
+            if ($request->selected_attendees == 0 && empty($request->Branch)) {
 
                 return response()->json(['message' => 'Please indicate branch/attendees!'], 400);
             }
@@ -416,7 +415,7 @@ class TrainingAndEvaluation extends Controller
 
     public function printIndividualResult(string $id)
     {
-        $data = TrainingAndEval::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), 'tEmployee.Division', 'table_training_and_eval_head.event_name', 'table_training_and_eval_head.event_date_time', 'table_training_and_eval_head.location', 'table_training_and_eval_head.questionnaire_id', 'table_training_and_eval_head.speaker', 'table_training_and_eval_head.speaker_designation', 'table_training_and_eval_head.location', 'tEmployee.positn as position', 'table_training_and_eval_body.*')
+        $data = TrainingAndEval::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), 'tEmployee.Division', 'table_training_and_eval_head.event_name', 'table_training_and_eval_head.event_date_time', 'table_training_and_eval_head.event_date_time_end', 'table_training_and_eval_head.location', 'table_training_and_eval_head.questionnaire_id', 'table_training_and_eval_head.speaker', 'table_training_and_eval_head.speaker_designation', 'table_training_and_eval_head.location', 'tEmployee.positn as position', 'table_training_and_eval_body.*')
             ->join('table_training_and_eval_body', 'table_training_and_eval_body.event_id', '=', 'table_training_and_eval_head.event_id')
             ->join('tEmployee', 'tEmployee.empid', '=', 'table_training_and_eval_body.empid')
             ->where('table_training_and_eval_body.id', '=', $id)
