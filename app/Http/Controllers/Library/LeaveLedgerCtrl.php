@@ -184,6 +184,7 @@ class LeaveLedgerCtrl extends Controller
                 ->leftJoin('hr_tbl_leavehist', $table . '.empid', '=', 'tEmployee.EmpID')
                 ->where('tEmployee.empid', '=', $EmpID)
                 ->where($table . '.nyear', '=', $year)
+                ->where('tEmployee.eRem', '=', 'Active')
                 ->groupBy('tEmployee.EmpID', 'tEmployee.wname', 'tEmployee.division', 'tEmployee.department', 'tEmployee.PayFreq', 'tEmployee.Remaining_VL', 'tEmployee.Remaining_SL')
                 ->get();
 

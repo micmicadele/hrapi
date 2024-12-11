@@ -659,7 +659,7 @@ class DataFetchCtrl extends Controller
             }
         }
         ////added remarks to the selection to retrieve it
-        $raw_logs = TDTRBranch::select('in1', 'out1', 'in2', 'out2', 'trdate', 'timeid', DB::raw('RTRIM(Remarks) as Remarks'), 'uniqueid')
+        $raw_logs = TDTRBranch::select('in1', 'out1', 'in2', 'out2', 'trdate', 'timeid', 'in1brcode', 'out1brcode', 'in2brcode', 'out2brcode', DB::raw('RTRIM(Remarks) as Remarks'), 'uniqueid')
             ->where('empid', '=', $employee_info->EmpID)
             ->whereDate('trdate', '=', $date->format('Y-m-d'))
             ->orderBy('trdate')
