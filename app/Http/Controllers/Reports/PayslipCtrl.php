@@ -227,7 +227,7 @@ class PayslipCtrl extends Controller
             ->first();
 
         if (empty($employee)) {
-            return response()->json(['message' => 'Employee not found!']);
+            return response()->json(['message' => 'Employee not found!'], 400);
         }
 
         $pay_data = DB::connection('sqlsrv')
