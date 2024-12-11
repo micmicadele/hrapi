@@ -11,7 +11,7 @@ class EmployeeSuspensions extends Model
     protected $connection = 'sqlsrv';
 
     protected $table = 'tSuspension';
-    protected $primaryKey = "headuid";
+    protected $primaryKey = "uid";
 
     protected $fillable = [
         'empid',

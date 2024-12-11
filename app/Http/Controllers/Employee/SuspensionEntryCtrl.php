@@ -49,6 +49,18 @@ class SuspensionEntryCtrl extends Controller
         return response()->json($data, 200);
     }
 
+    public function forApproval($EmpID)
+    {
+        $data = SuspensionEntry::select('tLBT_SuspensionHist.*', 'tEmployee.Wname as name')
+            ->leftJoin('tEmployee', 'tLBT_SuspensionHist.EmpId', '=', 'tEmployee.EmpID')
+            ->where('tLBT_SuspensionHist.forwardto', '=', $EmpID)
+            ->where('tLBT_SuspensionHist.FinalStatus', '=', 0)
+            ->orderBy('tLBT_SuspensionHist.DateFiled', 'asc')
+            ->get();
+
+        return response()->json($data);
+    }
+
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
@@ -58,9 +70,10 @@ class SuspensionEntryCtrl extends Controller
         }
 
         $helper = new HelpersCtrl();
+
         $history_data = (object) [
             'program_name' => 'HRv2 DTR PER EMP',
-            'action_type' => 'Encode Suspension for VID # ' . $request->ViolationID['UniqueId'] . ' -  EE #' . $request->EmpID,
+            'action_type' => 'Encode Suspension for VID # ' . $request->ViolationID['violation_id'] . ' -  EE #' . $request->EmpID,
             'UserID' => $request->UserID,
             'employee' => $request->EmpID,
         ];
@@ -71,11 +84,18 @@ class SuspensionEntryCtrl extends Controller
             ->where('EmpId', '=', $request->EmpID)
             ->first();
 
+        if (empty($approver_details)) {
+            $approver_details = (object) ['Supervisor' => 350];
+        }
+
+        $violation = EmployeeViolations::find($request->ViolationID['violation_id']);
+        $current_sus_dates = join(',', $request->susDates);
+
         $data = (array) [
             'DateFiled' => date('Y-m-d'),
-            'susDates' => join(',', $request->susDates),
-            'Reason' => $request->ViolationID['description'],
-            'RecordNo' => $request->ViolationID['UniqueId'],
+            'susDates' => str_replace($violation?->susdates . ',', "", $current_sus_dates),
+            'Reason' => $request->ViolationID['violation_type'],
+            'RecordNo' => $request->ViolationID['violation_id'],
             'FinalStatus' => 0,
             'forwardto' =>  $approver_details?->Supervisor,
             'EmpId' => $request->EmpID,
@@ -103,7 +123,6 @@ class SuspensionEntryCtrl extends Controller
 
                 return response()->json(['message' => 'Suspension dates has been saved and is set for approval.'], 200);
             } else {
-
                 foreach ($request->SuspensionDates as $value) {
                     $sus = (array) [
                         'empid' => $request->EmpID,
@@ -117,9 +136,7 @@ class SuspensionEntryCtrl extends Controller
                     $isCreated = EmployeeSuspensions::create($sus);
                 }
 
-                $violation = EmployeeViolations::find($request->ViolationID['UniqueId']);
-
-                $violation->update(['susdates' => $data['susDates']]);
+                $violation->update(['susdates' => $violation->susdates . ',' . $data['susDates']]);
 
                 return response()->json(['message' => 'Suspension dates has been saved.'], 200);
             }
@@ -175,7 +192,7 @@ class SuspensionEntryCtrl extends Controller
             ->get();
 
         foreach ($violations as $viol) {
-            $filed_suspensions = EmployeeSuspensions::select(DB::raw('CAST(dFrom as date) as date'), 'uid as id', 'done')
+            $filed_suspensions = EmployeeSuspensions::select(DB::raw('CAST(dFrom as date) as date'), 'uid as id', 'done', DB::raw('0 as is_new'))
                 ->where('headuid', '=', $viol->violation_id)
                 ->where('empid', '=', $EmpID)
                 ->orderBy('dFrom', 'asc')
@@ -241,13 +258,20 @@ class SuspensionEntryCtrl extends Controller
                     ->where('EmpId', '=', $value['EmpID'])
                     ->first();
 
-                $next_approver = (array) [
-                    $approver_details->Supervisor => $approver_details->Manager != 0 ? $approver_details->Manager : null,
-                    $approver_details->Manager => $approver_details->Executive1 != 0 ?  $approver_details->Executive1 : null,
-                    $approver_details->Executive1 => $approver_details->Executive2 != 0 ? $approver_details->Executive2 : null,
-                    $approver_details->Executive2 => $approver_details->Executive3 != 0 ? $approver_details->Executive3 : null,
-                    $approver_details->Executive3 => null,
-                ];
+                if (empty($approver_details)) {
+                    $next_approver = (array) [
+                        350 =>  null,
+                    ];
+                } else {
+                    $next_approver = (array) [
+                        $approver_details->Supervisor => $approver_details->Manager != 0 ? $approver_details->Manager : null,
+                        $approver_details->Manager => $approver_details->Executive1 != 0 ?  $approver_details->Executive1 : null,
+                        $approver_details->Executive1 => $approver_details->Executive2 != 0 ? $approver_details->Executive2 : null,
+                        $approver_details->Executive2 => $approver_details->Executive3 != 0 ? $approver_details->Executive3 : null,
+                        $approver_details->Executive3 => null,
+                    ];
+                }
+
 
                 $id = $value['id'];
 
@@ -271,11 +295,18 @@ class SuspensionEntryCtrl extends Controller
                             'headuid' => $sus_details->RecordNo,
                         ];
 
-                        EmployeeSuspensions::create($sus);
+                        $is_existing = EmployeeSuspensions::select('empid')
+                            ->where('dFrom', '=', $sus['dFrom'])
+                            ->where('dTo', '=', $sus['dTo'])
+                            ->where('headuid', '=', $sus_details->RecordNo)
+                            ->first();
+
+                        if (empty($is_existing)) {
+                            EmployeeSuspensions::create($sus);
+                        }
                     }
 
                     $violation = EmployeeViolations::find($sus_details->RecordNo);
-
                     $violation->update(['susdates' => trim($violation->susdates) . (trim($violation->susdates) == '' ? '' : ',') . $sus_details->susDates]);
                     //update notif
                     $this->disableNotif($id);
@@ -293,13 +324,20 @@ class SuspensionEntryCtrl extends Controller
                         ->update(['EmpID' => $approver]);
                 }
 
-                $sus_details->update(['FinalStatus' => $status, 'forwardto' => $approver]);
+                $sus_details->update(['FinalStatus' => $status, 'forwardto' => $next_approver[$approver]]);
             }
 
             return response()->json(['message' => 'Suspension Requests has been ' . $request->action]);
         } catch (QueryException $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
+    }
+
+    public function disableNotif($id)
+    {
+        Notification::where('transaction_type', '=', 9)
+            ->where('transaction_id', '=', $id)
+            ->update(['status' => 1]);
     }
 
     public function checkIfAlreadySet(string $id)
@@ -357,6 +395,37 @@ class SuspensionEntryCtrl extends Controller
             }
 
             return response()->json(['message' => 'Suspension date was removed!'], 200);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function tagSuspension($id)
+    {
+        try {
+            $sus_details = EmployeeSuspensions::find($id);
+
+            if (empty($sus_details)) {
+                return response()->json(['message' => "Reference can't be found, action was cancelled"], 400);
+            }
+
+            $dtr_is_posted = DTRFinal::select('empid')
+                ->where('empid', '=', $sus_details->empid)
+                ->whereDate('trdate', date('Y-m-d', strtotime($sus_details->dFrom)))
+                ->where('sus', '=', 1)
+                ->first();
+
+            if (empty($dtr_is_posted)) {
+                return response()->json(['message' => 'Can`t proceed, date was not tagged with suspension in finalized DTR.'], 400);
+            }
+
+            if ($sus_details->done == 1) {
+                return response()->json(['message' => "This suspension date has already been tagged as done."], 400);
+            }
+
+            $sus_details->update(['done' => 1]);
+
+            return response()->json(['message' => 'Suspension was tagged as done']);
         } catch (QueryException $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
