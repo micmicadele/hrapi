@@ -208,6 +208,7 @@ Route::group(
         Route::get('/details/{vid}/{vdate}/{empid}', [DisciplinaryActionCtrl::class, 'getPreviousViolations']);
         Route::get('/print/{id}/{UserID}', [DisciplinaryActionCtrl::class, 'printViolation']);
         Route::get('/summary-report/{EmpID}/{start_date}/{end_date}', [DisciplinaryActionCtrl::class, 'summaryOfViolations']);
+        Route::post('/extract', [DisciplinaryActionCtrl::class, 'extractForDA']);
         Route::patch('/update/{id}', [DisciplinaryActionCtrl::class, 'update']);
     }
 );
@@ -361,6 +362,7 @@ Route::group(
         Route::get('', [StaffSchedulingCtrl::class, 'index']);
         Route::get('/{id}', [StaffSchedulingCtrl::class, 'show']);
         Route::post('/save', [StaffSchedulingCtrl::class, 'store']);
+        Route::post('/generate-schedule', [StaffSchedulingCtrl::class, 'generateSchedule']);
         Route::post('/branch/employees', [LibraryCtrl::class, 'getEmployeesByBranch']);
         Route::patch('/update/{id}', [StaffSchedulingCtrl::class, 'update']);
     }
