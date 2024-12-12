@@ -9,10 +9,15 @@ use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EmployeeSuspensions;
 use App\Models\Employee\EmployeeViolations;
 use App\Models\Libraries\ExecutivePositions;
+use App\Models\Libraries\LeaveHist;
 use App\Models\Libraries\ViolationPenalty;
 use App\Models\Libraries\ViolationSubTypes;
 use App\Models\Libraries\ViolationTypes;
+use App\Models\PayrollExtraction\DTRFinal;
+use App\Models\PayrollExtraction\PayMaster;
+use App\Models\PayrollExtraction\TempDTRFinal;
 use Barryvdh\DomPDF\Facade\Pdf;
+use DateTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -340,5 +345,154 @@ class DisciplinaryActionCtrl extends Controller
             ->get();
 
         return response()->json($violations);
+    }
+
+    public function extractForDA(Request $request)
+    {
+        set_time_limit(0);
+        $helper = new HelpersCtrl();
+
+        $date_periods = $helper->dateRangeHandler($request->pay_year, $request->pay_month);
+
+        $is_processed = DTRFinal::whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->first();
+
+        $table = 'tempDtrFinal';
+
+        if (!empty($is_processed)) {
+            $table = 'DtrFinal';
+        };
+
+        $details = (object) [
+            'start_period' => $date_periods->start_period,
+            'end_period' => $date_periods->end_period,
+            'pay_freq' => $request->pay_freq,
+            'table' => $table,
+            'type' => $request->type,
+            'type_meaning' => $request->type_meaning,
+            'days_param' => $request->days_param,
+            'query_mode' => $request->query_mode,
+        ];
+
+        $data = $this->getData($details);
+
+        return response()->json($data);
+    }
+
+    public function getData($details)
+    {
+        //query mode
+        // 1 - DateFile > Start
+        // 2 - Date File > End Date
+
+        $tables = (array) [
+            'LV' => "tLBT_LvHist",
+            'OBT' => "tLBT_ObHist",
+            'OT' => "tLBT_OtHist",
+            'UT' => "tLBT_UtHist",
+            'CRD' => "tLBT_CdrHist",
+            'OBL' => "tLBT_ObLunch",
+            'WFH' => "tLBT_WfhHist",
+        ];
+
+        $col_names = (array) [
+            'LV' => " CAST(StartDate as DATE) as start_date, CAST(EndDate as DATE) as end_date, DateFiled",
+            'OBT' => " CAST(DepDate as DATETIME) as start_date, CASE WHEN ArvDate IS NULL THEN '' ELSE CAST(ArvDate as DATETIME) END AS end_date, DateFiled",
+            'OT' => " CAST(StartTime as DATETIME) as start_date, CAST(EndTime as DATETIME) as end_date, DateFiled",
+            'UT' => " CAST(UtDate as DATE) as start_date, CAST(UtTime as DATETIME) as end_date, DateFiled",
+            'CRD' => " CAST(Date1 as DATE) as start_date, CAST(Date2 as DATE) as end_date, DateFiled",
+            'OBL' => " CAST(OBDate as DATE) as start_date, CAST(OBDate as DATE) as end_date, DateFiled",
+            'WFH' => " CAST(StartTime as DATE) as start_date, CAST(EndTime as DATE) as end_date, DateFiled",
+        ];
+
+        $where_param = (array) [
+            'LV' => "StartDate",
+            'OBT' => "DepDate",
+            'OT' => "StartTime",
+            'UT' => "UtDate",
+            'CRD' => "Date1",
+            'OBL' => "OBDate",
+            'WFH' => "StartTime",
+        ];
+
+        $query = DB::connection('sqlsrv')
+            ->table($tables[$details?->type])
+            ->selectRaw(
+                "RTRIM(tEmployee.Lname) + ' ' + RTRIM(tEmployee.Fname) as Wname,
+            tEmployee.EmpID,
+            RTRIM(tEmployee.Division) as Division,"
+                    . $col_names[$details?->type]
+            )
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', $tables[$details?->type] . '.EmpId')
+            ->where($tables[$details?->type] . '.FinalStatus', '=', 1)
+            ->whereIn('tEmployee.LevelID', [3, 4])
+            ->where('tEmployee.eRem', '=', 'Active')
+            ->where('tEmployee.PayFreq', '=', $details->pay_freq)
+            ->whereBetween(DB::raw('CAST(' . $tables[$details?->type] . '.' . $where_param[$details?->type] . ' as DATE)'), [date('Y-m-d', strtotime($details?->start_period)), date('Y-m-d', strtotime($details?->end_period))]);
+
+        //if leave
+        if ($details->type == 'LV') {
+            $query->where('tLBT_LvHist.Reason', 'not like', "%refiled%")
+                ->where('tLBT_LvHist.LeaveType', '=', $details->type_meaning);
+        }
+
+        //if datefiled query must be > start date
+        if ($details->query_mode == 1) {
+            $query->whereRaw("CAST(DateFiled as DATE) > " . $tables[$details?->type] . '.' . $where_param[$details?->type]);
+        }
+
+        $final = $query->orderBy('tEmployee.Division')
+            ->orderBy('tEmployee.Wname')
+            ->get();
+
+        if ($details->query_mode == 2) {
+            foreach ($final as $key => $val) {
+                $EmpID = $val->EmpID;
+                $Start_Date = date('Y-m-d', strtotime($val->start_date));
+                $End_Date = date('Y-m-d', strtotime($val->end_date));
+                $File_Date = date('Y-m-d', strtotime($val->DateFiled));
+
+                $dtr = DB::connection('sqlsrv')
+                    ->table($details?->table)
+                    ->select('trdate')
+                    ->whereDate('trdate', '>=', $End_Date)
+                    ->where('EmpID', '=', $EmpID)
+                    ->where(function ($query) {
+                        $query->whereNotNull('in1')
+                            ->orWhere('in1', '!=', '');
+                    })
+                    ->orderBy('trdate', 'asc')
+                    ->take($details->days_param)
+                    ->get();
+
+                //if SL must check if the difference of the file data and start date is >= 4 before proceeding to other checks
+                if ($details->type_meaning == 'SL') {
+                    $date1 = new DateTime($File_Date);
+                    $date2 = new DateTime($Start_Date);
+                    $interval = $date1->diff($date2);
+                    $day_diff = $interval->format('%d');
+                    if ($day_diff < 4) {
+                        unset($final[$key]);
+                        continue;
+                    }
+                }
+
+                $row_count = 0;
+
+                //compare and unset
+                foreach ($dtr as $row) {
+                    $row_count++;
+                    $compare_date = date('Y-m-d', strtotime($row->trdate));
+
+                    if ($row_count == $details->days_param) {
+                        if ($File_Date <= $compare_date)
+                            unset($final[$key]);
+                    }
+                }
+            }
+        }
+
+
+        return $final;
     }
 }
