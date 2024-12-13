@@ -46,7 +46,7 @@ class CertificatesCtrl extends Controller
             ->orderBy('event_date_time', 'desc')
             ->first();
 
-        if(empty($event_info)) {
+        if (empty($event_info)) {
             return response()->json(['message' => 'No data found!'], 400);
         }
 
