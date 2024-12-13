@@ -1,0 +1,583 @@
+<?php
+
+namespace App\Http\Controllers\Tasks;
+
+use App\Http\Controllers\Controller;
+use App\Models\Employee\EmployeeInformation;
+use App\Models\Libraries\QuestionnaireBody;
+use App\Models\Other\Notification;
+use App\Models\Other\PersonToNotify;
+use App\Models\Tasks\Event\EventAnswers;
+use App\Models\Tasks\Event\EventBody;
+use App\Models\Tasks\Event\EventHead;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+
+class EventEvaluationCtrl extends Controller
+{
+
+    protected $rules = [
+        'head' => [
+            'event_name' => ['required', 'string'],
+            'event_date_time' => ['required'],
+            'event_date_time_end' => ['required'],
+            'location' => ['required', 'string'],
+            'questionnaire_id' => ['required'],
+        ],
+        'body' => [
+            'answer' => ['required', 'string', 'max:255'],
+        ]
+    ];
+
+    protected $messages = [
+        'event_name.required' => 'Please indicate event name!',
+        'event_date_time.required' => 'Please indicate date and time of event!',
+        'event_date_time_end.required' => 'Please indicate date and time of event!',
+        'location.required' => 'Please indicate event location!',
+        'questionnaire_id.required' => 'Please indicate which questionnaire to use!',
+        //
+        'answer.required' => 'Please complete the form!',
+        'event_id.required' => 'This feedback form does not exist!',
+        'empid.required' => 'You are not authorized to do this!',
+        'min' => 'Please complete the feedback form, kindly check your scores/comments.',
+        'max' => 'Please enter a valid score/comment on the feedback form, kindly check your scores/comments.'
+    ];
+
+    public function index($year)
+    {
+        $data = EventHead::orderBy('event_id', 'desc')
+            ->whereYear('event_date_time', $year)
+            ->get();
+
+        if (count($data) > 0) {
+            foreach ($data as $value) {
+                $attendees = EventBody::select(
+                    'lbBranch.BrCode',
+                    'lbBranch.BrLoc',
+                    DB::raw('COUNT(table_event_body.event_id) as total_attendees'),
+                )
+                    ->leftJoin('lbBranch', 'lbBranch.BrCode', '=', 'table_event_body.BrCode')
+                    ->where('table_event_body.event_id', $value['event_id'])
+                    ->orderBy('lbBranch.BrLoc')
+                    ->groupBy('lbBranch.BrCode', 'lbBranch.BrLoc')
+                    ->get();
+
+                $value['attending_branches'] = $attendees;
+            }
+        }
+
+        return response()->json($data);
+    }
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request)
+    {
+        $validator = Validator::make($request->all(), $this->rules['head'], $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $data = (object) [
+            'event_name' => $request->event_name,
+            'event_date_time' => $request->event_date_time,
+            'location' => $request->location,
+        ];
+
+        if (empty($request?->event_id)) {
+            $is_existing = $this->checkForDuplicate($data);
+
+            if ($is_existing) {
+                return response()->json(['message' => 'This event has already been set.'], 400);
+            }
+        }
+
+        try {
+
+            $branches_arr = '';
+
+            if ($request->selected_attendees == 0 && empty($request->Branch)) {
+
+                return response()->json(['message' => 'Please indicate branch/attendees!'], 400);
+            }
+
+            $head = EventHead::create(
+                $request->except(['Trainor', 'Branches'])
+            );
+
+            if (!empty($head)) {
+
+                $event_date = date('Y-m-d', strtotime($request->event_date_time));
+
+                if (!empty($request->Branch)) {
+                    foreach ($request->Branch as $branch) {
+
+                        $attendees = EmployeeInformation::select('EmpID')
+                            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
+                            ->where('EmpID', '<', 4000)
+                            ->where('eRem', 'Active')
+                            ->where(function ($query) use ($event_date) {
+                                $query->where('tEmployee.separatedate', '=', null)
+                                    ->orWhereDate('tEmployee.separatedate', '>', $event_date);
+                            })
+                            ->where('lbBranch.BrCode', $branch)
+                            ->get();
+
+                        if (count($attendees) > 0) {
+                            $this->addAttendeesFromBranchSelection($attendees, $request, $head, $branch);
+                        }
+                        //end
+                    }
+                } else {
+                    //get attendees
+                    foreach ($request->selected_attendees as $emps) {
+
+                        $attendee = EmployeeInformation::select('EmpID', 'BrCode')
+                            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
+                            ->where('EmpID', '=', $emps['EmpID'])
+                            ->where('eRem', 'Active')
+                            ->where(function ($query) use ($event_date) {
+                                $query->where('tEmployee.separatedate', '=', null)
+                                    ->orWhereDate('tEmployee.separatedate', '>', $event_date);
+                            })
+                            ->first();
+
+                        if (!empty($attendee)) {
+                            $this->addAttendeesFromEESelection($emps, $request, $head, $attendee->BrCode);
+                        }
+                        //end
+                    }
+                }
+            }
+
+            return response()->json(['message' => 'Event has been profiled.']);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function addAttendeesFromEESelection($attendee, $request, $head, $branch)
+    {
+        $req = [
+            'event_id' => $head->event_id,
+            'empid' => $attendee['EmpID'],
+            'BrCode' => $branch,
+        ];
+
+        EventBody::create($req);
+    }
+
+    public function addAttendeesFromBranchSelection($attendees, $request, $head, $branch)
+    {
+        foreach ($attendees as $ee) {
+            $req = [
+                'event_id' => $head->event_id,
+                'empid' => $ee->EmpID,
+                'BrCode' => $branch,
+            ];
+
+            EventBody::create($req);
+        }
+    }
+
+    public function checkForDuplicate(object $data)
+    {
+        $is_existing = EventHead::where('event_name', '=', $data->event_name)
+            ->where('event_date_time', '=', $data->event_date_time)
+            ->where('location', '=', $data->location)
+            ->where('status', '=', 0)
+            ->get();
+
+        if (count($is_existing) > 0) {
+            return true;
+        }
+
+        return false;
+    }
+
+    public function show(string $event_id, string $empid)
+    {
+        $data = EventHead::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), 'tEmployee.Division', 'table_event_head.event_name', 'table_event_head.event_date_time', 'table_event_head.location', 'table_event_head.questionnaire_id', 'table_event_head.location', 'tEmployee.positn as position', 'table_event_body.*')
+            ->join('table_event_body', 'table_event_body.event_id', '=', 'table_event_head.event_id')
+            ->join('tEmployee', 'tEmployee.empid', '=', 'table_event_body.empid')
+            ->where('table_event_head.event_id', '=', $event_id)
+            ->where('table_event_body.empid', '=', $empid)
+            ->where('table_event_body.status', '=', 0)
+            ->first();
+
+        if (empty($data)) {
+            return response(['message' => 'Training not found!'], 400);
+        }
+
+        $query = QuestionnaireBody::select(
+            'tbl_questionnaire_body.question',
+            'tbl_questionnaire_body.type',
+            'tbl_questionnaire_body.options',
+            'tbl_questionnaire_body.order',
+            DB::raw('tbl_questionnaire_body.id as question_body_id'),
+            DB::raw('tbl_questionnaire_body.head_uid as question_head_id'),
+            'table_event_evaluation.id',
+            DB::raw($data->id . ' as event_body_id'),
+            'table_event_evaluation.answer'
+        )
+            ->leftJoin('table_event_evaluation', 'tbl_questionnaire_body.id', '=', 'table_event_evaluation.question_body_id')
+            ->where('tbl_questionnaire_body.head_uid', '=', $data->questionnaire_id);
+
+        $check_if_saved = (clone $query)
+            ->where('table_event_evaluation.event_body_id', '=', $data->id)
+            ->orderBy('order', 'asc')
+            ->get();
+
+        if (count($check_if_saved) > 0) {
+            $data->question = $check_if_saved;
+        } else {
+            $data->question = $query->orderBy('order', 'asc')
+                ->get();
+        }
+
+        return response()->json($data, 200);
+    }
+
+    public function getEvent(string $event_id)
+    {
+        $data = EventHead::select('*')
+            ->where('event_id', '=', $event_id)
+            ->first();
+
+        return response()->json($data, 200);
+    }
+
+    public function update(Request $request, string $event_id)
+    {
+        $head = EventHead::find($event_id);
+
+        if (empty($head)) {
+            return response()->json(['message' => 'Failed to remove training, no data was found. Please try again!'], 400);
+        }
+
+        foreach ($request->question as $value) {
+            $validator = Validator::make($value, $this->rules['body'], $this->messages);
+
+            if ($validator->fails()) {
+                return response()->json(['message' => $validator->errors()->first()], 400);
+            }
+        }
+
+        try {
+            foreach ($request->question as $value) {
+                //answers
+                EventAnswers::updateOrCreate(['id' => $value['id']], $value);
+            }
+
+            //tag status
+            $tag = EventBody::find($request->id);
+            $tag->update(['status' => 1, 'comments' => $request->comments]);
+
+            $assessment_head = EventHead::find($event_id);
+            if (!empty($assessment_head)) {
+                $check_if_posted = EventBody::where('event_id', '=', $event_id)
+                    ->where('status', '=', 0)
+                    ->get();
+
+                if (count($check_if_posted) == 0) {
+                    $assessment_head->update(['status' => 1]);
+
+                    $hr_personnel = PersonToNotify::where('feature', '=', 6)->first();
+
+                    Notification::create([
+                        'EmpID' => $hr_personnel?->empid ? $hr_personnel?->empid : 350,
+                        'transaction_id' => $event_id,
+                        'transaction_type' => '11',
+                        'remarks' => 'Event forms has been posted!',
+                        'status' => 0,
+                    ]);
+                }
+            }
+            DB::commit();
+            return response()->json(['message' => 'Feedback scores has been successfully saved'], 200);
+        } catch (QueryException $e) {
+            DB::rollBack();
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function getBranches(string $event_id)
+    {
+        $branches = EventBody::select('lbBranch.BrCode', 'lbBranch.BrLoc')
+            ->leftJoin('lbBranch', 'lbBranch.BrCode', 'table_event_body.BrCode')
+            ->where('table_event_body.event_id', $event_id)
+            ->distinct('table_event_body.BrCode')
+            ->orderBy('lbBranch.BrLoc')
+            ->get();
+
+        return response()->json($branches);
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function showEvaluators(string $event_id, string $br_code)
+    {
+        $data = EventBody::select(
+            'tEmployee.wname',
+            'tEmployee.positn as position',
+            'tEmployee.division',
+            'table_event_body.status',
+            'table_event_body.id'
+        )
+            ->join('tEmployee', 'tEmployee.EmpID', '=', 'table_event_body.empid')
+            ->where('event_id', $event_id)
+            ->where('BrCode', $br_code)
+            ->orderBy('tEmployee.Wname', 'asc')
+            ->get();
+
+        return response()->json($data, 200);
+    }
+
+    public function printIndividualResult(string $id)
+    {
+        $data = EventHead::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), 'tEmployee.Division', 'table_event_evaluation.event_name', 'table_event_evaluation.event_date_time', 'table_event_evaluation.event_date_time_end', 'table_event_evaluation.location', 'table_event_evaluation.questionnaire_id', 'table_event_evaluation.speaker', 'table_event_evaluation.speaker_designation', 'table_event_evaluation.location', 'tEmployee.positn as position', 'table_event_body.*')
+            ->join('table_event_body', 'table_event_body.event_id', '=', 'table_event_evaluation.event_body_id')
+            ->join('tEmployee', 'tEmployee.empid', '=', 'table_event_body.empid')
+            ->where('table_event_body.id', '=', $id)
+            ->where('table_event_body.status', '=', 1)
+            ->first();
+
+        if (empty($data)) {
+            return response(['message' => 'Training not found!'], 400);
+        }
+
+        $query = QuestionnaireBody::select(
+            'tbl_questionnaire_body.question',
+            'tbl_questionnaire_body.type',
+            'tbl_questionnaire_body.options',
+            'tbl_questionnaire_body.order',
+            DB::raw('tbl_questionnaire_body.id as question_body_id'),
+            DB::raw('tbl_questionnaire_body.head_uid as question_head_id'),
+            'table_training_and_eval_evaluation.id',
+            DB::raw($data->id . ' as training_body_id'),
+            'table_training_and_eval_evaluation.answer'
+        )
+            ->leftJoin('table_training_and_eval_evaluation', 'tbl_questionnaire_body.id', '=', 'table_training_and_eval_evaluation.question_body_id')
+            ->where('tbl_questionnaire_body.head_uid', '=', $data->questionnaire_id);
+
+        $check_if_saved = (clone $query)
+            ->where('table_training_and_eval_evaluation.training_body_id', '=', $data->id)
+            ->orderBy('order', 'asc')
+            ->get();
+
+        if (count($check_if_saved) > 0) {
+            $body = $check_if_saved;
+        } else {
+            $body = $query->orderBy('order', 'asc')
+                ->get();
+        }
+
+        $pdf = Pdf::loadView('Training.print_training_indiv', ['head' => $data, 'body' => $body])->setPaper('legal', 'portrait');
+        return $pdf->stream('training_feedback_results_with_eventid_' . $id . '_' . $data->Wname . ".pdf"); // ->download
+    }
+
+    public function printAllResult(string $event_id)
+    {
+        $data = EventHead::find($event_id);
+
+        if (empty($data)) {
+            return response()->json(['message' => 'No Data.'], 400);
+        }
+
+        $all_attendees = EventBody::select('table_event_body.id', 'table_event_body.comments', DB::raw("CONCAT(RTRIM(tEmployee.Fname), ' ', LEFT(tEmployee.Mname,1),'. ', RTRIM(tEmployee.Lname)) as Whole_name"), DB::raw('RTRIM(tEmployee.Positn) as Position'))
+            ->join('tEmployee', 'tEmployee.empid', '=', 'table_event_body.empid')
+            ->where('table_event_body.event_id', '=', $data->event_id)
+            ->orderBy('tEmployee.Wname', 'asc')
+            ->get();
+
+        foreach ($all_attendees as &$value) {
+
+            $answers = QuestionnaireBody::select(
+                'tbl_questionnaire_body.order',
+                'tbl_questionnaire_body.question',
+                'table_training_and_eval_evaluation.answer'
+            )
+                ->leftJoin('table_training_and_eval_evaluation', 'tbl_questionnaire_body.id', '=', 'table_training_and_eval_evaluation.question_body_id')
+                ->where('tbl_questionnaire_body.head_uid', '=', $data->questionnaire_id)
+                ->where('table_training_and_eval_evaluation.training_body_id', '=', $value['id'])
+                ->orderBy('tbl_questionnaire_body.order', 'asc')
+                ->get();
+
+            //assign keys
+            foreach ($answers as $answer) {
+                $value['Question' . $answer->order] = $answer->answer;
+            }
+        }
+
+        return response()->json(['head' => $data, 'body' => $all_attendees]);
+
+        // $pdf = Pdf::loadView('Training.print_training_overall', ['head' => $data])->setPaper('legal', 'portrait');
+        // return $pdf->stream('training_feedback_results_overall_with_eventid_' . $event_id . '.pdf'); // ->download
+    }
+
+    public function postAssessment(string $event_id)
+    {
+        $assessment = EventHead::find($event_id);
+
+        try {
+            if (!empty($assessment)) {
+                $check_if_posted = EventBody::selectRaw(
+                    'table_event_body.id,
+                    RTRIM(tEmployee.Wname) as Wname,
+                    table_event_body.event_id'
+                )
+                    ->leftJoin('tEmployee', 'table_event_body.empid', '=', 'tEmployee.EmpID')
+                    ->where('table_event_body.event_id', '=', $event_id)
+                    ->where('table_event_body.status', '=', 0)
+                    ->orderBy('tEmployee.Wname', 'asc')
+                    ->get();
+
+                if (count($check_if_posted) > 0) {
+                    return response()->json(['message' => 'Feedback forms are not yet posted.', 'affected' => $check_if_posted], 400);
+                } else {
+                    $assessment->update(['status' => 1]);
+                    EventBody::where('event_id', '=', $event_id)
+                        ->update(['status' => 1]);
+                }
+            }
+            return response()->json(['message' => 'Feedback scores has been successfully posted'], 200);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function overrideAssessmentPosting(string $event_id)
+    {
+        try {
+            $assessment = EventHead::find($event_id);
+            if (!empty($assessment)) {
+                $assessment->update(['status' => 1]);
+                EventBody::where('event_id', '=', $event_id)
+                    ->update(['status' => 1]);
+                return response()->json(['message' => 'The selected assessments for this training has been successfully posted'], 200);
+            } else {
+                return response()->json(['message' => 'The event/training does not exist, please try again!'], 400);
+            }
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function removeAttendee(string $attendee_id)
+    {
+        $details = EventBody::select('table_event_head.*', 'table_event_body.empid', 'table_event_body.id')
+            ->leftJoin('table_event_head', 'table_event_body.event_id', '=', 'table_event_head.event_id')
+            ->where('table_event_body.id', '=', $attendee_id)
+            ->first();
+
+        if (empty($details)) {
+            return response()->json(['message' => 'Failed to remove attendee, no data was found. Please try again!'], 400);
+        }
+
+        try {
+
+            $body = EventBody::find($details->id);
+
+            if (!empty($body)) {
+
+                $check_if_posted = EventBody::select(
+                    'table_event_body.id'
+                )
+                    ->where('table_event_body.event_id', '=', $details->event_id)
+                    ->where('table_event_body.id', '!=', $body->id)
+                    ->where('table_event_body.status', '=', 0)
+                    ->get();
+
+                if (count($check_if_posted) == 0) {
+
+                    $head = EventHead::find($details->event_id);
+                    $head->update(['status' => 1]);
+                }
+
+                $body->delete();
+            }
+
+            return response()->json(['message' => 'Employee has been successfully removed'], 200);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+    public function deleteTraining($event_id)
+    {
+        $head = EventHead::find($event_id);
+
+        if (empty($head)) {
+            return response()->json(['message' => 'Failed to remove training, no data was found. Please try again!'], 400);
+        }
+
+        try {
+            $head->delete();
+            return response()->json(['message' => 'Training has been successfully removed'], 200);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function addAttendee(Request $request)
+    {
+        $head = EventHead::find($request->event_id);
+
+        if (empty($head)) {
+            return response()->json(['message' => 'Failed to add new attendees, training does not exist. Please try again!'], 400);
+        }
+
+        try {
+            $event_date = date('Y-m-d', strtotime($head->event_date_time));
+
+            foreach ($request->selected_attendees as $value) {
+                $attendee = EmployeeInformation::select('EmpID', 'BrCode')
+                    ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
+                    ->where('EmpID', '=', $value['EmpID'])
+                    ->where('eRem', 'Active')
+                    ->where(function ($query) use ($event_date) {
+                        $query->where('tEmployee.separatedate', '=', null)
+                            ->orWhereDate('tEmployee.separatedate', '>', $event_date);
+                    })
+                    ->first();
+
+                if (empty($attendee)) {
+                    continue;
+                }
+
+                $body = EventBody::select('id')
+                    ->where('empid', '=', $value['EmpID'])
+                    ->where('event_id', '=', $request->event_id)
+                    ->first();
+
+                if (! empty($body)) {
+                    continue;
+                }
+
+                EventBody::create([
+                    'event_id' => $head->event_id,
+                    'empid' => $attendee->EmpID,
+                    'BrCode' => $attendee->BrCode,
+                ]);
+
+                if ($head->status == 1) {
+                    $count = EventBody::where('event_id', '=', $head->event_id)
+                        ->where('status', '=', '0')
+                        ->count();
+
+                    if ($count > 0) {
+                        $head->update(['status' => 0]);
+                    }
+                }
+            }
+
+            return response()->json(['message' => 'Training has been updated!'], 200);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+}
