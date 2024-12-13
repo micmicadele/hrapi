@@ -59,8 +59,8 @@ class ThirteenthMonthAttendance extends Controller
                 DB::raw('SUM(suspensions) as suspensions'),
                 DB::raw('SUM(vacation_leave) as vacation_leave'),
                 DB::raw('SUM(sick_leave) as sick_leave'),
-                DB::raw('SUM(paternity_leave) as paternity_leave'),
                 DB::raw('SUM(maternity_leave) as maternity_leave'),
+                DB::raw('SUM(paternity_leave) as paternity_leave'),
                 DB::raw('SUM(bereavement_leave) as bereavement_leave'),
                 DB::raw('SUM(emergency_leave) as emergency_leave'),
             )
@@ -216,8 +216,8 @@ class ThirteenthMonthAttendance extends Controller
             $level_id = (int) $emp['LevelID'];
 
             $total = AttendanceSummaryThirtheent::select(
-                DB::raw('SUM(days_worked) as days_worked'),
-                DB::raw('SUM(absences) as absences'),
+                DB::raw('SUM(days_worked) as days_worked'), 
+                DB::raw('SUM(absences) as absences'), 
                 DB::raw('SUM(suspensions) as suspensions'),
                 DB::raw('SUM(vacation_leave) as vacation_leave'),
                 DB::raw('SUM(sick_leave) as sick_leave'),

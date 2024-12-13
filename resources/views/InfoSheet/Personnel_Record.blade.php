@@ -13,6 +13,7 @@ $company_logos = (array) [
 'KIA' => 'primelegacy.png',
 'GARDEN' => '',
 'PAW' => '',
+'' => 'eg_logo.png',
 ];
 
 @endphp
