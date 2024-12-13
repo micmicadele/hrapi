@@ -24,7 +24,7 @@ class CertificatesCtrl extends Controller
             ->leftJoin('table_training_and_eval_head', 'table_training_and_eval_head.event_id', '=', 'table_training_and_eval_body.event_id')
             ->whereYear('table_training_and_eval_head.event_date_time', $year);
 
-        if ($check_if_hr->Department != 'HRMD') {
+        if (trim($check_if_hr->Department) != 'HRMD') {
 
             $query->where('table_training_and_eval_body.empid', $empid);
         }
@@ -45,6 +45,10 @@ class CertificatesCtrl extends Controller
             ->where('table_training_and_eval_head.event_id', $event_id)
             ->orderBy('event_date_time', 'desc')
             ->first();
+
+        if(empty($event_info)) {
+            return response()->json(['message' => 'No data found!'], 400);
+        }
 
         $pdf = Pdf::loadView('Training.print-certificate', ['head' => $event_info])->setPaper('letter', 'landscape');
         return $pdf->stream('Certificate_for_training#_' . $event_id . '_EmpID#_' . $empid . '.pdf');

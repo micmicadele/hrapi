@@ -92,7 +92,7 @@ class MenuCreatorCtrl extends Controller
                 
                 if ($empid == "4003") {
                     $is_hrmd = 1;
-                    array_push($uac_empty, ['code' => '500600','800200']);
+                    array_push($uac_empty, ['code' => '500600', 'code' => '800200']);
                 }
 
                 return response()->json(['message' => 'Log in Success', 'uac' => $uac_empty, 'empid' => $empid, 'isHR' => $is_hrmd, 'name' => trim($ee_data->Wname)]);
