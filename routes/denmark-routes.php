@@ -47,6 +47,7 @@ use App\Http\Controllers\Tasks\APECtrl;
 use App\Http\Controllers\Tasks\BoxToolsCtrl;
 use App\Http\Controllers\Tasks\CalamityFundCtrl;
 use App\Http\Controllers\Tasks\EmployeeEnrollmentCtrl;
+use App\Http\Controllers\Tasks\EventEvaluationCtrl;
 use App\Http\Controllers\Tasks\LVOBOTWFHCtrl;
 use App\Http\Controllers\Tasks\ManpowerRequestCtrl;
 use App\Http\Controllers\Tasks\OrganizationalChartCtrl;
@@ -523,6 +524,27 @@ Route::group(
         Route::patch('/force-post/{event_id}', [TrainingAndEvaluation::class, 'overrideAssessmentPosting']);
         Route::patch('/post/{event_id}', [TrainingAndEvaluation::class, 'postAssessment']);
         Route::patch('/update/{event_id}', [TrainingAndEvaluation::class, 'update']);
+    }
+);
+
+//event and Eval
+Route::group(
+    ['prefix' => 'tasks/event-and-evaluation'],
+    function () {
+        Route::get('/{year}', [EventEvaluationCtrl::class, 'index']);
+        Route::get('/show/{event_id}/{empid}', [EventEvaluationCtrl::class, 'show']);
+        Route::get('/get-event-info/{event_id}', [EventEvaluationCtrl::class, 'getEvent']);
+        Route::get('/print/individual/{id}', [EventEvaluationCtrl::class, 'printIndividualResult']);
+        Route::get('/print/overall/{event_id}', [EventEvaluationCtrl::class, 'printAllResult']);
+        Route::get('/get-branches-included/{event_id}', [EventEvaluationCtrl::class, 'getBranches']);
+        Route::get('/evaluators/{event_id}/{br_code}', [EventEvaluationCtrl::class, 'showEvaluators']);
+        Route::post('/add-attendees', [EventEvaluationCtrl::class, 'addAttendee']);
+        Route::post('/save', [EventEvaluationCtrl::class, 'store']);
+        Route::patch('/remove-attendee/{attendee_id}', [EventEvaluationCtrl::class, 'removeAttendee']);
+        Route::patch('/delete-event/{event_id}', [EventEvaluationCtrl::class, 'deleteTraining']);
+        Route::patch('/force-post/{event_id}', [EventEvaluationCtrl::class, 'overrideAssessmentPosting']);
+        Route::patch('/post/{event_id}', [EventEvaluationCtrl::class, 'postAssessment']);
+        Route::patch('/update/{event_id}', [EventEvaluationCtrl::class, 'update']);
     }
 );
 
