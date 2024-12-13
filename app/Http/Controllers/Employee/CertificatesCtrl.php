@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Tasks\TrainingAndEvalBody;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\DB;
@@ -14,11 +15,21 @@ class CertificatesCtrl extends Controller
      */
     public function index($year, $empid)
     {
-        $trainings = TrainingAndEvalBody::select('table_training_and_eval_head.*', 'table_training_and_eval_body.status')
+        $check_if_hr = EmployeeInformation::select('Department')
+            ->where('eRem', '=', "Active")
+            ->where('EmpID', '=', $empid)
+            ->first();
+
+        $query = TrainingAndEvalBody::select('table_training_and_eval_head.*', 'table_training_and_eval_body.status')
             ->leftJoin('table_training_and_eval_head', 'table_training_and_eval_head.event_id', '=', 'table_training_and_eval_body.event_id')
-            ->where('table_training_and_eval_body.empid', $empid)
-            ->whereYear('table_training_and_eval_head.event_date_time', $year)
-            ->orderBy('event_date_time', 'asc')
+            ->whereYear('table_training_and_eval_head.event_date_time', $year);
+
+        if ($check_if_hr->Department != 'HRMD') {
+
+            $query->where('table_training_and_eval_body.empid', $empid);
+        }
+
+        $trainings = $query->orderBy('event_date_time', 'asc')
             ->get();
 
         return response()->json($trainings);
@@ -36,6 +47,6 @@ class CertificatesCtrl extends Controller
             ->first();
 
         $pdf = Pdf::loadView('Training.print-certificate', ['head' => $event_info])->setPaper('letter', 'landscape');
-        return $pdf->stream('Certificate_for_training#_'.$event_id.'_EmpID#_'.$empid.'.pdf');
+        return $pdf->stream('Certificate_for_training#_' . $event_id . '_EmpID#_' . $empid . '.pdf');
     }
 }
