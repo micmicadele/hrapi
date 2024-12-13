@@ -20,7 +20,7 @@ class CertificatesCtrl extends Controller
             ->where('EmpID', '=', $empid)
             ->first();
 
-        $query = TrainingAndEvalBody::select('table_training_and_eval_head.*', 'table_training_and_eval_body.status')
+        $query = TrainingAndEvalBody::select('table_training_and_eval_head.*', 'table_training_and_eval_body.status', 'table_training_and_eval_body.empid')
             ->leftJoin('table_training_and_eval_head', 'table_training_and_eval_head.event_id', '=', 'table_training_and_eval_body.event_id')
             ->whereYear('table_training_and_eval_head.event_date_time', $year);
 
