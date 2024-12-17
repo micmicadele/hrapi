@@ -214,7 +214,7 @@ class EventEvaluationCtrl extends Controller
             return response(['message' => 'Training not found!'], 400);
         }
 
-        $query = QuestionnaireBody::select(
+        $data->question = QuestionnaireBody::select(
             'tbl_questionnaire_body.question',
             'tbl_questionnaire_body.type',
             'tbl_questionnaire_body.options',
@@ -231,7 +231,7 @@ class EventEvaluationCtrl extends Controller
             ->orderBy('order', 'asc')
             ->get();
 
-        if (count($query) <= 0) {
+        if (count($data->question) <= 0) {
             $data->question = QuestionnaireBody::select(
                 'question',
                 'type',
