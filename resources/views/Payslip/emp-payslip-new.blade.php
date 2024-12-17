@@ -273,7 +273,7 @@
                                 <!-- credited earnings -->
                                 <td style="text-align: left;  font-size: 12px !important; ">&nbsp;&nbsp; Late</td>
                                 <td style="text-align: right; font-size: 12px !important; ">
-                                    {{ number_format($pay_data->late, 2) }} <b>/</b>
+                                    {{ number_format($pay_data->late_amt, 2) }} <b>/</b>
                                     {{ $pay_data->late_min }} min/s</td>
 
                             </tr>
@@ -282,7 +282,7 @@
                                 <!-- credited earnings -->
                                 <td style="text-align: left; font-size: 12px !important; ">&nbsp;&nbsp; Undertime</td>
                                 <td style="text-align: right; font-size: 12px !important; ">
-                                    {{ number_format($pay_data->ut, 2) }} <b>/</b>
+                                    {{ number_format($pay_data->ut_amt, 2) }} <b>/</b>
                                     {{ $pay_data->ut_min }} min/s</td>
                             </tr>
 

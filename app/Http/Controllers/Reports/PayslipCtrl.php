@@ -134,7 +134,7 @@ class PayslipCtrl extends Controller
             ],
             'Semi-Monthly' => (array) [
                 'table' => 'tSMPayMaster',
-                'columns' => "'4' as levelid, drate, (drate * (dw + hol + sl + vl + bl)) as  bpay, ot, ut, nd, lateamt as late, allow as allowance, advance as advances, totalded as loan, gross, netpay as net, tax as wtax, ssscont as sssprem, sssmpf as ssscontri,  medcont as phealth, hdmfcont as pagcon, ktfequity, cfund, totalded as deduction, adjust as adjustment, ecola = 0, absent = 0, ktf_investor, gptd, wttd, slleft, vlleft",
+                'columns' => "'4' as levelid, drate, (drate * (dw + hol + sl + vl + bl)) as  bpay, ot, ut, nd, late, lateamt as lateamt, allow as allowance, advance as advances, totalded as loan, gross, netpay as net, tax as wtax, ssscont as sssprem, sssmpf as ssscontri,  medcont as phealth, hdmfcont as pagcon, ktfequity, cfund, totalded as deduction, adjust as adjustment, ecola = 0, absent = 0, ktf_investor, gptd, wttd, slleft, vlleft",
             ]
         ];
     }
@@ -222,7 +222,7 @@ class PayslipCtrl extends Controller
 
         $pay_frequency = 'Monthly';
 
-        $employee = EmployeeInformation::select('EmpID', 'NickN', 'Wname', 'Email', 'payslippin', 'Positn', 'Department',  'Division', 'PayFreq', 'dHired', 'separatedate')
+        $employee = EmployeeInformation::select('EmpID', 'NickN', 'Wname', 'Email', 'payslippin', 'Positn', 'Department',  'Division', 'PayFreq', 'dHired', 'separatedate', 'LevelID')
             ->where('EmpID', $empid)
             ->first();
 
@@ -268,21 +268,39 @@ class PayslipCtrl extends Controller
         }
 
         $additional_details = AttendanceSummary::select(
-            DB::raw('(days_work + unrendered_LH + rendered_LH + official_business + work_from_home + vacation_leave + sick_leave + bereavement_leave + emergency_leave) as work_to_pay'),
-            'vacation_leave',
-            'emergency_leave',
-            'sick_leave',
-            'night_diff',
-            'late',
-            'undertime',
-            'bereavement_leave',
-            'paternity_leave',
-            'maternity_leave'
+            DB::raw('(tSummOfAttendance.days_work + tSummOfAttendance.unrendered_LH + tSummOfAttendance.rendered_LH + tSummOfAttendance.official_business + tSummOfAttendance.work_from_home + tSummOfAttendance.vacation_leave + tSummOfAttendance.sick_leave + tSummOfAttendance.bereavement_leave + tSummOfAttendance.emergency_leave) as work_to_pay'),
+            'tSummOfAttendance.vacation_leave',
+            'tSummOfAttendance.emergency_leave',
+            'tSummOfAttendance.sick_leave',
+            'tSummOfAttendance.night_diff',
+            'tSummOfAttendance.late',
+            'tSummOfAttendance.undertime',
+            'tSummOfAttendance.bereavement_leave',
+            'tSummOfAttendance.paternity_leave',
+            'tSummOfAttendance.maternity_leave',
+            'zxBSAmt.BSAmt',
         )
-            ->where('empid', $employee->EmpID)
-            ->where('pmonth', $data->pay_month)
-            ->where('pyear', $data->pay_year)
+            ->leftJoin('zxBSAmt', 'tSummOfAttendance.EmpID', '=', 'zxBSAmt.EmpID')
+            ->where('tSummOfAttendance.empid', $employee->EmpID)
+            ->where('tSummOfAttendance.pmonth', $data->pay_month)
+            ->where('tSummOfAttendance.pyear', $data->pay_year)
             ->first();
+
+        $basic_pay = $additional_details->BSAmt;
+
+        if ($pay_frequency == 'Monthly') {
+            $daily_rate = floatval(($basic_pay * 12) / 365);
+        } else {
+            $daily_rate = $basic_pay;
+        }
+
+        $hourly_rate = floatval($daily_rate / 8);
+        $minute_rate = floatval($hourly_rate / 60);
+
+        if ($employee->LevelID == 3 || $employee->LevelID == 4) {
+            $pay_data->late_amt = floatval($additional_details->late * $minute_rate);
+            $pay_data->ut_amt = floatval($additional_details->undertime * $minute_rate);
+        }
 
         $pay_data->dwtp =  $additional_details?->work_to_pay  ? $additional_details?->work_to_pay : 0;
         $pay_data->el = $additional_details?->emergency_leave  ? $additional_details?->emergency_leave : 0;
@@ -343,7 +361,7 @@ class PayslipCtrl extends Controller
 
         $employee_payroll_data = array();
 
-        $all_employees = EmployeeInformation::select('EmpID', 'NickN', 'Wname', 'Email', 'payslippin', 'Positn', 'Department',  'Division', 'PayFreq', 'dHired', 'separatedate')
+        $all_employees = EmployeeInformation::select('EmpID', 'NickN', 'Wname', 'Email', 'payslippin', 'Positn', 'Department',  'Division', 'PayFreq', 'dHired', 'separatedate', 'LevelID')
             ->where('Division', trim($division))
             ->where('PayFreq', $pay_freq)
             ->where('EmpID', '<', 4000)
@@ -415,21 +433,39 @@ class PayslipCtrl extends Controller
             }
 
             $additional_details = AttendanceSummary::select(
-                DB::raw('(days_work + unrendered_LH + rendered_LH + official_business + work_from_home + vacation_leave + sick_leave + bereavement_leave + emergency_leave) as work_to_pay'),
-                'vacation_leave',
-                'emergency_leave',
-                'sick_leave',
-                'night_diff',
-                'late',
-                'undertime',
-                'bereavement_leave',
-                'paternity_leave',
-                'maternity_leave'
+                DB::raw('(tSummOfAttendance.days_work + tSummOfAttendance.unrendered_LH + tSummOfAttendance.rendered_LH + tSummOfAttendance.official_business + tSummOfAttendance.work_from_home + tSummOfAttendance.vacation_leave + tSummOfAttendance.sick_leave + tSummOfAttendance.bereavement_leave + tSummOfAttendance.emergency_leave) as work_to_pay'),
+                'tSummOfAttendance.vacation_leave',
+                'tSummOfAttendance.emergency_leave',
+                'tSummOfAttendance.sick_leave',
+                'tSummOfAttendance.night_diff',
+                'tSummOfAttendance.late',
+                'tSummOfAttendance.undertime',
+                'tSummOfAttendance.bereavement_leave',
+                'tSummOfAttendance.paternity_leave',
+                'tSummOfAttendance.maternity_leave',
+                'zxBSAmt.BSAmt',
             )
-                ->where('empid', $employee->EmpID)
-                ->where('pmonth', $data->pay_month)
-                ->where('pyear', $data->pay_year)
+                ->leftJoin('zxBSAmt', 'tSummOfAttendance.EmpID', '=', 'zxBSAmt.EmpID')
+                ->where('tSummOfAttendance.empid', $employee->EmpID)
+                ->where('tSummOfAttendance.pmonth', $data->pay_month)
+                ->where('tSummOfAttendance.pyear', $data->pay_year)
                 ->first();
+    
+            $basic_pay = $additional_details->BSAmt;
+    
+            if ($pay_frequency == 'Monthly') {
+                $daily_rate = floatval(($basic_pay * 12) / 365);
+            } else {
+                $daily_rate = $basic_pay;
+            }
+    
+            $hourly_rate = floatval($daily_rate / 8);
+            $minute_rate = floatval($hourly_rate / 60);
+    
+            if ($employee->LevelID == 3 || $employee->LevelID == 4) {
+                $pay_data->late_amt = floatval($additional_details->late * $minute_rate);
+                $pay_data->ut_amt = floatval($additional_details->undertime * $minute_rate);
+            }
 
             $pay_data->dwtp =  $additional_details?->work_to_pay  ? $additional_details?->work_to_pay : 0;
             $pay_data->el = $additional_details?->emergency_leave  ? $additional_details?->emergency_leave : 0;
@@ -683,7 +719,7 @@ class PayslipCtrl extends Controller
             'payslippin' => '123456',
         ];
 
-        $employee = EmployeeInformation::select('EmpID', 'NickN', 'Wname', 'Email', 'payslippin', 'Positn', 'Department',  'Division', 'PayFreq', 'dHired', 'separatedate')
+        $employee = EmployeeInformation::select('EmpID', 'NickN', 'Wname', 'Email', 'payslippin', 'Positn', 'Department',  'Division', 'PayFreq', 'dHired', 'separatedate', 'LevelID')
             ->where('eRem', 'Active')
             ->where('EmpID', $data->EmpID)
             ->first();
@@ -732,21 +768,39 @@ class PayslipCtrl extends Controller
         }
 
         $additional_details = AttendanceSummary::select(
-            DB::raw('(days_work + unrendered_LH + rendered_LH + official_business + work_from_home + vacation_leave + sick_leave + bereavement_leave + emergency_leave) as work_to_pay'),
-            'vacation_leave',
-            'emergency_leave',
-            'sick_leave',
-            'night_diff',
-            'late',
-            'undertime',
-            'bereavement_leave',
-            'paternity_leave',
-            'maternity_leave'
+            DB::raw('(tSummOfAttendance.days_work + tSummOfAttendance.unrendered_LH + tSummOfAttendance.rendered_LH + tSummOfAttendance.official_business + tSummOfAttendance.work_from_home + tSummOfAttendance.vacation_leave + tSummOfAttendance.sick_leave + tSummOfAttendance.bereavement_leave + tSummOfAttendance.emergency_leave) as work_to_pay'),
+            'tSummOfAttendance.vacation_leave',
+            'tSummOfAttendance.emergency_leave',
+            'tSummOfAttendance.sick_leave',
+            'tSummOfAttendance.night_diff',
+            'tSummOfAttendance.late',
+            'tSummOfAttendance.undertime',
+            'tSummOfAttendance.bereavement_leave',
+            'tSummOfAttendance.paternity_leave',
+            'tSummOfAttendance.maternity_leave',
+            'zxBSAmt.BSAmt',
         )
-            ->where('empid', $employee->EmpID)
-            ->where('pmonth', $data->pay_month)
-            ->where('pyear', $data->pay_year)
+            ->leftJoin('zxBSAmt', 'tSummOfAttendance.EmpID', '=', 'zxBSAmt.EmpID')
+            ->where('tSummOfAttendance.empid', $employee->EmpID)
+            ->where('tSummOfAttendance.pmonth', $data->pay_month)
+            ->where('tSummOfAttendance.pyear', $data->pay_year)
             ->first();
+
+        $basic_pay = $additional_details->BSAmt;
+
+        if ($pay_frequency == 'Monthly') {
+            $daily_rate = floatval(($basic_pay * 12) / 365);
+        } else {
+            $daily_rate = $basic_pay;
+        }
+
+        $hourly_rate = floatval($daily_rate / 8);
+        $minute_rate = floatval($hourly_rate / 60);
+
+        if ($employee->LevelID == 3 || $employee->LevelID == 4) {
+            $pay_data->late_amt = floatval($additional_details->late * $minute_rate);
+            $pay_data->ut_amt = floatval($additional_details->undertime * $minute_rate);
+        }
 
         $pay_data->dwtp =  $additional_details?->work_to_pay  ? $additional_details?->work_to_pay : 0;
         $pay_data->el = $additional_details?->emergency_leave  ? $additional_details?->emergency_leave : 0;
