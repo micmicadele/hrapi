@@ -728,7 +728,7 @@
                                 </tr>
 
                                 @php
-                                    $total_ot_nd_adj += round($ot_nd['amt'],2);
+                                    $total_ot_nd_adj += round($ot_nd['amt'], 2);
                                 @endphp
                                 @if ($row_count > 25)
                                     @php
@@ -793,7 +793,7 @@
                                 <td style="text-align: right; font-size:11px !important;" colspan="3"><b>TOTAL:</b>
                                 </td>
                                 <td style="text-align: right; font-size:11px !important;">
-                                    <b>{{ number_format(($total_ot_nd_adj), 2) }}</b>
+                                    <b>{{ number_format($total_ot_nd_adj, 2) }}</b>
                                 </td>
                             </tr>
                         </table>
