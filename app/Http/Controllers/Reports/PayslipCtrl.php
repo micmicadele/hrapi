@@ -450,6 +450,22 @@ class PayslipCtrl extends Controller
                 ->where('tSummOfAttendance.pmonth', $data->pay_month)
                 ->where('tSummOfAttendance.pyear', $data->pay_year)
                 ->first();
+    
+            $basic_pay = $additional_details->BSAmt;
+    
+            if ($pay_frequency == 'Monthly') {
+                $daily_rate = floatval(($basic_pay * 12) / 365);
+            } else {
+                $daily_rate = $basic_pay;
+            }
+    
+            $hourly_rate = floatval($daily_rate / 8);
+            $minute_rate = floatval($hourly_rate / 60);
+    
+            if ($employee->LevelID == 3 || $employee->LevelID == 4) {
+                $pay_data->late_amt = floatval($additional_details->late * $minute_rate);
+                $pay_data->ut_amt = floatval($additional_details->undertime * $minute_rate);
+            }
 
             $basic_pay = $additional_details->BSAmt;
 

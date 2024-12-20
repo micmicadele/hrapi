@@ -130,7 +130,7 @@ class SuspensionEntryCtrl extends Controller
                         'dTo' => date('Y-m-d', strtotime($value['date'])),
                         'remarks' => 'Encoded by HR with ID ' . $request->hr_emp_id . ' on ' . date('Y-m-d H:i A'),
                         'done' => 0,
-                        'headuid' => $request->ViolationID['UniqueId'],
+                        'headuid' => $request->ViolationID['violation_id'],
                     ];
 
                     $isCreated = EmployeeSuspensions::create($sus);
