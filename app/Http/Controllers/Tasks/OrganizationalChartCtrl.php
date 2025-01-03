@@ -176,8 +176,8 @@ class OrganizationalChartCtrl extends Controller
                 //set
                 $employee_data = EmployeeInformation::selectRaw(
                     "tEmployee.EmpID as employee_id,
-                tLBT_Users.Supervisor as col,
-                tEmployee.LevelID as row"
+                    tLBT_Users.Supervisor as col,
+                    tEmployee.LevelID as row"
                 )
                     ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee.EmpID')
                     ->where('tEmployee.eRem', '=', 'Active')
@@ -380,7 +380,8 @@ class OrganizationalChartCtrl extends Controller
             )
                 ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee.EmpID')
                 ->where('LevelID', '=', $Level)
-                ->where('eRem', '=', 'Active');
+                ->where('eRem', '=', 'Active')
+                ->where('Division', '=', $division);
 
             if ($division == 'Eternal Gardens - Head Office') {
                 $employees->where('Department', '=', $department);
@@ -400,7 +401,8 @@ class OrganizationalChartCtrl extends Controller
                     ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee.EmpID')
                     ->where('tLBT_Users.Supervisor', '=', $employees_under->Supervisor)
                     ->where('LevelID', '=', $Level)
-                    ->where('eRem', '=', 'Active');
+                    ->where('eRem', '=', 'Active')
+                    ->where('Division', '=', $division);
 
                 if ($division == 'Eternal Gardens - Head Office') {
                     $under->where('Department', '=', $department);
