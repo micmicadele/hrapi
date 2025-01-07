@@ -396,7 +396,7 @@ Route::group(
         Route::get('/print/{empid}/{interview_status}/{interview_date}/{meeting_id}/{meeting_passcode}/{language}/{notice}', [AcknowledgementLetterCtrl::class, 'printAL']);
         Route::get('/employees/resigned', [AcknowledgementLetterCtrl::class, 'getResignedEmployees']);
         Route::get('/generate-clearance-forms/{empid}', [AcknowledgementLetterCtrl::class, 'printClearanceForms']);
-        Route::get('/generate-summary-of-accountability-forms/{empid}', [AcknowledgementLetterCtrl::class, 'printAccountabilityForms']);
+        Route::get('/generate-summary-of-accountability-forms/{empid}/{type}', [AcknowledgementLetterCtrl::class, 'printAccountabilityForms']);
     }
 );
 
