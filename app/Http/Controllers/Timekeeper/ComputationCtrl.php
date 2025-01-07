@@ -636,7 +636,7 @@ class ComputationCtrl extends Controller
                             $undertime = 0;
                             $late = 0;
                         } else {
-                            if ((float) $filed_ob->EstNumDays == 0) {
+                            if (!empty($filed_ob) && (float) $filed_ob->EstNumDays == 0) {
                                 $sick_leave = 0;
                                 $vacation_leave = 0;
                                 $emergency_leave = 0;
