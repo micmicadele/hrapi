@@ -305,10 +305,10 @@ class ComputationCtrl extends Controller
 
                 //OBT SL VL EL
                 $obt = $data_fetch->computeBusinessTrip($employee_details, $filed_ob, $rendered_logs);
-                $sick_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'SICK'), $total_sick_leave);
+                $sick_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'SICK'), $total_sick_leave, $obt);
 
-                $vacation_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'VACATION'), $total_vacation_leave);
-                $emergency_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'EMERGENCY'), $total_vacation_leave);
+                $vacation_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'VACATION'), $total_vacation_leave, $obt);
+                $emergency_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'EMERGENCY'), $total_vacation_leave, $obt);
 
                 //PML and BL
                 $pm_ternity_leave = count($data_fetch->getLeave($employee_id, $tr_date, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'ATERNITY'))) > 0 ? 1 : 0;
@@ -636,9 +636,11 @@ class ComputationCtrl extends Controller
                             $undertime = 0;
                             $late = 0;
                         } else {
-                            $sick_leave = 0;
-                            $vacation_leave = 0;
-                            $emergency_leave = 0;
+                            if ((float) $filed_ob->EstNumDays == 0) {
+                                $sick_leave = 0;
+                                $vacation_leave = 0;
+                                $emergency_leave = 0;
+                            }
                         }
                     }
                 }
