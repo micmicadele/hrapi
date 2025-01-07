@@ -10,10 +10,11 @@ class StaffScheduling extends Model
     use HasFactory;
     protected $connection = 'sqlsrv';
 
-    protected $table = 'staff_scheduling';
+    protected $table = 'tbl_staff_scheduling';
     protected $primaryKey = 'schedule_id';
 
     protected $fillable = [
+        'title',
         'division',
         'period_from',
         'period_to',

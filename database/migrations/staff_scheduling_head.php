@@ -11,8 +11,9 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('staff_scheduling', function (Blueprint $table) {
+        Schema::create('tbl_staff_scheduling', function (Blueprint $table) {
             $table->id('schedule_id');
+            $table->string('title');
             $table->string('division');
             $table->date('period_from');
             $table->date('period_to');
@@ -27,6 +28,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('staff_scheduling');
+        Schema::dropIfExists('tbl_staff_scheduling');
     }
 };

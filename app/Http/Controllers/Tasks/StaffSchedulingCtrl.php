@@ -3,22 +3,26 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Other\Notification;
 use App\Models\Tasks\Scheduling\StaffScheduling;
 use App\Models\Tasks\Scheduling\StaffSchedulingBody;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class StaffSchedulingCtrl extends Controller
 {
     //
     protected $rules = [
-        'division' => ['required'],
+        'Branches' => ['required'],
         'period_from' => ['required'],
         'period_to' => ['required'],
     ];
 
     protected $messages = [
-        'division.required' => 'Please select division!',
+        'Branches.required' => 'Please select division!',
         'period_from.required' => 'Please indicate start period!',
         'period_to.required' => 'Please indicate end period!',
     ];
@@ -32,7 +36,108 @@ class StaffSchedulingCtrl extends Controller
         return response()->json($staff_schedules);
     }
 
-    public function store(Request $request) {}
+    public function store(Request $request)
+    {
+        $history_data = (object) [
+            'program_name' => 'HRv2 Staff Scheduling',
+            'action_type' => 'Add Staff Schedule ',
+            'UserID' => $request?->UserID,
+            'transaction_date' => date('Y-m-d'),
+        ];
+
+        $helper = new HelpersCtrl();
+
+        $validator = Validator::make(
+            $request->all(),
+            $this->rules,
+            $this->messages,
+        );
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $is_duplicate = $this->checkIfDuplicate($request);
+
+        if ($is_duplicate) {
+            return response()->json(['message' => 'Schedule for the selected date period has already been set, please double check ang try again!'], 400);
+        }
+
+        try {
+
+            $manager = EmployeeInformation::select('EmpID')
+                ->where('LevelID', '=', 2)
+                ->where('Division', '=', $request->Branches)
+                ->where('eRem', '=', 'Active')
+                ->where('Positn', 'like', '%MANAGER%')
+                ->orderBy('EmpID', 'asc')
+                ->first();
+
+            $head = StaffScheduling::create(
+                [
+                    'approver' => empty($manager) ? 350 : $manager->EmpID,
+                    'title' => 'Staff schedule for ' . $request->Branches . ' periods ' . $request->period_from . ' to ' . $request->period_to,
+                    'division' => $request->Branches,
+                ] +
+                    $request->only([
+                        'period_from',
+                        'period_to'
+                    ])
+            );
+
+            if ($head) {
+                foreach ($request->staff as $staff) {
+                    StaffSchedulingBody::create([
+                        'head_id' => $head->schedule_id,
+                        'EmpID' => $staff['empid'],
+                        'in1' => $staff['in1'],
+                        'out1' => $staff['out1'],
+                        'in2' => $staff['in2'],
+                        'out2' => $staff['out2'],
+                        'rd' => implode(',', $staff['rest_days']),
+                        'is_next_day_out' => $staff['is_next_day_out'],
+                    ]);
+                }
+
+                //notify
+                Notification::create([
+                    'EmpID' => empty($manager) ? 350 : $manager->EmpID,
+                    'transaction_id' => $head->schedule_id,
+                    'transaction_type' => '12',
+                    'remarks' => 'Staff schedule for approval!',
+                    'status' => 0,
+                ]);
+
+                DB::commit();
+
+                $helper->saveTransactionHistory($history_data);
+                return response()->json(['message' => "Staff Schedule details has been saved!"]);
+            }
+
+            return response()->json(['message' => 'Something went wrong during saving, please check the data ang try again!'], 400);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json(['message' => $e->getMessage()], 400);
+        }
+    }
+
+    public function checkIfDuplicate($data, $sched_id = null)
+    {
+        $is_duplicate = false;
+
+        $query = StaffScheduling::where('title', '=', 'Staff schedule for ' . $data->Branches . ' periods ' . $data->period_from . ' to ' . $data->period_to)
+            ->where('division', '=', $data->Branches)
+            ->whereDate('period_from', '=', date('Y-m-d', strtotime($data->period_from)))
+            ->whereDate('period_to', '=', date('Y-m-d', strtotime($data->period_to)))
+            ->where('schedule_id', '!=', $sched_id)
+            ->first();
+
+        if (!empty($query)) {
+            $is_duplicate = true;
+        }
+
+        return $is_duplicate;
+    }
 
     public function update(Request $request, $id) {}
 
@@ -54,7 +159,30 @@ class StaffSchedulingCtrl extends Controller
         return response()->json(['message' => 'Schedule does not exist.'], 400);
     }
 
-    public function delete($id) {}
+    public function delete($id) {
+
+        $is_existing = StaffScheduling::find($id);
+
+        if(empty($is_existing)) {
+            return response()->json(['message' => 'Reference id does`nt match any records, action was cancelled.'], 400);
+        }
+
+        try {
+            $remove = $is_existing->delete();
+
+            if($remove) {
+                StaffSchedulingBody::where('head_id', '=', $is_existing->schedule_id)
+                ->delete();
+            }
+
+            DB::commit();
+            return response()->json(['message' => 'Schedule was successfully removed!']);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json(['message' => $e->getMessage()], 400);
+        }
+
+    }
 
     public function approveSchedule(Request $request) {}
 
@@ -96,6 +224,7 @@ class StaffSchedulingCtrl extends Controller
             $noOfLogs = ($employee->LevelID == 3 ? 2 : 4);
             $shiftDuration = ($employee->Division == 'Eternal Gardens - Head Office' ? 10 : 9); // Total shift duration (e.g., 9 hours)
             $no_of_rd = ($employee->Division == 'Eternal Gardens - Head Office' ? 2 : 1);
+            $is_next_day = false;
 
             if ($noOfLogs == 2) {
                 // Single time-in and time-out
@@ -137,6 +266,7 @@ class StaffSchedulingCtrl extends Controller
             // Reset to the start of the next day if we've covered 24 hours
             if ($currentHour >= $dayHours) {
                 $currentHour -= $dayHours;
+                $is_next_day = true;
             }
 
             // Add the logs to the day's schedule for the employee
@@ -150,10 +280,11 @@ class StaffSchedulingCtrl extends Controller
                 'out2' => $logs->out2,
                 'no_of_rd_days' => $no_of_rd,
                 'rest_days' => [],
+                'is_next_day_out' => $is_next_day,
             ];
         }
 
-        $included_emps = $employees->map(function($employee) {
+        $included_emps = $employees->map(function ($employee) {
             return $employee->EmpID;
         })->toArray();
 

@@ -10,19 +10,18 @@ class StaffSchedulingBody extends Model
     use HasFactory;
     protected $connection = 'sqlsrv';
 
-    protected $table = 'staff_scheduling_body';
+    protected $table = 'tbl_staff_scheduling_body';
 
     protected $primaryKey = 'id';
     protected $fillable = [
         'head_id',
         'EmpID',
-        'mondayID',
-        'tuesdayID',
-        'wednesdayID',
-        'thursdayID',
-        'fridayID',
-        'saturdayID',
-        'sundayID',
+        'in1',
+        'out1',
+        'in2',
+        'out2',
+        'rd',
+        'is_next_day',
         'status'
     ];
 
