@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Tasks\Scheduling\StaffScheduling;
 use App\Models\Tasks\Scheduling\StaffSchedulingBody;
 use Illuminate\Http\Request;
@@ -59,77 +60,103 @@ class StaffSchedulingCtrl extends Controller
 
     function generateSchedule(Request $request)
     {
-        $employees = $request->employees;
-        $days = $request->days;
-        $shiftDuration = $request->shift_duration; // Total shift duration (e.g., 9 hours)
-        $noOfLogs = $request->no_of_logs; // Number of logs per shift (e.g., 2 or 4)
-        $overlap = $request->overlap; // Overlap between shifts
-        
         $schedule = [];
         $startHour = 8; // Start the first shift at 8 AM
         $dayHours = 24; // Total hours in a day
         $breakTime = 1; // Break time in hours for 4 logs
-        
-        foreach ($days as $day) {
-            $schedule[$day] = [];
-            $currentHour = $startHour; // Reset currentHour for each day
-        
-            foreach ($employees as $employee) {
-                $logs = [];
-        
-                if ($noOfLogs == 2) {
-                    // Single time-in and time-out
-                    $startTime = $currentHour;
-                    $endTime = ($startTime + $shiftDuration) % $dayHours;
-        
-                    $logs[] = [
-                        'time_in_1' => sprintf('%02d:00', $startTime),
-                        'time_out_1' => sprintf('%02d:00', $endTime),
-                    ];
-        
-                    // Advance currentHour for the next employee
-                    $currentHour = $startTime + $shiftDuration - $overlap;
-        
-                } elseif ($noOfLogs == 4) {
-                    // Two time-ins and time-outs with a break
-                    $firstPeriod = ($shiftDuration - $breakTime) / 2;
-        
-                    // First period
-                    $startTime1 = $currentHour;
-                    $endTime1 = ($startTime1 + $firstPeriod) % $dayHours;
-        
-                    $logs[] = [
-                        'time_in_1' => sprintf('%02d:00', $startTime1),
-                        'time_out_1' => sprintf('%02d:00', $endTime1),
-                    ];
-        
-                    // Second period
-                    $startTime2 = ($endTime1 + $breakTime) % $dayHours;
-                    $endTime2 = ($startTime2 + $firstPeriod) % $dayHours;
-        
-                    $logs[] = [
-                        'time_in_2' => sprintf('%02d:00', $startTime2),
-                        'time_out_2' => sprintf('%02d:00', $endTime2),
-                    ];
-        
-                    // Advance currentHour for the next employee
-                    $currentHour = $startTime2 + $firstPeriod - $overlap;
-                }
-        
-                // Reset to the start of the next day if we've covered 24 hours
-                if ($currentHour >= $dayHours) {
-                    $currentHour -= $dayHours;
-                }
-        
-                // Add the logs to the day's schedule for the employee
-                $schedule[$day][] = [
-                    'employee' => $employee,
-                    'logs' => $logs,
-                ];
-            }
+        $overlap = 1; // Overlap between shifts
+
+        $query = EmployeeInformation::selectRaw(
+            "
+            EmpID,
+            CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname,
+            LevelID,
+            Division
+            "
+        )->where('Division', '=', $request->Branches)
+            ->where('eRem', '=', 'Active')
+            ->where('LevelID', '>=', 3);
+
+        if (count($request?->Employees) > 0) {
+            $query->whereIn('EmpID', $request->Employees);
         }
-        
-        return $schedule;
-        
+
+        $employees = $query->orderBy('Wname')
+            ->get();
+
+        if (empty($employees)) {
+            return response()->json(['message' => 'Something went wrong, there are no employees found.'], 400);
+        }
+
+        $schedule = [];
+        $currentHour = $startHour;
+
+        foreach ($employees as $employee) {
+
+            $noOfLogs = ($employee->LevelID == 3 ? 2 : 4);
+            $shiftDuration = ($employee->Division == 'Eternal Gardens - Head Office' ? 10 : 9); // Total shift duration (e.g., 9 hours)
+            $no_of_rd = ($employee->Division == 'Eternal Gardens - Head Office' ? 2 : 1);
+
+            if ($noOfLogs == 2) {
+                // Single time-in and time-out
+                $startTime = $currentHour;
+                $endTime = ($startTime + $shiftDuration) % $dayHours;
+
+                $logs = (object) [
+                    'in1' => sprintf('%02d:00', $startTime),
+                    'out1' => sprintf('%02d:00', $endTime),
+                    'in2' => '-',
+                    'out2' => '-',
+                ];
+
+                // Advance currentHour for the next employee
+                $currentHour = $startTime + $shiftDuration - $overlap;
+            } elseif ($noOfLogs == 4) {
+                // Two time-ins and time-outs with a break
+                $firstPeriod = ($shiftDuration - $breakTime) / 2;
+
+                // First period
+                $startTime1 = $currentHour;
+                $endTime1 = ($startTime1 + $firstPeriod) % $dayHours;
+
+                // Second period
+                $startTime2 = ($endTime1 + $breakTime) % $dayHours;
+                $endTime2 = ($startTime2 + $firstPeriod) % $dayHours;
+
+                $logs = (object) [
+                    'in1' => sprintf('%02d:00', $startTime1),
+                    'out1' => sprintf('%02d:00', $endTime1),
+                    'in2' => sprintf('%02d:00', $startTime2),
+                    'out2' => sprintf('%02d:00', $endTime2),
+                ];
+
+                // Advance currentHour for the next employee
+                $currentHour = $startTime2 + $firstPeriod - $overlap;
+            }
+
+            // Reset to the start of the next day if we've covered 24 hours
+            if ($currentHour >= $dayHours) {
+                $currentHour -= $dayHours;
+            }
+
+            // Add the logs to the day's schedule for the employee
+            $schedule[] = [
+                'row_key' => rand(100, 999),
+                'empid' => $employee->EmpID,
+                'wname' => $employee->Wname,
+                'in1' => $logs->in1,
+                'out1' => $logs->out1,
+                'in2' => $logs->in2,
+                'out2' => $logs->out2,
+                'no_of_rd_days' => $no_of_rd,
+                'rest_days' => [],
+            ];
+        }
+
+        $included_emps = $employees->map(function($employee) {
+            return $employee->EmpID;
+        })->toArray();
+
+        return response()->json(['sched' => $schedule, 'Employees' => $included_emps]);
     }
 }
