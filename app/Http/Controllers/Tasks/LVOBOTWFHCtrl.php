@@ -121,21 +121,30 @@ class LVOBOTWFHCtrl extends Controller
             'WFH' => (object) ['hist' => WFHApplications::class, 'approved' => ApprovedWFH::class],
         ];
 
+        $query = (array) [
+            'LV' => (object) [],
+            'OBT' => (object) [],
+            'OT' => (object) [],
+            'UT' => (object) [],
+            'CRD' => (object) [],
+            'OBL' => (object) [],
+            'WFH' => (object) [],
+        ];
+
         //check all necessary.
         //add history
         $approvedModel = $tables[$request->type]->approved;
         $histModel = $tables[$request->type]->hist;
 
-        $approvedInstance = new $approvedModel();
-        $histInstance = new $histModel();
-
         try {
 
-            $hist_data = $histInstance::find($request->RecordNo);
+            $hist_data = $histModel::find($request->RecordNo);
 
             if (!empty($hist_data)) {
-                $approved_data = $approvedInstance::where();
+                 $approvedModel::whereRaw($query[$request->type])->delete();
             }
+
+            return response()->json(['message' => 'Filed application has been removed.'], 200);
         } catch (QueryException $e) {
             return response()->json(['error' => $e->getMessage()], 400);
         }
