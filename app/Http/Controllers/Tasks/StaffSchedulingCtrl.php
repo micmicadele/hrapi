@@ -8,6 +8,7 @@ use App\Models\Employee\EmployeeInformation;
 use App\Models\Other\Notification;
 use App\Models\Tasks\Scheduling\StaffScheduling;
 use App\Models\Tasks\Scheduling\StaffSchedulingBody;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -159,20 +160,21 @@ class StaffSchedulingCtrl extends Controller
         return response()->json(['message' => 'Schedule does not exist.'], 400);
     }
 
-    public function delete($id) {
+    public function delete($id)
+    {
 
         $is_existing = StaffScheduling::find($id);
 
-        if(empty($is_existing)) {
+        if (empty($is_existing)) {
             return response()->json(['message' => 'Reference id does`nt match any records, action was cancelled.'], 400);
         }
 
         try {
             $remove = $is_existing->delete();
 
-            if($remove) {
+            if ($remove) {
                 StaffSchedulingBody::where('head_id', '=', $is_existing->schedule_id)
-                ->delete();
+                    ->delete();
             }
 
             DB::commit();
@@ -181,10 +183,7 @@ class StaffSchedulingCtrl extends Controller
             DB::rollBack();
             return response()->json(['message' => $e->getMessage()], 400);
         }
-
     }
-
-    public function approveSchedule(Request $request) {}
 
     function generateSchedule(Request $request)
     {
@@ -289,5 +288,89 @@ class StaffSchedulingCtrl extends Controller
         })->toArray();
 
         return response()->json(['sched' => $schedule, 'Employees' => $included_emps]);
+    }
+
+    public function forApproval($EmpID)
+    {
+        $data = StaffScheduling::select('tbl_staff_scheduling.*')
+            ->where('tbl_staff_scheduling.approver', '=', $EmpID)
+            ->where('tbl_staff_scheduling.status', '=', 0)
+            ->orderBy('tbl_staff_scheduling.schedule_id', 'asc')
+            ->get();
+
+        foreach ($data as &$value) {
+            $value->sched = StaffSchedulingBody::select(DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"), 'tbl_staff_scheduling_body.*')
+                ->where('head_id', $value['schedule_id'])
+                ->leftJoin('tEmployee', 'tEmployee.EmpID', 'tbl_staff_scheduling_body.EmpID')
+                ->orderBy('EmpID')
+                ->get();
+        }
+
+        return response()->json($data);
+    }
+
+    public function approveSchedule(Request $request)
+    {
+        try {
+            foreach ($request->Data as $value) {
+
+                $request->validate([
+                    'Data' => 'required',
+                    'action' => 'required',
+                ]);
+
+                $manager = EmployeeInformation::select('EmpID')
+                    ->where('LevelID', '=', 2)
+                    ->where('Division', '=', $value['branch'])
+                    ->where('eRem', '=', 'Active')
+                    ->where('Positn', 'like', '%MANAGER%')
+                    ->orderBy('EmpID', 'asc')
+                    ->first();
+
+                $next_approver = (array) [
+                    empty($manager) ? 350 : $manager->EmpID =>  empty($manager) ? null : 350,
+                    350 =>  null,
+                ];
+
+                $id = $value['id'];
+
+                $schedule = StaffScheduling::find($id);
+
+                $status = 0;
+                $approver = $value['approver'];
+
+                if (is_null($next_approver[$approver]) && $value['action'] == 'Approved') {
+                    $status = 2;
+
+                    //update notif
+                    $this->disableNotif($id);
+                } elseif ($value['action'] == 'Disapproved') {
+                    $status = 3;
+
+                    //update notif
+                    $this->disableNotif($id);
+                } elseif (!is_null($next_approver[$approver]) && $value['action'] == 'Approved') {
+                    $approver = $next_approver[$value['approver']];
+
+                    //update notif
+                    Notification::where('transaction_type', '=', 12)
+                        ->where('transaction_id', '=', $id)
+                        ->update(['EmpID' => $approver]);
+                }
+
+                $schedule->update(['approver' => $approver, 'status' => $status]);
+            }
+
+            return response()->json(['message' => 'Staff schedule has been ' . $request->action]);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function disableNotif($id)
+    {
+        Notification::where('transaction_type', '=', 12)
+            ->where('transaction_id', '=', $id)
+            ->update(['status' => 1]);
     }
 }

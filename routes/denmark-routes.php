@@ -362,10 +362,12 @@ Route::group(
     function () {
         Route::get('', [StaffSchedulingCtrl::class, 'index']);
         Route::get('/{id}', [StaffSchedulingCtrl::class, 'show']);
+        Route::get('/for-approval/{empid}', [StaffSchedulingCtrl::class, 'forApproval']);
         Route::post('/save', [StaffSchedulingCtrl::class, 'store']);
         Route::post('/generate-schedule', [StaffSchedulingCtrl::class, 'generateSchedule']);
         Route::post('/branch/employees', [LibraryCtrl::class, 'getEmployeesByBranch']);
         Route::patch('/update/{id}', [StaffSchedulingCtrl::class, 'update']);
+        Route::patch('/approve', [StaffSchedulingCtrl::class, 'approveSchedule']);
     }
 );
 
