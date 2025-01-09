@@ -361,7 +361,7 @@ Route::group(
     ['prefix' => 'tasks/staff-scheduling'],
     function () {
         Route::get('', [StaffSchedulingCtrl::class, 'index']);
-        Route::get('/{id}', [StaffSchedulingCtrl::class, 'show']);
+        Route::get('/{id}', [StaffSchedulingCtrl::class, 'setTimeID']);
         Route::get('/for-approval/{empid}', [StaffSchedulingCtrl::class, 'forApproval']);
         Route::post('/save', [StaffSchedulingCtrl::class, 'store']);
         Route::post('/generate-schedule', [StaffSchedulingCtrl::class, 'generateSchedule']);

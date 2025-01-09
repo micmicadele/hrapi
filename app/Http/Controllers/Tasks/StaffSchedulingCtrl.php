@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Tasks;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Other\Notification;
 use App\Models\Tasks\Scheduling\StaffScheduling;
 use App\Models\Tasks\Scheduling\StaffSchedulingBody;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
 class StaffSchedulingCtrl extends Controller
@@ -311,6 +313,7 @@ class StaffSchedulingCtrl extends Controller
 
     public function approveSchedule(Request $request)
     {
+      
         try {
             foreach ($request->Data as $value) {
 
@@ -321,7 +324,7 @@ class StaffSchedulingCtrl extends Controller
 
                 $manager = EmployeeInformation::select('EmpID')
                     ->where('LevelID', '=', 2)
-                    ->where('Division', '=', $value['branch'])
+                    ->where('Division', '=', $value['division'])
                     ->where('eRem', '=', 'Active')
                     ->where('Positn', 'like', '%MANAGER%')
                     ->orderBy('EmpID', 'asc')
@@ -332,7 +335,7 @@ class StaffSchedulingCtrl extends Controller
                     350 =>  null,
                 ];
 
-                $id = $value['id'];
+                $id = $value['schedule_id'];
 
                 $schedule = StaffScheduling::find($id);
 
@@ -341,6 +344,9 @@ class StaffSchedulingCtrl extends Controller
 
                 if (is_null($next_approver[$approver]) && $value['action'] == 'Approved') {
                     $status = 2;
+
+                    //set time id for tdtr period
+                    $this->setTimeID($id);
 
                     //update notif
                     $this->disableNotif($id);
@@ -365,6 +371,36 @@ class StaffSchedulingCtrl extends Controller
         } catch (QueryException $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
+    }
+
+    public function setTimeID($id) {
+
+        try{
+            $head = StaffScheduling::find($id);
+
+            if(!empty($head)) {
+                
+                $schedules = StaffSchedulingBody::where('head_id', '=', $head->schedule_id)
+                ->get();
+           
+                //check time id first then if has existing entry on lbtimesched auto set for the date period, if none create new time id
+                foreach($schedules as $sched) {
+                    $is_already_profiled = TimeSchedLibrary::select('timeid')
+                    ->whereTime('timein1', '=', $sched->in1)
+                    ->whereTime('timeout1', '=', $sched->out1)
+                    ->whereTime('timein2', '=', $sched->in2)
+                    ->whereTime('timeout2', '=', $sched->out2)
+                    ->where('NextDayLogOut', '=', $sched->is_next_day == 'true' ? 1 : 0)
+                    ->first();
+
+                    echo $sched->EmpID. ' - '. $is_already_profiled?->timeid . ' | ';
+                }
+
+            }
+        } catch (QueryException $e) {
+            Log::info($e);
+        }
+
     }
 
     public function disableNotif($id)
