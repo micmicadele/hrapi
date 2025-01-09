@@ -7,7 +7,6 @@ use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\ExecutivePositions;
 use App\Models\PayrollExtraction\tEmployeeStatus;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class AcknowledgementLetterCtrl extends Controller
@@ -52,7 +51,7 @@ class AcknowledgementLetterCtrl extends Controller
 
         //maam evan
         $hr_manager = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Fname),' ', RTRIM(Mname), ' - ', RTRIM(Lname)) as Wname"), 'Positn')
-            ->where('EmpID', '=', 350)
+            ->where('EmpID', '=', 904)
             ->first();
 
         $president = ExecutivePositions::select(DB::raw("RTRIM(name) as Wname"), 'position')

@@ -95,7 +95,7 @@ class StaffSchedulingCtrl extends Controller
                         'in2' => $staff['in2'],
                         'out2' => $staff['out2'],
                         'rd' => implode(',', $staff['rest_days']),
-                        'is_next_day_out' => $staff['is_next_day_out'],
+                        'is_next_day' => $staff['is_next_day_out'],
                     ]);
                 }
 
