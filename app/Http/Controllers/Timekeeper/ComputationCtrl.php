@@ -486,8 +486,12 @@ class ComputationCtrl extends Controller
                 if ($obt > 0) {
                     $late = 0;
                     $undertime = 0;
-                    if ($absent >= 0.5 && $obt >= 0.5 && ($sick_leave >= 0.5 || $vacation_leave >= 0.5 || $emergency_leave >= 0.5)) {
-                        $absent = 0;
+                    if ($absent >= 0.5 && $obt >= 0.5) {
+                        if (!$noSL && !$noVL && !$noEL) {
+                            $absent = 0;
+                        } else if ($total_hours_rendered <= 6 && $absent >= 1) {
+                            $absent -= $obt;
+                        }
                     }
 
                     if ($obt >= 1 && ($sick_leave >= 1 || $vacation_leave >= 1 || $emergency_leave >= 1)) {
