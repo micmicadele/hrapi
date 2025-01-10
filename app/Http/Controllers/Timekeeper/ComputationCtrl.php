@@ -155,7 +155,7 @@ class ComputationCtrl extends Controller
                         "sus" => ($value['sus']),
                         "ob" => ($value['ob']),
                         "wfh" => ($value['wfh']),
-                        "worksus" => ($value['worksus']),
+                        "wsus" => ($value['wsus']),
                         "timeid" => (float) $value['timeid'],
                         "hol" => (float) $value['hol'],
                         "pmonth" => $value['pmonth'],
