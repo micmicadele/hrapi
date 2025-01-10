@@ -128,34 +128,35 @@ class ComputationCtrl extends Controller
             ->get();
 
         if (count($data) > 0) {
+            DB::beginTransaction();
             try {
                 foreach ($data as $value) {
 
                     $curr_row = TDTRBranch::find($value['uniqueid']);
 
                     $dtr = (array) [
-                        "empid" => $value['empid'],
+                        "empid" => (int) $value['empid'],
                         "in1" => $value['in1'],
                         "out1" => $value['out1'],
                         "in2" => $value['in2'],
                         "out2" => $value['out2'],
                         "trdate" => $value['trdate'],
-                        "late" => ($value['late']),
-                        "ut" => ($value['ut']),
-                        "otcode" => $value['ot'] > 0 ? $value['otcode'] : 0,
-                        "ot" => ($value['ot']),
-                        "nd" => ($value['nd']),
-                        "absent" => ($value['absent']),
-                        "sl" => ($value['sl']),
-                        "el" => ($value['el']),
-                        "vl" => ($value['vl']),
-                        "bl" => ($value['bl']),
-                        "pl" => ($value['pl']),
-                        "ml" => ($value['ml']),
-                        "sus" => ($value['sus']),
-                        "ob" => ($value['ob']),
-                        "wfh" => ($value['wfh']),
-                        "wsus" => ($value['wsus']),
+                        "late" => (float) ($value['late']),
+                        "ut" => (float) ($value['ut']),
+                        "otcode" => (int) $value['ot'] > 0 ? $value['otcode'] : 0,
+                        "ot" => (float) ($value['ot']),
+                        "nd" => (float) ($value['nd']),
+                        "absent" => (float) ($value['absent']),
+                        "sl" => (float) ($value['sl']),
+                        "el" => (float) ($value['el']),
+                        "vl" => (float) ($value['vl']),
+                        "bl" => (float) ($value['bl']),
+                        "pl" => (float) ($value['pl']),
+                        "ml" => (float) ($value['ml']),
+                        "sus" => (float) ($value['sus']),
+                        "ob" => (float) ($value['ob']),
+                        "wfh" => (float) ($value['wfh']),
+                        "wsus" => (int) ($value['wsus']),
                         "timeid" => (float) $value['timeid'],
                         "hol" => (float) $value['hol'],
                         "pmonth" => $value['pmonth'],
@@ -163,7 +164,6 @@ class ComputationCtrl extends Controller
                         "Remarks" => trim($data_fetch->getTKRemarks($value['empid'], $value['trdate'])?->remarks),
                     ];
 
-                    DB::beginTransaction();
                     TempDTRFinal::create($dtr);
                     $curr_row->update(['posted' => 1]);
                     DB::commit();
