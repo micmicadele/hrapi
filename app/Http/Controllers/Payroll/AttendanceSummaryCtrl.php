@@ -287,6 +287,7 @@ class AttendanceSummaryCtrl extends Controller
             $ot_code = (int) $dtr->otcode;
             $ob = (float) $dtr->ob;
             $wfh = (float) $dtr->wfh;
+            $sus = (float) $dtr->sus;
 
             //get rest day based on time id
             if ($absent <= 0.5) {
@@ -332,8 +333,8 @@ class AttendanceSummaryCtrl extends Controller
                 }
 
                 //HOLIDAY WORK
-                //if inside holiday, deduct ob,wfh,rd count
-                if ($is_holiday >= 1) {
+                //if inside holiday, deduct ob,wfh,rd,sus count
+                if ($is_holiday >= 1 && $sus <= 0) {
 
                     if ($ob > 0) {
                         $total_ob -= $ob;
@@ -364,7 +365,9 @@ class AttendanceSummaryCtrl extends Controller
                     }
                 } else {
                     //deduct total rest day if employee has ot today
-                    if ($rest_days == $today && ($ot_code == 2 || $ot_code == 4 || $ot_code == 5 || $ot_code == 8)) {
+                    if ($rest_days == $today && $sus > 0) {
+                        $total_rest_days = $total_rest_days;
+                    } elseif ($rest_days == $today && ($ot_code == 2 || $ot_code == 4 || $ot_code == 5 || $ot_code == 8)) {
                         //if ob is 0.5
                         if ($ob >= 0.5) {
                             $total_rest_days -= $ob;
@@ -373,7 +376,9 @@ class AttendanceSummaryCtrl extends Controller
                         }
                     } elseif ($rest_days == $today && $ob >= 0.5) {
                         $total_rest_days -= $ob;
-                    } elseif ($ob >= 0.5 && $wfh >= 0.5) {
+                    }
+
+                    if ($ob >= 0.5 && $wfh >= 0.5) {
                         if ($ob == 1 && $wfh == 1) {
                             $total_ob -= 1;
                         }
@@ -396,10 +401,9 @@ class AttendanceSummaryCtrl extends Controller
         // if (trim($employee_details->pay_freq) == 'Semi-Monthly') {
         //     $less_8_discreps = $ot_rendered['rd_less_8_ot'] + $ot_rendered['legal_less_8_ot']  + $ot_rendered['special_less_8_ot'];
         // }
-
-        $discreps = $sum_val->sum_absent +  $total_ob +  $sum_val->sum_sus +  $total_rest_days
-            +  $sum_val->sum_vl +  $sum_val->sum_el +  $sum_val->sum_sl  +  $sum_val->sum_bl +  $total_wfh + $sum_val->sum_ml +
-            $sum_val->sum_pl +  $special_holiday +  $legal_holiday +  $ot_rendered['legal_ot'] +  $ot_rendered['special_ot'] +
+        $discreps = $sum_val->sum_absent +  $total_ob +  $sum_val->sum_sus + $total_rest_days +
+            $sum_val->sum_vl + $sum_val->sum_el + $sum_val->sum_sl + $sum_val->sum_bl + $total_wfh + $sum_val->sum_ml +
+            $sum_val->sum_pl + $special_holiday + $legal_holiday + $ot_rendered['legal_ot'] + $ot_rendered['special_ot'] +
             $ot_rendered['rd_ot'] + $less_8_discreps;
 
         //add up total days worked
@@ -798,24 +802,24 @@ class AttendanceSummaryCtrl extends Controller
         ];
 
 
-        $query = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT 
-                        DTRFinal.empid as empid, 
-                        tEmployee.Division, 
+        $query = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT
+                        DTRFinal.empid as empid,
+                        tEmployee.Division,
                         DTRFinal.trdate,
-                        COALESCE(DTRFinal.late, 0) as late,  
+                        COALESCE(DTRFinal.late, 0) as late,
                         COALESCE(DTRFinal.sus, 0) as sus,
                         COALESCE(DTRFinal.absent, 0) as absent,
-                        COALESCE(DTRFinal.sl, 0) as sl, 
-                        COALESCE(DTRFinal.el, 0) as el, 
-                        COALESCE(DTRFinal.vl, 0) as vl, 
-                        COALESCE(DTRFinal.pl, 0) as pl, 
+                        COALESCE(DTRFinal.sl, 0) as sl,
+                        COALESCE(DTRFinal.el, 0) as el,
+                        COALESCE(DTRFinal.vl, 0) as vl,
+                        COALESCE(DTRFinal.pl, 0) as pl,
                         COALESCE(DTRFinal.ml, 0) as ml,
-                        COALESCE(DTRFinal.bl, 0) as bl,  
+                        COALESCE(DTRFinal.bl, 0) as bl,
                         COALESCE(DTRFinal.ot, 0) as ot
                   FROM DTRFinal
-                  LEFT JOIN tEmployee 
+                  LEFT JOIN tEmployee
                   ON DTRFinal.empid = tEmployee.EmpID
-                  WHERE DTRFinal.trdate between ? and ? 
+                  WHERE DTRFinal.trdate between ? and ?
                   AND (" . $queries[$type]->query . ")
                 ) as unique_entries"));
 
