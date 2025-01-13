@@ -130,7 +130,8 @@ class DisciplinaryActionCtrl extends Controller
             $helper = new HelpersCtrl();
 
             $helper->saveTransactionHistory($history_data);
-
+            
+            DB::commit();
             return response()->json(['message' => "Disciplinary action details has been saved!"]);
         } catch (\Exception $e) {
             return response()->json(['message' => $e->getMessage()], 400);
