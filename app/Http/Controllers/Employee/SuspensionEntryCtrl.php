@@ -72,7 +72,7 @@ class SuspensionEntryCtrl extends Controller
         $helper = new HelpersCtrl();
 
         $history_data = (object) [
-            'program_name' => 'HRv2 DTR PER EMP',
+            'program_name' => 'HRv2 SUSPENSION ENTRY',
             'action_type' => 'Encode Suspension for VID # ' . $request->ViolationID['violation_id'] . ' -  EE #' . $request->EmpID,
             'UserID' => $request->UserID,
             'employee' => $request->EmpID,
@@ -130,13 +130,22 @@ class SuspensionEntryCtrl extends Controller
                         'dTo' => date('Y-m-d', strtotime($value['date'])),
                         'remarks' => 'Encoded by HR with ID ' . $request->hr_emp_id . ' on ' . date('Y-m-d H:i A'),
                         'done' => 0,
-                        'headuid' => $request->ViolationID['UniqueId'],
+                        'headuid' => $request->ViolationID['violation_id'],
                     ];
 
-                    $isCreated = EmployeeSuspensions::create($sus);
+                    $is_existing = EmployeeSuspensions::select('empid')
+                        ->where('dFrom', '=', $sus['dFrom'])
+                        ->where('dTo', '=', $sus['dTo'])
+                        ->where('headuid', '=', $request->ViolationID['violation_id'])
+                        ->where('empid', '=', $sus['empid'])
+                        ->first();
+
+                    if ((int)$value['is_new'] == 1 && empty($is_existing)) {
+                        $isCreated = EmployeeSuspensions::create($sus);
+                    }
                 }
 
-                $violation->update(['susdates' => $violation->susdates . ',' . $data['susDates']]);
+                $violation->update(['susdates' => ($violation->susdates == '' ? '' : ',') . $current_sus_dates]);
 
                 return response()->json(['message' => 'Suspension dates has been saved.'], 200);
             }

@@ -79,7 +79,7 @@ class ScheduledLeaveCtrl extends Controller
 
         $data->year_in_service = $service_data->y;
         $data->rest_days = $this->getTimeSchedule($data->TimeID);
-        $data->dates_with_events = $this->getRestDaysAndHolidays($data->Division, $data->TimeID, $year);
+        $data->dates_with_events = $this->getRestDaysAndHolidays($data->Division, $data->TimeID, $year ? $year : date('Y'));
 
         return response()->json($data);
     }

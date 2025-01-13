@@ -25,6 +25,7 @@ use App\Http\Controllers\Library\HolidayCtrl;
 use App\Http\Controllers\Library\LeaveLedgerCtrl;
 use App\Http\Controllers\Library\PayingCompanyCtrl;
 use App\Http\Controllers\Library\PositionCtrl;
+use App\Http\Controllers\Library\SSSCtrl;
 use App\Http\Controllers\Library\TimeSchedCtrl;
 use App\Http\Controllers\Library\TrainingDirectoryCtrl;
 use App\Http\Controllers\Library\WorkSuspensionCtrl;
@@ -361,11 +362,13 @@ Route::group(
     ['prefix' => 'tasks/staff-scheduling'],
     function () {
         Route::get('', [StaffSchedulingCtrl::class, 'index']);
-        Route::get('/{id}', [StaffSchedulingCtrl::class, 'show']);
+        Route::get('/{id}', [StaffSchedulingCtrl::class, 'setTimeID']);
+        Route::get('/for-approval/{empid}', [StaffSchedulingCtrl::class, 'forApproval']);
         Route::post('/save', [StaffSchedulingCtrl::class, 'store']);
         Route::post('/generate-schedule', [StaffSchedulingCtrl::class, 'generateSchedule']);
         Route::post('/branch/employees', [LibraryCtrl::class, 'getEmployeesByBranch']);
         Route::patch('/update/{id}', [StaffSchedulingCtrl::class, 'update']);
+        Route::patch('/approve', [StaffSchedulingCtrl::class, 'approveSchedule']);
     }
 );
 
@@ -396,7 +399,7 @@ Route::group(
         Route::get('/print/{empid}/{interview_status}/{interview_date}/{meeting_id}/{meeting_passcode}/{language}/{notice}', [AcknowledgementLetterCtrl::class, 'printAL']);
         Route::get('/employees/resigned', [AcknowledgementLetterCtrl::class, 'getResignedEmployees']);
         Route::get('/generate-clearance-forms/{empid}', [AcknowledgementLetterCtrl::class, 'printClearanceForms']);
-        Route::get('/generate-summary-of-accountability-forms/{empid}', [AcknowledgementLetterCtrl::class, 'printAccountabilityForms']);
+        Route::get('/generate-summary-of-accountability-forms/{empid}/{type}', [AcknowledgementLetterCtrl::class, 'printAccountabilityForms']);
     }
 );
 
@@ -655,6 +658,15 @@ Route::group(
         Route::delete('/{id}', [LogsEncoderCtrl::class, 'delete']);
     }
 );
+ 
+//sss
+Route::group(
+    ['prefix' => 'libraries/sss'],
+    function () {
+        Route::get('/{type}', [SSSCtrl::class, 'index']);
+    }
+);
+
 
 //contractuals
 Route::resource('libraries/contractuals', ContractualsCtrl::class);

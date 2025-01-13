@@ -17,6 +17,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Arr;
 
 class TrainingAndEvaluation extends Controller
 {
@@ -200,7 +201,7 @@ class TrainingAndEvaluation extends Controller
             'copy' => $request->bond_details['copy'],
         ];
 
-        if ($request->with_bond != true || ($request->with_bond == true && $attendee->exclude_bond)) {
+        if ($request->with_bond != true || ($request->with_bond == true && $attendee['exclude_bond'])) {
             $bond_details['StartBond'] = date('Y-m-d', strtotime($bond_details['SemDateFrom']));
             $bond_details['EndBond'] = date('Y-m-d', strtotime($bond_details['SemDateFrom']));
         }
@@ -288,7 +289,7 @@ class TrainingAndEvaluation extends Controller
             return response(['message' => 'Training not found!'], 400);
         }
 
-        $query = QuestionnaireBody::select(
+        $data->question = QuestionnaireBody::select(
             'tbl_questionnaire_body.question',
             'tbl_questionnaire_body.type',
             'tbl_questionnaire_body.options',
@@ -300,17 +301,24 @@ class TrainingAndEvaluation extends Controller
             'table_training_and_eval_evaluation.answer'
         )
             ->leftJoin('table_training_and_eval_evaluation', 'tbl_questionnaire_body.id', '=', 'table_training_and_eval_evaluation.question_body_id')
-            ->where('tbl_questionnaire_body.head_uid', '=', $data->questionnaire_id);
-
-        $check_if_saved = (clone $query)
+            ->where('tbl_questionnaire_body.head_uid', '=', $data->questionnaire_id)
             ->where('table_training_and_eval_evaluation.training_body_id', '=', $data->id)
             ->orderBy('order', 'asc')
             ->get();
 
-        if (count($check_if_saved) > 0) {
-            $data->question = $check_if_saved;
-        } else {
-            $data->question = $query->orderBy('order', 'asc')
+        if (count($data->question) <= 0) {
+            $data->question = QuestionnaireBody::select(
+                'question',
+                'type',
+                'options',
+                'order',
+                DB::raw('id as question_body_id'),
+                DB::raw('head_uid as question_head_id'),
+                DB::raw($data->id . ' as event_body_id'),
+                DB::raw('null as answer'),
+            )
+                ->where('head_uid', '=', $data->questionnaire_id)
+                ->orderBy('order', 'asc')
                 ->get();
         }
 
@@ -345,7 +353,7 @@ class TrainingAndEvaluation extends Controller
         try {
             foreach ($request->question as $value) {
                 //answers
-                TrainingAndEvalAnswers::updateOrCreate(['id' => $value['id']], $value);
+                TrainingAndEvalAnswers::updateOrCreate(['training_body_id' => $value['training_body_id'], 'question_body_id' => $value['question_body_id']], Arr::except($value, ['id']));
             }
 
             //tag status

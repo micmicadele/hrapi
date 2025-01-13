@@ -11,17 +11,16 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('staff_scheduling_body', function (Blueprint $table) {
+        Schema::create('tbl_staff_scheduling_body', function (Blueprint $table) {
             $table->id();
             $table->string('head_id');
             $table->string('EmpID');
-            $table->integer('mondayID')->default(0);
-            $table->integer('tuesdayID')->default(0);
-            $table->integer('wednesdayID')->default(0);
-            $table->integer('thursdayID')->default(0);
-            $table->integer('fridayID')->default(0);
-            $table->integer('saturdayID')->default(0);
-            $table->integer('sundayID')->default(0);
+            $table->string('in1')->nullable();
+            $table->string('out1')->nullable();
+            $table->string('in2')->nullable();
+            $table->string('out2')->nullable();
+            $table->string('rd')->nullable();
+            $table->string('is_next_day')->default('false');
             $table->integer('status')->default(0);
             $table->timestamps();
         });
@@ -32,6 +31,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('staff_scheduling_body');
+        Schema::dropIfExists('tbl_staff_scheduling_body');
     }
 };

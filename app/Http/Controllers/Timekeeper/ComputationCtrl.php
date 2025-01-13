@@ -128,34 +128,35 @@ class ComputationCtrl extends Controller
             ->get();
 
         if (count($data) > 0) {
+            DB::beginTransaction();
             try {
                 foreach ($data as $value) {
 
                     $curr_row = TDTRBranch::find($value['uniqueid']);
 
                     $dtr = (array) [
-                        "empid" => $value['empid'],
+                        "empid" => (int) $value['empid'],
                         "in1" => $value['in1'],
                         "out1" => $value['out1'],
                         "in2" => $value['in2'],
                         "out2" => $value['out2'],
                         "trdate" => $value['trdate'],
-                        "late" => ($value['late']),
-                        "ut" => ($value['ut']),
-                        "otcode" => $value['ot'] > 0 ? $value['otcode'] : 0,
-                        "ot" => ($value['ot']),
-                        "nd" => ($value['nd']),
-                        "absent" => ($value['absent']),
-                        "sl" => ($value['sl']),
-                        "el" => ($value['el']),
-                        "vl" => ($value['vl']),
-                        "bl" => ($value['bl']),
-                        "pl" => ($value['pl']),
-                        "ml" => ($value['ml']),
-                        "sus" => ($value['sus']),
-                        "ob" => ($value['ob']),
-                        "wfh" => ($value['wfh']),
-                        "worksus" => ($value['worksus']),
+                        "late" => (float) ($value['late']),
+                        "ut" => (float) ($value['ut']),
+                        "otcode" => (int) $value['ot'] > 0 ? $value['otcode'] : 0,
+                        "ot" => (float) ($value['ot']),
+                        "nd" => (float) ($value['nd']),
+                        "absent" => (float) ($value['absent']),
+                        "sl" => (float) ($value['sl']),
+                        "el" => (float) ($value['el']),
+                        "vl" => (float) ($value['vl']),
+                        "bl" => (float) ($value['bl']),
+                        "pl" => (float) ($value['pl']),
+                        "ml" => (float) ($value['ml']),
+                        "sus" => (float) ($value['sus']),
+                        "ob" => (float) ($value['ob']),
+                        "wfh" => (float) ($value['wfh']),
+                        "wsus" => (int) ($value['wsus']),
                         "timeid" => (float) $value['timeid'],
                         "hol" => (float) $value['hol'],
                         "pmonth" => $value['pmonth'],
@@ -163,7 +164,6 @@ class ComputationCtrl extends Controller
                         "Remarks" => trim($data_fetch->getTKRemarks($value['empid'], $value['trdate'])?->remarks),
                     ];
 
-                    DB::beginTransaction();
                     TempDTRFinal::create($dtr);
                     $curr_row->update(['posted' => 1]);
                     DB::commit();
@@ -305,10 +305,10 @@ class ComputationCtrl extends Controller
 
                 //OBT SL VL EL
                 $obt = $data_fetch->computeBusinessTrip($employee_details, $filed_ob, $rendered_logs);
-                $sick_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'SICK'), $total_sick_leave);
+                $sick_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'SICK'), $total_sick_leave, $obt);
 
-                $vacation_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'VACATION'), $total_vacation_leave);
-                $emergency_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'EMERGENCY'), $total_vacation_leave);
+                $vacation_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'VACATION'), $total_vacation_leave, $obt);
+                $emergency_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'EMERGENCY'), $total_vacation_leave, $obt);
 
                 //PML and BL
                 $pm_ternity_leave = count($data_fetch->getLeave($employee_id, $tr_date, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'ATERNITY'))) > 0 ? 1 : 0;
@@ -381,7 +381,7 @@ class ComputationCtrl extends Controller
                 if ($total_sick_leave < 0.5) {
                     if ($obt > 0 && $sick_leave > 0) {
                         $absent = $sick_leave;
-                        $obt -= $sick_leave;
+                        if (!$noSL) $obt -= $sick_leave;
                         $sick_leave = 0;
                     } else {
                         $sick_leave = 0;
@@ -487,7 +487,11 @@ class ComputationCtrl extends Controller
                     $late = 0;
                     $undertime = 0;
                     if ($absent >= 0.5 && $obt >= 0.5) {
-                        $absent = 0;
+                        if (!$noSL && !$noVL && !$noEL) {
+                            $absent = 0;
+                        } else if ($total_hours_rendered <= 6 && $absent >= 1) {
+                            $absent -= $obt;
+                        }
                     }
 
                     if ($obt >= 1 && ($sick_leave >= 1 || $vacation_leave >= 1 || $emergency_leave >= 1)) {
@@ -636,9 +640,11 @@ class ComputationCtrl extends Controller
                             $undertime = 0;
                             $late = 0;
                         } else {
-                            $sick_leave = 0;
-                            $vacation_leave = 0;
-                            $emergency_leave = 0;
+                            if (!empty($filed_ob) && (float) $filed_ob->EstNumDays == 0) {
+                                $sick_leave = 0;
+                                $vacation_leave = 0;
+                                $emergency_leave = 0;
+                            }
                         }
                     }
                 }

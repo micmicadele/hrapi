@@ -191,7 +191,7 @@
                 Maaari kang mag follow up ng status ng clearance kay Mary Mae Pajado - Compensation & Benefits Staff sa
                 pamamagitan ng pag
                 tawag/text sa HR department phones: Globe: 0917-542-7102, Smart: 0908-886-4507 or sa kanyang email
-                <u>pajado.marymae1@gmail.com</u>
+                <u>mmpajado@eternalgardens.ph</u>
                 <b> mula Lunes- Huwebes (8:00 a.m - 6:00p.m) and Friday (8:00 a.m - 5:00 p.m.) lamang.</b>
             </p>
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm; font-weight:bold; ">

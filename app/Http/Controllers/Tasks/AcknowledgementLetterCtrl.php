@@ -7,7 +7,6 @@ use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\ExecutivePositions;
 use App\Models\PayrollExtraction\tEmployeeStatus;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class AcknowledgementLetterCtrl extends Controller
@@ -52,7 +51,7 @@ class AcknowledgementLetterCtrl extends Controller
 
         //maam evan
         $hr_manager = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Fname),' ', RTRIM(Mname), ' - ', RTRIM(Lname)) as Wname"), 'Positn')
-            ->where('EmpID', '=', 350)
+            ->where('EmpID', '=', 944)
             ->first();
 
         $president = ExecutivePositions::select(DB::raw("RTRIM(name) as Wname"), 'position')
@@ -65,9 +64,8 @@ class AcknowledgementLetterCtrl extends Controller
         return $pdf->stream("Acknowledgement_Letter_" . $employee_info->Fname . "_" . $empid . ".pdf"); // ->download
     }
 
-    public function printAccountabilityForms($empid)
+    public function printAccountabilityForms($empid, $type)
     {
-
         $employee_info = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Lname),', ', RTRIM(Fname), ' ', RTRIM(Mname)) as Wname"), 'Sex', 'Lname', 'Mname', 'Fname', 'Positn', 'Division', 'eStatus', 'Company',  'PAddr', DB::raw('CAST(dHired as date) as dHired'))
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
             ->where('EmpID', '=', $empid)
@@ -83,11 +81,15 @@ class AcknowledgementLetterCtrl extends Controller
             return response()->json(['message' => 'No payroll status with separation date encoded.'], 400);
         }
 
+        if(trim($employee_info->Division) == 'Eternal Gardens - Head Office' && $type == 'br') {
+            return response()->json(['status' => 'no']);
+        }
+
         $file_name = 'branch';
         $paper = 'legal';
         $orientation = 'portrait';
 
-        if (trim($employee_info->Division) == 'Eternal Gardens - Head Office') {
+        if (trim($employee_info->Division) == 'Eternal Gardens - Head Office' || $type == 'ho') {
             $file_name = 'ho';
             $paper = 'letter';
             $orientation = 'landscape';

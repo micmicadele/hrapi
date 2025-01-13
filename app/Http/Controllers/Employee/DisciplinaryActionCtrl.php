@@ -130,7 +130,8 @@ class DisciplinaryActionCtrl extends Controller
             $helper = new HelpersCtrl();
 
             $helper->saveTransactionHistory($history_data);
-
+            
+            DB::commit();
             return response()->json(['message' => "Disciplinary action details has been saved!"]);
         } catch (\Exception $e) {
             return response()->json(['message' => $e->getMessage()], 400);
@@ -332,7 +333,7 @@ class DisciplinaryActionCtrl extends Controller
             ->where('EmpID', $empid)
             ->first();
 
-        return (array) ['Positn' => $approver->position ? $approver->position : '', 'Wname' => $approver->name ? $approver->name : ''];
+        return (array) ['Positn' => $approver?->position ? $approver->position : '', 'Wname' => $approver?->name ? $approver->name : ''];
     }
 
     public function summaryOfViolations($EmpID, $start_date, $end_date)

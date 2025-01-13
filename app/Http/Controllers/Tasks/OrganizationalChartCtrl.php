@@ -146,7 +146,7 @@ class OrganizationalChartCtrl extends Controller
             $org_head = OrgChartHead::create([
                 'division' => $request->Branches,
                 'org_name' => $request->org_name,
-                'Department' => $request->Department
+                'Department' => $request->Department ? $request->Department : ''
             ]);
 
             if ($org_head) {
@@ -176,8 +176,8 @@ class OrganizationalChartCtrl extends Controller
                 //set
                 $employee_data = EmployeeInformation::selectRaw(
                     "tEmployee.EmpID as employee_id,
-                tLBT_Users.Supervisor as col,
-                tEmployee.LevelID as row"
+                    tLBT_Users.Supervisor as col,
+                    tEmployee.LevelID as row"
                 )
                     ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee.EmpID')
                     ->where('tEmployee.eRem', '=', 'Active')
@@ -380,7 +380,8 @@ class OrganizationalChartCtrl extends Controller
             )
                 ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee.EmpID')
                 ->where('LevelID', '=', $Level)
-                ->where('eRem', '=', 'Active');
+                ->where('eRem', '=', 'Active')
+                ->where('Division', '=', $division);
 
             if ($division == 'Eternal Gardens - Head Office') {
                 $employees->where('Department', '=', $department);
@@ -389,8 +390,17 @@ class OrganizationalChartCtrl extends Controller
             $ee_data = $employees->distinct('Supervisor')
                 ->get();
 
+                if($Level == 1) {
+                    foreach($ee_data as &$ee) {
+                        $image = EmployeeInformation::select('img_src')
+                        ->where('EmpID', '=', 5)
+                        ->first();
+                        $ee->img_visor = $image->img_src;
+                    }        
+                }
+          
             $value->row = $ee_data;
-
+                
             foreach ($value->row as &$employees_under) {
                 $under = EmployeeInformation::select(
                     DB::raw("RTRIM(CONCAT(Lname, ', ', Fname, ' ', LEFT(Mname,1), '.')) as name"),
@@ -400,7 +410,8 @@ class OrganizationalChartCtrl extends Controller
                     ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee.EmpID')
                     ->where('tLBT_Users.Supervisor', '=', $employees_under->Supervisor)
                     ->where('LevelID', '=', $Level)
-                    ->where('eRem', '=', 'Active');
+                    ->where('eRem', '=', 'Active')
+                    ->where('Division', '=', $division);
 
                 if ($division == 'Eternal Gardens - Head Office') {
                     $under->where('Department', '=', $department);
@@ -409,7 +420,7 @@ class OrganizationalChartCtrl extends Controller
                 $employees_under->under = $under->get();
             }
         }
-
+        
         $pdf = Pdf::loadView('OrgChart.print-org-chart', ['head' => $head, 'rows' => $row_data])->setPaper('letter', 'landscape');
         return $pdf->stream('Organizational_Chart_' . $brcode . '_pdf');
     }

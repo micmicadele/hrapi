@@ -15,6 +15,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Arr;
 
 class EventEvaluationCtrl extends Controller
 {
@@ -213,7 +214,7 @@ class EventEvaluationCtrl extends Controller
             return response(['message' => 'Training not found!'], 400);
         }
 
-        $query = QuestionnaireBody::select(
+        $data->question = QuestionnaireBody::select(
             'tbl_questionnaire_body.question',
             'tbl_questionnaire_body.type',
             'tbl_questionnaire_body.options',
@@ -225,17 +226,24 @@ class EventEvaluationCtrl extends Controller
             'table_event_evaluation.answer'
         )
             ->leftJoin('table_event_evaluation', 'tbl_questionnaire_body.id', '=', 'table_event_evaluation.question_body_id')
-            ->where('tbl_questionnaire_body.head_uid', '=', $data->questionnaire_id);
-
-        $check_if_saved = (clone $query)
+            ->where('tbl_questionnaire_body.head_uid', '=', $data->questionnaire_id)
             ->where('table_event_evaluation.event_body_id', '=', $data->id)
             ->orderBy('order', 'asc')
             ->get();
 
-        if (count($check_if_saved) > 0) {
-            $data->question = $check_if_saved;
-        } else {
-            $data->question = $query->orderBy('order', 'asc')
+        if (count($data->question) <= 0) {
+            $data->question = QuestionnaireBody::select(
+                'question',
+                'type',
+                'options',
+                'order',
+                DB::raw('id as question_body_id'),
+                DB::raw('head_uid as question_head_id'),
+                DB::raw($data->id . ' as event_body_id'),
+                DB::raw('null as answer'),
+            )
+                ->where('head_uid', '=', $data->questionnaire_id)
+                ->orderBy('order', 'asc')
                 ->get();
         }
 
@@ -270,7 +278,7 @@ class EventEvaluationCtrl extends Controller
         try {
             foreach ($request->question as $value) {
                 //answers
-                EventAnswers::updateOrCreate(['id' => $value['id']], $value);
+                EventAnswers::updateOrCreate(['event_body_id' => $value['event_body_id'], 'question_body_id' => $value['question_body_id']], Arr::except($value, ['id']));
             }
 
             //tag status
