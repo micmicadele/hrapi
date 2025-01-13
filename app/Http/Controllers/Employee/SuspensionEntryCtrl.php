@@ -133,10 +133,19 @@ class SuspensionEntryCtrl extends Controller
                         'headuid' => $request->ViolationID['violation_id'],
                     ];
 
-                    $isCreated = EmployeeSuspensions::create($sus);
+                    $is_existing = EmployeeSuspensions::select('empid')
+                        ->where('dFrom', '=', $sus['dFrom'])
+                        ->where('dTo', '=', $sus['dTo'])
+                        ->where('headuid', '=', $request->ViolationID['violation_id'])
+                        ->where('empid', '=', $sus['empid'])
+                        ->first();
+
+                    if ((int)$value['is_new'] == 1 && empty($is_existing)) {
+                        $isCreated = EmployeeSuspensions::create($sus);
+                    }
                 }
 
-                $violation->update(['susdates' => ($violation->susdates == '' ? '' :',') . $data['susDates']]);
+                $violation->update(['susdates' => ($violation->susdates == '' ? '' : ',') . $current_sus_dates]);
 
                 return response()->json(['message' => 'Suspension dates has been saved.'], 200);
             }
