@@ -313,7 +313,7 @@ class StaffSchedulingCtrl extends Controller
 
     public function approveSchedule(Request $request)
     {
-      
+
         try {
             foreach ($request->Data as $value) {
 
@@ -373,34 +373,87 @@ class StaffSchedulingCtrl extends Controller
         }
     }
 
-    public function setTimeID($id) {
-
-        try{
+    public function setTimeID($id)
+    {
+        try {
             $head = StaffScheduling::find($id);
 
-            if(!empty($head)) {
-                
+            if (!empty($head)) {
+
                 $schedules = StaffSchedulingBody::where('head_id', '=', $head->schedule_id)
-                ->get();
-           
+                    ->get();
+
                 //check time id first then if has existing entry on lbtimesched auto set for the date period, if none create new time id
-                foreach($schedules as $sched) {
-                    $is_already_profiled = TimeSchedLibrary::select('timeid')
-                    ->whereTime('timein1', '=', $sched->in1)
-                    ->whereTime('timeout1', '=', $sched->out1)
-                    ->whereTime('timein2', '=', $sched->in2)
-                    ->whereTime('timeout2', '=', $sched->out2)
-                    ->where('NextDayLogOut', '=', $sched->is_next_day == 'true' ? 1 : 0)
-                    ->first();
+                foreach ($schedules as $sched) {
+                    // Map numeric days to column suffixes
+                    $dayMapping = [
+                        1 => '',
+                        2 => 'tue',
+                        3 => 'wed',
+                        4 => 'thu',
+                        5 => 'fri',
+                        6 => 'sat',
+                        7 => 'sun',
+                    ];
 
-                    echo $sched->EmpID. ' - '. $is_already_profiled?->timeid . ' | ';
+                    // Convert the rest days string into an array
+                    $restDays = explode(',', $sched->rd);
+
+                    // Initialize the new schedule
+                    $newSchedule = [
+                        'NextDayLogOut' => $sched->is_next_day == 'true' ? 1 : 0,
+                    ];
+
+                    // Loop through all days to build the schedule
+                    foreach ($dayMapping as $dayNum => $daySuffix) {
+                        if (in_array($dayNum, $restDays)) {
+                            // Rest day: set time columns to NULL
+                            $newSchedule['timein' . $daySuffix . '1'] = null;
+                            $newSchedule['timeout' . $daySuffix . '1'] = null;
+                            $newSchedule['timein' . $daySuffix . '2'] = null;
+                            $newSchedule['timeout' . $daySuffix . '2'] = null;
+                        } else {
+                            // Working day: set time columns based on $sched
+                            $newSchedule['timein' . $daySuffix . '1'] = date('Y-m-01') . ' ' . $sched->in1 . ':00';
+                            $newSchedule['timeout' . $daySuffix . '1'] = date('Y-m-01') . ' ' . $sched->out1 . ':00';
+                            $newSchedule['timein' . $daySuffix . '2'] = date('Y-m-01') . ' ' . $sched->in2 . ':00';
+                            $newSchedule['timeout' . $daySuffix . '2'] = date('Y-m-01') . ' ' . $sched->out2 . ':00';
+                        }
+                    }
+
+                    // Check if the schedule already exists
+                    $isAlreadyProfiled = TimeSchedLibrary::where(function ($query) use ($newSchedule) {
+                        foreach ($newSchedule as $column => $value) {
+                            if (is_null($value)) {
+                                // Handle NULL values for all columns
+                                $query->whereNull($column);
+                            } elseif (str_contains($column, 'timein') || str_contains($column, 'timeout')) {
+                                // Ensure the column value is not null and is a valid time format
+                                if ($value !== null) {
+                                    // Use TRY_CAST to prevent errors in case of invalid time format
+                                    $query->whereRaw("TRY_CAST($column AS time) = TRY_CAST(? AS time)", [$value]);
+                                }
+                            } else {
+                                // Handle non-time columns
+                                $query->where($column, $value);
+                            }
+                        }
+                    })
+                        ->where('time_status', '=', 0)
+                        ->first();
+
+                    //Insert the schedule if it does not exist
+                    if (empty($isAlreadyProfiled)) {
+                        // $isAlreadyProfiled = TimeSchedLibrary::create($newSchedule);
+                        $isAlreadyProfiled = $newSchedule;
+                    }
+
+                    echo (json_encode($isAlreadyProfiled)) . ' | ';
                 }
-
             }
         } catch (QueryException $e) {
             Log::info($e);
         }
-
     }
 
     public function disableNotif($id)
