@@ -136,7 +136,7 @@ class SuspensionEntryCtrl extends Controller
                     $isCreated = EmployeeSuspensions::create($sus);
                 }
 
-                $violation->update(['susdates' => $violation->susdates == '' ? '' :',' . $data['susDates']]);
+                $violation->update(['susdates' => ($violation->susdates == '' ? '' :',') . $data['susDates']]);
 
                 return response()->json(['message' => 'Suspension dates has been saved.'], 200);
             }
