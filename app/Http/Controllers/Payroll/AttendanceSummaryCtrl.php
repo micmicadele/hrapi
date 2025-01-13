@@ -365,16 +365,18 @@ class AttendanceSummaryCtrl extends Controller
                     }
                 } else {
                     //deduct total rest day if employee has ot today
-                    if ($rest_days == $today && $sus <= 0 && ($ot_code == 2 || $ot_code == 4 || $ot_code == 5 || $ot_code == 8)) {
+                    if ($rest_days == $today && $sus > 0) {
+                        $total_rest_days = $total_rest_days;
+                    } elseif ($rest_days == $today && ($ot_code == 2 || $ot_code == 4 || $ot_code == 5 || $ot_code == 8)) {
                         //if ob is 0.5
                         if ($ob >= 0.5) {
                             $total_rest_days -= $ob;
                         } else {
                             $total_rest_days -= 1;
                         }
-                    } elseif ($rest_days == $today && $sus <= 0 && $ob >= 0.5) {
+                    } elseif ($rest_days == $today && $ob >= 0.5) {
                         $total_rest_days -= $ob;
-                    } elseif ($ob >= 0.5 && $wfh >= 0.5 && $sus <= 0) {
+                    } elseif ($ob >= 0.5 && $wfh >= 0.5) {
                         if ($ob == 1 && $wfh == 1) {
                             $total_ob -= 1;
                         }
