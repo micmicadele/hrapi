@@ -25,6 +25,7 @@ use App\Http\Controllers\Library\HolidayCtrl;
 use App\Http\Controllers\Library\LeaveLedgerCtrl;
 use App\Http\Controllers\Library\PayingCompanyCtrl;
 use App\Http\Controllers\Library\PositionCtrl;
+use App\Http\Controllers\Library\SSSCtrl;
 use App\Http\Controllers\Library\TimeSchedCtrl;
 use App\Http\Controllers\Library\TrainingDirectoryCtrl;
 use App\Http\Controllers\Library\WorkSuspensionCtrl;
@@ -657,6 +658,15 @@ Route::group(
         Route::delete('/{id}', [LogsEncoderCtrl::class, 'delete']);
     }
 );
+ 
+//sss
+Route::group(
+    ['prefix' => 'libraries/sss'],
+    function () {
+        Route::get('/{type}', [SSSCtrl::class, 'index']);
+    }
+);
+
 
 //contractuals
 Route::resource('libraries/contractuals', ContractualsCtrl::class);
