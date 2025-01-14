@@ -259,7 +259,7 @@ class APECtrl extends Controller
             return response()->json(['message' => 'No Data Found, Failed to Print!'], 400);
         }
 
-        $pdf = Pdf::loadView('APE.print_ape_follow_up_notice', ['details' => $details])->setPaper('legal', 'portrait');
+        $pdf = Pdf::loadView('APE.print_ape_follow_up_notice', ['details' => $details])->setPaper('letter', 'portrait');
         return $pdf->stream("APE_NOTICE_" . $EmpID . "_" . $year . ".pdf");
     }
 }
