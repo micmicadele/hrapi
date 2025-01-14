@@ -664,6 +664,7 @@ Route::group(
     ['prefix' => 'libraries/sss'],
     function () {
         Route::get('/{type}', [SSSCtrl::class, 'index']);
+        Route::post('', [SSSCtrl::class, 'store']);
     }
 );
 
