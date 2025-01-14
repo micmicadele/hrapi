@@ -95,25 +95,30 @@ class SSSCtrl extends Controller
                     );
 
                     $id_to_exclude[] = $data->SConID;
-
                 }
 
                 if ($request->type == 'MPF') {
-                    //  SSSMPFLibrary::updateOrCreate($value+
-                    //         [
-                    //             'UserID' => $request->UserID,
-                    //             'UserDate' => date('Y-m-d')
-                    //         ]);
-                }
+                    $value['total'] = (float) $value['er'] + (float) $value['ee'];
 
+                    $data = SSSLibrary::updateOrCreate(
+                        ["uid" => $value['uid']],
+                        $value
+                    );
+
+                    $id_to_exclude[] = $data->uid;
+                }
             }
 
-            if($request->type =='SSS') {
-                SSSLibrary::whereNotIn('SConID', $id_to_exclude);
+            if ($request->type == 'SSS') {
+                SSSLibrary::whereNotIn('SConID', $id_to_exclude)->delete();
+            }
+
+            if ($request->type == 'MPF') {
+                SSSMPFLibrary::whereNotIn('uid', $id_to_exclude)->delete();
             }
 
             DB::commit();
-            return response()->json(['message' => 'You have successfully update library for '. $request->type]);
+            return response()->json(['message' => 'You have successfully update library for ' . $request->type]);
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();
