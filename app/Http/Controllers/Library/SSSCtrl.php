@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Library;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Libraries\SSSLibrary;
 use App\Models\Libraries\SSSMPFLibrary;
 use Illuminate\Database\QueryException;
@@ -12,19 +13,25 @@ use Illuminate\Support\Facades\Validator;
 
 class SSSCtrl extends Controller
 {
- /**
+    /**
      * Display a listing of the resource.
      */
 
-     protected $rules = [
-        'Range1' => ['required', 'numeric'],
-        'Range2' => ['required', 'numeric'],
-        'MSC' => ['required', 'numeric'],
-        'ERCon' => ['required', 'numeric'],
-        'EECon' => ['required', 'numeric'],
-        'PremTotal' => ['required', 'numeric'],
-        'ERec' => ['required', 'numeric'],
-        'ConTotal' => ['required', 'numeric'],
+    protected $rules = [
+        'SSS' => [
+            'Range1' => ['required', 'numeric'],
+            'Range2' => ['required', 'numeric'],
+            'MSC' => ['required', 'numeric'],
+            'ERCon' => ['required', 'numeric'],
+            'EECon' => ['required', 'numeric'],
+            'ERec' => ['required', 'numeric'],
+        ],
+        'MPF' => [
+            'range1' => ['required', 'numeric'],
+            'range2' => ['required', 'numeric'],
+            'er' => ['required', 'numeric'],
+            'ee' => ['required', 'numeric'],
+        ]
     ];
 
     protected $messages = [
@@ -33,13 +40,14 @@ class SSSCtrl extends Controller
     ];
 
     public function index($type)
-    {   $data = [];
+    {
+        $data = [];
 
-        if($type == 'SSS') {
+        if ($type == 'SSS') {
             $data = SSSLibrary::orderBy('PremTotal', 'asc')->get();
         }
 
-        if($type == 'MPF') {
+        if ($type == 'MPF') {
             $data = SSSMPFLibrary::orderBy('total', 'asc')->get();
         }
 
@@ -51,19 +59,66 @@ class SSSCtrl extends Controller
      */
     public function store(Request $request)
     {
+        $helper = new HelpersCtrl();
         //Validate Form Data before trying to save
+        $history_data = (object) [
+            'program_name' => 'HRv2 ' . $request->type . ' Library',
+            'action_type' => 'Edit ' . $request->type . ' Library',
+            'UserID' => $request->UserID,
+        ];
 
-        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+        $helper->saveTransactionHistory($history_data);
 
-        if ($validator->fails()) {
-            return response()->json(['message' => $validator->errors()->first()], 400);
+        foreach ($request->data as $value) {
+            $validator = Validator::make($value, $this->rules[$request->type], $this->messages);
+
+            if ($validator->fails()) {
+                return response()->json(['message' => $validator->errors()->first()], 400);
+            }
         }
 
         try {
-            Position::create($request->all());
+            $id_to_exclude = [];
+
+            foreach ($request->data as $key => $value) {
+                if ($request->type == 'SSS') {
+
+                    $value['SalBr'] = $key + 1;
+                    $value['PremTotal'] = (float) $value['ERCon'] + (float) $value['EECon'];
+                    $value['ConTotal'] = (float) $value['ERec'] + (float) $value['PremTotal'];
+                    $value['UserID'] = $request->UserID;
+                    $value['UserDate'] = date('Y-m-d H:i:s');
+
+                    $data = SSSLibrary::updateOrCreate(
+                        ["SConID" => $value['SConID']],
+                        $value
+                    );
+
+                    $id_to_exclude[] = $data->SConID;
+                }
+
+                if ($request->type == 'MPF') {
+                    $value['total'] = (float) $value['er'] + (float) $value['ee'];
+
+                    $data = SSSLibrary::updateOrCreate(
+                        ["uid" => $value['uid']],
+                        $value
+                    );
+
+                    $id_to_exclude[] = $data->uid;
+                }
+            }
+
+            if ($request->type == 'SSS') {
+                SSSLibrary::whereNotIn('SConID', $id_to_exclude)->delete();
+            }
+
+            if ($request->type == 'MPF') {
+                SSSMPFLibrary::whereNotIn('uid', $id_to_exclude)->delete();
+            }
 
             DB::commit();
-            return response()->json(['message' => 'You have successfully added a new position!']);
+            return response()->json(['message' => 'You have successfully update library for ' . $request->type]);
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();
@@ -73,49 +128,4 @@ class SSSCtrl extends Controller
             ]);
         }
     }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        try {
-            $data = Position::find($id);
-
-            return response()->json($data);
-        } catch (\Illuminate\Database\QueryException $ex) {
-            return response()->json(['message' => $ex->getMessage()], 400);
-            // Note any method of class PDOException can be called on $ex.
-        }
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        $validator = Validator::make($request->all(), $this->rules, $this->messages);
-
-        if ($validator->fails()) {
-            return response()->json(['message' => $validator->errors()->first()], 400);
-        }
-
-        try {
-            $position = Position::find($id);
-
-            $position->update($request->all());
-
-            DB::commit();
-            return response()
-                ->json(['message' => "You have successfully updated the position!"]);
-        } catch (QueryException $e) {
-            // Something went wrong with the query
-            DB::rollback();
-            return response()->json([
-                'success' => false,
-                'message' => 'Error: ' . $e->getMessage()
-            ]);
-        }
-    }
-
 }
