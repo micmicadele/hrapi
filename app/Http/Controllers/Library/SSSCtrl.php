@@ -100,7 +100,7 @@ class SSSCtrl extends Controller
                 if ($request->type == 'MPF') {
                     $value['total'] = (float) $value['er'] + (float) $value['ee'];
 
-                    $data = SSSLibrary::updateOrCreate(
+                    $data = SSSMPFLibrary::updateOrCreate(
                         ["uid" => $value['uid']],
                         $value
                     );
