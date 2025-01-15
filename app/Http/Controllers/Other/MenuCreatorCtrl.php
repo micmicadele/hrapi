@@ -89,7 +89,7 @@ class MenuCreatorCtrl extends Controller
                 return response()->json(['message' => 'Log in Success', 'uac' => $array, 'empid' => $empid, 'isHR' => $is_hrmd, 'name' => trim($ee_data->Wname)]);
             } else {
                 $uac_empty = [];
-                
+
                 if ($empid == "4003") {
                     $is_hrmd = 1;
                     array_push($uac_empty, ['code' => '500600', 'code' => '800200']);
@@ -99,11 +99,9 @@ class MenuCreatorCtrl extends Controller
             }
         }
 
-
         return response()->json(['message' =>
         'We\'re sorry, User has no access.'], 400);
     }
-
 
     public function personsToNotify()
     {
