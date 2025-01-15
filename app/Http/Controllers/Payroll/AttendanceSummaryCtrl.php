@@ -789,38 +789,54 @@ class AttendanceSummaryCtrl extends Controller
     public function queryBuilder($type, $date_periods, $key)
     {
         $queries = (array) [
-            'TARDINESS' => (object) ['query' => 'DtrFinal.late > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(late) as freq, FLOOR(SUM(late) / 60) as total'],
-            'SUSPENSION' => (object) ['query' => 'DtrFinal.sus > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(sus) as freq, SUM(sus) as total'],
-            'ABSENTEEISM' => (object) ['query' => 'DtrFinal.absent>0 and DtrFinal.Excused=0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(absent) as freq, SUM(absent) as total'],
-            'SICK LEAVE' => (object) ['query' => 'DtrFinal.sl > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(sl) as freq, SUM(sl) as total'],
-            'VACATION LEAVE' => (object) ['query' => 'DtrFinal.vl > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(vl) as freq, SUM(vl) as total'],
-            'MATERNITY LEAVE' => (object) ['query' => 'DtrFinal.ml > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(ml) as freq, SUM(ml) as total'],
-            'PATERNITY LEAVE' => (object) ['query' => 'DtrFinal.pl > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(pl) as freq, SUM(pl) as total'],
-            'BEREAVEMENT LEAVE' => (object) ['query' => 'DtrFinal.bl > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(bl) as freq, SUM(bl) as total'],
-            'PERFECT ATTENDANCE' => (object) ['query' => 'DtrFinal.late = 0 and DtrFinal.sl = 0 and DTRFinal.el = 0', 'select' => "COUNT(DISTINCT(empid)) as ee_count,  '0' as freq, '0' as total"],
-            'OVERTIME' => (object) ['query' => 'DtrFinal.ot > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(ot) as freq, FLOOR(SUM(ot) / 60) as total'],
+            'TARDINESS' => (object) ['query' => 'AND (DtrFinal.late > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(late) as freq, FLOOR(SUM(late) / 60) as total'],
+            'SUSPENSION' => (object) ['query' => ' AND (DtrFinal.sus > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(sus) as freq, SUM(sus) as total'],
+            'ABSENTEEISM' => (object) ['query' => ' AND (DtrFinal.absent>0 and DtrFinal.Excused=0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(absent) as freq, SUM(absent) as total'],
+            'SICK LEAVE' => (object) ['query' => ' AND (DtrFinal.sl > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(sl) as freq, SUM(sl) as total'],
+            'VACATION LEAVE' => (object) ['query' => ' AND (DtrFinal.vl > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(vl) as freq, SUM(vl) as total'],
+            'MATERNITY LEAVE' => (object) ['query' => ' AND (DtrFinal.ml > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(ml) as freq, SUM(ml) as total'],
+            'PATERNITY LEAVE' => (object) ['query' => ' AND (DtrFinal.pl > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(pl) as freq, SUM(pl) as total'],
+            'BEREAVEMENT LEAVE' => (object) ['query' => ' AND (DtrFinal.bl > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(bl) as freq, SUM(bl) as total'],
+            'PERFECT ATTENDANCE' => (object) ['query' => 'GROUP BY DTRFinal.empid, tEmployee.Division
+    HAVING
+        SUM(COALESCE(DTRFinal.late, 0)) = 0 AND
+        SUM(COALESCE(DTRFinal.sus, 0)) = 0 AND
+        SUM(COALESCE(DTRFinal.absent, 0)) = 0 AND
+        SUM(COALESCE(DTRFinal.el, 0)) = 0 AND
+        SUM(COALESCE(DTRFinal.ml, 0)) = 0', 'select' => "COUNT(DISTINCT(empid)) as ee_count,  '0' as freq, '0' as total"],
+            'OVERTIME' => (object) ['query' => 'AND DtrFinal.ot > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(ot) as freq, FLOOR(SUM(ot) / 60) as total'],
         ];
 
+        $select_cols =  $type == 'PERFECT ATTENDANCE' ?
+        'SUM(COALESCE(DTRFinal.late, 0)) AS total_late,
+    SUM(COALESCE(DTRFinal.sus, 0)) AS total_sus,
+    SUM(COALESCE(DTRFinal.absent, 0)) AS total_absent,
+    SUM(COALESCE(DTRFinal.el, 0)) AS total_el,
+    SUM(COALESCE(DTRFinal.ml, 0)) AS total_ml
+        '
+        :
+        'DTRFinal.trdate,
+                    COALESCE(DTRFinal.late, 0) as late,
+                    COALESCE(DTRFinal.sus, 0) as sus,
+                    COALESCE(DTRFinal.absent, 0) as absent,
+                    COALESCE(DTRFinal.sl, 0) as sl,
+                    COALESCE(DTRFinal.el, 0) as el,
+                    COALESCE(DTRFinal.vl, 0) as vl,
+                    COALESCE(DTRFinal.pl, 0) as pl,
+                    COALESCE(DTRFinal.ml, 0) as ml,
+                    COALESCE(DTRFinal.bl, 0) as bl,
+                    COALESCE(DTRFinal.ot, 0) as ot' ;
 
         $query = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT
                         DTRFinal.empid as empid,
                         tEmployee.Division,
-                        DTRFinal.trdate,
-                        COALESCE(DTRFinal.late, 0) as late,
-                        COALESCE(DTRFinal.sus, 0) as sus,
-                        COALESCE(DTRFinal.absent, 0) as absent,
-                        COALESCE(DTRFinal.sl, 0) as sl,
-                        COALESCE(DTRFinal.el, 0) as el,
-                        COALESCE(DTRFinal.vl, 0) as vl,
-                        COALESCE(DTRFinal.pl, 0) as pl,
-                        COALESCE(DTRFinal.ml, 0) as ml,
-                        COALESCE(DTRFinal.bl, 0) as bl,
-                        COALESCE(DTRFinal.ot, 0) as ot
+                         " .$select_cols. "
+
                   FROM DTRFinal
                   LEFT JOIN tEmployee
                   ON DTRFinal.empid = tEmployee.EmpID
                   WHERE DTRFinal.trdate between ? and ?
-                  AND (" . $queries[$type]->query . ")
+                 " . $queries[$type]->query . "
                 ) as unique_entries"));
 
 
