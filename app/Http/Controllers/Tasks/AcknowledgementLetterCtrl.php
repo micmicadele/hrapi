@@ -51,7 +51,7 @@ class AcknowledgementLetterCtrl extends Controller
 
         //maam evan
         $hr_manager = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Fname),' ', RTRIM(Mname), ' - ', RTRIM(Lname)) as Wname"), 'Positn')
-            ->where('EmpID', '=', 944)
+            ->where('EmpID', '=', 350)
             ->first();
 
         $president = ExecutivePositions::select(DB::raw("RTRIM(name) as Wname"), 'position')

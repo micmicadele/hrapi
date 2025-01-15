@@ -100,7 +100,7 @@ $total_pages = count($departments);
             </div>
 
             <div style='text-align:left; font-size:12px; padding-left:5mm; padding-right:5mm;'>
-                <p>Please indicate the status of the resgined employee on your respective department. </p>
+                <p>Please indicate the status of the resigned employee on your respective department. </p>
                 <p>Thank you.</p>
             </div>
 
