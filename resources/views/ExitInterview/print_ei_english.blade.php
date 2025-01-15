@@ -165,7 +165,7 @@
                         ? 'face-to-face exit interview'
                         : 'online exit interview via zoom, Meeting ID: ' . $head->meetingid . ', Passcode: ' . $head->passcode }}
                 </b>
-                with Ms. {{ ucwords(strtolower($hr_manager->Wname)) }} - {{ trim($hr_manager->Positn) }}, on
+                with Ms. {{ ucwords(strtolower(MARIA SOLEDAD LUNA - REYES)) }} - {{ trim(Acting Employee Engagement Officer) }}, on
                 <b>{{ $meeting_date . ' at ' . $meeting_time }}.</b>
                 Please fill out the
                 <b>exit interview form</b> that you may find in your e-portal notification. You may also sign the

@@ -167,9 +167,9 @@
                 <b>
                     <i>
                         {{ empty($head->interview_status) || $head->interview_status == 0
-                            ? 'face-to-face exit interview kay Ms. ' . ucwords(strtolower($hr_manager->Wname)) . ' sa kanyang opisina'
+                            ? 'face-to-face exit interview kay Ms. ' . ucwords(strtolower(MARIA SOLEDAD LUNA - REYES)) . ' sa kanyang opisina'
                             : 'online exit interview via zoom kay Ms. ' .
-                                ucwords(strtolower($hr_manager->Wname)) .
+                                ucwords(strtolower(MARIA SOLEDAD LUNA - REYES)) .
                                 ' sa kanyang opisina, sa pamamagitan ng zoom,' .
                                 ', Meeting ID: ' .
                                 $head->meetingid .
