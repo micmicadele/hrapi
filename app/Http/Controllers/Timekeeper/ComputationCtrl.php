@@ -198,12 +198,12 @@ class ComputationCtrl extends Controller
         $data_fetch = new DataFetchCtrl();
         $date_periods = $helper->dateRangeHandler((int) $year, (int) $month);
 
-        //check if there is finalized data
-        // $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
+        //  check if there is finalized data
+        $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
 
-        // if (!empty($is_finalized)) {
-        //     return $is_finalized;
-        // }
+        if (!empty($is_finalized)) {
+            return $is_finalized;
+        }
 
         //continue
         $start_period = new DateTime($date_periods->start_period);
@@ -238,8 +238,8 @@ class ComputationCtrl extends Controller
             $total_vacation_leave = (float) $employee_details->VL;
             $total_sick_leave = (float) $employee_details->SL;
 
-            if($employee_details->EmpID == 293) {
-                $total_vacation_leave +=2;
+            if ($employee_details->EmpID == 293) {
+                $total_vacation_leave += 2;
             }
 
             $placeholder_for_total_VL = $total_vacation_leave;
