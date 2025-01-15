@@ -808,14 +808,14 @@ class AttendanceSummaryCtrl extends Controller
         ];
 
         $select_cols =  $type == 'PERFECT ATTENDANCE' ?
-        'SUM(COALESCE(DTRFinal.late, 0)) AS total_late,
+            'SUM(COALESCE(DTRFinal.late, 0)) AS total_late,
     SUM(COALESCE(DTRFinal.sus, 0)) AS total_sus,
     SUM(COALESCE(DTRFinal.absent, 0)) AS total_absent,
     SUM(COALESCE(DTRFinal.el, 0)) AS total_el,
     SUM(COALESCE(DTRFinal.ml, 0)) AS total_ml
         '
-        :
-        'DTRFinal.trdate,
+            :
+            'DTRFinal.trdate,
                     COALESCE(DTRFinal.late, 0) as late,
                     COALESCE(DTRFinal.sus, 0) as sus,
                     COALESCE(DTRFinal.absent, 0) as absent,
@@ -825,12 +825,12 @@ class AttendanceSummaryCtrl extends Controller
                     COALESCE(DTRFinal.pl, 0) as pl,
                     COALESCE(DTRFinal.ml, 0) as ml,
                     COALESCE(DTRFinal.bl, 0) as bl,
-                    COALESCE(DTRFinal.ot, 0) as ot' ;
+                    COALESCE(DTRFinal.ot, 0) as ot';
 
         $query = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT
                         DTRFinal.empid as empid,
                         tEmployee.Division,
-                         " .$select_cols. "
+                         " . $select_cols . "
 
                   FROM DTRFinal
                   LEFT JOIN tEmployee
