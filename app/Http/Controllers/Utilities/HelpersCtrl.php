@@ -345,4 +345,16 @@ class HelpersCtrl extends Controller
 
         return response()->json($associativeData);
     }
+
+    public function extractLeaveDetails($year) {
+
+        $data = LeaveHistory::select('tEmployee.Wname', 'tEmployee.EmpID', 'vlearned', 'slearned')
+        ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'hr_tbl_leavehist.empid')
+        ->where('nyear', '=', $year)
+        ->orderBy('tEmployee.Wname', 'asc')
+        ->get();
+
+        return $data;
+
+    }
 }
