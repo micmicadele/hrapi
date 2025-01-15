@@ -199,11 +199,11 @@ class ComputationCtrl extends Controller
         $date_periods = $helper->dateRangeHandler((int) $year, (int) $month);
 
         //check if there is finalized data
-        $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
+        // $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
 
-        if (!empty($is_finalized)) {
-            return $is_finalized;
-        }
+        // if (!empty($is_finalized)) {
+        //     return $is_finalized;
+        // }
 
         //continue
         $start_period = new DateTime($date_periods->start_period);
@@ -237,6 +237,10 @@ class ComputationCtrl extends Controller
             $total_emergency_leave = (float) $data_fetch->getTotalEL($employee_id, $start_period->format('Y-m-d'));
             $total_vacation_leave = (float) $employee_details->VL;
             $total_sick_leave = (float) $employee_details->SL;
+
+            if($employee_details->EmpID == 293) {
+                $total_vacation_leave +=2;
+            }
 
             $placeholder_for_total_VL = $total_vacation_leave;
             $placeholder_for_total_SL = $total_sick_leave;
@@ -391,11 +395,15 @@ class ComputationCtrl extends Controller
                 }
 
                 // VL
-                if ($vacation_leave > 0 && $total_vacation_leave <= 0 && !$holiday['is_holiday']) {
-                    if ($rendered_logs['no_of_logs'] == $required_logs['no_of_logs']) {
+                if ($vacation_leave >= 0.5 && $total_vacation_leave <= 0 && !$holiday['is_holiday']) {
+
+                    $parameter = $employee_details->Division == 'Eternal Gardens - Head Office' ? 7 : 6;
+
+                    if ($rendered_logs['no_of_logs'] == $required_logs['no_of_logs'] && $total_hours_rendered >= $parameter) {
                         $noVL = 0;
                         $absent = 0;
                     } else {
+
                         $noVL = 1;
                         // pass the value to absent and minus it to wfh -kerbs
                         // basically, kapag nag vl sila tas walang credit
@@ -404,6 +412,8 @@ class ComputationCtrl extends Controller
                         $work_from_home -= $vacation_leave;
                     }
                 }
+
+
 
                 if ($total_vacation_leave <= 0 || $emergency_leave > 0) {
                     $vacation_leave = 0;
