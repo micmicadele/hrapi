@@ -791,3 +791,4 @@ Route::group(
         Route::post('generate', [QrCodeController::class, 'generateQrCode']);
     }
 );
+
