@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Payroll;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\Holiday;
+use App\Models\Libraries\LeaveHist;
 use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Other\HistoryTracker;
 use App\Models\PayrollExtraction\AttendanceSummary;
@@ -639,6 +641,7 @@ class AttendanceSummaryCtrl extends Controller
 
     public function getTMANEReport($month, $year, $UserID)
     {
+        set_time_limit(0);
         $pay_month_name = DateTime::createFromFormat('!m', intval($month))->format('F');
 
         $date_periods = $this->dateRangeHandler($month <= 1 ? $year - 1 : $year, $month <= 1 ? 12 : $month - 1);
@@ -788,6 +791,12 @@ class AttendanceSummaryCtrl extends Controller
 
     public function queryBuilder($type, $date_periods, $key)
     {
+        if ($type == 'PERFECT ATTENDANCE') {
+            $data = $this->perfectAttendance($date_periods, $key);
+
+            return $data;
+        }
+
         $queries = (array) [
             'TARDINESS' => (object) ['query' => 'AND (DtrFinal.late > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(late) as freq, FLOOR(SUM(late) / 60) as total'],
             'SUSPENSION' => (object) ['query' => ' AND (DtrFinal.sus > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(sus) as freq, SUM(sus) as total'],
@@ -797,24 +806,10 @@ class AttendanceSummaryCtrl extends Controller
             'MATERNITY LEAVE' => (object) ['query' => ' AND (DtrFinal.ml > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(ml) as freq, SUM(ml) as total'],
             'PATERNITY LEAVE' => (object) ['query' => ' AND (DtrFinal.pl > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(pl) as freq, SUM(pl) as total'],
             'BEREAVEMENT LEAVE' => (object) ['query' => ' AND (DtrFinal.bl > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(bl) as freq, SUM(bl) as total'],
-            'PERFECT ATTENDANCE' => (object) ['query' => 'GROUP BY DTRFinal.empid, tEmployee.Division
-    HAVING
-        SUM(COALESCE(DTRFinal.late, 0)) = 0 AND
-        SUM(COALESCE(DTRFinal.sus, 0)) = 0 AND
-        SUM(COALESCE(DTRFinal.absent, 0)) = 0 AND
-        SUM(COALESCE(DTRFinal.el, 0)) = 0 AND
-        SUM(COALESCE(DTRFinal.ml, 0)) = 0', 'select' => "COUNT(DISTINCT(empid)) as ee_count,  '0' as freq, '0' as total"],
             'OVERTIME' => (object) ['query' => 'AND DtrFinal.ot > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(ot) as freq, FLOOR(SUM(ot) / 60) as total'],
         ];
 
-        $select_cols =  $type == 'PERFECT ATTENDANCE' ?
-            'SUM(COALESCE(DTRFinal.late, 0)) AS total_late,
-    SUM(COALESCE(DTRFinal.sus, 0)) AS total_sus,
-    SUM(COALESCE(DTRFinal.absent, 0)) AS total_absent,
-    SUM(COALESCE(DTRFinal.el, 0)) AS total_el,
-    SUM(COALESCE(DTRFinal.ml, 0)) AS total_ml
-        '
-            :
+        $select_cols =
             'DTRFinal.trdate,
                     COALESCE(DTRFinal.late, 0) as late,
                     COALESCE(DTRFinal.sus, 0) as sus,
@@ -874,5 +869,130 @@ class AttendanceSummaryCtrl extends Controller
         }
 
         return $data;
+    }
+
+    public function perfectAttendance($date_periods, $key)
+    {
+        $employee_attendance = array();
+        $discrepancies = array();
+
+        $Employees = EmployeeInformation::select('EmpID', DB::raw('RTRIM(Wname)'), 'Division', 'PayFreq')
+            ->where('LevelID', '>=', 3)
+            ->where('eRem', '=', 'Active')
+            ->whereNotIn('EmpID', function ($query) {
+                $query->select('EmpID')
+                    ->from('tbl_ExcludedAttendance');
+            })
+            ->where('EmpID', '<', 4000)
+            ->orderBy('Wname')
+            ->get();
+
+        foreach ($Employees as $ee) {
+
+            //if with sl,el,ml,pl,bl do not include in attendance
+            $with_leave = LeaveHist::select('EmpID')
+                ->where('EmpID', '=', $ee->EmpID)
+                ->where('FinalStatus', '=', 1)
+                ->whereIn('LeaveType', ['SL', 'EL', 'ML', 'PL', 'BL'])
+                ->whereBetween('StartDate', [$date_periods->start_period, $date_periods->end_period])
+                ->first();
+
+            //check leavehist checker
+            if (empty($with_leave)) {
+                //then check attendance
+                $dtr = DTRFinal::select(
+                    DB::raw('SUM(late+absent+sus+ut+wfh) as total_discreps'),
+                    'late',
+                    'sl',
+                    'sus',
+                    'absent',
+                    'trdate',
+                    'wfh',
+                    'vl',
+                )
+                    ->where('empid', '=', $ee->EmpID)
+                    ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+                    ->groupBy('trdate', 'sl', 'sus', 'absent', 'late', 'wfh', 'vl')
+                    ->get();
+
+                //loop dtr to get info
+                foreach ($dtr as $records) {
+                    $trdate = date('Y-m-d', strtotime($records->trdate));
+
+                    if ((float) $records->wfh == 0) {
+                        //employees with wfh are not included
+                        if ((float) $records->total_discreps > 0) {
+                            //validation of absent
+                            if ((float) $records->absent > 0) {
+                                $table_name = '';
+                                //validate absent if with adjustment
+                                switch (true) {
+                                    case $ee->PayFreq == 'Monthly':
+                                        $table_name = 'tAdjustment';
+                                        break;
+
+                                    default:
+                                        $table_name = 'tSMAdj';
+                                        break;
+                                }
+
+                                $adjustment = DB::table($table_name)
+                                    ->where('EmpId', $ee->EmpID)
+                                    ->whereRaw("left(Remarks,10)='$trdate'")
+                                    ->first();
+
+                                if (!empty($adjustment)) {
+                                    array_push($employee_attendance, $ee->EmpID);
+                                } else {
+                                    array_push($discrepancies, $ee->EmpID);
+                                }
+                                //
+                            } else {
+                                array_push($discrepancies, $ee->EmpID);
+                            }
+                            //
+                        } else if ((float) $records->vl >= 0.5) {
+
+                            $leave_data = DB::connection('sqlsrv')
+                                ->table('tLvMgt')
+                                ->where('EmpID', $ee->EmpID)
+                                ->where('LvType', '=', 'VACATION LEAVE')
+                                ->whereRaw('? between CAST(dFrom AS DATE) AND CAST(dTo AS DATE)', [$trdate])
+                                ->whereRaw('DATEDIFF(DAY,CAST(FileDate as date),CAST(dFrom as date)) < ?', [3])
+                                ->first();
+
+                            if (empty($leave_data)) {
+                                array_push($employee_attendance, $ee->EmpID);
+                            } else {
+                                array_push($discrepancies, $ee->EmpID);
+                            }
+                        } else {
+                            //add checker for late filing of lvobotwfh
+                            array_push($employee_attendance, $ee->EmpID);
+                        }
+                    } else {
+                        array_push($discrepancies, $ee->EmpID);
+                    }
+                }
+            }
+        }
+
+        //check final arrays
+        $final_emp = array();
+        $emp_attendance = array_unique($employee_attendance);
+        $discrep = array_unique($discrepancies);
+
+        foreach ($emp_attendance as $del_val) {
+            if (!in_array($del_val, $discrep)) {
+                array_push($final_emp, $del_val);
+            }
+        }
+
+        $ee = EmployeeInformation::selectRaw('COUNT(EmpID) as total')
+            ->whereIn('EmpID', $final_emp)
+            ->where('Division', $key == 'ho' ? '=' : '!=', 'Eternal Gardens - Head Office')
+            ->first();
+
+        return (object) ['ee_count' => $ee->total, 'freq' => 0, 'total' => 0];
     }
 }
