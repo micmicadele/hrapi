@@ -238,10 +238,6 @@ class ComputationCtrl extends Controller
             $total_vacation_leave = (float) $employee_details->VL;
             $total_sick_leave = (float) $employee_details->SL;
 
-            if ($employee_details->EmpID == 293) {
-                $total_vacation_leave += 2;
-            }
-
             $placeholder_for_total_VL = $total_vacation_leave;
             $placeholder_for_total_SL = $total_sick_leave;
 
