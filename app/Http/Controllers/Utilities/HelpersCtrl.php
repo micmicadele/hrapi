@@ -348,7 +348,7 @@ class HelpersCtrl extends Controller
 
     public function extractLeaveDetails($year) {
 
-        $data = LeaveHistory::select('tEmployee.Wname', 'tEmployee.EmpID', 'vlearned', 'slearned')
+        $data = LeaveHistory::selectRaw('RTRIM(tEmployee.Wname) as Name, tEmployee.EmpID, CAST(vlearned as float) as starting_vl, CAST(slearned as float) as starting_sl')
         ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'hr_tbl_leavehist.empid')
         ->where('nyear', '=', $year)
         ->orderBy('tEmployee.Wname', 'asc')
