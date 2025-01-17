@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Other;
 
 use App\Http\Controllers\Controller;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Other\Menu;
 use App\Models\Other\PersonToNotify;
 use App\Models\PayrollExtraction\tEmployee;
@@ -40,30 +41,42 @@ class MenuCreatorCtrl extends Controller
     {
         $request->validate([
             'codes' => 'required',
-            'Employee' => 'required'
+            'Employee' => 'required',
+            "Branches" => 'required',
+            "PayFreq" => 'required',
         ]);
 
-        $ee_exists = Menu::where('emp_id', '=', $request->Employee)->first();
+        if ($request->Branches == '') {
+            $division = EmployeeInformation::select('BrLoc')
+                ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
+                ->where('EmpID', '=', $request->Employee)
+                ->first();
 
-        if (!empty($ee_exists)) {
-            Menu::where('emp_id', '=', $request->Employee)->update(['menu_id' => $request->codes]);
-        } else {
-            Menu::create(['emp_id' => $request->Employee] + ['menu_id' => $request->codes]);
+            if (!empty($division)) {
+                $request['Branches'] = $division->BrCode;
+            }
         }
 
-        return response()->json(['message' => 'Success'], 200);
+        Menu::updateOrCreate(
+            ['emp_id' => $request->Employee],
+            [
+                'menu_id' => $request->codes,
+                'division' => $request->Branches,
+                'payfreq' => $request->PayFreq,
+                'access_level' => $request?->user_access,
+                'modified_by' => $request->UserID,
+                'modified_at' => date('Y-m-d H:i:s'),
+            ]
+        );
+
+        return response()->json(['message' => 'You have successfully updated this user`s access.'], 200);
     }
 
-    /**
-     * Display the specified resource.
-     */
     public function show(string $empid)
     {
-
         $array = array();
 
         $is_hrmd = 0;
-
 
         $menu = Menu::select('menu_id')->where('emp_id', '=', $empid)->first();
 
@@ -75,6 +88,7 @@ class MenuCreatorCtrl extends Controller
             if (trim($ee_data->Department) == 'HRMD') {
                 $is_hrmd = 1;
             }
+
             if (trim($ee_data->Department) == 'Central HRD') {
                 $is_hrmd = 2;
             }

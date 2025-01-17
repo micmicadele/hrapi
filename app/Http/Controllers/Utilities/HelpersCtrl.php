@@ -386,34 +386,34 @@ class HelpersCtrl extends Controller
                 ->first();
 
             if (!empty($compiled)) {
-                $val->ending_vl =  round($val->starting_vl - (floatval($compiled->total_vl) + floatval($compiled->total_el)),2);
-                $val->ending_sl = round($val->starting_sl - (floatval($compiled->total_sl)),2);
+                $val->ending_vl =  round($val->starting_vl - (floatval($compiled->total_vl) + floatval($compiled->total_el)), 2);
+                $val->ending_sl = round($val->starting_sl - (floatval($compiled->total_sl)), 2);
 
-                $val->used_vl += round(floatval($compiled->total_vl) + floatval($compiled->total_el),2);
-                $val->used_sl += round(floatval($compiled->total_sl),2);
+                $val->used_vl += round(floatval($compiled->total_vl) + floatval($compiled->total_el), 2);
+                $val->used_sl += round(floatval($compiled->total_sl), 2);
 
-                $val->filed_vl ='';
+                $val->filed_vl = '';
                 $val->filed_el = '';
                 $val->filed_sl = '';
 
                 $filed_leaves = LVMgt::selectRaw('cast(dfrom as date) as date, lvtype')
-                ->where('empid', '=', $val->EmpID)
-                ->whereBetween('dFrom', ['2024-01-01', '2024-12-31'])
-                ->whereBetween('dTo', ['2024-01-01', '2024-12-31'])
-                ->get();
+                    ->where('empid', '=', $val->EmpID)
+                    ->whereBetween('dFrom', ['2024-01-01', '2024-12-31'])
+                    ->whereBetween('dTo', ['2024-01-01', '2024-12-31'])
+                    ->get();
 
-                foreach($filed_leaves as $lv) {
-                    if($lv->lvtype == 'VACATION LEAVE') {
-                        $val->filed_vl .= $lv->date.',';
+                foreach ($filed_leaves as $lv) {
+                    if ($lv->lvtype == 'VACATION LEAVE') {
+                        $val->filed_vl .= $lv->date . ',';
                     }
 
                     if ($lv->lvtype == 'SICK LEAVE') {
 
-                        $val->filed_sl .= $lv->date.',';
+                        $val->filed_sl .= $lv->date . ',';
                     }
 
-                    if($lv->lvtype == 'EMERGENCY LEAVE') {
-                        $val->filed_el .= $lv->date.',';
+                    if ($lv->lvtype == 'EMERGENCY LEAVE') {
+                        $val->filed_el .= $lv->date . ',';
                     }
                 }
             }
