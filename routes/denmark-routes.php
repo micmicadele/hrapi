@@ -630,7 +630,9 @@ Route::group(
         Route::get('/cutoff/{year}', [AttendanceSummaryCtrl::class, 'getCutOff']);
         Route::post('/finalizeYearlySummary', [ThirteenthMonthAttendance::class, 'extractionOfThirteenthMonth']);
         Route::post('/generateExcel', [ThirteenthMonthAttendance::class, 'extractToExcel']);
+        Route::post('/re-finalize', [AttendanceSummaryCtrl::class, 'requestForRefinalization']);
         Route::post('/finalize', [AttendanceSummaryCtrl::class, 'finalizationOfDTR']);
+        Route::patch('/approve', [AttendanceSummaryCtrl::class, 'approveRequest']);
     }
 );
 
@@ -791,4 +793,3 @@ Route::group(
         Route::post('generate', [QrCodeController::class, 'generateQrCode']);
     }
 );
-

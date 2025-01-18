@@ -9,6 +9,7 @@ use App\Models\Other\PersonToNotify;
 use App\Models\PayrollExtraction\tEmployee;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class MenuCreatorCtrl extends Controller
 {
@@ -112,6 +113,31 @@ class MenuCreatorCtrl extends Controller
                 return response()->json(['message' => 'Log in Success', 'uac' => $uac_empty, 'empid' => $empid, 'isHR' => $is_hrmd, 'name' => trim($ee_data->Wname)]);
             }
         }
+
+        return response()->json(['message' =>
+        'We\'re sorry, User has no access.'], 400);
+    }
+
+    public function show2(string $empid)
+    {
+        $array = array();
+
+        $is_hrmd = 0;
+
+        $menu = Menu::select('hr_user_access_menu.menu_id', 'hr_user_access_menu.emp_id', 'hr_user_access_menu.access_level', DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),)
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'hr_user_access_menu.emp_id')
+            ->where('emp_id', '=', $empid)->first();
+
+        if (!empty($menu)) {
+            $codes = explode(",", $menu->menu_id);
+
+            foreach ($codes as $key => $value) {
+                array_push($array, ['code' => $value]);
+            }
+
+            return response()->json(['message' => 'Log in Success', 'uac' => $array, 'empid' => $menu->emp_id, 'access_level' => $menu->access_level, 'name' => trim($menu->Wname)]);
+        }
+
 
         return response()->json(['message' =>
         'We\'re sorry, User has no access.'], 400);

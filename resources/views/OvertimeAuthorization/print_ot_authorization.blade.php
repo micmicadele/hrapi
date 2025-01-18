@@ -194,7 +194,7 @@
                     <td width="10%" style="text-align: center;  padding-top:5px; padding-bottom:5px;">
                         {{ date('n-j h:i A', strtotime($ot_details->endtime)) }}</td>
                     <td width="10%" style="text-align: center;  padding-top:5px; padding-bottom:5px;">
-                        {{ $status[$ot_details->FinalStatus] }} {{ $page_breaker }}</td>
+                        {{ $status[$ot_details->FinalStatus] }} </td>
                     </tr>
 
                     <!-- PAGE BREAK -->

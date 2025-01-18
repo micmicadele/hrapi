@@ -130,7 +130,7 @@ class DisciplinaryActionCtrl extends Controller
             $helper = new HelpersCtrl();
 
             $helper->saveTransactionHistory($history_data);
-            
+
             DB::commit();
             return response()->json(['message' => "Disciplinary action details has been saved!"]);
         } catch (\Exception $e) {
@@ -359,7 +359,15 @@ class DisciplinaryActionCtrl extends Controller
         $is_processed = DTRFinal::whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->first();
 
+        $no_finalized_data = TempDTRFinal::whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->first();
+
+
         $table = 'tempDtrFinal';
+
+        if (empty($is_processed) && empty($no_finalized_data)) {
+            $table = 'tDtrBranch';
+        }
 
         if (!empty($is_processed)) {
             $table = 'DtrFinal';
@@ -393,11 +401,32 @@ class DisciplinaryActionCtrl extends Controller
 
     public function getTardiness($details)
     {
-        $lates = DB::connection('sqlsrv')
-            ->table($details?->table)
-            ->selectRaw("tEmployee.EmpID, RTRIM(tEmployee.Lname) + ', ' + RTRIM(tEmployee.Fname) as Wname, SUM(late) as total_late, count(late) late_freq")
-            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', $details?->table . '.empid')
-            ->whereBetween($details?->table . '.trdate', [$details->start_period, $details->end_period])
+
+        $select_cols = $details?->table . "trdate,
+                COALESCE(" . $details?->table . ".late, 0) as late,
+                COALESCE(" . $details?->table . ".sus, 0) as sus,
+                COALESCE(" . $details?->table . ".absent, 0) as absent,
+                COALESCE(" . $details?->table . ".sl, 0) as sl,
+                COALESCE(" . $details?->table . ".el, 0) as el,
+                COALESCE(" . $details?->table . ".vl, 0) as vl,
+                COALESCE(" . $details?->table . ".pl, 0) as pl,
+                COALESCE(" . $details?->table . ".ml, 0) as ml,
+                COALESCE(" . $details?->table . ".bl, 0) as bl,
+                COALESCE(" . $details?->table . ".ot, 0) as ot";
+
+        $query = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT
+                    " . $details?->table . ".empid as empid,
+                    tEmployee.Division,
+                     " . $select_cols . "
+
+              FROM " . $details?->table . "
+              LEFT JOIN tEmployee
+              ON " . $details?->table . ".empid = tEmployee.EmpID
+              WHERE " . $details?->table . ".trdate between ? and ? ) as unique_entries"));
+
+        $query->selectRaw("tEmployee.EmpID, RTRIM(tEmployee.Lname) + ', ' + RTRIM(tEmployee.Fname) as Wname, SUM(late) as total_late, count(late) late_freq");
+
+        $lates = $query->setBindings([$details->start_period, $details->end_period])
             ->where(DB::raw('CAST(late as float)'), '>', 0)
             ->where('tEmployee.eRem', '=', 'Active')
             ->whereIn('tEmployee.LevelID', [3, 4])
@@ -524,7 +553,7 @@ class DisciplinaryActionCtrl extends Controller
                 ->where('LvType', '=', 'SICK LEAVE')
                 ->first();
 
-            $vl = LVMgt::selectRaw("STUFF((SELECT CONCAT(CAST(dFrom as date),'/') FROM tLvMgt WHERE CAST(NumDays as float) > 0 and LvType = 'SICK LEAVE' and EmpID = " . $emp->EmpID . " and dFrom between '" . $start_date . "' AND '" . $details->end_period . "' FOR XML PATH('')), 1, 2, '') AS details, SUM(cast(NumDays as float)) as total")
+            $vl = LVMgt::selectRaw("STUFF((SELECT CONCAT(CAST(dFrom as date),'/') FROM tLvMgt WHERE CAST(NumDays as float) > 0 and LvType = 'VACATION LEAVE' and EmpID = " . $emp->EmpID . " and dFrom between '" . $start_date . "' AND '" . $details->end_period . "' FOR XML PATH('')), 1, 2, '') AS details, SUM(cast(NumDays as float)) as total")
                 ->whereBetween('dFrom', [$start_date, $details->end_period])
                 ->where('EmpID', '=', $emp->EmpID)
                 ->where(DB::raw('CAST(NumDays as float)'), '>', 0)
@@ -537,7 +566,7 @@ class DisciplinaryActionCtrl extends Controller
                 })
                 ->first();
 
-            $el = LVMgt::selectRaw("STUFF((SELECT CONCAT(CAST(dFrom as date), '/') FROM tLvMgt WHERE CAST(NumDays as float) > 0 and LvType = 'SICK LEAVE' and EmpID = " . $emp->EmpID . " and dFrom between '" . $start_date . "' AND '" . $details->end_period . "' FOR XML PATH('')), 1, 2, '') AS details, SUM(cast(NumDays as float)) as total")
+            $el = LVMgt::selectRaw("STUFF((SELECT CONCAT(CAST(dFrom as date), '/') FROM tLvMgt WHERE CAST(NumDays as float) > 0 and LvType = 'EMERGENCY LEAVE' and EmpID = " . $emp->EmpID . " and dFrom between '" . $start_date . "' AND '" . $details->end_period . "' FOR XML PATH('')), 1, 2, '') AS details, SUM(cast(NumDays as float)) as total")
                 ->whereBetween('dFrom', [$start_date, $details->end_period])
                 ->where('EmpID', '=', $emp->EmpID)
                 ->where(DB::raw('CAST(NumDays as float)'), '>', 0)
