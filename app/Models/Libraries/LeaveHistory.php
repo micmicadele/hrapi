@@ -14,6 +14,7 @@ class LeaveHistory extends Model
     protected $primaryKey = 'empid';
 
     protected $fillable = [
+        'empid',
         'slbalance',
         'vlbalance',
         'vlearned',
@@ -21,6 +22,7 @@ class LeaveHistory extends Model
         'vlused',
         'slearned',
         'remarks',
+        'nyear',
     ];
 
     public $timestamps = false;

@@ -480,7 +480,7 @@ class DisciplinaryActionCtrl extends Controller
 
             $non_filing = DB::connection('sqlsrv')
                 ->table($details?->table)
-                ->select($details?->table . "trdate")
+                ->select($details?->table . ".trdate")
                 ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', $details?->table . '.empid')
                 ->whereBetween($details?->table . '.trdate', [$start_date, $details->end_period])
                 ->where(DB::raw('CAST(' . $col[$details->type] . ' as float)'), '>', 0)

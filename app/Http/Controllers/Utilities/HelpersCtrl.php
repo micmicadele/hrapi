@@ -345,7 +345,6 @@ class HelpersCtrl extends Controller
             return array_combine($headers, $row);
         }, $data);
 
-
         return response()->json($associativeData);
     }
 
@@ -370,14 +369,15 @@ class HelpersCtrl extends Controller
             tEmployee.Division,
             DTRFinal.trdate,
             tEmployee.PayFreq,
-        COALESCE(DTRFinal.sl,0) as total_sl,
-        COALESCE(DTRFinal.vl,0) as total_vl,
-        COALESCE(DTRFinal.el,0) as total_el
-      FROM DTRFinal
-      LEFT JOIN tEmployee
-      ON DTRFinal.empid = tEmployee.EmpID
-      WHERE tEmployee.EmpID = ? and DTRFinal.trdate between ? and ? group by DtrFinal.empid,tEmployee.PayFreq,division,trdate,dtrfinal.sl,dtrfinal.vl,dtrfinal.el
-    ) as unique_entries"));
+            COALESCE(DTRFinal.sl,0) as total_sl,
+            COALESCE(DTRFinal.vl,0) as total_vl,
+            COALESCE(DTRFinal.el,0) as total_el
+            FROM DTRFinal
+            LEFT JOIN tEmployee
+            ON DTRFinal.empid = tEmployee.EmpID
+            WHERE tEmployee.EmpID = ? and DTRFinal.trdate between ? and ? group by DtrFinal.empid,tEmployee.PayFreq,division,trdate,dtrfinal.sl,dtrfinal.vl,dtrfinal.el
+            ) as unique_entries"));
+
             $query->selectRaw(
                 'SUM(total_sl) as total_sl,SUM(total_vl) as total_vl,SUM(total_el) as total_el'
             );
@@ -408,7 +408,6 @@ class HelpersCtrl extends Controller
                     }
 
                     if ($lv->lvtype == 'SICK LEAVE') {
-
                         $val->filed_sl .= $lv->date . ',';
                     }
 
@@ -421,61 +420,4 @@ class HelpersCtrl extends Controller
 
         return $data;
     }
-
-    // public function diffSSS()
-    // {
-
-    //     $monthlies = PayMaster::selectRaw("tPayMaster.empid,tEmployee.Wname, tPayMaster.sssprem, tPayMaster.sssmpf, tEmployee.PayFreq")
-    //         ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tPayMaster.empid')
-    //         ->where('tPayMaster.pmonth', '=', 'January')
-    //         ->where('tPayMaster.pyear', '=', 2025)
-    //         ->where('tPayMaster.sssprem', '>', 0)
-    //         ->where('tPayMaster.empid', '<', 4000)
-    //         ->get()
-    //         ->toArray();
-
-    //     $semi = SMPayMaster::selectRaw("tSMPayMaster.empid,tEmployee.Wname, tSMPayMaster.ssscont as sssprem, tSMPayMaster.sssmpf, tEmployee.PayFreq")
-    //         ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSMPayMaster.empid')
-    //         ->where('tSMPayMaster.pmonth', '=', 'January')
-    //         ->where('tSMPayMaster.pyear', '=', 2025)
-    //         ->where('tSMPayMaster.ssscont', '>', 0)
-    //         ->where('tSMPayMaster.empid', '<', 4000)
-    //         ->get()
-    //         ->toArray();
-
-    //     $merged = array_merge($monthlies, $semi);
-
-    //     foreach ($merged as &$value) {
-
-    //         $sssprem = (float) $value['sssprem'];
-    //         $sssmpf = (float) $value['sssmpf'];
-
-    //         $second_prem = 0;
-    //         $second_mpf = 0;
-
-    //         $query = $value['PayFreq'] == 'Monthly' ?  'sssprem, sssmpf' : 'ssscont as sssprem, sssmpf';
-
-    //         $past_data = DB::connection('sqlsrv')
-    //             ->table($value['PayFreq'] == 'Monthly' ? 'tPayMaster' : 'tSMPayMaster')
-    //             ->selectRaw($query)
-    //             ->where('pmonth', '=', 'december')
-    //             ->where('pyear', '=', 2024)
-    //             ->where('empid', '<', 4000)
-    //             ->first();
-
-    //         if (!empty($past_data)) {
-    //             $second_prem = (float) $past_data->sssprem;
-    //             $second_mpf = (float) $past_data->sssmpf;
-    //         }
-
-    //         $value['past_prem'] =  $second_prem;
-    //         $value['past_mpf'] =   $second_mpf;
-    //         $value['diff_prem'] = $sssprem > 0 ? $sssprem - $second_prem : $second_prem;
-    //         $value['diff_mpf'] = $sssmpf > 0 ? $sssmpf - $second_mpf: $second_mpf;
-    //         $value['Wname'] = trim($value['Wname']);
-
-    //     }
-
-    //     return $merged;
-    // }
 }

@@ -20,7 +20,7 @@ class MenuCreatorCtrl extends Controller
     {
         $array = array();
 
-        $menu = Menu::select('menu_id')->where('emp_id', '=', $empid)->first();
+        $menu = Menu::select('*')->where('emp_id', '=', $empid)->first();
 
         if (!empty($menu)) {
             $codes = explode(",", $menu->menu_id);
@@ -29,7 +29,7 @@ class MenuCreatorCtrl extends Controller
                 array_push($array, ['code' => $value]);
             }
 
-            return response()->json($array);
+            return response()->json(['codes' =>$array,'branches' => $menu->division ? explode(',',$menu->division) : null, 'pay_freq' => $menu->payfreq ? explode(',', $menu->payfreq) : null, 'access_level' => $menu->access_level ? $menu->access_level : 0]);
         }
 
         return response()->json([]);
@@ -43,12 +43,10 @@ class MenuCreatorCtrl extends Controller
         $request->validate([
             'codes' => 'required',
             'Employee' => 'required',
-            "Branches" => 'required',
-            "PayFreq" => 'required',
         ]);
 
-        if ($request->Branches == '') {
-            $division = EmployeeInformation::select('BrLoc')
+        if ($request->Branches == '' || !$request->Branches) {
+            $division = EmployeeInformation::select('BrCode')
                 ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
                 ->where('EmpID', '=', $request->Employee)
                 ->first();
@@ -77,56 +75,15 @@ class MenuCreatorCtrl extends Controller
     {
         $array = array();
 
-        $is_hrmd = 0;
-
-        $menu = Menu::select('menu_id')->where('emp_id', '=', $empid)->first();
-
-        $ee_data = tEmployee::where('eRem', '=', 'Active')
-            ->where('EmpID', '=', $empid)
-            ->first();
-
-        if (!empty($ee_data)) {
-            if (trim($ee_data->Department) == 'HRMD') {
-                $is_hrmd = 1;
-            }
-
-            if (trim($ee_data->Department) == 'Central HRD') {
-                $is_hrmd = 2;
-            }
-
-            if (!empty($menu)) {
-                $codes = explode(",", $menu->menu_id);
-
-                foreach ($codes as $key => $value) {
-                    array_push($array, ['code' => $value]);
-                }
-
-                return response()->json(['message' => 'Log in Success', 'uac' => $array, 'empid' => $empid, 'isHR' => $is_hrmd, 'name' => trim($ee_data->Wname)]);
-            } else {
-                $uac_empty = [];
-
-                if ($empid == "4003") {
-                    $is_hrmd = 1;
-                    array_push($uac_empty, ['code' => '500600', 'code' => '800200']);
-                }
-
-                return response()->json(['message' => 'Log in Success', 'uac' => $uac_empty, 'empid' => $empid, 'isHR' => $is_hrmd, 'name' => trim($ee_data->Wname)]);
-            }
-        }
-
-        return response()->json(['message' =>
-        'We\'re sorry, User has no access.'], 400);
-    }
-
-    public function show2(string $empid)
-    {
-        $array = array();
-
-        $is_hrmd = 0;
-
-        $menu = Menu::select('hr_user_access_menu.menu_id', 'hr_user_access_menu.emp_id', 'hr_user_access_menu.access_level', DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),)
+        $menu = Menu::select(
+            'hr_user_access_menu.menu_id',
+            'hr_user_access_menu.emp_id',
+            'hr_user_access_menu.access_level',
+            DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),
+        )
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'hr_user_access_menu.emp_id')
-            ->where('emp_id', '=', $empid)->first();
+            ->where('emp_id', '=', $empid)
+            ->first();
 
         if (!empty($menu)) {
             $codes = explode(",", $menu->menu_id);
@@ -135,9 +92,8 @@ class MenuCreatorCtrl extends Controller
                 array_push($array, ['code' => $value]);
             }
 
-            return response()->json(['message' => 'Log in Success', 'uac' => $array, 'empid' => $menu->emp_id, 'access_level' => $menu->access_level, 'name' => trim($menu->Wname)]);
+            return response()->json(['message' => 'Log in Success', 'uac' => $array, 'empid' => $menu->emp_id, 'isHR' => $menu->access_level, 'name' => trim($menu->Wname)]);
         }
-
 
         return response()->json(['message' =>
         'We\'re sorry, User has no access.'], 400);

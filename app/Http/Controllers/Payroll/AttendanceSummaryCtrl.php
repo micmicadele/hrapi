@@ -59,7 +59,7 @@ class AttendanceSummaryCtrl extends Controller
 
         $history_data = (object) [
             'program_name' => 'HRv2',
-            'action_type' => 'Finalization of ' . $request->division . ' on pay period - month of ' . $pay_month_name . ' on year ' . $request->pay_year,
+            'action_type' => 'Finalization of ' . $request->pay_freq . ' - ' . $request->division . ' on pay period - month of ' . $pay_month_name . ' on year ' . $request->pay_year,
             'UserID' => $request?->UserID ? $request->UserID : '',
         ];
 
@@ -71,6 +71,7 @@ class AttendanceSummaryCtrl extends Controller
             'pmonth' => $pay_month_name,
             'pyear' => $request->pay_year,
             'division' => trim($request->division),
+            'pay_freq' => $request->pay_freq,
         ];
 
         $this->reFinalizeDTR($details);
@@ -85,6 +86,7 @@ class AttendanceSummaryCtrl extends Controller
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tempDtrFinal.empid')
             ->where('tEmployee.eRem', 'Active')
             ->where('tEmployee.division', '=', trim($request->division))
+            ->where('tEmployee.PayFreq', '=', trim($request->pay_freq))
             ->where('tEmployee.payrollinclusion', '=', 1)
             ->where(function ($query) use ($new_date) {
                 $query->where('tEmployee.PayrollCutoff', '=', null)
@@ -103,7 +105,7 @@ class AttendanceSummaryCtrl extends Controller
 
         $history_data = (object) [
             'program_name' => 'HRv2',
-            'action_type' => 'ATTENDANCE EXTRACTION of ' . $request->division,
+            'action_type' => 'ATTENDANCE EXTRACTION of ' . $request->pay_freq . ' - ' . $request->division,
             'UserID' => $request->UserID,
         ];
 
@@ -519,14 +521,18 @@ class AttendanceSummaryCtrl extends Controller
         //fetch all data included in extraction
         $data = AttendanceSummary::where('pmonth', '=', trim($pay_month_name))
             ->where('pyear', '=', $request->pay_year)
-            ->where('division', '=', trim($request->division))->orderBy('wname')->get();
+            ->where('division', '=', trim($request->division))
+            ->where('pay_freq', '=', trim($request->pay_freq))
+            ->orderBy('wname')
+            ->get();
 
         //attach ot details para hindi mahirapan si marvin
         foreach ($data as $ot) {
             $ot_details = OTDetails::where('empid', '=', $ot->empid)
                 ->where('pmonth', '=', trim($pay_month_name))
                 ->where('pyear', '=', $request->pay_year)
-                ->where('division', '=', trim($request->division))->get();
+                ->where('division', '=', trim($request->division))
+                ->get();
 
             array_push($merged_attendance_and_ot, ['attendance' => $ot] + ['ot' => $ot_details]);
         }
@@ -621,8 +627,30 @@ class AttendanceSummaryCtrl extends Controller
 
     public function reFinalizeDTR(object $details)
     {
-        AttendanceSummary::where('pmonth', '=', $details->pmonth)->where('pyear', '=', $details->pyear)->where('division', '=', $details->division)->delete();
-        OTDetails::where('pmonth', '=', $details->pmonth)->where('pyear', '=', $details->pyear)->where('division', '=', $details->division)->delete();
+        $conditions = [
+            ['pmonth', '=', $details->pay_month],
+            ['pyear', '=', $details->pay_year],
+            ['division', '=', $details->division],
+        ];
+
+        // Fetch employee IDs based on conditions
+        $attendanceEmpIds = AttendanceSummary::where($conditions)
+            ->where('pay_freq', '=', $details->pay_freq)
+            ->pluck('empid')
+            ->toArray();
+
+        if (!empty($attendanceEmpIds)) {
+            // Delete OT Details
+            OTDetails::where($conditions)
+                ->whereIn('empid', $attendanceEmpIds)
+                ->delete();
+
+            // Delete Attendance Summary
+            AttendanceSummary::where($conditions)
+                ->where('pay_freq', '=', $details->pay_freq)
+                ->whereIn('empid', $attendanceEmpIds)
+                ->delete();
+        }
     }
 
     public function getAbsencesReport($month, $year, $UserID)
@@ -1030,8 +1058,9 @@ class AttendanceSummaryCtrl extends Controller
             ->where('pyear', '=', $request->pay_year)
             ->first();
 
+            return $request;
         if (!empty($is_processed)) {
-            //end process, return already finalized dtr to avoid re extracting which takes awfully long
+            //end process
             return response()->json(['message' => 'Data has already been processed, can`t request for refinalization!'], 400);
         }
 
@@ -1110,43 +1139,51 @@ class AttendanceSummaryCtrl extends Controller
                     $status = 2;
                 }
 
+                $is_processed = PayMaster::where('pmonth', '=', $refinalization->pay_month)
+                    ->where('pyear', '=', $refinalization->pay_year)
+                    ->first();
+
+                if (empty($is_processed)) {
+                    $conditions = [
+                        ['pmonth', '=', $refinalization->pay_month],
+                        ['pyear', '=', $refinalization->pay_year],
+                        ['division', '=', $refinalization->division],
+                    ];
+
+                    // Fetch employee IDs based on conditions
+                    $attendanceEmpIds = AttendanceSummary::where($conditions)
+                        ->where('pay_freq', '=', $refinalization->pay_freq)
+                        ->pluck('empid')
+                        ->toArray();
+
+                    if (!empty($attendanceEmpIds)) {
+                        // Delete OT Details
+                        OTDetails::where($conditions)
+                            ->whereIn('empid', $attendanceEmpIds)
+                            ->delete();
+
+                        // Delete Attendance Summary
+                        AttendanceSummary::where($conditions)
+                            ->where('pay_freq', '=', $refinalization->pay_freq)
+                            ->whereIn('empid', $attendanceEmpIds)
+                            ->delete();
+
+                        // Delete TempDTRFinal
+                        TempDTRFinal::where($conditions)
+                            ->whereIn('empid', $attendanceEmpIds)
+                            ->delete();
+                    }
+                } else {
+                    $status = 3;
+                }
+
                 //update notif
                 $this->disableNotif($id);
                 $refinalization->update(['approver' => $approver, 'status' => $status]);
-
-                $conditions = [
-                    ['pmonth', '=', $refinalization->pay_month],
-                    ['pyear', '=', $refinalization->pay_year],
-                    ['division', '=', $refinalization->division],
-                ];
-
-                // Fetch employee IDs based on conditions
-                $attendanceEmpIds = AttendanceSummary::where($conditions)
-                    ->where('pay_freq', '=', $refinalization->pay_freq)
-                    ->pluck('empid')
-                    ->toArray();
-
-                if (!empty($attendanceEmpIds)) {
-                    // Delete OT Details 
-                    OTDetails::where($conditions)
-                        ->whereIn('empid', $attendanceEmpIds)
-                        ->delete();
-
-                    // Delete Attendance Summary 
-                    AttendanceSummary::where($conditions)
-                        ->where('pay_freq', '=', $refinalization->pay_freq)
-                        ->whereIn('empid', $attendanceEmpIds)
-                        ->delete();
-
-                    // Delete TempDTRFinal 
-                    TempDTRFinal::where($conditions)
-                        ->whereIn('empid', $attendanceEmpIds)
-                        ->delete();
-                }
             }
 
 
-            return response()->json(['message' => 'DTR Refinalization requests has been ' . $request->action]);
+            return response()->json(['message' => 'DTR Refinalization request(s) has been ' . $request->action]);
         } catch (QueryException $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
@@ -1167,7 +1204,7 @@ class AttendanceSummaryCtrl extends Controller
             ->where('pay_month', '=', $data['pay_month'])
             ->where('pay_year', '=', $data['pay_year'])
             ->where('division', '=', $data['division'])
-            ->where('status', '=', 1)
+            ->where('status', '=', 0)
             ->first();
 
         if (!empty($data)) {
@@ -1175,5 +1212,16 @@ class AttendanceSummaryCtrl extends Controller
         }
 
         return $is_duplicate;
+    }
+
+    public function fetchAllRequests($month, $year)
+    {
+        $pay_month_name = DateTime::createFromFormat('!m', intval($month))->format('F');
+
+        $data = RefinalizationRequest::where('pay_year', '=', $year)
+        ->where('pay_month', '=', $pay_month_name)
+        ->get();
+
+        return response()->json($data);
     }
 }
