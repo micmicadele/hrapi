@@ -432,8 +432,8 @@ class LeaveLedgerCtrl extends Controller
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tLvMgt.EmpID')
             ->whereNotIn('tLvMgt.LvType', ['BEREAVEMENT LEAVE', 'MATERNITY LEAVE', 'PATERNITY LEAVE'])
             ->whereBetween('tLvMgt.dFrom', ['2024-01-01', '2024-12-31'])
-             ->where('tEmployee.Division', '=', 'Eternal Gardens - Head Office')
-            // ->where('tEmployee.PayFreq', '!=', 'Monthly')
+            ->where('tEmployee.Division', '!=', 'Eternal Gardens - Head Office')
+             ->where('tEmployee.PayFreq', '=', 'Monthly')
             ->distinct('tLvMgt.EmpID')
             ->orderBy('tLvMgt.EmpID')
             ->get();
@@ -441,6 +441,13 @@ class LeaveLedgerCtrl extends Controller
         foreach ($ee_involved as &$ee) {
             $used_sl = 0;
             $used_vl = 0;
+
+            $total_earned = DB::connection('sqlsrv')
+                ->table('hr_tbl_leavehist_hist')
+                ->selectRaw('CAST(vlearned as float) as earned_vl, CAST(slearned as float) as earned_sl')
+                ->where('empid', '=', $ee['EmpID'])
+                ->where('nyear', '=', 2024)
+                ->first();
 
             $filed_leave = LVMgt::select('LvType', 'dFrom', 'dTo', 'NumDays')
                 ->whereNotIn('LvType', ['BEREAVEMENT LEAVE', 'MATERNITY LEAVE', 'PATERNITY LEAVE'])
@@ -450,10 +457,12 @@ class LeaveLedgerCtrl extends Controller
                 ->get();
 
             foreach ($filed_leave as $leave) {
+
                 $date_from = date('Y-m-d', strtotime($leave->dFrom));
                 $date_to = date('Y-m-d', strtotime($leave->dTo));
 
                 $col = $leave['LvType'] == 'SICK LEAVE' ? 'sl' : ($leave['LvType'] == 'VACATION LEAVE' ? 'vl' : 'el');
+
 
                 $dtr = DTRFinal::selectRaw("empid, trdate, COALESCE($col,0) as $col, absent")
                     ->whereBetween('trdate', [$date_from, $date_to])
@@ -462,7 +471,7 @@ class LeaveLedgerCtrl extends Controller
                     ->groupBy("empid", "trdate", $col, "absent")
                     ->get();
 
-                if($leave['LvType'] != 'EMERGENCY LEAVE') {
+                if ($leave['LvType'] != 'EMERGENCY LEAVE') {
                     $cred = floatval($dtr->sum($col));
 
                     if ($leave['LvType'] == 'SICK LEAVE') {
@@ -472,21 +481,24 @@ class LeaveLedgerCtrl extends Controller
                     }
                 }
 
-                if($leave['LvType'] == 'EMERGENCY LEAVE') {
+                if ($leave['LvType'] == 'EMERGENCY LEAVE') {
+
                     foreach ($dtr as $tr) {
-                        if ((float) $tr->$col > 0) {
+                        if ((float) $tr->$col >= 0.5) {
                             $used_vl += floatval($tr->$col);
-                        } elseif ((float) $tr->$col === 0 && (float) $tr->absent == 0) {
+                        } elseif ((float) $tr->$col == 0 && (float) $tr->absent == 0) {
                             $used_vl += (float) $leave['NumDays'] == 0.5 ? 0.5 : 1;
                         }
                     }
                 }
-
-
             }
 
-            $ee['used_sl'] = $used_sl;
-            $ee['used_vl'] = $used_vl;
+            $ee['earned_sl'] = round($total_earned?->earned_sl ? $total_earned->earned_sl : 0, 2);
+            $ee['earned_vl'] = round($total_earned?->earned_vl ? $total_earned->earned_vl : 0, 2);
+            $ee['used_sl'] = round($used_sl, 2);
+            $ee['used_vl'] = round($used_vl, 2);
+            $ee['remaining_sl'] = round(floatval($total_earned?->earned_sl ? $total_earned->earned_sl : 0) - $used_sl, 2);
+            $ee['remaining_vl'] = round(floatval($total_earned?->earned_vl ? $total_earned->earned_vl : 0) - $used_vl, 2);
         }
 
         return $ee_involved;
