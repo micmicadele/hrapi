@@ -8,6 +8,9 @@ use App\Models\Libraries\LBUsers;
 use App\Models\Libraries\LeaveHistory;
 use App\Models\Other\HistoryTracker;
 use App\Models\PayrollExtraction\DTRFinal;
+use App\Models\PayrollExtraction\LVMgt;
+use App\Models\PayrollExtraction\PayMaster;
+use App\Models\PayrollExtraction\SMPayMaster;
 use App\Models\PayrollExtraction\tEmployee;
 use DateTime;
 use Illuminate\Http\Request;
@@ -342,7 +345,79 @@ class HelpersCtrl extends Controller
             return array_combine($headers, $row);
         }, $data);
 
-
         return response()->json($associativeData);
+    }
+
+    public function extractLeaveDetails($year)
+    {
+        set_time_limit(0);
+        $data = LeaveHistory::selectRaw('RTRIM(tEmployee.Wname) as Name, tEmployee.EmpID, CAST(vlearned as float) as starting_vl, CAST(slearned as float) as starting_sl')
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'hr_tbl_leavehist.empid')
+            ->where('nyear', '=', $year)
+            ->where('Division', '!=', 'Eternal Gardens - Head Office')
+            ->where('PayFreq', '!=', 'Monthly')
+            ->orderBy('tEmployee.Wname', 'asc')
+            ->orderBy('tEmployee.Division', 'asc')
+            ->get();
+
+        foreach ($data as &$val) {
+            $val->starting_vl = round($val->starting_vl, 2);
+            $val->starting_sl = round($val->starting_sl, 2);
+
+            $query = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT
+            DTRFinal.empid as empid,
+            tEmployee.Division,
+            DTRFinal.trdate,
+            tEmployee.PayFreq,
+            COALESCE(DTRFinal.sl,0) as total_sl,
+            COALESCE(DTRFinal.vl,0) as total_vl,
+            COALESCE(DTRFinal.el,0) as total_el
+            FROM DTRFinal
+            LEFT JOIN tEmployee
+            ON DTRFinal.empid = tEmployee.EmpID
+            WHERE tEmployee.EmpID = ? and DTRFinal.trdate between ? and ? group by DtrFinal.empid,tEmployee.PayFreq,division,trdate,dtrfinal.sl,dtrfinal.vl,dtrfinal.el
+            ) as unique_entries"));
+
+            $query->selectRaw(
+                'SUM(total_sl) as total_sl,SUM(total_vl) as total_vl,SUM(total_el) as total_el'
+            );
+
+            $compiled = $query->setBindings([$val->EmpID, '2024-01-01', '2024-12-31'])
+                ->first();
+
+            if (!empty($compiled)) {
+                $val->ending_vl =  round($val->starting_vl - (floatval($compiled->total_vl) + floatval($compiled->total_el)), 2);
+                $val->ending_sl = round($val->starting_sl - (floatval($compiled->total_sl)), 2);
+
+                $val->used_vl += round(floatval($compiled->total_vl) + floatval($compiled->total_el), 2);
+                $val->used_sl += round(floatval($compiled->total_sl), 2);
+
+                $val->filed_vl = '';
+                $val->filed_el = '';
+                $val->filed_sl = '';
+
+                $filed_leaves = LVMgt::selectRaw('cast(dfrom as date) as date, lvtype')
+                    ->where('empid', '=', $val->EmpID)
+                    ->whereBetween('dFrom', ['2024-01-01', '2024-12-31'])
+                    ->whereBetween('dTo', ['2024-01-01', '2024-12-31'])
+                    ->get();
+
+                foreach ($filed_leaves as $lv) {
+                    if ($lv->lvtype == 'VACATION LEAVE') {
+                        $val->filed_vl .= $lv->date . ',';
+                    }
+
+                    if ($lv->lvtype == 'SICK LEAVE') {
+                        $val->filed_sl .= $lv->date . ',';
+                    }
+
+                    if ($lv->lvtype == 'EMERGENCY LEAVE') {
+                        $val->filed_el .= $lv->date . ',';
+                    }
+                }
+            }
+        }
+
+        return $data;
     }
 }

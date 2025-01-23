@@ -4,13 +4,17 @@ namespace App\Http\Controllers\Payroll;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\Holiday;
+use App\Models\Libraries\LeaveHist;
 use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Other\HistoryTracker;
+use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\OTDetails;
 use App\Models\PayrollExtraction\PayMaster;
+use App\Models\PayrollExtraction\RefinalizationRequest;
 use App\Models\PayrollExtraction\SMPayMaster;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\PayrollExtraction\tEmployee;
@@ -18,8 +22,10 @@ use App\Models\PayrollExtraction\tEmployeeStatus;
 use App\Models\Reports\HRTmane;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class AttendanceSummaryCtrl extends Controller
 {
@@ -51,10 +57,21 @@ class AttendanceSummaryCtrl extends Controller
             return response()->json(['message' => 'Data has already been processed!', 'data' => $processed_summarized_dtr, 'status' => 200], 200);
         }
 
+        $history_data = (object) [
+            'program_name' => 'HRv2',
+            'action_type' => 'Finalization of ' . $request->pay_freq . ' - ' . $request->division . ' on pay period - month of ' . $pay_month_name . ' on year ' . $request->pay_year,
+            'UserID' => $request?->UserID ? $request->UserID : '',
+        ];
+
+        $helper = new HelpersCtrl();
+
+        $helper->saveTransactionHistory($history_data);
+
         $details = (object) [
             'pmonth' => $pay_month_name,
             'pyear' => $request->pay_year,
             'division' => trim($request->division),
+            'pay_freq' => $request->pay_freq,
         ];
 
         $this->reFinalizeDTR($details);
@@ -69,6 +86,7 @@ class AttendanceSummaryCtrl extends Controller
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tempDtrFinal.empid')
             ->where('tEmployee.eRem', 'Active')
             ->where('tEmployee.division', '=', trim($request->division))
+            ->where('tEmployee.PayFreq', '=', trim($request->pay_freq))
             ->where('tEmployee.payrollinclusion', '=', 1)
             ->where(function ($query) use ($new_date) {
                 $query->where('tEmployee.PayrollCutoff', '=', null)
@@ -87,7 +105,7 @@ class AttendanceSummaryCtrl extends Controller
 
         $history_data = (object) [
             'program_name' => 'HRv2',
-            'action_type' => 'ATTENDANCE EXTRACTION of ' . $request->division,
+            'action_type' => 'ATTENDANCE EXTRACTION of ' . $request->pay_freq . ' - ' . $request->division,
             'UserID' => $request->UserID,
         ];
 
@@ -287,6 +305,7 @@ class AttendanceSummaryCtrl extends Controller
             $ot_code = (int) $dtr->otcode;
             $ob = (float) $dtr->ob;
             $wfh = (float) $dtr->wfh;
+            $sus = (float) $dtr->sus;
 
             //get rest day based on time id
             if ($absent <= 0.5) {
@@ -332,8 +351,8 @@ class AttendanceSummaryCtrl extends Controller
                 }
 
                 //HOLIDAY WORK
-                //if inside holiday, deduct ob,wfh,rd count
-                if ($is_holiday >= 1) {
+                //if inside holiday, deduct ob,wfh,rd,sus count
+                if ($is_holiday >= 1 && $sus <= 0) {
 
                     if ($ob > 0) {
                         $total_ob -= $ob;
@@ -364,7 +383,9 @@ class AttendanceSummaryCtrl extends Controller
                     }
                 } else {
                     //deduct total rest day if employee has ot today
-                    if ($rest_days == $today && ($ot_code == 2 || $ot_code == 4 || $ot_code == 5 || $ot_code == 8)) {
+                    if ($rest_days == $today && $sus > 0) {
+                        $total_rest_days = $total_rest_days;
+                    } elseif ($rest_days == $today && ($ot_code == 2 || $ot_code == 4 || $ot_code == 5 || $ot_code == 8)) {
                         //if ob is 0.5
                         if ($ob >= 0.5) {
                             $total_rest_days -= $ob;
@@ -373,7 +394,9 @@ class AttendanceSummaryCtrl extends Controller
                         }
                     } elseif ($rest_days == $today && $ob >= 0.5) {
                         $total_rest_days -= $ob;
-                    } elseif ($ob >= 0.5 && $wfh >= 0.5) {
+                    }
+
+                    if ($ob >= 0.5 && $wfh >= 0.5) {
                         if ($ob == 1 && $wfh == 1) {
                             $total_ob -= 1;
                         }
@@ -396,10 +419,9 @@ class AttendanceSummaryCtrl extends Controller
         // if (trim($employee_details->pay_freq) == 'Semi-Monthly') {
         //     $less_8_discreps = $ot_rendered['rd_less_8_ot'] + $ot_rendered['legal_less_8_ot']  + $ot_rendered['special_less_8_ot'];
         // }
-
-        $discreps = $sum_val->sum_absent +  $total_ob +  $sum_val->sum_sus +  $total_rest_days
-            +  $sum_val->sum_vl +  $sum_val->sum_el +  $sum_val->sum_sl  +  $sum_val->sum_bl +  $total_wfh + $sum_val->sum_ml +
-            $sum_val->sum_pl +  $special_holiday +  $legal_holiday +  $ot_rendered['legal_ot'] +  $ot_rendered['special_ot'] +
+        $discreps = $sum_val->sum_absent +  $total_ob +  $sum_val->sum_sus + $total_rest_days +
+            $sum_val->sum_vl + $sum_val->sum_el + $sum_val->sum_sl + $sum_val->sum_bl + $total_wfh + $sum_val->sum_ml +
+            $sum_val->sum_pl + $special_holiday + $legal_holiday + $ot_rendered['legal_ot'] + $ot_rendered['special_ot'] +
             $ot_rendered['rd_ot'] + $less_8_discreps;
 
         //add up total days worked
@@ -499,14 +521,18 @@ class AttendanceSummaryCtrl extends Controller
         //fetch all data included in extraction
         $data = AttendanceSummary::where('pmonth', '=', trim($pay_month_name))
             ->where('pyear', '=', $request->pay_year)
-            ->where('division', '=', trim($request->division))->orderBy('wname')->get();
+            ->where('division', '=', trim($request->division))
+            ->where('pay_freq', '=', trim($request->pay_freq))
+            ->orderBy('wname')
+            ->get();
 
         //attach ot details para hindi mahirapan si marvin
         foreach ($data as $ot) {
             $ot_details = OTDetails::where('empid', '=', $ot->empid)
                 ->where('pmonth', '=', trim($pay_month_name))
                 ->where('pyear', '=', $request->pay_year)
-                ->where('division', '=', trim($request->division))->get();
+                ->where('division', '=', trim($request->division))
+                ->get();
 
             array_push($merged_attendance_and_ot, ['attendance' => $ot] + ['ot' => $ot_details]);
         }
@@ -601,8 +627,30 @@ class AttendanceSummaryCtrl extends Controller
 
     public function reFinalizeDTR(object $details)
     {
-        AttendanceSummary::where('pmonth', '=', $details->pmonth)->where('pyear', '=', $details->pyear)->where('division', '=', $details->division)->delete();
-        OTDetails::where('pmonth', '=', $details->pmonth)->where('pyear', '=', $details->pyear)->where('division', '=', $details->division)->delete();
+        $conditions = [
+            ['pmonth', '=', $details->pay_month],
+            ['pyear', '=', $details->pay_year],
+            ['division', '=', $details->division],
+        ];
+
+        // Fetch employee IDs based on conditions
+        $attendanceEmpIds = AttendanceSummary::where($conditions)
+            ->where('pay_freq', '=', $details->pay_freq)
+            ->pluck('empid')
+            ->toArray();
+
+        if (!empty($attendanceEmpIds)) {
+            // Delete OT Details
+            OTDetails::where($conditions)
+                ->whereIn('empid', $attendanceEmpIds)
+                ->delete();
+
+            // Delete Attendance Summary
+            AttendanceSummary::where($conditions)
+                ->where('pay_freq', '=', $details->pay_freq)
+                ->whereIn('empid', $attendanceEmpIds)
+                ->delete();
+        }
     }
 
     public function getAbsencesReport($month, $year, $UserID)
@@ -635,6 +683,7 @@ class AttendanceSummaryCtrl extends Controller
 
     public function getTMANEReport($month, $year, $UserID)
     {
+        set_time_limit(0);
         $pay_month_name = DateTime::createFromFormat('!m', intval($month))->format('F');
 
         $date_periods = $this->dateRangeHandler($month <= 1 ? $year - 1 : $year, $month <= 1 ? 12 : $month - 1);
@@ -784,39 +833,47 @@ class AttendanceSummaryCtrl extends Controller
 
     public function queryBuilder($type, $date_periods, $key)
     {
+        if ($type == 'PERFECT ATTENDANCE') {
+            $data = $this->perfectAttendance($date_periods, $key);
+
+            return $data;
+        }
+
         $queries = (array) [
-            'TARDINESS' => (object) ['query' => 'DtrFinal.late > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(late) as freq, FLOOR(SUM(late) / 60) as total'],
-            'SUSPENSION' => (object) ['query' => 'DtrFinal.sus > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(sus) as freq, SUM(sus) as total'],
-            'ABSENTEEISM' => (object) ['query' => 'DtrFinal.absent>0 and DtrFinal.Excused=0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(absent) as freq, SUM(absent) as total'],
-            'SICK LEAVE' => (object) ['query' => 'DtrFinal.sl > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(sl) as freq, SUM(sl) as total'],
-            'VACATION LEAVE' => (object) ['query' => 'DtrFinal.vl > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(vl) as freq, SUM(vl) as total'],
-            'MATERNITY LEAVE' => (object) ['query' => 'DtrFinal.ml > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(ml) as freq, SUM(ml) as total'],
-            'PATERNITY LEAVE' => (object) ['query' => 'DtrFinal.pl > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(pl) as freq, SUM(pl) as total'],
-            'BEREAVEMENT LEAVE' => (object) ['query' => 'DtrFinal.bl > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(bl) as freq, SUM(bl) as total'],
-            'PERFECT ATTENDANCE' => (object) ['query' => 'DtrFinal.late = 0 and DtrFinal.sl = 0 and DTRFinal.el = 0', 'select' => "COUNT(DISTINCT(empid)) as ee_count,  '0' as freq, '0' as total"],
-            'OVERTIME' => (object) ['query' => 'DtrFinal.ot > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(ot) as freq, FLOOR(SUM(ot) / 60) as total'],
+            'TARDINESS' => (object) ['query' => 'AND (DtrFinal.late > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(late) as freq, FLOOR(SUM(late) / 60) as total'],
+            'SUSPENSION' => (object) ['query' => ' AND (DtrFinal.sus > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(sus) as freq, SUM(sus) as total'],
+            'ABSENTEEISM' => (object) ['query' => ' AND (DtrFinal.absent>0 and DtrFinal.Excused=0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(absent) as freq, SUM(absent) as total'],
+            'SICK LEAVE' => (object) ['query' => ' AND (DtrFinal.sl > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(sl) as freq, SUM(sl) as total'],
+            'VACATION LEAVE' => (object) ['query' => ' AND (DtrFinal.vl > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(vl) as freq, SUM(vl) as total'],
+            'MATERNITY LEAVE' => (object) ['query' => ' AND (DtrFinal.ml > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(ml) as freq, SUM(ml) as total'],
+            'PATERNITY LEAVE' => (object) ['query' => ' AND (DtrFinal.pl > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(pl) as freq, SUM(pl) as total'],
+            'BEREAVEMENT LEAVE' => (object) ['query' => ' AND (DtrFinal.bl > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(bl) as freq, SUM(bl) as total'],
+            'OVERTIME' => (object) ['query' => 'AND DtrFinal.ot > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(ot) as freq, FLOOR(SUM(ot) / 60) as total'],
         ];
 
+        $select_cols =
+            'DTRFinal.trdate,
+                    COALESCE(DTRFinal.late, 0) as late,
+                    COALESCE(DTRFinal.sus, 0) as sus,
+                    COALESCE(DTRFinal.absent, 0) as absent,
+                    COALESCE(DTRFinal.sl, 0) as sl,
+                    COALESCE(DTRFinal.el, 0) as el,
+                    COALESCE(DTRFinal.vl, 0) as vl,
+                    COALESCE(DTRFinal.pl, 0) as pl,
+                    COALESCE(DTRFinal.ml, 0) as ml,
+                    COALESCE(DTRFinal.bl, 0) as bl,
+                    COALESCE(DTRFinal.ot, 0) as ot';
 
-        $query = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT 
-                        DTRFinal.empid as empid, 
-                        tEmployee.Division, 
-                        DTRFinal.trdate,
-                        COALESCE(DTRFinal.late, 0) as late,  
-                        COALESCE(DTRFinal.sus, 0) as sus,
-                        COALESCE(DTRFinal.absent, 0) as absent,
-                        COALESCE(DTRFinal.sl, 0) as sl, 
-                        COALESCE(DTRFinal.el, 0) as el, 
-                        COALESCE(DTRFinal.vl, 0) as vl, 
-                        COALESCE(DTRFinal.pl, 0) as pl, 
-                        COALESCE(DTRFinal.ml, 0) as ml,
-                        COALESCE(DTRFinal.bl, 0) as bl,  
-                        COALESCE(DTRFinal.ot, 0) as ot
+        $query = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT
+                        DTRFinal.empid as empid,
+                        tEmployee.Division,
+                         " . $select_cols . "
+
                   FROM DTRFinal
-                  LEFT JOIN tEmployee 
+                  LEFT JOIN tEmployee
                   ON DTRFinal.empid = tEmployee.EmpID
-                  WHERE DTRFinal.trdate between ? and ? 
-                  AND (" . $queries[$type]->query . ")
+                  WHERE DTRFinal.trdate between ? and ?
+                 " . $queries[$type]->query . "
                 ) as unique_entries"));
 
 
@@ -854,5 +911,317 @@ class AttendanceSummaryCtrl extends Controller
         }
 
         return $data;
+    }
+
+    public function perfectAttendance($date_periods, $key)
+    {
+        $employee_attendance = array();
+        $discrepancies = array();
+
+        $Employees = EmployeeInformation::select('EmpID', DB::raw('RTRIM(Wname)'), 'Division', 'PayFreq')
+            ->where('LevelID', '>=', 3)
+            ->where('eRem', '=', 'Active')
+            ->whereNotIn('EmpID', function ($query) {
+                $query->select('EmpID')
+                    ->from('tbl_ExcludedAttendance');
+            })
+            ->where('EmpID', '<', 4000)
+            ->orderBy('Wname')
+            ->get();
+
+        foreach ($Employees as $ee) {
+
+            //if with sl,el,ml,pl,bl do not include in attendance
+            $with_leave = LeaveHist::select('EmpID')
+                ->where('EmpID', '=', $ee->EmpID)
+                ->where('FinalStatus', '=', 1)
+                ->whereIn('LeaveType', ['SL', 'EL', 'ML', 'PL', 'BL'])
+                ->whereBetween('StartDate', [$date_periods->start_period, $date_periods->end_period])
+                ->first();
+
+            //check leavehist checker
+            if (empty($with_leave)) {
+                //then check attendance
+                $dtr = DTRFinal::select(
+                    DB::raw('SUM(late+absent+sus+ut+wfh) as total_discreps'),
+                    'late',
+                    'sl',
+                    'sus',
+                    'absent',
+                    'trdate',
+                    'wfh',
+                    'vl',
+                )
+                    ->where('empid', '=', $ee->EmpID)
+                    ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+                    ->groupBy('trdate', 'sl', 'sus', 'absent', 'late', 'wfh', 'vl')
+                    ->get();
+
+                //loop dtr to get info
+                foreach ($dtr as $records) {
+                    $trdate = date('Y-m-d', strtotime($records->trdate));
+
+                    if ((float) $records->wfh == 0) {
+                        //employees with wfh are not included
+                        if ((float) $records->total_discreps > 0) {
+                            //validation of absent
+                            if ((float) $records->absent > 0) {
+                                $table_name = '';
+                                //validate absent if with adjustment
+                                switch (true) {
+                                    case $ee->PayFreq == 'Monthly':
+                                        $table_name = 'tAdjustment';
+                                        break;
+
+                                    default:
+                                        $table_name = 'tSMAdj';
+                                        break;
+                                }
+
+                                $adjustment = DB::table($table_name)
+                                    ->where('EmpId', $ee->EmpID)
+                                    ->whereRaw("left(Remarks,10)='$trdate'")
+                                    ->first();
+
+                                if (!empty($adjustment)) {
+                                    array_push($employee_attendance, $ee->EmpID);
+                                } else {
+                                    array_push($discrepancies, $ee->EmpID);
+                                }
+                                //
+                            } else {
+                                array_push($discrepancies, $ee->EmpID);
+                            }
+                            //
+                        } else if ((float) $records->vl >= 0.5) {
+
+                            $leave_data = DB::connection('sqlsrv')
+                                ->table('tLvMgt')
+                                ->where('EmpID', $ee->EmpID)
+                                ->where('LvType', '=', 'VACATION LEAVE')
+                                ->whereRaw('? between CAST(dFrom AS DATE) AND CAST(dTo AS DATE)', [$trdate])
+                                ->whereRaw('DATEDIFF(DAY,CAST(FileDate as date),CAST(dFrom as date)) < ?', [3])
+                                ->first();
+
+                            if (empty($leave_data)) {
+                                array_push($employee_attendance, $ee->EmpID);
+                            } else {
+                                array_push($discrepancies, $ee->EmpID);
+                            }
+                        } else {
+                            //add checker for late filing of lvobotwfh
+                            array_push($employee_attendance, $ee->EmpID);
+                        }
+                    } else {
+                        array_push($discrepancies, $ee->EmpID);
+                    }
+                }
+            }
+        }
+
+        //check final arrays
+        $final_emp = array();
+        $emp_attendance = array_unique($employee_attendance);
+        $discrep = array_unique($discrepancies);
+
+        foreach ($emp_attendance as $del_val) {
+            if (!in_array($del_val, $discrep)) {
+                array_push($final_emp, $del_val);
+            }
+        }
+
+        $ee = EmployeeInformation::selectRaw('COUNT(EmpID) as total')
+            ->whereIn('EmpID', $final_emp)
+            ->where('Division', $key == 'ho' ? '=' : '!=', 'Eternal Gardens - Head Office')
+            ->first();
+
+        return (object) ['ee_count' => $ee->total, 'freq' => 0, 'total' => 0];
+    }
+
+    protected $rules = [
+        'pay_month' => ['required'],
+        'pay_year' => ['required'],
+        'division' => ['required'],
+    ];
+
+    protected $messages = [
+        'pay_month.required' => 'Please indicate pay month!',
+        'pay_year.required' => 'Please indicate pay year!',
+        'division.required' => 'Please indicate division!',
+    ];
+
+    public function requestForRefinalization(Request $request)
+    {
+        $pay_month_name = DateTime::createFromFormat('!m', intval($request->pay_month))->format('F');
+
+        $is_processed = PayMaster::where('pmonth', '=', $pay_month_name)
+            ->where('pyear', '=', $request->pay_year)
+            ->first();
+
+            return $request;
+        if (!empty($is_processed)) {
+            //end process
+            return response()->json(['message' => 'Data has already been processed, can`t request for refinalization!'], 400);
+        }
+
+        $history_data = (object) [
+            'program_name' => 'HRv2',
+            'action_type' => 'Request for re-finalization of ' . $request->division . ' division(s) on pay period - month of ' . $pay_month_name . ' on year ' . $request->pay_year,
+            'UserID' => $request?->UserID ? $request->UserID : '',
+        ];
+
+        $helper = new HelpersCtrl();
+
+        $helper->saveTransactionHistory($history_data);
+
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $check_if_requested = $this->checkIfDuplicate($request);
+
+        if ($check_if_requested) {
+            return response()->json(['message' => 'This request has already been made, please check and try again!'], 400);
+        }
+
+        try {
+
+            $save = RefinalizationRequest::create($request);
+
+            if ($save) {
+                Notification::create([
+                    'EmpID' =>  350,
+                    'transaction_id' => $save->id,
+                    'transaction_type' => '13',
+                    'remarks' => 'Request for refinalization of DTR!',
+                    'status' => 0,
+                ]);
+            }
+
+            return response()->json(['message' => 'Request for re-finalization has been fowarded, please wait for approval!'], 200);
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage(),
+            ]);
+        }
+    }
+
+    public function approveRequest(Request $request)
+    {
+        try {
+            foreach ($request->Data as $value) {
+
+                $request->validate([
+                    'Data' => 'required',
+                    'action' => 'required',
+                ]);
+
+                $next_approver = (array) [
+                    350 => null,
+
+                ];
+
+                $id = $value['id'];
+
+                $refinalization = RefinalizationRequest::find($id);
+
+                $status = 0;
+                $approver = $value['approver'];
+
+                if (is_null($next_approver[$approver]) && $value['action'] == 'Approved') {
+                    $status = 1;
+                } elseif ($value['action'] == 'Disapproved') {
+                    $status = 2;
+                }
+
+                $is_processed = PayMaster::where('pmonth', '=', $refinalization->pay_month)
+                    ->where('pyear', '=', $refinalization->pay_year)
+                    ->first();
+
+                if (empty($is_processed)) {
+                    $conditions = [
+                        ['pmonth', '=', $refinalization->pay_month],
+                        ['pyear', '=', $refinalization->pay_year],
+                        ['division', '=', $refinalization->division],
+                    ];
+
+                    // Fetch employee IDs based on conditions
+                    $attendanceEmpIds = AttendanceSummary::where($conditions)
+                        ->where('pay_freq', '=', $refinalization->pay_freq)
+                        ->pluck('empid')
+                        ->toArray();
+
+                    if (!empty($attendanceEmpIds)) {
+                        // Delete OT Details
+                        OTDetails::where($conditions)
+                            ->whereIn('empid', $attendanceEmpIds)
+                            ->delete();
+
+                        // Delete Attendance Summary
+                        AttendanceSummary::where($conditions)
+                            ->where('pay_freq', '=', $refinalization->pay_freq)
+                            ->whereIn('empid', $attendanceEmpIds)
+                            ->delete();
+
+                        // Delete TempDTRFinal
+                        TempDTRFinal::where($conditions)
+                            ->whereIn('empid', $attendanceEmpIds)
+                            ->delete();
+                    }
+                } else {
+                    $status = 3;
+                }
+
+                //update notif
+                $this->disableNotif($id);
+                $refinalization->update(['approver' => $approver, 'status' => $status]);
+            }
+
+
+            return response()->json(['message' => 'DTR Refinalization request(s) has been ' . $request->action]);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function disableNotif($id)
+    {
+        Notification::where('transaction_type', '=', 13)
+            ->where('transaction_id', '=', $id)
+            ->update(['status' => 1]);
+    }
+
+    public function checkIfDuplicate($data)
+    {
+        $is_duplicate = false;
+
+        $data = RefinalizationRequest::where('pay_freq', '=', $data['pay_freq'])
+            ->where('pay_month', '=', $data['pay_month'])
+            ->where('pay_year', '=', $data['pay_year'])
+            ->where('division', '=', $data['division'])
+            ->where('status', '=', 0)
+            ->first();
+
+        if (!empty($data)) {
+            $is_duplicate = true;
+        }
+
+        return $is_duplicate;
+    }
+
+    public function fetchAllRequests($month, $year)
+    {
+        $pay_month_name = DateTime::createFromFormat('!m', intval($month))->format('F');
+
+        $data = RefinalizationRequest::where('pay_year', '=', $year)
+        ->where('pay_month', '=', $pay_month_name)
+        ->get();
+
+        return response()->json($data);
     }
 }

@@ -11,13 +11,15 @@ class Menu extends Model
     protected $connection = 'sqlsrv';
 
     protected $table = 'hr_user_access_menu';
+    protected $primaryKey = 'emp_id';
 
     protected $fillable = [
         'emp_id',
         'menu_id',
         'division',
-        'pay_freq',
-        'added_by',
+        'payfreq',
+        'access_level',
+        'modified_by',
         'modified_at',
     ];
 

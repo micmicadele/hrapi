@@ -261,13 +261,14 @@ Route::group(
 Route::group(
     ['prefix' => 'reports/leave-ledger'],
     function () {
-        Route::get('/{year}', [LeaveLedgerCtrl::class, 'index']);
+        Route::get('/fetch-total-used-leave-credits', [LeaveLedgerCtrl::class, 'extractDiscrepancies']);
+        Route::get('/get-leave-details/{year}', [HelpersCtrl::class, 'extractLeaveDetails']);
         Route::get('/{EmpID}/{year}', [LeaveLedgerCtrl::class, 'show']);
-        Route::patch('/edit-leave-credits/{EmpID}', [LeaveLedgerCtrl::class, 'update']);
+        Route::get('/{year}', [LeaveLedgerCtrl::class, 'index']);
         Route::post('/generate-new-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOnDateRange']);
         Route::post('/generate-all-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOfAllEmployees']);
         Route::post('/generate-finalized-leave-report/{type}', [LeaveLedgerCtrl::class, 'getPaidLeave']);
-        //  Route::post('/load-ledger', [HelpersCtrl::class, 'fixDtrFinalCol']);
+        Route::patch('/edit-leave-credits/{EmpID}', [LeaveLedgerCtrl::class, 'update']);
     }
 );
 
@@ -622,6 +623,7 @@ Route::group(
 Route::group(
     ['prefix' => 'utility/dtr'],
     function () {
+        Route::get('/get-refinalization-requests/{month}/{year}', [AttendanceSummaryCtrl::class, 'fetchAllRequests']);
         Route::get('/print-tmane-report/{month}/{year}/{UserID}', [AttendanceSummaryCtrl::class, 'getTMANEReport']);
         Route::get('/absences-report/{month}/{year}/{UserID}', [AttendanceSummaryCtrl::class, 'getAbsencesReport']);
         Route::get('/breakDown/{EmpID}/{year}', [ThirteenthMonthAttendance::class, 'showBreakdown']);
@@ -629,7 +631,9 @@ Route::group(
         Route::get('/cutoff/{year}', [AttendanceSummaryCtrl::class, 'getCutOff']);
         Route::post('/finalizeYearlySummary', [ThirteenthMonthAttendance::class, 'extractionOfThirteenthMonth']);
         Route::post('/generateExcel', [ThirteenthMonthAttendance::class, 'extractToExcel']);
+        Route::post('/re-finalize', [AttendanceSummaryCtrl::class, 'requestForRefinalization']);
         Route::post('/finalize', [AttendanceSummaryCtrl::class, 'finalizationOfDTR']);
+        Route::patch('/approve', [AttendanceSummaryCtrl::class, 'approveRequest']);
     }
 );
 
@@ -658,12 +662,13 @@ Route::group(
         Route::delete('/{id}', [LogsEncoderCtrl::class, 'delete']);
     }
 );
- 
+
 //sss
 Route::group(
     ['prefix' => 'libraries/sss'],
     function () {
         Route::get('/{type}', [SSSCtrl::class, 'index']);
+        Route::post('', [SSSCtrl::class, 'store']);
     }
 );
 
@@ -745,7 +750,7 @@ Route::group(
         //jd
         Route::get('/jd/{id}', [LibraryCtrl::class, 'getJobDescription']);
         //branches
-        Route::get('/branches', [LibraryCtrl::class, 'getBranches']);
+        Route::get('/branches/{EmpID}/{type}', [LibraryCtrl::class, 'getBranches']);
         //employees
         //Route::get('/active', [LibraryCtrl::class, 'getActiveEmployees']);
         //cutoff

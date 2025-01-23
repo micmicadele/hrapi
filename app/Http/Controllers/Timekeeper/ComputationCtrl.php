@@ -198,7 +198,7 @@ class ComputationCtrl extends Controller
         $data_fetch = new DataFetchCtrl();
         $date_periods = $helper->dateRangeHandler((int) $year, (int) $month);
 
-        //check if there is finalized data
+        //  check if there is finalized data
         $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
 
         if (!empty($is_finalized)) {
@@ -363,9 +363,9 @@ class ComputationCtrl extends Controller
                     $noEL = 1;
                 }
 
-                if ($total_emergency_leave > 5 || $total_vacation_leave <= 0) {
+                if (($emergency_leave > 0  && $total_emergency_leave > 5) || ($emergency_leave > 0 && $total_vacation_leave <= 0)) {
                     $emergency_leave = 0;
-                } elseif (($total_emergency_leave == 0.5 || $total_vacation_leave == 0.5)) {
+                } elseif ($emergency_leave == 0.5 && ($total_emergency_leave >= 0.5 || $total_vacation_leave >= 0.5)) {
                     $emergency_leave = 0.5;
                 }
 
@@ -391,11 +391,15 @@ class ComputationCtrl extends Controller
                 }
 
                 // VL
-                if ($vacation_leave > 0 && $total_vacation_leave <= 0 && !$holiday['is_holiday']) {
-                    if ($rendered_logs['no_of_logs'] == $required_logs['no_of_logs']) {
+                if ($vacation_leave >= 0.5 && $total_vacation_leave <= 0 && !$holiday['is_holiday']) {
+
+                    $parameter = $employee_details->Division == 'Eternal Gardens - Head Office' ? 7 : 6;
+
+                    if ($rendered_logs['no_of_logs'] == $required_logs['no_of_logs'] && $total_hours_rendered >= $parameter) {
                         $noVL = 0;
                         $absent = 0;
                     } else {
+
                         $noVL = 1;
                         // pass the value to absent and minus it to wfh -kerbs
                         // basically, kapag nag vl sila tas walang credit
@@ -404,6 +408,8 @@ class ComputationCtrl extends Controller
                         $work_from_home -= $vacation_leave;
                     }
                 }
+
+
 
                 if ($total_vacation_leave <= 0 || $emergency_leave > 0) {
                     $vacation_leave = 0;

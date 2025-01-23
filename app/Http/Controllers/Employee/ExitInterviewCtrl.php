@@ -359,11 +359,11 @@ class ExitInterviewCtrl extends Controller
             sum(case when check7 = '1' then 1 else 0 end) as pay_issue,
             sum(case when check8 = '1' then 1 else 0 end) as others,
             STUFF((
-                    SELECT 
+                    SELECT
                         CONCAT(CASE WHEN check8 = '1' THEN question1 ELSE '' END, ', ')
-                    FROM 
+                    FROM
                         tEmployee_exit
-                    WHERE 
+                    WHERE
                         separation between '" . $start_date . "' and '" . $end_date . "' and check8 = '1'
                     FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 2, '') AS concatenated_answers"
         )
@@ -372,7 +372,7 @@ class ExitInterviewCtrl extends Controller
 
         $data->start_date = $start_date;
         $data->end_date = $end_date;
- 
+
         $pdf = Pdf::loadView('ExitInterview.print_summary_report', ['data' => $data])->setPaper('letter', 'portrait');
         return $pdf->stream('exit_interview_summary_report_' . $start_date . '_' . $end_date . ".pdf"); // ->stream
     }
