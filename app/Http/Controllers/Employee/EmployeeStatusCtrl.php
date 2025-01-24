@@ -36,9 +36,6 @@ class EmployeeStatusCtrl extends Controller
     }
 
 
-
-
-
     public function show(string $empid)
     {
         $data = tEmployeeStatus::select(

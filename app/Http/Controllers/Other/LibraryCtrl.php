@@ -12,6 +12,7 @@ use App\Models\Libraries\LBUsers;
 use App\Models\Libraries\PayingCompany;
 use App\Models\Libraries\Position;
 use App\Models\Libraries\TimeSchedLibrary;
+use App\Models\Other\Menu;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\tEmployee;
 use Illuminate\Support\Facades\DB;
@@ -19,16 +20,34 @@ use Illuminate\Http\Request;
 
 class LibraryCtrl extends Controller
 {
-    public function getBranches()
+    public function getBranches($EmpID, $type)
     {
-        $branches = BranchLibrary::select('brloc', 'brcode')
-            ->whereIn('Company', ['EGMPC', 'CREMATORY', 'MORTUARY', 'VENTURES', 'KIA', 'GARDEN PAWS'])
-            ->orderBy('brloc', 'asc')
+        $BrCodes = array();
+
+        $division = EmployeeInformation::select('BrCode')
+            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
+            ->where('EmpID', '=', $EmpID)
+            ->first();
+
+        $menu = Menu::select('*')->where('emp_id', '=', $EmpID)->first();
+
+        if (!empty($division) && empty($menu)) {
+            $BrCodes[] = $division->BrCode;
+        } else {
+            $BrCodes = $menu->division ? explode(',', $menu->division) : [];
+        }
+
+        $query = BranchLibrary::selectRaw('brloc, RTRIM(brcode) as brcode')
+            ->whereIn('Company', ['EGMPC', 'CREMATORY', 'MORTUARY', 'VENTURES', 'KIA', 'GARDEN PAWS']);
+
+        if ($type == 'restricted') {
+            $query->whereIn('BrCode', $BrCodes);
+        }
+
+        $branches = $query->orderBy('brloc', 'asc')
             ->get();
 
-        if ($branches) {
-            return response()->json($branches);
-        }
+        return response()->json($branches);
     }
 
     public function getDepartments()

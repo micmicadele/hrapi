@@ -7,6 +7,8 @@ use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Libraries\LeaveHistory;
 use App\Models\PayrollExtraction\Adjustment;
 use App\Models\PayrollExtraction\AdjustmentRequest;
+use App\Models\PayrollExtraction\DTRFinal;
+use App\Models\PayrollExtraction\LVMgt;
 use App\Models\PayrollExtraction\SMAdjustment;
 use App\Models\PayrollExtraction\tEmployee;
 use DateTime;
@@ -27,11 +29,7 @@ class LeaveLedgerCtrl extends Controller
         'numeric' => 'Values must be proper numeric values!',
         'required' => 'Please indicate values',
     ];
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
+
     public function index($year)
     {
         $table = $year < date('Y') ? 'hr_tbl_leavehist_hist' : 'hr_tbl_leavehist';
@@ -51,44 +49,40 @@ class LeaveLedgerCtrl extends Controller
             ->orderBy('tEmployee.wname', 'asc')
             ->get();
 
+        foreach ($data as &$value) {
 
-        if (count($data) > 0) {
-            foreach ($data as &$value) {
+            $used_leave = $this->getUserLeave($year, $value['EmpID']);
 
-                $used_leave = $this->getUserLeave($year, $value['EmpID']);
+            $earned_vl  = $value['Earned_VL'] ? $value['Earned_VL'] : 0;
+            $earned_sl = $value['Earned_SL'] ? $value['Earned_SL'] : 0;
 
-                $earned_vl  = $value['Earned_VL'] ? $value['Earned_VL'] : 0;
-                $earned_sl = $value['Earned_SL'] ? $value['Earned_SL'] : 0;
+            $value['Used_VL'] = floatval($used_leave->sum_vl) +  floatval($used_leave->sum_el);
+            $value['Used_SL'] = floatval($used_leave->sum_sl);
 
-                $value['Used_VL'] = floatval($used_leave->sum_vl) +  floatval($used_leave->sum_el);
-                $value['Used_SL'] = floatval($used_leave->sum_sl);
+            $value['Remaining_VL'] = floatval($earned_vl) - (floatval($used_leave->sum_vl) +  floatval($used_leave->sum_el));
+            $value['Remaining_SL'] = floatval($earned_sl) - (floatval($used_leave->sum_sl));
 
-                $value['Remaining_VL'] = floatval($earned_vl) - (floatval($used_leave->sum_vl) +  floatval($used_leave->sum_el));
-                $value['Remaining_SL'] = floatval($earned_sl) - (floatval($used_leave->sum_sl));
-
-                $value['adj'] = $this->getAdjustedLeave($value['EmpID'], $year, $value['PayFreq'])->getData();
-            }
+            $value['adj'] = $this->getAdjustedLeave($value['EmpID'], $year, $value['PayFreq'])->getData();
         }
-
 
         return response()->json($data);
     }
 
     public function getUserLeave($year, $empid)
     {
-        $query = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT 
-                        DTRFinal.empid as empid, 
-                        RTRIM(Lname) + ' ' + RTRIM(Fname) + ' ' + LEFT(Mname, 1) as Wname, 
-                        tEmployee.Division, 
-                        DTRFinal.trdate, 
-                        COALESCE(DTRFinal.el, 0) as el, 
-                        COALESCE(DTRFinal.vl, 0) as vl, 
+        $query = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT
+                        DTRFinal.empid as empid,
+                        RTRIM(Lname) + ' ' + RTRIM(Fname) + ' ' + LEFT(Mname, 1) as Wname,
+                        tEmployee.Division,
+                        DTRFinal.trdate,
+                        COALESCE(DTRFinal.el, 0) as el,
+                        COALESCE(DTRFinal.vl, 0) as vl,
                         COALESCE(DTRFinal.sl, 0) as sl
                   FROM DTRFinal
-                  LEFT JOIN tEmployee 
+                  LEFT JOIN tEmployee
                   ON DTRFinal.empid = tEmployee.EmpID
-                  WHERE tEmployee.EmpID = ? 
-                  AND YEAR(DTRFinal.trdate) = ? 
+                  WHERE tEmployee.EmpID = ?
+                  AND YEAR(DTRFinal.trdate) = ?
                   AND (DTRFinal.vl > 0 OR DTRFinal.el > 0 OR DTRFinal.sl > 0)
                 ) as unique_entries"));
 
@@ -102,12 +96,6 @@ class LeaveLedgerCtrl extends Controller
         return $data;
     }
 
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
     public function update(Request $request, string $EmpID)
     {
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
@@ -139,30 +127,24 @@ class LeaveLedgerCtrl extends Controller
         $date_periods = $this->dateRangeHandler($year, 1);
 
         if ($pay_freq == 'Monthly') {
-            $data = Adjustment::select('minday as total', 'adjnumber', 'adjid', 'descript', 'uid', 'pmonth as date')
+            $data = Adjustment::selectRaw("minday as total, adjnumber, adjid, RTRIM(descript) as descript, uid, RTRIM(pmonth) as date")
                 ->where('empid', '=', $empid)
                 ->where('pyear', '=', $year)
                 ->whereIn('adjid', ['5', '6'])
-                ->orderBy('uid')
+                ->orderBy('adjnumber')
                 ->get();
         } else {
-            $data = SMAdjustment::select('minday as total', 'adjid', 'adjnumber', 'descript', 'startperiod as date')
+            $data = SMAdjustment::selectRaw('minday as total, adjid, adjnumber, RTRIM(descript) as descript, RTRIM(startperiod) as date')
                 ->where('startperiod', '=', $date_periods->start_period)
                 ->where('endperiod', '=', $date_periods->end_period)
                 ->whereIn('adjid', ['5', '6'])
-                ->orderBy('startperiod')
+                ->orderBy('adjnumber')
                 ->get();
         }
 
         return response()->json($data);
     }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function show($EmpID, $year)
     {
         try {
@@ -396,21 +378,21 @@ class LeaveLedgerCtrl extends Controller
             $request['Branches'] = 'All';
         }
 
-        $query = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT 
-                        DTRFinal.empid as empid, 
-                        RTRIM(Lname) + ' ' + RTRIM(Fname) + ' ' + LEFT(Mname, 1) as Wname, 
-                        tEmployee.Division, 
-                        DTRFinal.trdate, 
-                        COALESCE(DTRFinal.el, 0) as el, 
-                        COALESCE(DTRFinal.vl, 0) as vl, 
+        $query = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT
+                        DTRFinal.empid as empid,
+                        RTRIM(Lname) + ' ' + RTRIM(Fname) + ' ' + LEFT(Mname, 1) as Wname,
+                        tEmployee.Division,
+                        DTRFinal.trdate,
+                        COALESCE(DTRFinal.el, 0) as el,
+                        COALESCE(DTRFinal.vl, 0) as vl,
                         COALESCE(DTRFinal.sl, 0) as sl
                   FROM DTRFinal
-                  LEFT JOIN tEmployee 
+                  LEFT JOIN tEmployee
                   ON DTRFinal.empid = tEmployee.EmpID
-                  WHERE tEmployee.PayFreq = ? 
+                  WHERE tEmployee.PayFreq = ?
                   AND tEmployee.Division " . $condition . " ?
-                  AND tEmployee.eRem = ? 
-                  AND DTRFinal.trdate BETWEEN ? AND ? 
+                  AND tEmployee.eRem = ?
+                  AND DTRFinal.trdate BETWEEN ? AND ?
                   AND (DTRFinal.vl > 0 OR DTRFinal.el > 0 OR DTRFinal.sl > 0)
                 ) as unique_entries"));
 
@@ -440,5 +422,85 @@ class LeaveLedgerCtrl extends Controller
             ->get();
 
         return $data;
+    }
+
+    public function extractDiscrepancies()
+    {
+        set_time_limit(0);
+
+        $ee_involved = LVMgt::select('tLvMgt.EmpID', DB::raw('RTRIM(tEmployee.Wname ) as Name'), 'tEmployee.Division')
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tLvMgt.EmpID')
+            ->whereNotIn('tLvMgt.LvType', ['BEREAVEMENT LEAVE', 'MATERNITY LEAVE', 'PATERNITY LEAVE'])
+            ->whereBetween('tLvMgt.dFrom', ['2024-01-01', '2024-12-31'])
+            ->where('tEmployee.Division', '!=', 'Eternal Gardens - Head Office')
+             ->where('tEmployee.PayFreq', '=', 'Monthly')
+            ->distinct('tLvMgt.EmpID')
+            ->orderBy('tLvMgt.EmpID')
+            ->get();
+
+        foreach ($ee_involved as &$ee) {
+            $used_sl = 0;
+            $used_vl = 0;
+
+            $total_earned = DB::connection('sqlsrv')
+                ->table('hr_tbl_leavehist_hist')
+                ->selectRaw('CAST(vlearned as float) as earned_vl, CAST(slearned as float) as earned_sl')
+                ->where('empid', '=', $ee['EmpID'])
+                ->where('nyear', '=', 2024)
+                ->first();
+
+            $filed_leave = LVMgt::select('LvType', 'dFrom', 'dTo', 'NumDays')
+                ->whereNotIn('LvType', ['BEREAVEMENT LEAVE', 'MATERNITY LEAVE', 'PATERNITY LEAVE'])
+                ->whereBetween('dFrom', ['2024-01-01', '2024-12-31'])
+                ->where('EmpID', '=', $ee['EmpID'])
+                ->orderBy('dFrom')
+                ->get();
+
+            foreach ($filed_leave as $leave) {
+
+                $date_from = date('Y-m-d', strtotime($leave->dFrom));
+                $date_to = date('Y-m-d', strtotime($leave->dTo));
+
+                $col = $leave['LvType'] == 'SICK LEAVE' ? 'sl' : ($leave['LvType'] == 'VACATION LEAVE' ? 'vl' : 'el');
+
+
+                $dtr = DTRFinal::selectRaw("empid, trdate, COALESCE($col,0) as $col, absent")
+                    ->whereBetween('trdate', [$date_from, $date_to])
+                    ->where('empid', '=', $ee['EmpID'])
+                    ->distinct()
+                    ->groupBy("empid", "trdate", $col, "absent")
+                    ->get();
+
+                if ($leave['LvType'] != 'EMERGENCY LEAVE') {
+                    $cred = floatval($dtr->sum($col));
+
+                    if ($leave['LvType'] == 'SICK LEAVE') {
+                        $used_sl += $cred;
+                    } else {
+                        $used_vl += $cred;
+                    }
+                }
+
+                if ($leave['LvType'] == 'EMERGENCY LEAVE') {
+
+                    foreach ($dtr as $tr) {
+                        if ((float) $tr->$col >= 0.5) {
+                            $used_vl += floatval($tr->$col);
+                        } elseif ((float) $tr->$col == 0 && (float) $tr->absent == 0) {
+                            $used_vl += (float) $leave['NumDays'] == 0.5 ? 0.5 : 1;
+                        }
+                    }
+                }
+            }
+
+            $ee['earned_sl'] = round($total_earned?->earned_sl ? $total_earned->earned_sl : 0, 2);
+            $ee['earned_vl'] = round($total_earned?->earned_vl ? $total_earned->earned_vl : 0, 2);
+            $ee['used_sl'] = round($used_sl, 2);
+            $ee['used_vl'] = round($used_vl, 2);
+            $ee['remaining_sl'] = round(floatval($total_earned?->earned_sl ? $total_earned->earned_sl : 0) - $used_sl, 2);
+            $ee['remaining_vl'] = round(floatval($total_earned?->earned_vl ? $total_earned->earned_vl : 0) - $used_vl, 2);
+        }
+
+        return $ee_involved;
     }
 }

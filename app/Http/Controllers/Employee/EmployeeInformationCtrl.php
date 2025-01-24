@@ -13,7 +13,6 @@ use App\Models\PayrollExtraction\ZXBSAmt;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
@@ -352,8 +351,10 @@ class EmployeeInformationCtrl extends Controller
             ->get();
 
         $service_data = $utilities->getInfoBetweenDate($primary_data->dHired, is_null($primary_data->separatedate) ? date('Y-m-d') : $primary_data->separatedate);
+        $birth_data = $utilities->getInfoBetweenDate($primary_data->DOB, date('Y-m-d'));
 
         $primary_data->YearsInService = $service_data->y > 0 ? ($service_data->y . ' year(s) and ' . $service_data->m . ' month(s)') : $service_data->m . ' month(s)';
+        $primary_data->CurrentAge = $birth_data->y . ' year(s) old';
 
         $primary_data->TempBranch = !is_null($temporaryBranch) ? $temporaryBranch->Division : 'Not Assigned';
 
