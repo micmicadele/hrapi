@@ -1610,6 +1610,7 @@ class ManagersAttendanceCtrl extends Controller
         }
 
         $excel_data = $data->where('tSummOfManagersAttendance.pay_year', '=', $pay_year)
+            ->orderByRaw("CASE WHEN Division = 'Eternal Gardens - Head Office' THEN 0 ELSE 1 END")
             ->orderBy('tEmployee.Division')
             ->orderBy('tEmployee.Wname')
             ->get();
@@ -1624,13 +1625,19 @@ class ManagersAttendanceCtrl extends Controller
 
             $date = DateTime::createFromFormat('F', $value->pay_month);
             $monthNumber = $date->format('n');
+            $month_name = $date->format('F');
+
+            if (trim($pay_month) != '99') {
+                $pay_year = (intval($monthNumber) - 1) == 0 ? ($pay_year - 1) : $pay_year;
+                $month_name = DateTime::createFromFormat('!m', (intval($monthNumber) - 1))->format('F');
+            }
 
             $data_to_insert = (array) [
                 'name' => trim($value->Name),
                 'division' => trim($value->Branch),
                 'position' => trim($value->Position),
-                'pay_month' => DateTime::createFromFormat('!m', (intval($monthNumber) - 1))->format('F'),
-                'pay_year' => (intval($monthNumber) - 1) == 0 ? ($pay_year - 1) : $pay_year,
+                'pay_month' => $month_name,
+                'pay_year' => $pay_year,
                 'required_hours' => ($value->required_hours_in_minutes),
                 'rendered_hours' => ($value->total_rendered_in_minutes),
             ];
