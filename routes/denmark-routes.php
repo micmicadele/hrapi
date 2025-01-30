@@ -261,13 +261,13 @@ Route::group(
 Route::group(
     ['prefix' => 'reports/leave-ledger'],
     function () {
-        Route::get('/fetch-total-used-leave-credits', [LeaveLedgerCtrl::class, 'extractDiscrepancies']);
         Route::get('/get-leave-details/{year}', [HelpersCtrl::class, 'extractLeaveDetails']);
         Route::get('/{EmpID}/{year}', [LeaveLedgerCtrl::class, 'show']);
         Route::get('/{year}', [LeaveLedgerCtrl::class, 'index']);
         Route::post('/generate-new-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOnDateRange']);
         Route::post('/generate-all-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOfAllEmployees']);
         Route::post('/generate-finalized-leave-report/{type}', [LeaveLedgerCtrl::class, 'getPaidLeave']);
+        Route::post('/upload-audited-and-finalized-leave-report', [LeaveLedgerCtrl::class, 'uploadAuditedLeaveCredits']);
         Route::patch('/edit-leave-credits/{EmpID}', [LeaveLedgerCtrl::class, 'update']);
     }
 );

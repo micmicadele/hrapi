@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Library;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Libraries\LeaveHist;
 use App\Models\Libraries\LeaveHistory;
 use App\Models\PayrollExtraction\Adjustment;
 use App\Models\PayrollExtraction\AdjustmentRequest;
@@ -423,84 +424,72 @@ class LeaveLedgerCtrl extends Controller
 
         return $data;
     }
-
-    public function extractDiscrepancies()
+    public function uploadAuditedLeaveCredits(Request $request)
     {
-        set_time_limit(0);
+        $helper = new HelpersCtrl();
 
-        $ee_involved = LVMgt::select('tLvMgt.EmpID', DB::raw('RTRIM(tEmployee.Wname ) as Name'), 'tEmployee.Division')
-            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tLvMgt.EmpID')
-            ->whereNotIn('tLvMgt.LvType', ['BEREAVEMENT LEAVE', 'MATERNITY LEAVE', 'PATERNITY LEAVE'])
-            ->whereBetween('tLvMgt.dFrom', ['2024-01-01', '2024-12-31'])
-            ->where('tEmployee.Division', '!=', 'Eternal Gardens - Head Office')
-             ->where('tEmployee.PayFreq', '=', 'Monthly')
-            ->distinct('tLvMgt.EmpID')
-            ->orderBy('tLvMgt.EmpID')
-            ->get();
+        $validator = Validator::make($request->all(), [
+            'file' => 'required|mimes:xlsx,xls,csv',
+            'UserID' => 'required',
+            'year' => 'required|numeric',
+        ]);
 
-        foreach ($ee_involved as &$ee) {
-            $used_sl = 0;
-            $used_vl = 0;
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
 
-            $total_earned = DB::connection('sqlsrv')
-                ->table('hr_tbl_leavehist_hist')
-                ->selectRaw('CAST(vlearned as float) as earned_vl, CAST(slearned as float) as earned_sl')
-                ->where('empid', '=', $ee['EmpID'])
-                ->where('nyear', '=', 2024)
-                ->first();
+        $data_from_excel = $helper->extractExcel($request)->getData();
 
-            $filed_leave = LVMgt::select('LvType', 'dFrom', 'dTo', 'NumDays')
-                ->whereNotIn('LvType', ['BEREAVEMENT LEAVE', 'MATERNITY LEAVE', 'PATERNITY LEAVE'])
-                ->whereBetween('dFrom', ['2024-01-01', '2024-12-31'])
-                ->where('EmpID', '=', $ee['EmpID'])
-                ->orderBy('dFrom')
-                ->get();
+        $requiredHeaders = ['vl', 'sl', 'empid'];
+        // Check if data is an array and has at least one row
+        if (!empty($data_from_excel)) {
+            // Assume the first row contains the headers
+            if (is_array($data_from_excel[0])) {
+                // If the first row is an array
+                $headers = array_keys($data_from_excel[0]);
+            } elseif (is_object($data_from_excel[0])) {
+                // If the first row is an object
+                $headers = array_keys(get_object_vars($data_from_excel[0]));
+            } else {
+                // Handle invalid or empty data
+                return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+            }
 
-            foreach ($filed_leave as $leave) {
+            // Check if all required headers are present
+            $missingHeaders = array_diff($requiredHeaders, $headers);
 
-                $date_from = date('Y-m-d', strtotime($leave->dFrom));
-                $date_to = date('Y-m-d', strtotime($leave->dTo));
+            if (!empty($missingHeaders)) {
+                // Handle missing headers
+                return response()->json([
+                    'message' => 'Missing required headers: ' . implode(', ', $missingHeaders),
+                ], 400);
+            }
 
-                $col = $leave['LvType'] == 'SICK LEAVE' ? 'sl' : ($leave['LvType'] == 'VACATION LEAVE' ? 'vl' : 'el');
+            foreach ($data_from_excel as $data) {
 
+                $data_array = (array) [
+                    'vlearned' => (is_array($data) && isset($data['vl'])) ? $data['vl'] : (is_object($data) && isset($data->vl) ? $data->vl : 0),
+                    'slearned' => (is_array($data) && isset($data['sl'])) ? $data['sl'] : (is_object($data) && isset($data->sl) ? $data->sl : 0),
+                    'slbalance' => (is_array($data) && isset($data['sl'])) ? $data['sl'] : (is_object($data) && isset($data->sl) ? $data->sl : 0),
+                    'vlbalance' => (is_array($data) && isset($data['vl'])) ? $data['vl'] : (is_object($data) && isset($data->vl) ? $data->vl : 0),
 
-                $dtr = DTRFinal::selectRaw("empid, trdate, COALESCE($col,0) as $col, absent")
-                    ->whereBetween('trdate', [$date_from, $date_to])
-                    ->where('empid', '=', $ee['EmpID'])
-                    ->distinct()
-                    ->groupBy("empid", "trdate", $col, "absent")
-                    ->get();
+                    'vlused' => 0,
+                    'slused' => 0,
+                    'remarks' => 'Uploaded Credits from Excel by ' . $request->UserID . ' - on ' . date('Y-m-d'),
+                    'nyear' => $request->year,
+                ];
 
-                if ($leave['LvType'] != 'EMERGENCY LEAVE') {
-                    $cred = floatval($dtr->sum($col));
+                $EmpID = (is_array($data) && isset($data['empid'])) ? $data['empid'] : (is_object($data) && isset($data->empid) ? $data->empid : null);
 
-                    if ($leave['LvType'] == 'SICK LEAVE') {
-                        $used_sl += $cred;
-                    } else {
-                        $used_vl += $cred;
-                    }
-                }
-
-                if ($leave['LvType'] == 'EMERGENCY LEAVE') {
-
-                    foreach ($dtr as $tr) {
-                        if ((float) $tr->$col >= 0.5) {
-                            $used_vl += floatval($tr->$col);
-                        } elseif ((float) $tr->$col == 0 && (float) $tr->absent == 0) {
-                            $used_vl += (float) $leave['NumDays'] == 0.5 ? 0.5 : 1;
-                        }
-                    }
+                if ($EmpID != null) {
+                    LeaveHistory::updateOrCreate(['empid' => $EmpID], $data_array);
                 }
             }
 
-            $ee['earned_sl'] = round($total_earned?->earned_sl ? $total_earned->earned_sl : 0, 2);
-            $ee['earned_vl'] = round($total_earned?->earned_vl ? $total_earned->earned_vl : 0, 2);
-            $ee['used_sl'] = round($used_sl, 2);
-            $ee['used_vl'] = round($used_vl, 2);
-            $ee['remaining_sl'] = round(floatval($total_earned?->earned_sl ? $total_earned->earned_sl : 0) - $used_sl, 2);
-            $ee['remaining_vl'] = round(floatval($total_earned?->earned_vl ? $total_earned->earned_vl : 0) - $used_vl, 2);
+            return response()->json(['message' => 'Leave credits has been successfully uploaded!']);
+        } else {
+            // Handle empty or invalid data
+            return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
         }
-
-        return $ee_involved;
     }
 }

@@ -293,7 +293,7 @@ class HelpersCtrl extends Controller
                 11 => "11. Sa tingin mo, ang trabahong inasa sayo ay..",
                 12 => "12. Nagkaroon ka ba ng sapat na pagkakataon upang magamit at mahasa ang iyong kakayahan sa trabaho?",
                 13 => "13. Nakaramdam ka bang saya sa mga natapos mong trabaho?",
-                14 => "14. Kung oo, nabigyan ka ba ng sapat na pagkilala sa mga kontrlbusyong iyong naibahagi?",
+                14 => "14. Kung oo, nabigyan ka ba ng sapat na pagkilala sa mga kontribusyong iyong naibahagi?",
                 15 => "15. Paano naipahayag ang nasabing pagkilala?",
                 16 => "16. Ano ang masasabi mo sa iyong pag-unlad sa kumpanya?",
                 17 => "17. Madalas ba ang pagtaas ng posisyon?",
