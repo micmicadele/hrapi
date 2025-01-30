@@ -293,7 +293,7 @@ class HelpersCtrl extends Controller
                 11 => "11. Sa tingin mo, ang trabahong inasa sayo ay..",
                 12 => "12. Nagkaroon ka ba ng sapat na pagkakataon upang magamit at mahasa ang iyong kakayahan sa trabaho?",
                 13 => "13. Nakaramdam ka bang saya sa mga natapos mong trabaho?",
-                14 => "14. Kung oo, nabigyan ka ba ng sapat na pagkilala sa mga kontrlbusyong iyong naibahagi?",
+                14 => "14. Kung oo, nabigyan ka ba ng sapat na pagkilala sa mga kontribusyong iyong naibahagi?",
                 15 => "15. Paano naipahayag ang nasabing pagkilala?",
                 16 => "16. Ano ang masasabi mo sa iyong pag-unlad sa kumpanya?",
                 17 => "17. Madalas ba ang pagtaas ng posisyon?",
@@ -345,7 +345,6 @@ class HelpersCtrl extends Controller
             return array_combine($headers, $row);
         }, $data);
 
-
         return response()->json($associativeData);
     }
 
@@ -370,14 +369,15 @@ class HelpersCtrl extends Controller
             tEmployee.Division,
             DTRFinal.trdate,
             tEmployee.PayFreq,
-        COALESCE(DTRFinal.sl,0) as total_sl,
-        COALESCE(DTRFinal.vl,0) as total_vl,
-        COALESCE(DTRFinal.el,0) as total_el
-      FROM DTRFinal
-      LEFT JOIN tEmployee
-      ON DTRFinal.empid = tEmployee.EmpID
-      WHERE tEmployee.EmpID = ? and DTRFinal.trdate between ? and ? group by DtrFinal.empid,tEmployee.PayFreq,division,trdate,dtrfinal.sl,dtrfinal.vl,dtrfinal.el
-    ) as unique_entries"));
+            COALESCE(DTRFinal.sl,0) as total_sl,
+            COALESCE(DTRFinal.vl,0) as total_vl,
+            COALESCE(DTRFinal.el,0) as total_el
+            FROM DTRFinal
+            LEFT JOIN tEmployee
+            ON DTRFinal.empid = tEmployee.EmpID
+            WHERE tEmployee.EmpID = ? and DTRFinal.trdate between ? and ? group by DtrFinal.empid,tEmployee.PayFreq,division,trdate,dtrfinal.sl,dtrfinal.vl,dtrfinal.el
+            ) as unique_entries"));
+
             $query->selectRaw(
                 'SUM(total_sl) as total_sl,SUM(total_vl) as total_vl,SUM(total_el) as total_el'
             );
@@ -386,34 +386,33 @@ class HelpersCtrl extends Controller
                 ->first();
 
             if (!empty($compiled)) {
-                $val->ending_vl =  round($val->starting_vl - (floatval($compiled->total_vl) + floatval($compiled->total_el)),2);
-                $val->ending_sl = round($val->starting_sl - (floatval($compiled->total_sl)),2);
+                $val->ending_vl =  round($val->starting_vl - (floatval($compiled->total_vl) + floatval($compiled->total_el)), 2);
+                $val->ending_sl = round($val->starting_sl - (floatval($compiled->total_sl)), 2);
 
-                $val->used_vl += round(floatval($compiled->total_vl) + floatval($compiled->total_el),2);
-                $val->used_sl += round(floatval($compiled->total_sl),2);
+                $val->used_vl += round(floatval($compiled->total_vl) + floatval($compiled->total_el), 2);
+                $val->used_sl += round(floatval($compiled->total_sl), 2);
 
-                $val->filed_vl ='';
+                $val->filed_vl = '';
                 $val->filed_el = '';
                 $val->filed_sl = '';
 
                 $filed_leaves = LVMgt::selectRaw('cast(dfrom as date) as date, lvtype')
-                ->where('empid', '=', $val->EmpID)
-                ->whereBetween('dFrom', ['2024-01-01', '2024-12-31'])
-                ->whereBetween('dTo', ['2024-01-01', '2024-12-31'])
-                ->get();
+                    ->where('empid', '=', $val->EmpID)
+                    ->whereBetween('dFrom', ['2024-01-01', '2024-12-31'])
+                    ->whereBetween('dTo', ['2024-01-01', '2024-12-31'])
+                    ->get();
 
-                foreach($filed_leaves as $lv) {
-                    if($lv->lvtype == 'VACATION LEAVE') {
-                        $val->filed_vl .= $lv->date.',';
+                foreach ($filed_leaves as $lv) {
+                    if ($lv->lvtype == 'VACATION LEAVE') {
+                        $val->filed_vl .= $lv->date . ',';
                     }
 
                     if ($lv->lvtype == 'SICK LEAVE') {
-
-                        $val->filed_sl .= $lv->date.',';
+                        $val->filed_sl .= $lv->date . ',';
                     }
 
-                    if($lv->lvtype == 'EMERGENCY LEAVE') {
-                        $val->filed_el .= $lv->date.',';
+                    if ($lv->lvtype == 'EMERGENCY LEAVE') {
+                        $val->filed_el .= $lv->date . ',';
                     }
                 }
             }
@@ -421,61 +420,4 @@ class HelpersCtrl extends Controller
 
         return $data;
     }
-
-    // public function diffSSS()
-    // {
-
-    //     $monthlies = PayMaster::selectRaw("tPayMaster.empid,tEmployee.Wname, tPayMaster.sssprem, tPayMaster.sssmpf, tEmployee.PayFreq")
-    //         ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tPayMaster.empid')
-    //         ->where('tPayMaster.pmonth', '=', 'January')
-    //         ->where('tPayMaster.pyear', '=', 2025)
-    //         ->where('tPayMaster.sssprem', '>', 0)
-    //         ->where('tPayMaster.empid', '<', 4000)
-    //         ->get()
-    //         ->toArray();
-
-    //     $semi = SMPayMaster::selectRaw("tSMPayMaster.empid,tEmployee.Wname, tSMPayMaster.ssscont as sssprem, tSMPayMaster.sssmpf, tEmployee.PayFreq")
-    //         ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSMPayMaster.empid')
-    //         ->where('tSMPayMaster.pmonth', '=', 'January')
-    //         ->where('tSMPayMaster.pyear', '=', 2025)
-    //         ->where('tSMPayMaster.ssscont', '>', 0)
-    //         ->where('tSMPayMaster.empid', '<', 4000)
-    //         ->get()
-    //         ->toArray();
-
-    //     $merged = array_merge($monthlies, $semi);
-
-    //     foreach ($merged as &$value) {
-
-    //         $sssprem = (float) $value['sssprem'];
-    //         $sssmpf = (float) $value['sssmpf'];
-
-    //         $second_prem = 0;
-    //         $second_mpf = 0;
-
-    //         $query = $value['PayFreq'] == 'Monthly' ?  'sssprem, sssmpf' : 'ssscont as sssprem, sssmpf';
-
-    //         $past_data = DB::connection('sqlsrv')
-    //             ->table($value['PayFreq'] == 'Monthly' ? 'tPayMaster' : 'tSMPayMaster')
-    //             ->selectRaw($query)
-    //             ->where('pmonth', '=', 'december')
-    //             ->where('pyear', '=', 2024)
-    //             ->where('empid', '<', 4000)
-    //             ->first();
-
-    //         if (!empty($past_data)) {
-    //             $second_prem = (float) $past_data->sssprem;
-    //             $second_mpf = (float) $past_data->sssmpf;
-    //         }
-
-    //         $value['past_prem'] =  $second_prem;
-    //         $value['past_mpf'] =   $second_mpf;
-    //         $value['diff_prem'] = $sssprem > 0 ? $sssprem - $second_prem : $second_prem;
-    //         $value['diff_mpf'] = $sssmpf > 0 ? $sssmpf - $second_mpf: $second_mpf;
-    //         $value['Wname'] = trim($value['Wname']);
-
-    //     }
-
-    //     return $merged;
-    // }
 }

@@ -121,15 +121,6 @@ class LVOBOTWFHCtrl extends Controller
             'WFH' => (object) ['hist' => WFHApplications::class, 'approved' => ApprovedWFH::class],
         ];
 
-        $query = (array) [
-            'LV' => (object) [],
-            'OBT' => (object) [],
-            'OT' => (object) [],
-            'UT' => (object) [],
-            'CRD' => (object) [],
-            'OBL' => (object) [],
-            'WFH' => (object) [],
-        ];
 
         //check all necessary.
         //add history
@@ -141,7 +132,47 @@ class LVOBOTWFHCtrl extends Controller
             $hist_data = $histModel::find($request->RecordNo);
 
             if (!empty($hist_data)) {
-                 $approvedModel::whereRaw($query[$request->type])->delete();
+
+                $lv_types = (array)
+                [
+                    'VL' => 'VACATION LEAVE',
+                    'EL' => 'EMERGENCY LEAVE',
+                    'SL' => 'SICK LEAVE',
+                    'ML' => 'MATERNITY LEAVE',
+                    'PL' => 'PATERNITY LEAVE',
+                    'BL' => 'BEREAVEMENT LEAVE',
+                    'MCL' => 'MAGNA CARTA LEAVE',
+                ];
+
+                $query = (array) [
+                    'LV' => [
+                        "EmpID = " . $hist_data->EmpId,
+                        "LvType = " . $lv_types[$hist_data->LeaveType],
+                        "CAST(dFrom as date) = " . date('Y-m-d', strtotime($hist_data->StartDate)),
+                        "CAST(dTo as date) = " . date('Y-m-d', strtotime($hist_data->EndDate)),
+                        "NumDays = " . $hist_data->NoOfDays,
+                        "Description = " . $hist_data->Reason
+                    ],
+                    'OBT' => [
+                        "EmpID = " . $hist_data->EmpId,
+                        "DestLoc = " . $hist_data->Destination,
+                        "OrigLoc = " . $hist_data->Origin,
+                        "CAST(dFrom as date) = " . date('Y-m-d', strtotime($hist_data->DepDate)),
+                        "Description = " . $hist_data->Purpose
+                    ],
+                    'OT' => [
+                        "EmpID = " . $hist_data->EmpId,
+                        "CAST(tFrom as date) = " . date('Y-m-d', strtotime($hist_data->StartTime)),
+                        "CAST(tTo as date) = " . date('Y-m-d', strtotime($hist_data->EndTime)),
+                        "OvPurpose = " . $hist_data->Purpose
+                    ],
+                    'WFH' => [
+                        "Projcode = " . $hist_data->EmpId,
+                    ],
+                ];
+
+                $approvedModel::whereRaw($query[$request->type])->delete();
+                $hist_data->delete();
             }
 
             return response()->json(['message' => 'Filed application has been removed.'], 200);

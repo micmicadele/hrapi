@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Library;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Libraries\LeaveHist;
 use App\Models\Libraries\LeaveHistory;
 use App\Models\PayrollExtraction\Adjustment;
 use App\Models\PayrollExtraction\AdjustmentRequest;
+use App\Models\PayrollExtraction\DTRFinal;
+use App\Models\PayrollExtraction\LVMgt;
 use App\Models\PayrollExtraction\SMAdjustment;
 use App\Models\PayrollExtraction\tEmployee;
 use DateTime;
@@ -27,11 +30,7 @@ class LeaveLedgerCtrl extends Controller
         'numeric' => 'Values must be proper numeric values!',
         'required' => 'Please indicate values',
     ];
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
+
     public function index($year)
     {
         $table = $year < date('Y') ? 'hr_tbl_leavehist_hist' : 'hr_tbl_leavehist';
@@ -51,44 +50,40 @@ class LeaveLedgerCtrl extends Controller
             ->orderBy('tEmployee.wname', 'asc')
             ->get();
 
+        foreach ($data as &$value) {
 
-        if (count($data) > 0) {
-            foreach ($data as &$value) {
+            $used_leave = $this->getUserLeave($year, $value['EmpID']);
 
-                $used_leave = $this->getUserLeave($year, $value['EmpID']);
+            $earned_vl  = $value['Earned_VL'] ? $value['Earned_VL'] : 0;
+            $earned_sl = $value['Earned_SL'] ? $value['Earned_SL'] : 0;
 
-                $earned_vl  = $value['Earned_VL'] ? $value['Earned_VL'] : 0;
-                $earned_sl = $value['Earned_SL'] ? $value['Earned_SL'] : 0;
+            $value['Used_VL'] = floatval($used_leave->sum_vl) +  floatval($used_leave->sum_el);
+            $value['Used_SL'] = floatval($used_leave->sum_sl);
 
-                $value['Used_VL'] = floatval($used_leave->sum_vl) +  floatval($used_leave->sum_el);
-                $value['Used_SL'] = floatval($used_leave->sum_sl);
+            $value['Remaining_VL'] = floatval($earned_vl) - (floatval($used_leave->sum_vl) +  floatval($used_leave->sum_el));
+            $value['Remaining_SL'] = floatval($earned_sl) - (floatval($used_leave->sum_sl));
 
-                $value['Remaining_VL'] = floatval($earned_vl) - (floatval($used_leave->sum_vl) +  floatval($used_leave->sum_el));
-                $value['Remaining_SL'] = floatval($earned_sl) - (floatval($used_leave->sum_sl));
-
-                $value['adj'] = $this->getAdjustedLeave($value['EmpID'], $year, $value['PayFreq'])->getData();
-            }
+            $value['adj'] = $this->getAdjustedLeave($value['EmpID'], $year, $value['PayFreq'])->getData();
         }
-
 
         return response()->json($data);
     }
 
     public function getUserLeave($year, $empid)
     {
-        $query = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT 
-                        DTRFinal.empid as empid, 
-                        RTRIM(Lname) + ' ' + RTRIM(Fname) + ' ' + LEFT(Mname, 1) as Wname, 
-                        tEmployee.Division, 
-                        DTRFinal.trdate, 
-                        COALESCE(DTRFinal.el, 0) as el, 
-                        COALESCE(DTRFinal.vl, 0) as vl, 
+        $query = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT
+                        DTRFinal.empid as empid,
+                        RTRIM(Lname) + ' ' + RTRIM(Fname) + ' ' + LEFT(Mname, 1) as Wname,
+                        tEmployee.Division,
+                        DTRFinal.trdate,
+                        COALESCE(DTRFinal.el, 0) as el,
+                        COALESCE(DTRFinal.vl, 0) as vl,
                         COALESCE(DTRFinal.sl, 0) as sl
                   FROM DTRFinal
-                  LEFT JOIN tEmployee 
+                  LEFT JOIN tEmployee
                   ON DTRFinal.empid = tEmployee.EmpID
-                  WHERE tEmployee.EmpID = ? 
-                  AND YEAR(DTRFinal.trdate) = ? 
+                  WHERE tEmployee.EmpID = ?
+                  AND YEAR(DTRFinal.trdate) = ?
                   AND (DTRFinal.vl > 0 OR DTRFinal.el > 0 OR DTRFinal.sl > 0)
                 ) as unique_entries"));
 
@@ -102,12 +97,6 @@ class LeaveLedgerCtrl extends Controller
         return $data;
     }
 
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
     public function update(Request $request, string $EmpID)
     {
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
@@ -139,30 +128,24 @@ class LeaveLedgerCtrl extends Controller
         $date_periods = $this->dateRangeHandler($year, 1);
 
         if ($pay_freq == 'Monthly') {
-            $data = Adjustment::select('minday as total', 'adjnumber', 'adjid', 'descript', 'uid', 'pmonth as date')
+            $data = Adjustment::selectRaw("minday as total, adjnumber, adjid, RTRIM(descript) as descript, uid, RTRIM(pmonth) as date")
                 ->where('empid', '=', $empid)
                 ->where('pyear', '=', $year)
                 ->whereIn('adjid', ['5', '6'])
-                ->orderBy('uid')
+                ->orderBy('adjnumber')
                 ->get();
         } else {
-            $data = SMAdjustment::select('minday as total', 'adjid', 'adjnumber', 'descript', 'startperiod as date')
+            $data = SMAdjustment::selectRaw('minday as total, adjid, adjnumber, RTRIM(descript) as descript, RTRIM(startperiod) as date')
                 ->where('startperiod', '=', $date_periods->start_period)
                 ->where('endperiod', '=', $date_periods->end_period)
                 ->whereIn('adjid', ['5', '6'])
-                ->orderBy('startperiod')
+                ->orderBy('adjnumber')
                 ->get();
         }
 
         return response()->json($data);
     }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function show($EmpID, $year)
     {
         try {
@@ -396,21 +379,21 @@ class LeaveLedgerCtrl extends Controller
             $request['Branches'] = 'All';
         }
 
-        $query = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT 
-                        DTRFinal.empid as empid, 
-                        RTRIM(Lname) + ' ' + RTRIM(Fname) + ' ' + LEFT(Mname, 1) as Wname, 
-                        tEmployee.Division, 
-                        DTRFinal.trdate, 
-                        COALESCE(DTRFinal.el, 0) as el, 
-                        COALESCE(DTRFinal.vl, 0) as vl, 
+        $query = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT
+                        DTRFinal.empid as empid,
+                        RTRIM(Lname) + ' ' + RTRIM(Fname) + ' ' + LEFT(Mname, 1) as Wname,
+                        tEmployee.Division,
+                        DTRFinal.trdate,
+                        COALESCE(DTRFinal.el, 0) as el,
+                        COALESCE(DTRFinal.vl, 0) as vl,
                         COALESCE(DTRFinal.sl, 0) as sl
                   FROM DTRFinal
-                  LEFT JOIN tEmployee 
+                  LEFT JOIN tEmployee
                   ON DTRFinal.empid = tEmployee.EmpID
-                  WHERE tEmployee.PayFreq = ? 
+                  WHERE tEmployee.PayFreq = ?
                   AND tEmployee.Division " . $condition . " ?
-                  AND tEmployee.eRem = ? 
-                  AND DTRFinal.trdate BETWEEN ? AND ? 
+                  AND tEmployee.eRem = ?
+                  AND DTRFinal.trdate BETWEEN ? AND ?
                   AND (DTRFinal.vl > 0 OR DTRFinal.el > 0 OR DTRFinal.sl > 0)
                 ) as unique_entries"));
 
@@ -440,5 +423,73 @@ class LeaveLedgerCtrl extends Controller
             ->get();
 
         return $data;
+    }
+    public function uploadAuditedLeaveCredits(Request $request)
+    {
+        $helper = new HelpersCtrl();
+
+        $validator = Validator::make($request->all(), [
+            'file' => 'required|mimes:xlsx,xls,csv',
+            'UserID' => 'required',
+            'year' => 'required|numeric',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $data_from_excel = $helper->extractExcel($request)->getData();
+
+        $requiredHeaders = ['vl', 'sl', 'empid'];
+        // Check if data is an array and has at least one row
+        if (!empty($data_from_excel)) {
+            // Assume the first row contains the headers
+            if (is_array($data_from_excel[0])) {
+                // If the first row is an array
+                $headers = array_keys($data_from_excel[0]);
+            } elseif (is_object($data_from_excel[0])) {
+                // If the first row is an object
+                $headers = array_keys(get_object_vars($data_from_excel[0]));
+            } else {
+                // Handle invalid or empty data
+                return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+            }
+
+            // Check if all required headers are present
+            $missingHeaders = array_diff($requiredHeaders, $headers);
+
+            if (!empty($missingHeaders)) {
+                // Handle missing headers
+                return response()->json([
+                    'message' => 'Missing required headers: ' . implode(', ', $missingHeaders),
+                ], 400);
+            }
+
+            foreach ($data_from_excel as $data) {
+
+                $data_array = (array) [
+                    'vlearned' => (is_array($data) && isset($data['vl'])) ? $data['vl'] : (is_object($data) && isset($data->vl) ? $data->vl : 0),
+                    'slearned' => (is_array($data) && isset($data['sl'])) ? $data['sl'] : (is_object($data) && isset($data->sl) ? $data->sl : 0),
+                    'slbalance' => (is_array($data) && isset($data['sl'])) ? $data['sl'] : (is_object($data) && isset($data->sl) ? $data->sl : 0),
+                    'vlbalance' => (is_array($data) && isset($data['vl'])) ? $data['vl'] : (is_object($data) && isset($data->vl) ? $data->vl : 0),
+
+                    'vlused' => 0,
+                    'slused' => 0,
+                    'remarks' => 'Uploaded Credits from Excel by ' . $request->UserID . ' - on ' . date('Y-m-d'),
+                    'nyear' => $request->year,
+                ];
+
+                $EmpID = (is_array($data) && isset($data['empid'])) ? $data['empid'] : (is_object($data) && isset($data->empid) ? $data->empid : null);
+
+                if ($EmpID != null) {
+                    LeaveHistory::updateOrCreate(['empid' => $EmpID], $data_array);
+                }
+            }
+
+            return response()->json(['message' => 'Leave credits has been successfully uploaded!']);
+        } else {
+            // Handle empty or invalid data
+            return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+        }
     }
 }
