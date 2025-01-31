@@ -21,6 +21,7 @@ class Contractuals extends Model
         'added_on',
         'updated_on',
         'type',
+        'is_active'
     ];
 
     public $timestamps = false;

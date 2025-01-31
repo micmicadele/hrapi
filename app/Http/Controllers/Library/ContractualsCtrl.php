@@ -27,6 +27,7 @@ class ContractualsCtrl extends Controller
     public function index()
     {
         $contractuals = Contractuals::orderBy('empid', 'desc')
+            ->where('is_active', 1)
             ->get();
 
         return response()->json($contractuals);
@@ -51,7 +52,7 @@ class ContractualsCtrl extends Controller
         }
 
         $range = ($request?->type == 'fav' ? [6000, 7000] : [8000, 9000]);
- 
+
         $employee_id = is_null($request?->empid) ? $this->determineEmployeeID($request->type, $range) : $request?->empid;
 
         $is_existing = $this->checkIfDuplicate($request->fullname, $request->type, $employee_id);
@@ -64,7 +65,7 @@ class ContractualsCtrl extends Controller
             //set empid
             $request['empid'] = $employee_id;
 
-            Contractuals::updateOrCreate(   
+            Contractuals::updateOrCreate(
                 ['empid' => $employee_id],
                 $request->all(),
             );
@@ -89,6 +90,14 @@ class ContractualsCtrl extends Controller
         try {
             $data = Contractuals::find($id);
 
+            if (empty($data)) {
+                return response()->json(['message' => 'Employee not found.'], 400);
+            }
+
+            if ($data->is_active == 0) {
+                return response()->json(['message' => 'Employee is inactive.'], 400);
+            }
+
             return response()->json($data);
         } catch (\Illuminate\Database\QueryException $ex) {
             return response()->json(['message' => $ex->getMessage()], 400);
@@ -104,6 +113,7 @@ class ContractualsCtrl extends Controller
             ->where('fullname', $fullname)
             ->where('type', $type)
             ->where('empid', '!=', $empid)
+            ->where('is_active', 1)
             ->first();
 
         if (!empty($contractuals)) {
@@ -120,5 +130,25 @@ class ContractualsCtrl extends Controller
             ->max(DB::raw('CAST(empid as int)'));
 
         return floatval($Employee_ID) + 1;
+    }
+
+    public function tagAsInactive($id)
+    {
+        try {
+            $contractuals = Contractuals::find($id);
+
+            if (empty($contractuals)) {
+                return response()->json(['message' => 'Employee not found.'], 400);
+            }
+
+            $contractuals->update([
+                'is_active' => 0,
+            ]);
+
+            return response()->json(['message' => 'Employee has been tagged as inactive.']);
+        } catch (\Illuminate\Database\QueryException $ex) {
+            return response()->json(['message' => $ex->getMessage()], 400);
+            // Note any method of class PDOException can be called on $ex.
+        }
     }
 }
