@@ -676,8 +676,13 @@ Route::group(
 
 
 //contractuals
-Route::resource('libraries/contractuals', ContractualsCtrl::class);
-
+Route::group(
+    ['prefix' => 'libraries/contractuals'],
+    function () {
+        Route::resource('', ContractualsCtrl::class);
+        Route::patch('/change-status/{id}', [ContractualsCtrl::class, 'tagAsInactive']);
+    }
+);
 //trainor
 Route::resource('libraries/trainors', TrainingDirectoryCtrl::class);
 

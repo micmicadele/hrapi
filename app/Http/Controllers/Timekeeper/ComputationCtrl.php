@@ -3457,7 +3457,6 @@ class ComputationCtrl extends Controller
 
     public function getTotalHours($logs)
     {
-
         if (empty($logs['min']) || empty($logs['max'])) {
             return 0;
         }
