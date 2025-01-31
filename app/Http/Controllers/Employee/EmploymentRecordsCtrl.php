@@ -302,10 +302,29 @@ class EmploymentRecordsCtrl extends Controller
 
             foreach ($data_from_excel as $data) {
 
-                //
+                $data_array = (array) [
+                    'EmpId' => (is_array($data) && isset($data['empid'])) ? $data['empid'] : (is_object($data) && isset($data->empid) ? $data->empid : null),
+                    'dFrom' => (is_array($data) && isset($data['from'])) ? $data['from'] : (is_object($data) && isset($data->from) ? $data->from : null),
+                    'CoName' => (is_array($data) && isset($data['company'])) ? $data['company'] : (is_object($data) && isset($data->company) ? $data->company : null),
+                    'division' => (is_array($data) && isset($data['division'])) ? $data['division'] : (is_object($data) && isset($data->division) ? $data->division : null),
+                    'Department' => (is_array($data) && isset($data['department'])) ? $data['department'] : (is_object($data) && isset($data->department) ? $data->department : null),
+                    'Positn' => (is_array($data) && isset($data['position'])) ? $data['position'] : (is_object($data) && isset($data->position) ? $data->position : null),
+                    'Salary' => (is_array($data) && isset($data['salary'])) ? $data['salary'] : (is_object($data) && isset($data->salary) ? $data->salary : null),
+                    'Remarks' => (is_array($data) && isset($data['remarks'])) ? $data['remarks'] : (is_object($data) && isset($data->remarks) ? $data->remarks : null),
+                ];
+
+                $EmpID = $data_array['EmpId'];
+
+                if ($EmpID != null) {
+                    EmploymentRecords::create($data_array + [
+                        'lastupdated' => $request->UserID,
+                        'lastupdatedon' => date('Y-m-d H:i:s'),
+                        'edited' => '0',
+                    ]);
+                }
             }
 
-            return response()->json(['message' => 'Leave credits has been successfully uploaded!']);
+            return response()->json(['message' => 'Employment Records has been successfully uploaded!']);
         } else {
             // Handle empty or invalid data
             return response()->json(['message' => 'Invalid or empty data from Excel'], 400);

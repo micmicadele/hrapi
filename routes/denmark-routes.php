@@ -120,6 +120,7 @@ Route::group(
         Route::get('/show/{EmpID}', [EmploymentRecordsCtrl::class, 'show']);
         Route::get('/print/{EmpID}', [EmploymentRecordsCtrl::class, 'print']);
         Route::post('/save', [EmploymentRecordsCtrl::class, 'store']);
+        Route::post('/upload-excel-file', [EmploymentRecordsCtrl::class, 'uploadRecords']);
         Route::delete('/delete/{id}/{UserID}', [EmploymentRecordsCtrl::class, 'destroy']);
     }
 );
@@ -130,6 +131,7 @@ Route::group(
     function () {
         Route::get('/{EmpID}', [EmployeeAwardsAndRecogCtrl::class, 'index']);
         Route::post('/save', [EmployeeAwardsAndRecogCtrl::class, 'store']);
+        Route::post('/upload-excel-file', [EmployeeAwardsAndRecogCtrl::class, 'uploadRecords']);
         Route::delete('/delete/{id}/{UserID}', [EmployeeAwardsAndRecogCtrl::class, 'destroy']);
     }
 );

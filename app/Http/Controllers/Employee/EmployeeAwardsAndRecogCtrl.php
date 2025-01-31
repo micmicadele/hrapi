@@ -159,10 +159,24 @@ class EmployeeAwardsAndRecogCtrl extends Controller
 
             foreach ($data_from_excel as $data) {
 
-                //
+                $data_array = (array) [
+                    'EmpID' => (is_array($data) && isset($data['empid'])) ? $data['empid'] : (is_object($data) && isset($data->empid) ? $data->empid : null),
+                    'Awards' => (is_array($data) && isset($data['award'])) ? $data['award'] : (is_object($data) && isset($data->award) ? $data->award : null),
+                    'Date' => (is_array($data) && isset($data['date'])) ? $data['date'] : (is_object($data) && isset($data->date) ? $data->date : null),
+                    'remarks' => (is_array($data) && isset($data['remarks'])) ? $data['remarks'] : (is_object($data) && isset($data->remarks) ? $data->remarks : null),
+                ];
+
+                $EmpID = $data_array['EmpID'];
+
+                if ($EmpID != null) {
+                    RecognitionsAndAwards::create($data_array + [
+                        'lastupdated' => $request->UserID,
+                        'lastupdatedon' => date('Y-m-d H:i:s'),
+                    ]);
+                }
             }
 
-            return response()->json(['message' => 'Leave credits has been successfully uploaded!']);
+            return response()->json(['message' => 'Awards and Recognitions has been successfully uploaded!']);
         } else {
             // Handle empty or invalid data
             return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
