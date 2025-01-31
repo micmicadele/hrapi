@@ -110,4 +110,62 @@ class EmployeeAwardsAndRecogCtrl extends Controller
 
         return response()->json(['message' => 'Record was not found, failed to remove record!'], 400);
     }
+
+    public function uploadRecords(Request $request)
+    {
+        $helper = new HelpersCtrl();
+
+        $validator = Validator::make($request->all(), [
+            'file' => 'required|mimes:xlsx,xls,csv',
+            'UserID' => 'required',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $data_from_excel = $helper->extractExcel($request)->getData();
+
+        $requiredHeaders = [
+            'EmpID',
+            'Awards',
+            'Date',
+            'remarks',
+        ];
+
+        // Check if data is an array and has at least one row
+        if (!empty($data_from_excel)) {
+            // Assume the first row contains the headers
+            if (is_array($data_from_excel[0])) {
+                // If the first row is an array
+                $headers = array_keys($data_from_excel[0]);
+            } elseif (is_object($data_from_excel[0])) {
+                // If the first row is an object
+                $headers = array_keys(get_object_vars($data_from_excel[0]));
+            } else {
+                // Handle invalid or empty data
+                return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+            }
+
+            // Check if all required headers are present
+            $missingHeaders = array_diff($requiredHeaders, $headers);
+
+            if (!empty($missingHeaders)) {
+                // Handle missing headers
+                return response()->json([
+                    'message' => 'Missing required headers: ' . implode(', ', $missingHeaders),
+                ], 400);
+            }
+
+            foreach ($data_from_excel as $data) {
+
+                //
+            }
+
+            return response()->json(['message' => 'Leave credits has been successfully uploaded!']);
+        } else {
+            // Handle empty or invalid data
+            return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+        }
+    }
 }
