@@ -78,7 +78,7 @@ class MenuCreatorCtrl extends Controller
         $menu = Menu::select(
             'hr_user_access_menu.menu_id',
             'hr_user_access_menu.emp_id',
-            'hr_user_access_menu.access_level',
+            DB::raw("COALESCE(hr_user_access_menu.access_level,0) as access_level"),
             DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),
         )
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'hr_user_access_menu.emp_id')

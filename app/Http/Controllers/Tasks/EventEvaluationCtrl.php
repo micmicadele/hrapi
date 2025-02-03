@@ -227,7 +227,7 @@ class EventEvaluationCtrl extends Controller
         )
             ->leftJoin('table_event_evaluation', 'tbl_questionnaire_body.id', '=', 'table_event_evaluation.question_body_id')
             ->where('tbl_questionnaire_body.head_uid', '=', $data->questionnaire_id)
-            ->where('table_event_evaluation.event_body_id', '=', $data->id)
+            ->where('tbl_questionnaire_body.event_body_id', '=', $data->id)
             ->orderBy('order', 'asc')
             ->get();
 
@@ -349,7 +349,7 @@ class EventEvaluationCtrl extends Controller
     public function printIndividualResult(string $id)
     {
         $data = EventHead::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), 'tEmployee.Division', 'table_event_evaluation.event_name', 'table_event_evaluation.event_date_time', 'table_event_evaluation.event_date_time_end', 'table_event_evaluation.location', 'table_event_evaluation.questionnaire_id', 'table_event_evaluation.speaker', 'table_event_evaluation.speaker_designation', 'table_event_evaluation.location', 'tEmployee.positn as position', 'table_event_body.*')
-            ->join('table_event_body', 'table_event_body.event_id', '=', 'table_event_evaluation.event_body_id')
+            ->join('table_event_body', 'table_event_body.event_id', '=', 'table_event_evaluation.event_id')
             ->join('tEmployee', 'tEmployee.empid', '=', 'table_event_body.empid')
             ->where('table_event_body.id', '=', $id)
             ->where('table_event_body.status', '=', 1)

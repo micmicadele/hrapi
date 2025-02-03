@@ -690,7 +690,6 @@ class PayslipCtrl extends Controller
             ->get();
 
         foreach ($employees as $value) {
-
             $data->EmpID = $value['EmpID'];
             $data->email = $value['Email'];
             $data->receiver_name = $value['NickN'];

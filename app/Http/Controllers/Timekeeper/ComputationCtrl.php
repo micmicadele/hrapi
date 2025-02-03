@@ -363,9 +363,9 @@ class ComputationCtrl extends Controller
                     $noEL = 1;
                 }
 
-                if (($emergency_leave > 0  && $total_emergency_leave > 5) || ($emergency_leave > 0 && $total_vacation_leave <= 0)) {
+                if ($emergency_leave > 0  && ($total_emergency_leave > 5 || $total_vacation_leave <= 0)) {
                     $emergency_leave = 0;
-                } elseif ($emergency_leave == 0.5 && ($total_emergency_leave >= 0.5 || $total_vacation_leave >= 0.5)) {
+                } elseif ($emergency_leave == 0.5 && ($total_emergency_leave < 5 || $total_vacation_leave >= 0.5)) {
                     $emergency_leave = 0.5;
                 }
 
@@ -3457,7 +3457,6 @@ class ComputationCtrl extends Controller
 
     public function getTotalHours($logs)
     {
-
         if (empty($logs['min']) || empty($logs['max'])) {
             return 0;
         }

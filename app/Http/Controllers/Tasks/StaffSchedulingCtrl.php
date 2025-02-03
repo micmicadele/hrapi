@@ -313,7 +313,6 @@ class StaffSchedulingCtrl extends Controller
 
     public function approveSchedule(Request $request)
     {
-
         try {
             foreach ($request->Data as $value) {
 
