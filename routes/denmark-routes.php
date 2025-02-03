@@ -364,9 +364,10 @@ Route::group(
 Route::group(
     ['prefix' => 'tasks/staff-scheduling'],
     function () {
-        Route::get('', [StaffSchedulingCtrl::class, 'index']);
-        Route::get('/{id}', [StaffSchedulingCtrl::class, 'setTimeID']);
         Route::get('/for-approval/{empid}', [StaffSchedulingCtrl::class, 'forApproval']);
+        Route::get('/print-schedule/{id}/{UserID}', [StaffSchedulingCtrl::class, 'printSchedule']);
+        Route::get('/{id}', [StaffSchedulingCtrl::class, 'setTimeID']);
+        Route::get('', [StaffSchedulingCtrl::class, 'index']);
         Route::post('/save', [StaffSchedulingCtrl::class, 'store']);
         Route::post('/generate-schedule', [StaffSchedulingCtrl::class, 'generateSchedule']);
         Route::post('/branch/employees', [LibraryCtrl::class, 'getEmployeesByBranch']);

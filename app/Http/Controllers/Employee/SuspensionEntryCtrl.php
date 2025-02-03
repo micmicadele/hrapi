@@ -7,6 +7,7 @@ use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeSuspensions;
 use App\Models\Employee\EmployeeViolations;
 use App\Models\Employee\SuspensionEntry;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\LBUsers;
 use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\DTRFinal;
@@ -442,7 +443,15 @@ class SuspensionEntryCtrl extends Controller
 
     public function extractUnrenderedDates(Request $request)
     {
-        $data = EmployeeViolations::selectRaw("
+        $user_details = EmployeeInformation::select('LevelID', 'Division', 'Department')
+            ->where('EmpID', '=', $request->EmpID)
+            ->first();
+
+        $under = LBUsers::select('EmpID')
+            ->where('Supervisor', '=', $request->EmpID)
+            ->get();
+
+        $query = EmployeeViolations::selectRaw("
             tViolation.UniqueId as violation_id,
             tEmployee.EmpID,
             RTRIM(tEmployee.Wname) as Wname,
@@ -463,9 +472,28 @@ class SuspensionEntryCtrl extends Controller
             ->where('tViolation.cancel', '=', '0')
             ->where('tViolation.done', '=', 0)
             ->where('tEmployee.eRem', '=', 'Active')
-            ->where('tEmployee.Division', '=', trim($request->Branch))
-            ->whereRaw("(CAST(SUBSTRING(penalty, 1, PATINDEX('%[^0-9]%', tViolation.penalty + ' ') - 1) AS INT) - CAST( (select count(tSuspension.uid) from tSuspension where tSuspension.headuid = tViolation.UniqueId and tSuspension.done = 1) as INT)) > ?", [0])
-            ->orderBy('tEmployee.Wname', 'asc')
+            ->whereRaw("(CAST(SUBSTRING(penalty, 1, PATINDEX('%[^0-9]%', tViolation.penalty + ' ') - 1) AS INT) - CAST( (select count(tSuspension.uid) from tSuspension where tSuspension.headuid = tViolation.UniqueId and tSuspension.done = 1) as INT)) > ?", [0]);
+
+        if ($request->is_hr == 0) {
+            if ($user_details->LevelID <= 2) {
+                if ($user_details->Division == 'Eternal Gardens - Head Office') {
+                    $query->where('tEmployee.Division', '=', 'Eternal Gardens - Head Office')
+                        ->where('tEmployee.Department', '=', $user_details->Department);
+                } else {
+                    $query->where('tEmployee.Division', '=', $user_details->Division);
+                }
+            } else if ($user_details->LevelID == 3) {
+                $query->where('tEmployee.Division', '=', $user_details->Division)
+                    ->where('tEmployee.Department', '=', $user_details->Department)
+                    ->whereIn('tEmployee.EmpID', $under);
+            } else {
+                $query->where('tEmployee.EmpID', '=', $request->EmpID);
+            }
+        } else {
+            $query->where('tEmployee.Division', '=', trim($request->Branch));
+        }
+
+        $data = $query->orderBy('tEmployee.Wname', 'asc')
             ->get();
 
         return response()->json($data);
