@@ -248,7 +248,7 @@
                     ____________________________________<br />
                     <b>{{ $head->Fname . ' ' . $head->Mname . ' ' . $head->Lname }}</b><br />
                     Signature over Printed Name<br />
-                    cc: Personnel Dept<br />
+                    cc: Human Resources Dept<br />
                     &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Dept. Head
                 </span>
             </p>
