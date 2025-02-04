@@ -31,7 +31,7 @@ class SuspensionEntryCtrl extends Controller
 
     public function index()
     {
-        $data = SuspensionEntry::select('RecordNo', DB::raw('tEmployee.wname as Full_name'), 'tEmployee.EmpID', 'FinalStatus as status')
+        $data = SuspensionEntry::select('UniqueId', 'RecordNo', DB::raw('tEmployee.wname as Full_name'), 'tEmployee.EmpID', 'FinalStatus as status')
             ->leftJoin('tEmployee', 'tLBT_SuspensionHist.EmpId', '=', 'tEmployee.EmpID')
             ->orderBy('UniqueId', 'desc')
             ->get();
@@ -41,7 +41,7 @@ class SuspensionEntryCtrl extends Controller
 
     public function getSusAppr($empid)
     {
-        $data = SuspensionEntry::select('RecordNo', DB::raw('tEmployee.wname as Full_name'), 'tEmployee.EmpID', 'FinalStatus as status')
+        $data = SuspensionEntry::select('UniqueId', 'RecordNo', DB::raw('tEmployee.wname as Full_name'), 'tEmployee.EmpID', 'FinalStatus as status')
             ->leftJoin('tEmployee', 'tLBT_SuspensionHist.EmpId', '=', 'tEmployee.EmpID')
             ->where('tLBT_SuspensionHist.EmpId', '=', $empid)
             ->orderBy('UniqueId', 'desc')
@@ -94,7 +94,7 @@ class SuspensionEntryCtrl extends Controller
 
         $data = (array) [
             'DateFiled' => date('Y-m-d'),
-            'susDates' => str_replace($violation?->susdates . ',', "", $current_sus_dates),
+            'susDates' => str_replace(($violation?->susdates == ''  ? $violation?->susdates : $violation?->susdates . ','), "", $current_sus_dates),
             'Reason' => $request->ViolationID['violation_type'],
             'RecordNo' => $request->ViolationID['violation_id'],
             'FinalStatus' => 0,
@@ -102,7 +102,7 @@ class SuspensionEntryCtrl extends Controller
             'EmpId' => $request->EmpID,
         ];
 
-        $is_set = $this->checkIfAlreadySet($data['RecordNo']);
+        $is_set = $this->checkIfAlreadySet($data['RecordNo'], $data['susDates']);
 
         if (!empty($is_set)) {
             return $is_set;
@@ -238,7 +238,7 @@ class SuspensionEntryCtrl extends Controller
             DB::raw('(SELECT RTRIM(Wname) from tEmployee where tEmployee.EmpID = tLBT_SuspensionHist.forwardto) as Approver'),
             'tLBT_SuspensionHist.*'
         )
-            ->where('RecordNo', '=', $headuid)
+            ->where('UniqueId', '=', $headuid)
             ->first();
 
         return response()->json($data);
@@ -350,18 +350,33 @@ class SuspensionEntryCtrl extends Controller
             ->update(['status' => 1]);
     }
 
-    public function checkIfAlreadySet(string $id)
+    public function checkIfAlreadySet(string $id, $SUS_DATES)
     {
+        $date_is_filed = false;
+        $filed_sus_dates = explode(',', $SUS_DATES);
+
         $forApproval = SuspensionEntry::where('RecordNo', '=', $id)
-            ->where('susdates', '!=', '')
+            ->where('susdates', '=', $SUS_DATES)
+            ->whereIn('FinalStatus', [0, 1])
             ->first();
 
         $violationData = EmployeeViolations::where('UniqueId', '=', $id)
             ->where('susdates', '!=', '')
             ->first();
 
-        if (!empty($forApproval) && ($forApproval?->FinalStatus == 1 || $violationData?->susdates != '')) {
-            return response()->json(['message' => 'Suspension Dates were already set' . $forApproval?->FinalStatus == 1 ? 'and approved.' : '.'], 400);
+        if (!empty($forApproval) && !empty($violationData)) {
+            $filed_dates = explode(',', $violationData->susdates);
+
+            $common = array_intersect($filed_dates, $filed_sus_dates);
+            $date_is_filed = !empty($common);
+        }
+
+        if ($date_is_filed == true) {
+            return response()->json(['message' => 'Suspension Dates were already set.'], 400);
+        }
+
+        if (!empty($forApproval) && ($forApproval?->FinalStatus == 1)) {
+            return response()->json(['message' => 'Suspension Dates were already set' . ($forApproval?->FinalStatus == 1 ? 'and approved.' : '.')], 400);
         } elseif (!empty($forApproval) && ($forApproval?->FinalStatus == 0)) {
             return response()->json(['message' => 'Suspension Dates is pending for Approval.'], 400);
         }
