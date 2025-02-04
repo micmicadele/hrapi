@@ -265,6 +265,10 @@ class ManpowerRequestCtrl extends Controller
             ->where('wname', 'LIKE', '%' . $wname . '%')
             ->first();
 
+        if(empty($data)){
+            return (object) ['Wname' => '', 'Positn' => ''];
+        }
+
         return $data;
     }
 
