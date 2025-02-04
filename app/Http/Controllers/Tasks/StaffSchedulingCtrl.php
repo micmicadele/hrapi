@@ -9,6 +9,7 @@ use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Other\Notification;
 use App\Models\Tasks\Scheduling\StaffScheduling;
 use App\Models\Tasks\Scheduling\StaffSchedulingBody;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -164,7 +165,6 @@ class StaffSchedulingCtrl extends Controller
 
     public function delete($id)
     {
-
         $is_existing = StaffScheduling::find($id);
 
         if (empty($is_existing)) {
@@ -460,5 +460,32 @@ class StaffSchedulingCtrl extends Controller
         Notification::where('transaction_type', '=', 12)
             ->where('transaction_id', '=', $id)
             ->update(['status' => 1]);
+    }
+
+    public function printSchedule($id, $UserID) {
+
+        $helper = new HelpersCtrl();
+
+        $schedule = StaffScheduling::find($id);
+
+        if (!empty($schedule)) {
+
+            $sched_body = StaffSchedulingBody::select('tbl_staff_scheduling_body.*', DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"))
+                ->leftJoin('tEmployee', 'tEmployee.EmpID', 'tbl_staff_scheduling_body.EmpID')
+                ->where('tbl_staff_scheduling_body.head_id', $id)
+                ->orderBy('tbl_staff_scheduling_body.EmpID')
+                ->get();
+
+            $schedule->body = $sched_body;
+
+            $signatories = (object) [
+                'prepared' => $helper->getEmployeeDetails($UserID),
+            ];
+
+            $pdf = Pdf::loadView('StaffSchedule.print_staff_schedule', ['data' => $schedule, 'signatories' => $signatories])->setPaper('letter', 'portrait');
+            return $pdf->stream('staff_schedule_id_' . $id . ".pdf");
+        }
+
+        return response()->json(['message' => 'Schedule does not exist.'], 400);
     }
 }
