@@ -356,29 +356,37 @@ class SuspensionEntryCtrl extends Controller
         $filed_sus_dates = explode(',', $SUS_DATES);
 
         $forApproval = SuspensionEntry::where('RecordNo', '=', $id)
-            ->where('susdates', '=', $SUS_DATES)
             ->whereIn('FinalStatus', [0, 1])
-            ->first();
+            ->get();
 
-        $violationData = EmployeeViolations::where('UniqueId', '=', $id)
-            ->where('susdates', '!=', '')
-            ->first();
+        $violationData = EmployeeViolations::where('UniqueId', '=', $id)->first();
 
-        if (!empty($forApproval) && !empty($violationData)) {
+        $date_is_filed = false;
+
+        if (!$forApproval->isEmpty() && !empty($violationData)) {
             $filed_dates = explode(',', $violationData->susdates);
 
-            $common = array_intersect($filed_dates, $filed_sus_dates);
-            $date_is_filed = !empty($common);
+            foreach ($forApproval as $entry) {
+                $for_approval_dates = explode(',', $entry->susDates);
+
+                // Check overlap with violation data
+                $common = array_intersect($filed_dates, $filed_sus_dates);
+
+                if (empty($common) && !empty($for_approval_dates)) {
+                    // Check overlap with approval data
+                    $common = array_intersect($for_approval_dates, $filed_sus_dates);
+                }
+
+                if (!empty($common)) {
+                    $date_is_filed = true;
+                    break; // Exit the loop if a match is found
+                }
+            }
         }
 
-        if ($date_is_filed == true) {
+        // Return messages based on conditions
+        if ($date_is_filed) {
             return response()->json(['message' => 'Suspension Dates were already set.'], 400);
-        }
-
-        if (!empty($forApproval) && ($forApproval?->FinalStatus == 1)) {
-            return response()->json(['message' => 'Suspension Dates were already set' . ($forApproval?->FinalStatus == 1 ? 'and approved.' : '.')], 400);
-        } elseif (!empty($forApproval) && ($forApproval?->FinalStatus == 0)) {
-            return response()->json(['message' => 'Suspension Dates is pending for Approval.'], 400);
         }
     }
 
