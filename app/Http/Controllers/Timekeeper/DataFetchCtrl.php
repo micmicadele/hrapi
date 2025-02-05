@@ -406,7 +406,7 @@ class DataFetchCtrl extends Controller
             ->join('tLBT_WfhHist', 'tWFH.Projcode', '=', 'tLBT_WfhHist.Projcode')
             ->whereDate('tWFH.trdate', '=', $date->format('Y-m-d'))
             ->where('tLBT_WfhHist.EmpId', '=', $employee_id)
-            ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
+            ->whereRaw('COALESCE(tWFH.is_deleted,0) = ?', [0])
             ->get();
 
         return $WFH;
