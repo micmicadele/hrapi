@@ -1001,6 +1001,7 @@ class AttendanceSummaryCtrl extends Controller
                                 ->where('LvType', '=', 'VACATION LEAVE')
                                 ->whereRaw('? between CAST(dFrom AS DATE) AND CAST(dTo AS DATE)', [$trdate])
                                 ->whereRaw('DATEDIFF(DAY,CAST(FileDate as date),CAST(dFrom as date)) < ?', [3])
+                                ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
                                 ->first();
 
                             if (empty($leave_data)) {
@@ -1058,7 +1059,7 @@ class AttendanceSummaryCtrl extends Controller
             ->where('pyear', '=', $request->pay_year)
             ->first();
 
-            return $request;
+        return $request;
         if (!empty($is_processed)) {
             //end process
             return response()->json(['message' => 'Data has already been processed, can`t request for refinalization!'], 400);
@@ -1219,8 +1220,8 @@ class AttendanceSummaryCtrl extends Controller
         $pay_month_name = DateTime::createFromFormat('!m', intval($month))->format('F');
 
         $data = RefinalizationRequest::where('pay_year', '=', $year)
-        ->where('pay_month', '=', $pay_month_name)
-        ->get();
+            ->where('pay_month', '=', $pay_month_name)
+            ->get();
 
         return response()->json($data);
     }

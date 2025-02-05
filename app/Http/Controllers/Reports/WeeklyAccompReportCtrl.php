@@ -175,6 +175,7 @@ class WeeklyAccompReportCtrl extends Controller
         $leave_details = ApprovedLeave::select('LvType', 'Description')
             ->where('EmpID', $EmpID)
             ->whereRaw('? between CAST(dFrom AS DATE)  AND CAST(dTo AS DATE)', [$tr_date])
+            ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
             ->orderBy('LeaveID', 'desc')
             ->first();
 
@@ -187,6 +188,7 @@ class WeeklyAccompReportCtrl extends Controller
         $ob_details = ApprovedOB::select('DestLoc', 'Description', 'accomplishment')
             ->where('EmpID', $EmpID)
             ->whereRaw('? between CAST(dFrom AS DATE)  AND CAST(dArvDate AS DATE)', [$tr_date])
+            ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
             ->orderBy('WorkID', 'desc')
             ->first();
 

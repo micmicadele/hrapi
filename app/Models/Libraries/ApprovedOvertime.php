@@ -36,6 +36,7 @@ class ApprovedOvertime extends Model
         'done',
         'DateUploaded',
         'trdate',
+        'is_deleted'
     ];
 
     public $timestamps = false;

@@ -127,6 +127,7 @@ class AwardsCtrl extends Controller
                                 ->where('LvType', '=', 'VACATION LEAVE')
                                 ->whereRaw('? between CAST(dFrom AS DATE) AND CAST(dTo AS DATE)', [$trdate])
                                 ->whereRaw('DATEDIFF(DAY,CAST(FileDate as date),CAST(dFrom as date)) < ?', [3])
+                                ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
                                 ->first();
 
                             if (empty($leave_data)) {

@@ -43,6 +43,7 @@ class WFHApplications extends Model
         'approvernote4',
         'approvernote5',
         'forwardto',
+        'is_deleted'
     ];
 
     public $timestamps = false;
