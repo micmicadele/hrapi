@@ -247,7 +247,7 @@ class ManpowerRequestCtrl extends Controller
                 'recommending' => $manpower?->recapp ? $this->getEEDetails($manpower->recapp) : (array) ['Wname' => '', 'Positn' => ''],
                 'noted_by' => $this->getEEDetails('MOJICA, EVAN ROJALES'),
             ];
-
+     
             $pdf = Pdf::loadView('MRF.print-mrf', ['head' => $manpower, 'signatories' => $signatories])->setPaper('letter', 'portrait');
             return $pdf->stream('MRF#_.' . $mrfID . ".pdf"); // ->download
         }
@@ -260,13 +260,13 @@ class ManpowerRequestCtrl extends Controller
     {
         $data = tEmployee::select(
             DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),
-            'Positn',
+            DB::raw('RTRIM(Positn) as Positn'),
         )
             ->where('wname', 'LIKE', '%' . $wname . '%')
             ->first();
 
         if(empty($data)){
-            return (object) ['Wname' => '', 'Positn' => ''];
+            return (array) ['Wname' => '', 'Positn' => ''];
         }
 
         return $data;
