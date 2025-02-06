@@ -275,7 +275,7 @@ class AttendanceSummaryCtrl extends Controller
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->whereIn('otcode', [5, 6, 7, 8])->count();
 
-        return ['rd_ot' =>  $rd_ot, 'special_ot' =>  $special_ot, 'legal_ot' =>  $legal_ot, 'rd_less_8_ot' => $rd_less_8_ot, 'legal_less_8_ot' => $legal_less_8_ot, 'special_less_8_ot' => $special_less_8_ot];
+        return ['rd_ot' => $rd_ot, 'special_ot' => $special_ot, 'legal_ot' => $legal_ot, 'rd_less_8_ot' => $rd_less_8_ot, 'legal_less_8_ot' => $legal_less_8_ot, 'special_less_8_ot' => $special_less_8_ot];
     }
 
     public function getDaysWorked(object $dtr_records, object $sum_val, object $employee_details, object $date_periods)
@@ -410,8 +410,8 @@ class AttendanceSummaryCtrl extends Controller
             //end loop
         }
 
-        $special_holiday -=  $ot_rendered['special_ot'];
-        $legal_holiday -=  $ot_rendered['legal_ot'];
+        $special_holiday -= $ot_rendered['special_ot'];
+        $legal_holiday -= $ot_rendered['legal_ot'];
 
         $less_8_discreps = 0;
 
@@ -419,7 +419,7 @@ class AttendanceSummaryCtrl extends Controller
         // if (trim($employee_details->pay_freq) == 'Semi-Monthly') {
         //     $less_8_discreps = $ot_rendered['rd_less_8_ot'] + $ot_rendered['legal_less_8_ot']  + $ot_rendered['special_less_8_ot'];
         // }
-        $discreps = $sum_val->sum_absent +  $total_ob +  $sum_val->sum_sus + $total_rest_days +
+        $discreps = $sum_val->sum_absent + $total_ob + $sum_val->sum_sus + $total_rest_days +
             $sum_val->sum_vl + $sum_val->sum_el + $sum_val->sum_sl + $sum_val->sum_bl + $total_wfh + $sum_val->sum_ml +
             $sum_val->sum_pl + $special_holiday + $legal_holiday + $ot_rendered['legal_ot'] + $ot_rendered['special_ot'] +
             $ot_rendered['rd_ot'] + $less_8_discreps;
@@ -438,28 +438,28 @@ class AttendanceSummaryCtrl extends Controller
         $final_data = array(
             'empid' => trim($employee_details->empid),
             'wname' => trim($employee_details->wname),
-            'days_work' =>  $total_days_worked,
-            'absent' =>  $sum_val->sum_absent,
-            'suspension' =>  $sum_val->sum_sus,
-            'late' =>  $sum_val->sum_late,
+            'days_work' => $total_days_worked,
+            'absent' => $sum_val->sum_absent,
+            'suspension' => $sum_val->sum_sus,
+            'late' => $sum_val->sum_late,
             'ot_count' => $ot_rendered['rd_ot'],
-            'undertime' =>  $sum_val->sum_ut,
-            'night_diff' =>  $sum_val->sum_nd,
-            'work_from_home' =>  $total_wfh,
-            'official_business' =>  $total_ob,
-            'work_suspension' =>  $sum_val->sum_wsus,
-            'vacation_leave' =>  $sum_val->sum_vl,
+            'undertime' => $sum_val->sum_ut,
+            'night_diff' => $sum_val->sum_nd,
+            'work_from_home' => $total_wfh,
+            'official_business' => $total_ob,
+            'work_suspension' => $sum_val->sum_wsus,
+            'vacation_leave' => $sum_val->sum_vl,
             'emergency_leave' => $sum_val->sum_el,
-            'sick_leave' =>  $sum_val->sum_sl,
+            'sick_leave' => $sum_val->sum_sl,
             'paternity_leave' => $sum_val->sum_pl,
             'maternity_leave' => $sum_val->sum_ml,
-            'bereavement_leave' =>  $sum_val->sum_bl,
-            'unrendered_SH' =>  $special_holiday,
-            'rendered_SH' =>  $ot_rendered['special_ot'],
-            'unrendered_LH' =>  $legal_holiday,
-            'rendered_LH' =>  $ot_rendered['legal_ot'],
-            'rest_days' =>  $total_rest_days,
-            'total' =>  $employee_details->total_days,
+            'bereavement_leave' => $sum_val->sum_bl,
+            'unrendered_SH' => $special_holiday,
+            'rendered_SH' => $ot_rendered['special_ot'],
+            'unrendered_LH' => $legal_holiday,
+            'rendered_LH' => $ot_rendered['legal_ot'],
+            'rest_days' => $total_rest_days,
+            'total' => $employee_details->total_days,
             'pmonth' => trim($employee_details->pmonth),
             'pyear' => trim($employee_details->pyear),
             'division' => trim($employee_details->division),
@@ -481,28 +481,28 @@ class AttendanceSummaryCtrl extends Controller
         $final_data = array(
             'empid' => trim($employee_details->empid),
             'wname' => trim($employee_details->wname),
-            'days_work' =>  $employee_details->total_days - $total_rest_days,
-            'absent' =>  0,
-            'suspension' =>  0,
-            'late' =>  0,
+            'days_work' => $employee_details->total_days - $total_rest_days,
+            'absent' => 0,
+            'suspension' => 0,
+            'late' => 0,
             'ot_count' => 0,
-            'undertime' =>  0,
-            'night_diff' =>  0,
-            'work_from_home' =>  0,
+            'undertime' => 0,
+            'night_diff' => 0,
+            'work_from_home' => 0,
             'official_business' => 0,
             'work_suspension' => 0,
-            'vacation_leave' =>  0,
+            'vacation_leave' => 0,
             'emergency_leave' => 0,
-            'sick_leave' =>  0,
+            'sick_leave' => 0,
             'paternity_leave' => 0,
             'maternity_leave' => 0,
             'bereavement_leave' => 0,
-            'unrendered_SH' =>  0,
-            'rendered_SH' =>  0,
+            'unrendered_SH' => 0,
+            'rendered_SH' => 0,
             'unrendered_LH' => 0,
             'rendered_LH' => 0,
-            'rest_days' =>  $total_rest_days,
-            'total' =>  $employee_details->total_days,
+            'rest_days' => $total_rest_days,
+            'total' => $employee_details->total_days,
             'pmonth' => trim($employee_details->pmonth),
             'pyear' => trim($employee_details->pyear),
             'division' => trim($employee_details->division),
@@ -549,7 +549,7 @@ class AttendanceSummaryCtrl extends Controller
 
         //date range (start and end) on chosen month
         $start_period = date('Y-m-d', strtotime($pay_year . '-' . $pmonth . '-' . '01'));
-        $end_period =  date('Y-m-t', strtotime($start_period));
+        $end_period = date('Y-m-t', strtotime($start_period));
 
         //return object
         return (object) ['start_period' => $start_period, 'end_period' => $end_period];
@@ -1092,7 +1092,7 @@ class AttendanceSummaryCtrl extends Controller
 
             if ($save) {
                 Notification::create([
-                    'EmpID' =>  350,
+                    'EmpID' => 350,
                     'transaction_id' => $save->id,
                     'transaction_type' => '13',
                     'remarks' => 'Request for refinalization of DTR!',
@@ -1116,6 +1116,7 @@ class AttendanceSummaryCtrl extends Controller
         try {
             foreach ($request->Data as $value) {
 
+
                 $request->validate([
                     'Data' => 'required',
                     'action' => 'required',
@@ -1130,19 +1131,25 @@ class AttendanceSummaryCtrl extends Controller
 
                 $refinalization = RefinalizationRequest::find($id);
 
+                if (empty($refinalization)) {
+                    return response()->json(['message' => 'Record not found!, please try again!'], 400);
+                }
+
+                $pay_month_name = DateTime::createFromFormat('!m', intval($refinalization->pay_month))->format('F');
+
                 $status = 0;
                 $approver = $value['approver'];
 
                 if (is_null($next_approver[$approver]) && $value['action'] == 'Approved') {
                     $status = 1;
 
-                    $is_processed = PayMaster::where('pmonth', '=', $refinalization->pay_month)
+                    $is_processed = PayMaster::where('pmonth', '=', $pay_month_name)
                         ->where('pyear', '=', $refinalization->pay_year)
                         ->first();
 
                     if (empty($is_processed)) {
                         $conditions = [
-                            ['pmonth', '=', $refinalization->pay_month],
+                            ['pmonth', '=', $pay_month_name],
                             ['pyear', '=', $refinalization->pay_year],
                             ['division', '=', $refinalization->division],
                         ];
@@ -1166,7 +1173,10 @@ class AttendanceSummaryCtrl extends Controller
                                 ->delete();
 
                             // Delete TempDTRFinal
-                            TempDTRFinal::where($conditions)
+                            TempDTRFinal::where(
+                                ['pmonth', '=', $pay_month_name],
+                                ['pyear', '=', $refinalization->pay_year],
+                            )
                                 ->whereIn('empid', $attendanceEmpIds)
                                 ->delete();
                         }
