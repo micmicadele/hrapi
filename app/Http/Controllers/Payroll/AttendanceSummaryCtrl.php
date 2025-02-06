@@ -1059,7 +1059,6 @@ class AttendanceSummaryCtrl extends Controller
             ->where('pyear', '=', $request->pay_year)
             ->first();
 
-        return $request;
         if (!empty($is_processed)) {
             //end process
             return response()->json(['message' => 'Data has already been processed, can`t request for refinalization!'], 400);
