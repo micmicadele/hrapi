@@ -3520,7 +3520,7 @@ class ComputationCtrl extends Controller
         $time = $date->format('H:i');
         $hour = $date->format('H');
 
-        if ($time >= "10:15" && $date->format('H') == "22") {
+        if ($time >= "22:15" && $date->format('H') == "22") {
             return false;
         }
 
