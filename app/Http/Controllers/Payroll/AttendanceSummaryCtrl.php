@@ -1088,7 +1088,7 @@ class AttendanceSummaryCtrl extends Controller
 
         try {
 
-            $save = RefinalizationRequest::create($request);
+            $save = RefinalizationRequest::create($request->all() + ['approver' => 350]);
 
             if ($save) {
                 Notification::create([
