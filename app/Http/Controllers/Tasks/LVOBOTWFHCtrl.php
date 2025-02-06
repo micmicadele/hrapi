@@ -303,7 +303,7 @@ class LVOBOTWFHCtrl extends Controller
     }
 
     protected $rules = [
-        'ArvDate' => ['required', 'date'],
+        'ArvDate' => ['required', 'date_format:Y-m-d H:i'],
         'accomplishment' => ['required'],
         'RecordNo' => ['required'],
         'ActNoDays' => ['required', 'numeric'],
@@ -312,7 +312,7 @@ class LVOBOTWFHCtrl extends Controller
     protected $messages = [
         'RecordNo.required' => 'No Record Number indicated, please try again',
         'ArvDate.required' => 'Please indicate your arrivial date!',
-        'ArvDate.date' => 'Please provide a proper arrival date.',
+        'ArvDate.date_format' => 'Please provide a proper arrival date.',
         'ActNoDays.required' => 'Number of days must be indicated!',
         'ActNoDays.numeric' => 'Number of days value must be a number!',
         'accomplishment.required' => 'Please indicate your accomplishment!',
@@ -320,6 +320,16 @@ class LVOBOTWFHCtrl extends Controller
 
     public function setOBArrivalDate(Request $request)
     {
+        set_time_limit(0);
+        $helper = new HelpersCtrl();
+
+        $history_data = (object) [
+            'program_name' => 'HRv2 LVOBOTWFH Monitoring',
+            'action_type' => 'Arrival of OB',
+            'UserID' => $request?->UserID,
+            'employee' => null,
+        ];
+
         //set arrival date to hist and fldwrk
         $today = date('Y-m-d h:i:s');
 
@@ -344,6 +354,8 @@ class LVOBOTWFHCtrl extends Controller
         }
 
         try {
+            $history_data->employee = $hist_data->EmpId;
+
             //update hist
             $hist_data->update([
                 'Edited' => 1,
@@ -364,7 +376,7 @@ class LVOBOTWFHCtrl extends Controller
                 ->update([
                     'EstNumDays' => $hist_data->EstNoDays,
                     'HROStatus' => 'Approved',
-                    'ActNumDaysDuy' => $request->ActNoDays,
+                    'ActNumDaysDuty' => $request->ActNoDays,
                     'ActNumDaysAll' => $request->ActNoDays,
                     'dArvDate' => $request->ArvDate,
                     'dArvTime' => $request->ArvDate,
@@ -372,6 +384,8 @@ class LVOBOTWFHCtrl extends Controller
                     'Done' => 1,
                     'ArvDateEdit' => $today,
                 ]);
+
+            $helper->saveTransactionHistory($history_data);
 
             return response()->json(['message' => 'Arrival Date has been set.']);
         } catch (QueryException $e) {
