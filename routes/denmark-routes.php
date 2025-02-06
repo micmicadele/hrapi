@@ -334,7 +334,9 @@ Route::group(
         Route::get('/get-employee-list/{UserID}', [LVOBOTWFHCtrl::class, 'getEmployees']);
         Route::get('/print-filed-lvobotwfh/{params}', [LVOBOTWFHCtrl::class, 'print']);
         Route::post('/remove-filed-lvobotwfh', [LVOBOTWFHCtrl::class, 'delete']);
+        Route::post('/fetch-filed-lvobotwfh', [LVOBOTWFHCtrl::class, 'fetchFiledApplication']);
         Route::post('/get-filed-lvobotwfh', [LVOBOTWFHCtrl::class, 'show']);
+        Route::post('/set-arrival-date', [LVOBOTWFHCtrl::class, 'setOBArrivalDate']);
     }
 );
 
@@ -630,6 +632,7 @@ Route::group(
         Route::get('/absences-report/{month}/{year}/{UserID}', [AttendanceSummaryCtrl::class, 'getAbsencesReport']);
         Route::get('/breakDown/{EmpID}/{year}', [ThirteenthMonthAttendance::class, 'showBreakdown']);
         Route::get('/yearlySummary/{year}', [ThirteenthMonthAttendance::class, 'getYearlySummary']);
+        Route::get('/for-approval/{empid}', [AttendanceSummaryCtrl::class, 'forApproval']);
         Route::get('/cutoff/{year}', [AttendanceSummaryCtrl::class, 'getCutOff']);
         Route::post('/finalizeYearlySummary', [ThirteenthMonthAttendance::class, 'extractionOfThirteenthMonth']);
         Route::post('/generateExcel', [ThirteenthMonthAttendance::class, 'extractToExcel']);

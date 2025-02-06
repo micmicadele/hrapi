@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Timekeeper;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Employee\TemporaryBranchAssignment;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\TempDTRFinal;
@@ -246,9 +247,26 @@ class ComputationCtrl extends Controller
 
             $date_hired = $employee_details->dHired;
 
+            $real_division = $employee_details->Division;
+
             foreach ($days as $key => $value) {
 
                 $tr_date = $value->format('Y-m-d');
+
+                //check if temporary branch assignment
+                $tempo = TemporaryBranchAssignment::where('EmpID', '=', $employee_id)
+                    ->where(function ($query) use ($tr_date) {
+                        $query->whereNull('To')
+                            ->orWhere('To', '<=', $tr_date);
+                    })
+                    ->first();
+
+                if (!empty($tempo)) {
+                    //
+                    $employee_details->Division = $tempo->Division;
+                } else {
+                    $employee_details->Division = $real_division;
+                }
 
                 //dtr info
                 $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_details);
