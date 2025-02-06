@@ -43,6 +43,7 @@ class ApprovedOB extends Model
         'accomplishment',
         'ArvDateEdit',
         'ExecArvDate',
+        'is_deleted'
     ];
 
     public $timestamps = false;

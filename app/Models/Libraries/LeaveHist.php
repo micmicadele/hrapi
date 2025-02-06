@@ -48,6 +48,7 @@ class LeaveHist extends Model
         'approvernote5',
         'remarks',
         'forwardto',
+        'is_deleted'
     ];
 
     public $timestamps = false;

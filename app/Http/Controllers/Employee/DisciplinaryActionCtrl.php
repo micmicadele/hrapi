@@ -551,6 +551,7 @@ class DisciplinaryActionCtrl extends Controller
                 ->where('EmpID', '=', $emp->EmpID)
                 ->where(DB::raw('CAST(NumDays as float)'), '>', 0)
                 ->where('LvType', '=', 'SICK LEAVE')
+                ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
                 ->first();
 
             $vl = LVMgt::selectRaw("STUFF((SELECT CONCAT(CAST(dFrom as date),'/') FROM tLvMgt WHERE CAST(NumDays as float) > 0 and LvType = 'VACATION LEAVE' and EmpID = " . $emp->EmpID . " and dFrom between '" . $start_date . "' AND '" . $details->end_period . "' FOR XML PATH('')), 1, 2, '') AS details, SUM(cast(NumDays as float)) as total")
@@ -558,6 +559,7 @@ class DisciplinaryActionCtrl extends Controller
                 ->where('EmpID', '=', $emp->EmpID)
                 ->where(DB::raw('CAST(NumDays as float)'), '>', 0)
                 ->where('LvType', '=', 'VACATION LEAVE')
+                ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
                 ->where(function ($query) {
                     $query->where('Description', 'like', '%resched%')
                         ->orWhere('Description', 'like', '%re-sched%')
@@ -571,6 +573,7 @@ class DisciplinaryActionCtrl extends Controller
                 ->where('EmpID', '=', $emp->EmpID)
                 ->where(DB::raw('CAST(NumDays as float)'), '>', 0)
                 ->where('LvType', '=', 'EMERGENCY LEAVE')
+                ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
                 ->first();
 
             if (($absents->total + $sl->total + $vl->total + $el->total) < 4) {

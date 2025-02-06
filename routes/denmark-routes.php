@@ -120,6 +120,7 @@ Route::group(
         Route::get('/show/{EmpID}', [EmploymentRecordsCtrl::class, 'show']);
         Route::get('/print/{EmpID}', [EmploymentRecordsCtrl::class, 'print']);
         Route::post('/save', [EmploymentRecordsCtrl::class, 'store']);
+        Route::post('/upload-excel-file', [EmploymentRecordsCtrl::class, 'uploadRecords']);
         Route::delete('/delete/{id}/{UserID}', [EmploymentRecordsCtrl::class, 'destroy']);
     }
 );
@@ -130,6 +131,7 @@ Route::group(
     function () {
         Route::get('/{EmpID}', [EmployeeAwardsAndRecogCtrl::class, 'index']);
         Route::post('/save', [EmployeeAwardsAndRecogCtrl::class, 'store']);
+        Route::post('/upload-excel-file', [EmployeeAwardsAndRecogCtrl::class, 'uploadRecords']);
         Route::delete('/delete/{id}/{UserID}', [EmployeeAwardsAndRecogCtrl::class, 'destroy']);
     }
 );
@@ -261,13 +263,13 @@ Route::group(
 Route::group(
     ['prefix' => 'reports/leave-ledger'],
     function () {
-        Route::get('/fetch-total-used-leave-credits', [LeaveLedgerCtrl::class, 'extractDiscrepancies']);
         Route::get('/get-leave-details/{year}', [HelpersCtrl::class, 'extractLeaveDetails']);
         Route::get('/{EmpID}/{year}', [LeaveLedgerCtrl::class, 'show']);
         Route::get('/{year}', [LeaveLedgerCtrl::class, 'index']);
         Route::post('/generate-new-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOnDateRange']);
         Route::post('/generate-all-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOfAllEmployees']);
         Route::post('/generate-finalized-leave-report/{type}', [LeaveLedgerCtrl::class, 'getPaidLeave']);
+        Route::post('/upload-audited-and-finalized-leave-report', [LeaveLedgerCtrl::class, 'uploadAuditedLeaveCredits']);
         Route::patch('/edit-leave-credits/{EmpID}', [LeaveLedgerCtrl::class, 'update']);
     }
 );
@@ -331,10 +333,8 @@ Route::group(
     function () {
         Route::get('/get-employee-list/{UserID}', [LVOBOTWFHCtrl::class, 'getEmployees']);
         Route::get('/print-filed-lvobotwfh/{params}', [LVOBOTWFHCtrl::class, 'print']);
+        Route::post('/remove-filed-lvobotwfh', [LVOBOTWFHCtrl::class, 'delete']);
         Route::post('/get-filed-lvobotwfh', [LVOBOTWFHCtrl::class, 'show']);
-
-
-        // Route::post('/67b732dc42aaffa9056d34cc477c863c',[HelpersCtrl::class, 'utilRoute']);
     }
 );
 
@@ -362,9 +362,11 @@ Route::group(
 Route::group(
     ['prefix' => 'tasks/staff-scheduling'],
     function () {
-        Route::get('', [StaffSchedulingCtrl::class, 'index']);
-        Route::get('/{id}', [StaffSchedulingCtrl::class, 'setTimeID']);
         Route::get('/for-approval/{empid}', [StaffSchedulingCtrl::class, 'forApproval']);
+        Route::get('/print-schedule/{id}/{UserID}', [StaffSchedulingCtrl::class, 'printSchedule']);
+        Route::get('/view/{id}', [StaffSchedulingCtrl::class, 'show']);
+        Route::get('/{id}', [StaffSchedulingCtrl::class, 'setTimeID']);
+        Route::get('', [StaffSchedulingCtrl::class, 'index']);
         Route::post('/save', [StaffSchedulingCtrl::class, 'store']);
         Route::post('/generate-schedule', [StaffSchedulingCtrl::class, 'generateSchedule']);
         Route::post('/branch/employees', [LibraryCtrl::class, 'getEmployeesByBranch']);
@@ -674,8 +676,13 @@ Route::group(
 
 
 //contractuals
-Route::resource('libraries/contractuals', ContractualsCtrl::class);
-
+Route::group(
+    ['prefix' => 'libraries/contractuals'],
+    function () {
+        Route::resource('', ContractualsCtrl::class);
+        Route::patch('/change-status/{id}', [ContractualsCtrl::class, 'tagAsInactive']);
+    }
+);
 //trainor
 Route::resource('libraries/trainors', TrainingDirectoryCtrl::class);
 

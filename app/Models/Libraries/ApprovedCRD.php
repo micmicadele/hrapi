@@ -42,6 +42,7 @@ class ApprovedCRD extends Model
         'apprdate5',
         'forwardto',
         'numdays',
+        'is_deleted'
     ];
 
     public $timestamps = false;

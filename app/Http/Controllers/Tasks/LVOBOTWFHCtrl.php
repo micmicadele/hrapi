@@ -21,6 +21,7 @@ use App\Models\PayrollExtraction\PayMaster;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\Tasks\EmployeeEnrollment;
 use Barryvdh\DomPDF\Facade\Pdf;
+use DateTime;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -80,10 +81,11 @@ class LVOBOTWFHCtrl extends Controller
             'employee' => null,
         ];
 
-        $helper->saveTransactionHistory($history_data);
+        $date = new DateTime($request->first_date);
+        $date->modify('+1 month');
 
-        $month = date('F', strtotime($request->first_date));
-        $year = date('Y', strtotime($request->first_date));
+        $month = $date->format('F'); // Get the full month name
+        $year = $date->format('Y');  // Get the year
 
         //check if payroll is posted
         $is_posted = PayMaster::select('empid')
@@ -93,7 +95,7 @@ class LVOBOTWFHCtrl extends Controller
             ->first();
 
         if (!empty($is_posted)) {
-            return response()->json(['message' => 'Action is cancelled, Payroll is already posted!']);
+            return response()->json(['message' => 'Action is cancelled, Payroll is already posted!'], 400);
         }
 
         //check if with finalized dtr
@@ -108,7 +110,7 @@ class LVOBOTWFHCtrl extends Controller
             ->first();
 
         if (!empty($is_finalized) || !empty($is_temp_finalized)) {
-            return response()->json(['message' => 'Action is cancelled, DTR is already finalized!']);
+            return response()->json(['message' => 'Action is cancelled, DTR is already finalized!'], 400);
         }
 
         $tables = (array) [
@@ -121,9 +123,6 @@ class LVOBOTWFHCtrl extends Controller
             'WFH' => (object) ['hist' => WFHApplications::class, 'approved' => ApprovedWFH::class],
         ];
 
-
-        //check all necessary.
-        //add history
         $approvedModel = $tables[$request->type]->approved;
         $histModel = $tables[$request->type]->hist;
 
@@ -132,6 +131,8 @@ class LVOBOTWFHCtrl extends Controller
             $hist_data = $histModel::find($request->RecordNo);
 
             if (!empty($hist_data)) {
+
+                $history_data->employee = $hist_data->EmpId;
 
                 $lv_types = (array)
                 [
@@ -146,34 +147,44 @@ class LVOBOTWFHCtrl extends Controller
 
                 $query = (array) [
                     'LV' => [
-                        "EmpID = " . $hist_data->EmpId,
-                        "LvType = " . $lv_types[$hist_data->LeaveType],
-                        "CAST(dFrom as date) = " . date('Y-m-d', strtotime($hist_data->StartDate)),
-                        "CAST(dTo as date) = " . date('Y-m-d', strtotime($hist_data->EndDate)),
-                        "NumDays = " . $hist_data->NoOfDays,
-                        "Description = " . $hist_data->Reason
+                        'query' => "EmpID = ? AND LvType = ? AND CAST(dFrom as date) = ? AND CAST(dTo as date) = ? AND NumDays = ? AND Description = ?",
+                        'params' => [$hist_data->EmpId, $lv_types[trim($hist_data->LeaveType)], date('Y-m-d', strtotime($hist_data->StartDate)), date('Y-m-d', strtotime($hist_data->EndDate)), $hist_data->NoOfDays, trim($hist_data->Reason),],
                     ],
                     'OBT' => [
-                        "EmpID = " . $hist_data->EmpId,
-                        "DestLoc = " . $hist_data->Destination,
-                        "OrigLoc = " . $hist_data->Origin,
-                        "CAST(dFrom as date) = " . date('Y-m-d', strtotime($hist_data->DepDate)),
-                        "Description = " . $hist_data->Purpose
+                        'query' => "EmpID = ? AND DestLoc = ? AND OrigLoc = ? AND CAST(dFrom as date) = ? AND Description = ?",
+                        'params' => [$hist_data->EmpId, trim($hist_data->Destination), trim($hist_data->Origin), date('Y-m-d', strtotime($hist_data->DepDate)), trim($hist_data->Purpose)],
                     ],
                     'OT' => [
-                        "EmpID = " . $hist_data->EmpId,
-                        "CAST(tFrom as date) = " . date('Y-m-d', strtotime($hist_data->StartTime)),
-                        "CAST(tTo as date) = " . date('Y-m-d', strtotime($hist_data->EndTime)),
-                        "OvPurpose = " . $hist_data->Purpose
+                        'query' => "EmpID = ? AND CAST(tFrom as date) = ? AND CAST(tTo as date) =  AND OvPurpose = ?",
+                        'params' => [$hist_data->EmpId, date('Y-m-d', strtotime($hist_data->StartTime)), date('Y-m-d', strtotime($hist_data->EndTime)), trim($hist_data->Purpose)]
                     ],
                     'WFH' => [
-                        "Projcode = " . $hist_data->EmpId,
+                        'query' => "LEFT(Projcode, ?) = ? AND CAST(trdate as date) = ?",
+                        'params' => [strlen(trim($hist_data->EmpId)), trim($hist_data->EmpId), $hist_data->wfhDate]
                     ],
                 ];
 
-                $approvedModel::whereRaw($query[$request->type])->delete();
-                $hist_data->delete();
+                $forwardingAppr = (array) [
+                    'LV' => 'tLBT_4ApprLv',
+                    'OBT' => 'tLBT_4ApprOb',
+                    'OT' => 'tLBT_4ApprOt',
+                    'UT' => 'tLBT_4ApprUt',
+                    'CRD' => 'tLBT_4ApprCdr',
+                    'WFH' => 'tLBT_4ApprWfh',
+                ];
+
+                if (in_array($request->type, (array) ['LV', 'OBT', 'OT', 'WFH'])) {
+                    $approvedModel::whereRaw($query[$request->type]['query'], $query[$request->type]['params'])->update(['is_deleted' => 1]);
+                }
+
+                if (in_array($request->type, (array) ['LV', 'OBT', 'OT', 'WFH', 'UT', 'CRD'])) {
+                    DB::connection('sqlsrv')->table($forwardingAppr[$request->type])->where('RecordNo', '=', $request->RecordNo)->delete();
+                }
+
+                $hist_data->update(['is_deleted' => 1]);
             }
+
+            $helper->saveTransactionHistory($history_data);
 
             return response()->json(['message' => 'Filed application has been removed.'], 200);
         } catch (QueryException $e) {
@@ -227,7 +238,7 @@ class LVOBOTWFHCtrl extends Controller
 
         $data = DB::connection('sqlsrv')
             ->table($tables[$data?->Type])
-            ->selectRaw("RecordNo, CAST(DateFiled as DATE) as date_filed," . $col_names[$data?->Type] . ",CONCAT(Approved1, ' | ', CAST(appr1date as DATE)) as first_approver, CONCAT(Approved2, ' | ', CAST(appr2date as DATE)) as second_approver, CONCAT(Approved3, ' | ', CAST(appr3date as DATE)) as third_approver, CONCAT(Approved4, ' | ', CAST(appr4date as DATE)) as fourth_approver, CONCAT(Approved5, ' | ', CAST(appr5date as DATE)) as fifth_approver, FinalStatus as status")
+            ->selectRaw("RecordNo, CAST(DateFiled as DATE) as date_filed," . $col_names[$data?->Type] . ",CONCAT(Approved1, ' | ', CAST(appr1date as DATE)) as first_approver, CONCAT(Approved2, ' | ', CAST(appr2date as DATE)) as second_approver, CONCAT(Approved3, ' | ', CAST(appr3date as DATE)) as third_approver, CONCAT(Approved4, ' | ', CAST(appr4date as DATE)) as fourth_approver, CONCAT(Approved5, ' | ', CAST(appr5date as DATE)) as fifth_approver, FinalStatus as status, COALESCE(is_deleted,0) as is_deleted")
             ->where('EmpId', '=', $data?->Employee)
             ->whereBetween(DB::raw('CAST(' . $where_param[$data?->Type] . ' as DATE)'), [date('Y-m-d', strtotime($data?->start_date)), date('Y-m-d', strtotime($data?->end_date))])
             ->orderBy('DateFiled', 'asc')

@@ -196,8 +196,8 @@ $logo = 'eg_logo.png';
 
                 {{-- no of emp --}}
                 <div style='color:#222222; text-align:left; position:absolute; width:200mm; height:8mm; left:0mm; top:29mm; border:solid 0px;font-size:11px; font-weight:bold; '>
-                    <span> Total numbers of Employee: {{ $head->Noemp }} </span> &nbsp; <span> Total numbers of Duty:
-                        {{ $head->Noduty }} </span> &nbsp; <span> Total Percentage of Duty: {{ $head->Percentduty }}%
+                    <span> Total number of employee's: {{ $head->Noemp }} </span> &nbsp; <span> Total number of employee's on duty:
+                        {{ $head->Noduty }} </span> &nbsp; <span> Total percentage of employee's on duty: {{ $head->Percentduty }}%
                     </span> &nbsp;
                 </div>
                 {{-- start of table --}}
@@ -287,7 +287,7 @@ $logo = 'eg_logo.png';
                 <table class='page_footer' style='width: 100%; font-size:12px;'>
                     <tr>
                         <td colspan="1" style='text-align: left; width: 33%; font-size:9px;'><b>Run
-                                date:<?php 
+                                date:<?php
                                         echo date('j-F Y h:i a'); ?></b></td>
                         <td colspan="1" style='text-align: left; width: 33%; font-size:9px;'>&nbsp;</td>
                         <td colspan="1" style='text-align: right; width: 33%; font-size:9px;'><strong class="page-number"></strong></td>
@@ -356,9 +356,9 @@ $logo = 'eg_logo.png';
                 </tr>
 
                 <tr>
-                    <td colspan="1" style='text-align: left; width: 33%; font-size:9px;'><b>Run
-                            date:<?php 
-                                    echo date('j-F Y h:i a'); ?></b></td>
+                    <td colspan="1" style='text-align: left; width: 33%; font-size:9px;'><b>HRv2 | Run
+                            date:<?php
+                                    echo date('j-F Y h:i a'); ?> | Skeletal Schedule Form</b></td>
                     <td colspan="1" style='text-align: left; width: 33%; font-size:9px;'>&nbsp;</td>
                     <td colspan="1" style='text-align: right; width: 33%; font-size:9px;'><strong class="page-number"></strong></td>
                 </tr>

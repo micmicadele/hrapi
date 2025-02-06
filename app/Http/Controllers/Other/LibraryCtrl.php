@@ -22,27 +22,27 @@ class LibraryCtrl extends Controller
 {
     public function getBranches($EmpID, $type)
     {
-        $BrCodes = array();
+        // $BrCodes = array();
 
-        $division = EmployeeInformation::select('BrCode')
-            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
-            ->where('EmpID', '=', $EmpID)
-            ->first();
+        // $division = EmployeeInformation::select('BrCode')
+        //     ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
+        //     ->where('EmpID', '=', $EmpID)
+        //     ->first();
 
-        $menu = Menu::select('*')->where('emp_id', '=', $EmpID)->first();
+        // $menu = Menu::select('*')->where('emp_id', '=', $EmpID)->first();
 
-        if (!empty($division) && empty($menu)) {
-            $BrCodes[] = $division->BrCode;
-        } else {
-            $BrCodes = $menu->division ? explode(',', $menu->division) : [];
-        }
+        // if (!empty($division) && empty($menu)) {
+        //     $BrCodes[] = $division->BrCode;
+        // } else {
+        //     $BrCodes = $menu->division ? explode(',', $menu->division) : [];
+        // }
 
         $query = BranchLibrary::selectRaw('brloc, RTRIM(brcode) as brcode')
             ->whereIn('Company', ['EGMPC', 'CREMATORY', 'MORTUARY', 'VENTURES', 'KIA', 'GARDEN PAWS']);
 
-        if ($type == 'restricted') {
-            $query->whereIn('BrCode', $BrCodes);
-        }
+        // if ($type == 'restricted') {
+        //     $query->whereIn('BrCode', $BrCodes);
+        // }
 
         $branches = $query->orderBy('brloc', 'asc')
             ->get();

@@ -7,6 +7,7 @@ use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeSuspensions;
 use App\Models\Employee\EmployeeViolations;
 use App\Models\Employee\SuspensionEntry;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\LBUsers;
 use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\DTRFinal;
@@ -30,7 +31,7 @@ class SuspensionEntryCtrl extends Controller
 
     public function index()
     {
-        $data = SuspensionEntry::select('RecordNo', DB::raw('tEmployee.wname as Full_name'), 'tEmployee.EmpID', 'FinalStatus as status')
+        $data = SuspensionEntry::select('UniqueId', 'RecordNo', DB::raw('tEmployee.wname as Full_name'), 'tEmployee.EmpID', 'FinalStatus as status')
             ->leftJoin('tEmployee', 'tLBT_SuspensionHist.EmpId', '=', 'tEmployee.EmpID')
             ->orderBy('UniqueId', 'desc')
             ->get();
@@ -40,7 +41,7 @@ class SuspensionEntryCtrl extends Controller
 
     public function getSusAppr($empid)
     {
-        $data = SuspensionEntry::select('RecordNo', DB::raw('tEmployee.wname as Full_name'), 'tEmployee.EmpID', 'FinalStatus as status')
+        $data = SuspensionEntry::select('UniqueId', 'RecordNo', DB::raw('tEmployee.wname as Full_name'), 'tEmployee.EmpID', 'FinalStatus as status')
             ->leftJoin('tEmployee', 'tLBT_SuspensionHist.EmpId', '=', 'tEmployee.EmpID')
             ->where('tLBT_SuspensionHist.EmpId', '=', $empid)
             ->orderBy('UniqueId', 'desc')
@@ -93,7 +94,7 @@ class SuspensionEntryCtrl extends Controller
 
         $data = (array) [
             'DateFiled' => date('Y-m-d'),
-            'susDates' => str_replace($violation?->susdates . ',', "", $current_sus_dates),
+            'susDates' => str_replace(($violation?->susdates == ''  ? $violation?->susdates : $violation?->susdates . ','), "", $current_sus_dates),
             'Reason' => $request->ViolationID['violation_type'],
             'RecordNo' => $request->ViolationID['violation_id'],
             'FinalStatus' => 0,
@@ -101,7 +102,7 @@ class SuspensionEntryCtrl extends Controller
             'EmpId' => $request->EmpID,
         ];
 
-        $is_set = $this->checkIfAlreadySet($data['RecordNo']);
+        $is_set = $this->checkIfAlreadySet($data['RecordNo'], $data['susDates']);
 
         if (!empty($is_set)) {
             return $is_set;
@@ -237,7 +238,7 @@ class SuspensionEntryCtrl extends Controller
             DB::raw('(SELECT RTRIM(Wname) from tEmployee where tEmployee.EmpID = tLBT_SuspensionHist.forwardto) as Approver'),
             'tLBT_SuspensionHist.*'
         )
-            ->where('RecordNo', '=', $headuid)
+            ->where('UniqueId', '=', $headuid)
             ->first();
 
         return response()->json($data);
@@ -349,20 +350,43 @@ class SuspensionEntryCtrl extends Controller
             ->update(['status' => 1]);
     }
 
-    public function checkIfAlreadySet(string $id)
+    public function checkIfAlreadySet(string $id, $SUS_DATES)
     {
+        $date_is_filed = false;
+        $filed_sus_dates = explode(',', $SUS_DATES);
+
         $forApproval = SuspensionEntry::where('RecordNo', '=', $id)
-            ->where('susdates', '!=', '')
-            ->first();
+            ->whereIn('FinalStatus', [0, 1])
+            ->get();
 
-        $violationData = EmployeeViolations::where('UniqueId', '=', $id)
-            ->where('susdates', '!=', '')
-            ->first();
+        $violationData = EmployeeViolations::where('UniqueId', '=', $id)->first();
 
-        if (!empty($forApproval) && ($forApproval?->FinalStatus == 1 || $violationData?->susdates != '')) {
-            return response()->json(['message' => 'Suspension Dates were already set' . $forApproval?->FinalStatus == 1 ? 'and approved.' : '.'], 400);
-        } elseif (!empty($forApproval) && ($forApproval?->FinalStatus == 0)) {
-            return response()->json(['message' => 'Suspension Dates is pending for Approval.'], 400);
+        $date_is_filed = false;
+
+        if (!$forApproval->isEmpty() && !empty($violationData)) {
+            $filed_dates = explode(',', $violationData->susdates);
+
+            foreach ($forApproval as $entry) {
+                $for_approval_dates = explode(',', $entry->susDates);
+
+                // Check overlap with violation data
+                $common = array_intersect($filed_dates, $filed_sus_dates);
+
+                if (empty($common) && !empty($for_approval_dates)) {
+                    // Check overlap with approval data
+                    $common = array_intersect($for_approval_dates, $filed_sus_dates);
+                }
+
+                if (!empty($common)) {
+                    $date_is_filed = true;
+                    break; // Exit the loop if a match is found
+                }
+            }
+        }
+
+        // Return messages based on conditions
+        if ($date_is_filed) {
+            return response()->json(['message' => 'Suspension Dates were already set.'], 400);
         }
     }
 
@@ -442,7 +466,15 @@ class SuspensionEntryCtrl extends Controller
 
     public function extractUnrenderedDates(Request $request)
     {
-        $data = EmployeeViolations::selectRaw("
+        $user_details = EmployeeInformation::select('LevelID', 'Division', 'Department')
+            ->where('EmpID', '=', $request->EmpID)
+            ->first();
+
+        $under = LBUsers::select('EmpID')
+            ->where('Supervisor', '=', $request->EmpID)
+            ->get();
+
+        $query = EmployeeViolations::selectRaw("
             tViolation.UniqueId as violation_id,
             tEmployee.EmpID,
             RTRIM(tEmployee.Wname) as Wname,
@@ -463,9 +495,28 @@ class SuspensionEntryCtrl extends Controller
             ->where('tViolation.cancel', '=', '0')
             ->where('tViolation.done', '=', 0)
             ->where('tEmployee.eRem', '=', 'Active')
-            ->where('tEmployee.Division', '=', trim($request->Branch))
-            ->whereRaw("(CAST(SUBSTRING(penalty, 1, PATINDEX('%[^0-9]%', tViolation.penalty + ' ') - 1) AS INT) - CAST( (select count(tSuspension.uid) from tSuspension where tSuspension.headuid = tViolation.UniqueId and tSuspension.done = 1) as INT)) > ?", [0])
-            ->orderBy('tEmployee.Wname', 'asc')
+            ->whereRaw("(CAST(SUBSTRING(penalty, 1, PATINDEX('%[^0-9]%', tViolation.penalty + ' ') - 1) AS INT) - CAST( (select count(tSuspension.uid) from tSuspension where tSuspension.headuid = tViolation.UniqueId and tSuspension.done = 1) as INT)) > ?", [0]);
+
+        if ($request->is_hr == 0) {
+            if ($user_details->LevelID <= 2) {
+                if ($user_details->Division == 'Eternal Gardens - Head Office') {
+                    $query->where('tEmployee.Division', '=', 'Eternal Gardens - Head Office')
+                        ->where('tEmployee.Department', '=', $user_details->Department);
+                } else {
+                    $query->where('tEmployee.Division', '=', $user_details->Division);
+                }
+            } else if ($user_details->LevelID == 3) {
+                $query->where('tEmployee.Division', '=', $user_details->Division)
+                    ->where('tEmployee.Department', '=', $user_details->Department)
+                    ->whereIn('tEmployee.EmpID', $under);
+            } else {
+                $query->where('tEmployee.EmpID', '=', $request->EmpID);
+            }
+        } else {
+            $query->where('tEmployee.Division', '=', trim($request->Branch));
+        }
+
+        $data = $query->orderBy('tEmployee.Wname', 'asc')
             ->get();
 
         return response()->json($data);

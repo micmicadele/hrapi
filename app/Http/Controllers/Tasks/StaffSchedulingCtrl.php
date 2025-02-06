@@ -7,8 +7,13 @@ use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Other\Notification;
+use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\Tasks\Scheduling\StaffScheduling;
 use App\Models\Tasks\Scheduling\StaffSchedulingBody;
+use Barryvdh\DomPDF\Facade\Pdf;
+use DateInterval;
+use DatePeriod;
+use DateTime;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -133,6 +138,7 @@ class StaffSchedulingCtrl extends Controller
             ->whereDate('period_from', '=', date('Y-m-d', strtotime($data->period_from)))
             ->whereDate('period_to', '=', date('Y-m-d', strtotime($data->period_to)))
             ->where('schedule_id', '!=', $sched_id)
+            ->whereIn('status', [0, 1, 2])
             ->first();
 
         if (!empty($query)) {
@@ -142,7 +148,92 @@ class StaffSchedulingCtrl extends Controller
         return $is_duplicate;
     }
 
-    public function update(Request $request, $id) {}
+    public function update(Request $request, $id)
+    {
+        $history_data = (object) [
+            'program_name' => 'HRv2 Staff Scheduling',
+            'action_type' => 'Edit Staff Schedule ' . $id,
+            'UserID' => $request?->UserID,
+            'transaction_date' => date('Y-m-d h:i:s'),
+        ];
+
+        $helper = new HelpersCtrl();
+
+        $validator = Validator::make(
+            $request->all(),
+            $this->rules,
+            $this->messages,
+        );
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $is_duplicate = $this->checkIfDuplicate($request, $id);
+
+        if ($is_duplicate) {
+            return response()->json(['message' => 'Schedule for the selected date period has already been set, please double check ang try again!'], 400);
+        }
+
+        try {
+            $manager = EmployeeInformation::select('EmpID')
+                ->where('LevelID', '=', 2)
+                ->where('Division', '=', $request->Branches)
+                ->where('eRem', '=', 'Active')
+                ->where('Positn', 'like', '%MANAGER%')
+                ->orderBy('EmpID', 'asc')
+                ->first();
+
+            $head = StaffScheduling::updateOrCreate(
+                ['schedule_id' => $id],
+                [
+                    'approver' => empty($manager) ? 350 : $manager->EmpID,
+                    'title' => 'Staff schedule for ' . $request->Branches . ' periods ' . $request->period_from . ' to ' . $request->period_to,
+                    'division' => $request->Branches,
+                ] +
+                    $request->only([
+                        'period_from',
+                        'period_to'
+                    ])
+            );
+
+            if ($head) {
+
+                StaffSchedulingBody::where('head_id', '=', $head->schedule_id)
+                    ->delete();
+
+                foreach ($request->staff as $staff) {
+                    StaffSchedulingBody::create([
+                        'head_id' => $head->schedule_id,
+                        'EmpID' => $staff['empid'],
+                        'in1' => $staff['in1'],
+                        'out1' => $staff['out1'],
+                        'in2' => $staff['in2'],
+                        'out2' => $staff['out2'],
+                        'rd' => implode(',', $staff['rest_days']),
+                        'is_next_day' => $staff['is_next_day_out'],
+                    ]);
+                }
+
+                Notification::where('transaction_id', '=', $head->schedule_id)
+                    ->where('transaction_type', '=', '12')
+                    ->update([
+                        'EmpID' => empty($manager) ? 350 : $manager->EmpID,
+                        'status' => 0,
+                    ]);
+
+                DB::commit();
+
+                $helper->saveTransactionHistory($history_data);
+                return response()->json(['message' => "Staff Schedule details has been saved!"]);
+            }
+
+            return response()->json(['message' => 'Something went wrong during saving, please check the data ang try again!'], 400);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json(['message' => $e->getMessage()], 400);
+        }
+    }
 
     public function show($id)
     {
@@ -150,11 +241,32 @@ class StaffSchedulingCtrl extends Controller
 
         if (!empty($schedule)) {
 
-            $sched_body = StaffSchedulingBody::where('head_id', $id)
-                ->orderBy('EmpID')
+            if ($schedule?->status == 2) {
+                return response()->json(['message' => 'Schedule is already approved!'], 400);
+            }
+
+            $sched_body = StaffSchedulingBody::select(
+                'tbl_staff_scheduling_body.*',
+                DB::raw('tbl_staff_scheduling_body.rd as rest_days'),
+                DB::raw('tbl_staff_scheduling_body.EmpID as empid'),
+                DB::raw('tbl_staff_scheduling_body.is_next_day as is_next_day_out'),
+                DB::raw("CONCAT(RTRIM(tEmployee.Lname), ', ',RTRIM(tEmployee.Fname), ' ',LEFT(tEmployee.Mname,1), '.') as wname"),
+                DB::raw("CASE
+    WHEN tEmployee.Division != 'Eternal Gardens - Head Office' THEN 1
+    ELSE 2
+END AS no_of_rd_days
+")
+            )
+                ->where('tbl_staff_scheduling_body.head_id', $id)
+                ->leftJoin('tEmployee', 'tEmployee.EmpID', 'tbl_staff_scheduling_body.EmpID')
+                ->orderBy('tbl_staff_scheduling_body.EmpID')
                 ->get();
 
             $schedule->body = $sched_body;
+
+            foreach ($schedule->body as &$value) {
+                $value->rest_days = explode(',', $value->rest_days);
+            }
 
             return response()->json($schedule);
         }
@@ -164,7 +276,6 @@ class StaffSchedulingCtrl extends Controller
 
     public function delete($id)
     {
-
         $is_existing = StaffScheduling::find($id);
 
         if (empty($is_existing)) {
@@ -313,6 +424,7 @@ class StaffSchedulingCtrl extends Controller
 
     public function approveSchedule(Request $request)
     {
+        set_time_limit(0);
 
         try {
             foreach ($request->Data as $value) {
@@ -375,6 +487,7 @@ class StaffSchedulingCtrl extends Controller
 
     public function setTimeID($id)
     {
+
         try {
             $head = StaffScheduling::find($id);
 
@@ -385,6 +498,8 @@ class StaffSchedulingCtrl extends Controller
 
                 //check time id first then if has existing entry on lbtimesched auto set for the date period, if none create new time id
                 foreach ($schedules as $sched) {
+                    $description = '';
+                    $time_id_set = null;
                     // Map numeric days to column suffixes
                     $dayMapping = [
                         1 => '',
@@ -401,23 +516,32 @@ class StaffSchedulingCtrl extends Controller
 
                     // Initialize the new schedule
                     $newSchedule = [
-                        'NextDayLogOut' => $sched->is_next_day == 'true' ? 1 : 0,
+                        'NextDayLogOut' => $sched->is_next_day == '1' ? 1 : 0,
                     ];
 
+                    $description .= $sched->is_next_day == '1' ? '(Next Day Out) ' : '';
+
+                    $time_is_set = false;
                     // Loop through all days to build the schedule
                     foreach ($dayMapping as $dayNum => $daySuffix) {
                         if (in_array($dayNum, $restDays)) {
                             // Rest day: set time columns to NULL
+                            $description .= 'RD: ' . $daySuffix . ' ';
+
                             $newSchedule['timein' . $daySuffix . '1'] = null;
                             $newSchedule['timeout' . $daySuffix . '1'] = null;
                             $newSchedule['timein' . $daySuffix . '2'] = null;
                             $newSchedule['timeout' . $daySuffix . '2'] = null;
                         } else {
+                            if ($time_is_set == false) {
+                                $description .= ($sched->in1) . ' - ' . ($sched->out2 == '-' ? $sched->out1 :  $sched->out2) . ' ';
+                                $time_is_set = true;
+                            }
                             // Working day: set time columns based on $sched
-                            $newSchedule['timein' . $daySuffix . '1'] = date('Y-m-01') . ' ' . $sched->in1 . ':00';
-                            $newSchedule['timeout' . $daySuffix . '1'] = date('Y-m-01') . ' ' . $sched->out1 . ':00';
-                            $newSchedule['timein' . $daySuffix . '2'] = date('Y-m-01') . ' ' . $sched->in2 . ':00';
-                            $newSchedule['timeout' . $daySuffix . '2'] = date('Y-m-01') . ' ' . $sched->out2 . ':00';
+                            $newSchedule['timein' . $daySuffix . '1'] = ($sched->in1 == '-') ? null : date('Y-m-01') . ' ' . $sched->in1 . ':00';
+                            $newSchedule['timeout' . $daySuffix . '1'] = ($sched->out1 == '-') ? null : date('Y-m-01') . ' ' . $sched->out1 . ':00';
+                            $newSchedule['timein' . $daySuffix . '2'] = ($sched->in2 == '-') ? null : date('Y-m-01') . ' ' . $sched->in2 . ':00';
+                            $newSchedule['timeout' . $daySuffix . '2'] = ($sched->out2 == '-') ? null : date('Y-m-01') . ' ' . $sched->out2 . ':00';
                         }
                     }
 
@@ -444,15 +568,70 @@ class StaffSchedulingCtrl extends Controller
 
                     //Insert the schedule if it does not exist
                     if (empty($isAlreadyProfiled)) {
-                        // $isAlreadyProfiled = TimeSchedLibrary::create($newSchedule);
-                        $isAlreadyProfiled = $newSchedule;
+                        $timeid = TimeSchedLibrary::max('timeid');
+                        $timeid_new = (int) $timeid + 1;
+
+                        $isAlreadyProfiled = TimeSchedLibrary::create(array_merge($newSchedule, [
+                            "timeid" => $timeid_new,
+                            "descript" => $description,
+                            "ndl_out" => "0",
+                            "ndl_in" => "0",
+                            "nd_out" => "0",
+                            "remarks" => null,
+                            "isFlexi" => "0",
+                            "time_status" => "0",
+                        ]));
+                        if ($isAlreadyProfiled) {
+                            $time_id_set = $timeid_new;
+                        }
+                    } else {
+                        $time_id_set = $isAlreadyProfiled->timeid;
                     }
 
-                    echo (json_encode($isAlreadyProfiled)) . ' | ';
+                    $start_period = new DateTime($head->period_from);
+                    $end_period = new DateTime($head->period_to);
+
+                    //loopable date range
+                    $days = new DatePeriod(
+                        $start_period,
+                        new DateInterval('P1D'),
+                        $end_period->modify('+1 day'),
+                    );
+
+                    //set time id
+                    foreach ($days as $key => $value) {
+                        $tr_date = $value->format('Y-m-d');
+                        $log = TDTRBranch::select('empid', 'timeid', 'trdate')
+                            ->where('empid', '=', $sched->EmpID)
+                            ->whereDate('trdate', '=', $tr_date);
+
+                        $check_log = $log->orderBy('trdate')
+                            ->first();
+
+                        if (empty($check_log)) {
+                            TDTRBranch::where('empid', '=', $sched->EmpID)
+                                ->whereDate('trdate', '=', $tr_date)
+                                ->delete();
+
+                            $data = (array) [
+                                'empid' => $sched->EmpID,
+                                'trdate' => $tr_date,
+                                'timeid' => $time_id_set,
+                            ];
+
+                            TDTRBranch::create($data);
+                        } else {
+                                $log->update(['timeid' => $time_id_set]);
+                        }
+                    }
+                    //end setting
+
                 }
+                return response()->json(['message' => 'Schedule has been approved']);
             }
+            return response()->json(['message' => 'Invalid ID, no data found!'], 400);
         } catch (QueryException $e) {
-            Log::info($e);
+            return response()->json($e, 400);
         }
     }
 
@@ -461,5 +640,33 @@ class StaffSchedulingCtrl extends Controller
         Notification::where('transaction_type', '=', 12)
             ->where('transaction_id', '=', $id)
             ->update(['status' => 1]);
+    }
+
+    public function printSchedule($id, $UserID)
+    {
+
+        $helper = new HelpersCtrl();
+
+        $schedule = StaffScheduling::find($id);
+
+        if (!empty($schedule)) {
+
+            $sched_body = StaffSchedulingBody::select('tbl_staff_scheduling_body.*', DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"))
+                ->leftJoin('tEmployee', 'tEmployee.EmpID', 'tbl_staff_scheduling_body.EmpID')
+                ->where('tbl_staff_scheduling_body.head_id', $id)
+                ->orderBy('tbl_staff_scheduling_body.EmpID')
+                ->get();
+
+            $schedule->body = $sched_body;
+
+            $signatories = (object) [
+                'prepared' => $helper->getEmployeeDetails($UserID),
+            ];
+
+            $pdf = Pdf::loadView('StaffSchedule.print_staff_schedule', ['data' => $schedule, 'signatories' => $signatories])->setPaper('letter', 'portrait');
+            return $pdf->stream('staff_schedule_id_' . $id . ".pdf");
+        }
+
+        return response()->json(['message' => 'Schedule does not exist.'], 400);
     }
 }

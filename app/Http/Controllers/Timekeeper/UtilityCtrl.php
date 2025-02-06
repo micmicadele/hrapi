@@ -234,6 +234,7 @@ class UtilityCtrl extends Controller
             ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(dArvDate AS DATE)', [$date->format('Y-m-d')])
             ->whereYear('dArvDate', '>', 2000)
             ->whereYear('ArvDateEdit', '>', 2000)
+            ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
             ->first();
 
         return $ob;
@@ -247,6 +248,7 @@ class UtilityCtrl extends Controller
             ->join('tLBT_WfhHist', 'tWFH.Projcode', '=', 'tLBT_WfhHist.Projcode')
             ->whereDate('tWFH.trdate', '=', $date->format('Y-m-d'))
             ->where('tLBT_WfhHist.EmpId', '=', $employee_id)
+            ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
             ->get();
 
         return $WFH;
@@ -259,10 +261,11 @@ class UtilityCtrl extends Controller
         $overtime = ApprovedOvertime::select('tFrom', 'tTo')
             ->where('EmpID', '=', $employee_id)
             ->whereDate('trdate', '=', $date->format('Y-m-d'))
+            ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
             ->orderBy('tFrom', 'DESC')
             ->get();
 
-        return '$overtime';
+        return $overtime;
     }
 
     public function fetchLeaveForDate(string $employee_id, string $tr_date, string $type)
@@ -273,6 +276,7 @@ class UtilityCtrl extends Controller
             ->where('EmpID', '=', $employee_id)
             ->whereRaw('? between CAST(dFrom AS DATE)  AND CAST(dTo AS DATE)', [$date->format('Y-m-d')])
             ->where('LvType', 'LIKE', '%' . $type . '%')
+            ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
             ->first();
 
         return $leave;

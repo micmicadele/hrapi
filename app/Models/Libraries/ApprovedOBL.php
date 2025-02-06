@@ -27,6 +27,7 @@ class ApprovedOBL extends Model
         'Cancelled',
         'uid',
         'fowardto',
+        'is_deleted'
     ];
 
     public $timestamps = false;
