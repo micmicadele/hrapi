@@ -628,7 +628,7 @@ class AttendanceSummaryCtrl extends Controller
     public function reFinalizeDTR(object $details)
     {
         $conditions = [
-            ['pmonth', '=', $details->pay_month],
+            ['pmonth', '=', $details->pmonth],
             ['pyear', '=', $details->pay_year],
             ['division', '=', $details->division],
         ];
