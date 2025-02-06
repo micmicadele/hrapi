@@ -25,6 +25,7 @@ use DateTime;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class LVOBOTWFHCtrl extends Controller
 {
@@ -299,5 +300,105 @@ class LVOBOTWFHCtrl extends Controller
         }
 
         return $signatories;
+    }
+
+    protected $rules = [
+        'ArvDate' => ['required', 'date'],
+        'accomplishment' => ['required'],
+        'RecordNo' => ['required'],
+        'ActNoDays' => ['required', 'numeric'],
+    ];
+
+    protected $messages = [
+        'RecordNo.required' => 'No Record Number indicated, please try again',
+        'ArvDate.required' => 'Please indicate your arrivial date!',
+        'ArvDate.date' => 'Please provide a proper arrival date.',
+        'ActNoDays.required' => 'Number of days must be indicated!',
+        'ActNoDays.numeric' => 'Number of days value must be a number!',
+        'accomplishment.required' => 'Please indicate your accomplishment!',
+    ];
+
+    public function setOBArrivalDate(Request $request)
+    {
+        //set arrival date to hist and fldwrk
+        $today = date('Y-m-d h:i:s');
+
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $hist_data = OBApplications::find($request->RecordNo);
+
+        if (empty($hist_data)) {
+            return response()->json(['message' => 'No Filed application found, please try again!'], 400);
+        }
+
+        if ($hist_data->FinalStatus != 1) {
+            return response()->json(['message' => 'Business Trip application is not approved yet!'], 400);
+        }
+
+        if ((float) $request->ActNoDays <= 0.0) {
+            return response()->json(['message' => 'Actual Days must be greater than 0!'], 400);
+        }
+
+        try {
+            //update hist
+            $hist_data->update([
+                'Edited' => 1,
+                'ArvDate' => date('Y-m-d h:ia', strtotime($request->ArvDate)),
+                'ActNoDays' => $request->ActNoDays,
+                'ArvDateEdit' => $today,
+                'accomplishment' => $request->accomplishment,
+            ]);
+
+            $contact_person = str_replace("/", "|", trim($hist_data->ContactName));
+
+            //then fetch and update record too
+            ApprovedOB::where('EmpId', '=', $hist_data->EmpId)
+                ->whereDate('FileDate', '=', date('Y-m-d', strtotime($hist_data->FileDate)))
+                ->where('DestLoc', '=', $hist_data->Destination)
+                ->where('bDepTime', '=', $hist_data->DepDate)
+                ->where('OrigLoc', '=', $hist_data->Origin)
+                ->update([
+                    'EstNumDays' => $hist_data->EstNoDays,
+                    'HROStatus' => 'Approved',
+                    'ActNumDaysDuy' => $request->ActNoDays,
+                    'ActNumDaysAll' => $request->ActNoDays,
+                    'dArvDate' => $request->ArvDate,
+                    'dArvTime' => $request->ArvDate,
+                    'ConPer' => $contact_person,
+                    'Done' => 1,
+                    'ArvDateEdit' => $today,
+                ]);
+
+            return response()->json(['message' => 'Arrival Date has been set.']);
+        } catch (QueryException $e) {
+            return response()->json($e, 400);
+        }
+    }
+
+    public function fetchFiledApplication(Request $request)
+    {
+        $tables = (array) [
+            'LV' => (object) ['hist' => LeaveHist::class],
+            'OBT' => (object) ['hist' => OBApplications::class],
+            'OT' => (object) ['hist' => OTHist::class],
+            'UT' => (object) ['hist' => UTHist::class],
+            'CRD' => (object) ['hist' => ApprovedCRD::class],
+            'OBL' => (object) ['hist' => ApprovedOBL::class],
+            'WFH' => (object) ['hist' => WFHApplications::class],
+        ];
+
+        $histModel = $tables[$request->type]->hist;
+
+        $data = $histModel->find($request->RecordNo);
+
+        if (!empty($data)) {
+            return response()->json($data);
+        }
+
+        return response()->json(['message' => 'No filed application was found, please try again.'], 400);
     }
 }

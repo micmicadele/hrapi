@@ -7,6 +7,7 @@ use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EmployeeSuspensions;
 use App\Models\Employee\EmployeeViolations;
+use App\Models\Employee\TemporaryBranchAssignment;
 use App\Models\Libraries\ApprovedCRD;
 use App\Models\Libraries\ApprovedLeave;
 use App\Models\Libraries\ApprovedOB;
@@ -163,6 +164,7 @@ class DataFetchCtrl extends Controller
         //set leave to proper
         $employee_details->VL = $this->roundLeave($employee_details->VL, $yearDiff);
         $employee_details->SL = $this->roundLeave($employee_details->SL, $yearDiff);
+
 
         return response()->json($employee_details);
     }
