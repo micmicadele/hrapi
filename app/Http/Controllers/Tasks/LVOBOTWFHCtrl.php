@@ -115,7 +115,7 @@ class LVOBOTWFHCtrl extends Controller
         }
 
         $tables = (array) [
-            'LV' => (object) ['hist' => LeaveHist::class, 'approved' =>  LVMgt::class],
+            'LV' => (object) ['hist' => LeaveHist::class, 'approved' => LVMgt::class],
             'OBT' => (object) ['hist' => OBApplications::class, 'approved' => ApprovedOB::class],
             'OT' => (object) ['hist' => OTHist::class, 'approved' => ApprovedOvertime::class],
             'UT' => (object) ['hist' => UTHist::class, 'approved' => UTHist::class],
@@ -135,16 +135,16 @@ class LVOBOTWFHCtrl extends Controller
 
                 $history_data->employee = $hist_data->EmpId;
 
-                $lv_types = (array)
-                [
-                    'VL' => 'VACATION LEAVE',
-                    'EL' => 'EMERGENCY LEAVE',
-                    'SL' => 'SICK LEAVE',
-                    'ML' => 'MATERNITY LEAVE',
-                    'PL' => 'PATERNITY LEAVE',
-                    'BL' => 'BEREAVEMENT LEAVE',
-                    'MCL' => 'MAGNA CARTA LEAVE',
-                ];
+                $lv_types = (array) 
+                    [
+                        'VL' => 'VACATION LEAVE',
+                        'EL' => 'EMERGENCY LEAVE',
+                        'SL' => 'SICK LEAVE',
+                        'ML' => 'MATERNITY LEAVE',
+                        'PL' => 'PATERNITY LEAVE',
+                        'BL' => 'BEREAVEMENT LEAVE',
+                        'MCL' => 'MAGNA CARTA LEAVE',
+                    ];
 
                 $query = (array) [
                     'LV' => [
@@ -303,7 +303,7 @@ class LVOBOTWFHCtrl extends Controller
     }
 
     protected $rules = [
-        'ArvDate' => ['required', 'date_format:Y-m-d H:i'],
+        'ArvDate' => ['required', 'date_format:Y/m/d H:i'],
         'accomplishment' => ['required'],
         'RecordNo' => ['required'],
         'ActNoDays' => ['required', 'numeric'],
@@ -368,11 +368,11 @@ class LVOBOTWFHCtrl extends Controller
             $contact_person = str_replace("/", "|", trim($hist_data->ContactName));
 
             //then fetch and update record too
-            ApprovedOB::where('EmpId', '=', $hist_data->EmpId)
-                ->whereDate('FileDate', '=', date('Y-m-d', strtotime($hist_data->FileDate)))
-                ->where('DestLoc', '=', $hist_data->Destination)
+            ApprovedOB::where('EmpID', '=', $hist_data->EmpId)
+                ->whereDate('FileDate', '=', date('Y-m-d', strtotime($hist_data->DateFiled)))
+                ->where('DestLoc', '=', trim($hist_data->Destination))
                 ->where('bDepTime', '=', $hist_data->DepDate)
-                ->where('OrigLoc', '=', $hist_data->Origin)
+                ->where('OrigLoc', '=', trim($hist_data->Origin))
                 ->update([
                     'EstNumDays' => $hist_data->EstNoDays,
                     'HROStatus' => 'Approved',
@@ -381,7 +381,7 @@ class LVOBOTWFHCtrl extends Controller
                     'dArvDate' => $request->ArvDate,
                     'dArvTime' => $request->ArvDate,
                     'ConPer' => $contact_person,
-                    'Done' => 1,
+                    'done' => 1,
                     'ArvDateEdit' => $today,
                 ]);
 
