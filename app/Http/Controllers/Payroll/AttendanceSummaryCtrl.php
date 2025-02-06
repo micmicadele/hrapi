@@ -629,7 +629,7 @@ class AttendanceSummaryCtrl extends Controller
     {
         $conditions = [
             ['pmonth', '=', $details->pmonth],
-            ['pyear', '=', $details->pay_year],
+            ['pyear', '=', $details->pyear],
             ['division', '=', $details->division],
         ];
 
