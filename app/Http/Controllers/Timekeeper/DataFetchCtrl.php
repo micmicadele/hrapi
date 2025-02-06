@@ -825,7 +825,13 @@ class DataFetchCtrl extends Controller
         // Check if Leave has halfday
         // count dito yung leave kung isa lang, wala naman siguro na tatlong 0.5 na leave -kerbs
         if (strpos($leave[0]->NumDays, '0.5') !== false && count($leave) == 1) {
-            if ($computation->getTotalHours($dtr_details['min_and_max_logs']) <= 6 || (float) $ob == 0.5) {
+
+            // may half day and may leave
+            // may 8am 12pm 1pm then nag-leave after. (el / sl)
+            $num_of_logs = $time_id_details['no_of_logs'] >= 3;
+            $half_day_dtr = $computation->getTotalHours($dtr_details['min_and_max_logs']) <= 6;
+
+            if ($half_day_dtr || $num_of_logs || (float) $ob == 0.5) {
                 return 0.5;
             } else {
                 return 1;
