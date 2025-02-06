@@ -632,6 +632,7 @@ Route::group(
         Route::get('/absences-report/{month}/{year}/{UserID}', [AttendanceSummaryCtrl::class, 'getAbsencesReport']);
         Route::get('/breakDown/{EmpID}/{year}', [ThirteenthMonthAttendance::class, 'showBreakdown']);
         Route::get('/yearlySummary/{year}', [ThirteenthMonthAttendance::class, 'getYearlySummary']);
+        Route::get('/for-approval/{empid}', [AttendanceSummaryCtrl::class, 'forApproval']);
         Route::get('/cutoff/{year}', [AttendanceSummaryCtrl::class, 'getCutOff']);
         Route::post('/finalizeYearlySummary', [ThirteenthMonthAttendance::class, 'extractionOfThirteenthMonth']);
         Route::post('/generateExcel', [ThirteenthMonthAttendance::class, 'extractToExcel']);

@@ -1135,53 +1135,52 @@ class AttendanceSummaryCtrl extends Controller
 
                 if (is_null($next_approver[$approver]) && $value['action'] == 'Approved') {
                     $status = 1;
+
+                    $is_processed = PayMaster::where('pmonth', '=', $refinalization->pay_month)
+                        ->where('pyear', '=', $refinalization->pay_year)
+                        ->first();
+
+                    if (empty($is_processed)) {
+                        $conditions = [
+                            ['pmonth', '=', $refinalization->pay_month],
+                            ['pyear', '=', $refinalization->pay_year],
+                            ['division', '=', $refinalization->division],
+                        ];
+
+                        // Fetch employee IDs based on conditions
+                        $attendanceEmpIds = AttendanceSummary::where($conditions)
+                            ->where('pay_freq', '=', $refinalization->pay_freq)
+                            ->pluck('empid')
+                            ->toArray();
+
+                        if (!empty($attendanceEmpIds)) {
+                            // Delete OT Details
+                            OTDetails::where($conditions)
+                                ->whereIn('empid', $attendanceEmpIds)
+                                ->delete();
+
+                            // Delete Attendance Summary
+                            AttendanceSummary::where($conditions)
+                                ->where('pay_freq', '=', $refinalization->pay_freq)
+                                ->whereIn('empid', $attendanceEmpIds)
+                                ->delete();
+
+                            // Delete TempDTRFinal
+                            TempDTRFinal::where($conditions)
+                                ->whereIn('empid', $attendanceEmpIds)
+                                ->delete();
+                        }
+                    } else {
+                        $status = 3;
+                    }
                 } elseif ($value['action'] == 'Disapproved') {
                     $status = 2;
-                }
-
-                $is_processed = PayMaster::where('pmonth', '=', $refinalization->pay_month)
-                    ->where('pyear', '=', $refinalization->pay_year)
-                    ->first();
-
-                if (empty($is_processed)) {
-                    $conditions = [
-                        ['pmonth', '=', $refinalization->pay_month],
-                        ['pyear', '=', $refinalization->pay_year],
-                        ['division', '=', $refinalization->division],
-                    ];
-
-                    // Fetch employee IDs based on conditions
-                    $attendanceEmpIds = AttendanceSummary::where($conditions)
-                        ->where('pay_freq', '=', $refinalization->pay_freq)
-                        ->pluck('empid')
-                        ->toArray();
-
-                    if (!empty($attendanceEmpIds)) {
-                        // Delete OT Details
-                        OTDetails::where($conditions)
-                            ->whereIn('empid', $attendanceEmpIds)
-                            ->delete();
-
-                        // Delete Attendance Summary
-                        AttendanceSummary::where($conditions)
-                            ->where('pay_freq', '=', $refinalization->pay_freq)
-                            ->whereIn('empid', $attendanceEmpIds)
-                            ->delete();
-
-                        // Delete TempDTRFinal
-                        TempDTRFinal::where($conditions)
-                            ->whereIn('empid', $attendanceEmpIds)
-                            ->delete();
-                    }
-                } else {
-                    $status = 3;
                 }
 
                 //update notif
                 $this->disableNotif($id);
                 $refinalization->update(['approver' => $approver, 'status' => $status]);
             }
-
 
             return response()->json(['message' => 'DTR Refinalization request(s) has been ' . $request->action]);
         } catch (QueryException $e) {
@@ -1220,6 +1219,15 @@ class AttendanceSummaryCtrl extends Controller
 
         $data = RefinalizationRequest::where('pay_year', '=', $year)
             ->where('pay_month', '=', $pay_month_name)
+            ->get();
+
+        return response()->json($data);
+    }
+
+    public function forApproval($empid)
+    {
+        $data = RefinalizationRequest::where('status', '=', 0)
+            ->where('approver', '=', $empid)
             ->get();
 
         return response()->json($data);
