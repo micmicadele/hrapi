@@ -127,7 +127,7 @@ class ComputationCtrl extends Controller
             ->orderBy('tDtrBranch.empid', 'asc')
             ->orderBy('tDtrBranch.trdate', 'asc')
             ->get();
-
+   
         if (count($data) > 0) {
             DB::beginTransaction();
             try {
