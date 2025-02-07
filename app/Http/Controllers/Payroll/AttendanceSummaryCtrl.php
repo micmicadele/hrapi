@@ -1149,12 +1149,13 @@ class AttendanceSummaryCtrl extends Controller
 
                     if (empty($is_processed)) {
 
-                        // Fetch employee IDs based on conditions
-                        $attendanceEmpIds = AttendanceSummary::where('pmonth', '=', $pay_month_name)
-                            ->where('pyear', '=', $refinalization->pay_year)
-                            ->where('division', '=', $refinalization->division)
-                            ->where('pay_freq', '=', $refinalization->pay_freq)
-                            ->pluck('empid')
+                        $attendanceEmpIds = TempDTRFinal::leftJoin('tEmployee', 'tempDtrFinal.empid', '=', 'tEmployee.EmpID')
+                            ->where('tempDtrFinal.pmonth', '=', $pay_month_name)
+                            ->where('tempDtrFinal.pyear', '=', $refinalization->pay_year)
+                            ->where('tEmployee.Division', '=', $refinalization->division)
+                            ->where('tEmployee.PayFreq', '=', $refinalization->pay_freq)
+                            ->distinct('tempDtrFinal.empid')
+                            ->pluck('tempDtrFinal.empid')
                             ->toArray();
         
                         if (!empty($attendanceEmpIds)) {
