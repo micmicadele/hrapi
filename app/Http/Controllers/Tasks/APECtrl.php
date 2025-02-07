@@ -165,8 +165,9 @@ class APECtrl extends Controller
     {
         $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tEmployee.division', 'tApe.*')
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
-            ->orderByRaw('CAST(tApe.medical AS VARCHAR(MAX))', 'asc')
+            // extract all order by surname first
             ->orderBy('tEmployee.wname', 'asc')
+            ->orderByRaw('CAST(tApe.medical AS VARCHAR(MAX))', 'asc')
             ->get();
 
         return $info;
@@ -247,6 +248,8 @@ class APECtrl extends Controller
             DB::raw('RTRIM(tEmployee.Positn) as positn'),
             'tEmployee.division',
             'tApe.clinical',
+            'tApe.clinicalRecommendations',
+            'tApe.followUpRecommendations',
             DB::raw('CAST(deadlineMedical as date) as deadlineMedical')
         )
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
@@ -259,7 +262,16 @@ class APECtrl extends Controller
             return response()->json(['message' => 'No Data Found, Failed to Print!'], 400);
         }
 
-        $pdf = Pdf::loadView('APE.print_ape_follow_up_notice', ['details' => $details])->setPaper('letter', 'portrait');
+        $recommendations = explode("|", $details->clinicalRecommendations);
+
+        if ($details->followUpRecommendations) {
+            $recommendations = explode("|", $details->followUpRecommendations);
+        }
+
+        // take out all empty array items
+        $recommendations = array_filter($recommendations, fn($item) => trim($item) !== "");
+
+        $pdf = Pdf::loadView('APE.print_ape_follow_up_notice', ['details' => $details, 'recommendations' => $recommendations])->setPaper('letter', 'portrait');
         return $pdf->stream("APE_NOTICE_" . $EmpID . "_" . $year . ".pdf");
     }
 }
