@@ -1148,35 +1148,34 @@ class AttendanceSummaryCtrl extends Controller
                         ->first();
 
                     if (empty($is_processed)) {
-                        $conditions = [
-                            ['pmonth', '=', $pay_month_name],
-                            ['pyear', '=', $refinalization->pay_year],
-                            ['division', '=', $refinalization->division],
-                        ];
 
                         // Fetch employee IDs based on conditions
-                        $attendanceEmpIds = AttendanceSummary::where($conditions)
+                        $attendanceEmpIds = AttendanceSummary::where('pmonth', '=', $pay_month_name)
+                            ->where('pyear', '=', $refinalization->pay_year)
+                            ->where('division', '=', $refinalization->division)
                             ->where('pay_freq', '=', $refinalization->pay_freq)
                             ->pluck('empid')
                             ->toArray();
-
+        
                         if (!empty($attendanceEmpIds)) {
                             // Delete OT Details
-                            OTDetails::where($conditions)
+                            OTDetails::where('pmonth', '=', $pay_month_name)
+                                ->where('pyear', '=', $refinalization->pay_year)
+                                ->where('division', '=', $refinalization->division)
                                 ->whereIn('empid', $attendanceEmpIds)
                                 ->delete();
 
                             // Delete Attendance Summary
-                            AttendanceSummary::where($conditions)
+                            AttendanceSummary::where('pmonth', '=', $pay_month_name)
+                                ->where('pyear', '=', $refinalization->pay_year)
+                                ->where('division', '=', $refinalization->division)
                                 ->where('pay_freq', '=', $refinalization->pay_freq)
                                 ->whereIn('empid', $attendanceEmpIds)
                                 ->delete();
 
                             // Delete TempDTRFinal
-                            TempDTRFinal::where(
-                                ['pmonth', '=', $pay_month_name],
-                                ['pyear', '=', $refinalization->pay_year],
-                            )
+                            TempDTRFinal::where('pmonth', '=', $pay_month_name)
+                                ->where('pyear', '=', $refinalization->pay_year)
                                 ->whereIn('empid', $attendanceEmpIds)
                                 ->delete();
                         }
