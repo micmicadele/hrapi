@@ -580,7 +580,6 @@ class ComputationCtrl extends Controller
                             $absent = 0;
                         }
                     }
-                    ;
                 }
 
                 // Update absent based on flexiTime
@@ -666,7 +665,8 @@ class ComputationCtrl extends Controller
                             $undertime = 0;
                             $late = 0;
                         } else {
-                            if (!empty($filed_ob) && (float) $filed_ob->EstNumDays == 0) {
+                            // not just check ob but also check if total rendered is equal or more than 8 hours
+                            if ((!empty($filed_ob) && (float) $filed_ob->EstNumDays == 0) || $total_hours_rendered >= 8) {
                                 $sick_leave = 0;
                                 $vacation_leave = 0;
                                 $emergency_leave = 0;
@@ -2536,7 +2536,8 @@ class ComputationCtrl extends Controller
 
                         if ($isRestDay || $isHoliday) {
                             $is_night_diff = $this->isBetweenNightDiff($date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($date2->format('Y-m-d H:i')) == true ? "ND" : null;
-
+                            // check if next day out
+                            if ($nextDay) $is_night_diff = "ND";
                             $totalOt = $this->computeFullOT($date1, $date2, $is_night_diff, $required_logs, $isHoliday);
                         } else {
                             // EARLY OT
