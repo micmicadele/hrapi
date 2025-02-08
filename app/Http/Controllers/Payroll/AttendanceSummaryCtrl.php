@@ -16,6 +16,7 @@ use App\Models\PayrollExtraction\OTDetails;
 use App\Models\PayrollExtraction\PayMaster;
 use App\Models\PayrollExtraction\RefinalizationRequest;
 use App\Models\PayrollExtraction\SMPayMaster;
+use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\PayrollExtraction\tEmployee;
 use App\Models\PayrollExtraction\tEmployeeStatus;
@@ -1179,6 +1180,12 @@ class AttendanceSummaryCtrl extends Controller
                                 ->where('pyear', '=', $refinalization->pay_year)
                                 ->whereIn('empid', $attendanceEmpIds)
                                 ->delete();
+
+                            //tag for refinalization
+                            TDTRBranch::where('pmonth', '=', $pay_month_name)
+                                ->where('pyear', '=', $refinalization->pay_year)
+                                ->whereIn('empid', $attendanceEmpIds)
+                                ->update(['posted' => 0]);
                         }
                     } else {
                         $status = 3;
