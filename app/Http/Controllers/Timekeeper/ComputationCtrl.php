@@ -3526,9 +3526,14 @@ class ComputationCtrl extends Controller
         $nightdiff_time = [1, 2, 3, 4, 5, 22, 23, 00];
 
         $date = new DateTime($tr_date);
-        $time = $date->format('H');
+        $time = $date->format('H:i');
+        $hour = $date->format('H');
 
-        return in_array((int) $time, $nightdiff_time);
+        if ($time >= "22:15" && $date->format('H') == "22") {
+            return false;
+        }
+
+        return in_array((int) $hour, $nightdiff_time);
     }
 
     public function isBetweenRequiredLogs($tr_date, $required_logs)
