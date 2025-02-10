@@ -146,7 +146,7 @@ class SuspensionEntryCtrl extends Controller
                     }
                 }
 
-                $violation->update(['susdates' => ($violation->susdates == '' ? '' : ',') . $current_sus_dates]);
+                $violation->update(['susdates' => $current_sus_dates]);
 
                 return response()->json(['message' => 'Suspension dates has been saved.'], 200);
             }
