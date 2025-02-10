@@ -352,7 +352,6 @@ class SuspensionEntryCtrl extends Controller
 
     public function checkIfAlreadySet(string $id, $SUS_DATES)
     {
-        $date_is_filed = false;
         $filed_sus_dates = explode(',', $SUS_DATES);
 
         $forApproval = SuspensionEntry::where('RecordNo', '=', $id)
@@ -360,6 +359,14 @@ class SuspensionEntryCtrl extends Controller
             ->get();
 
         $violationData = EmployeeViolations::where('UniqueId', '=', $id)->first();
+
+        $suspensions = EmployeeSuspensions::select('empid')
+            ->whereIn(DB::raw('cast(dFrom as date)'), $filed_sus_dates)
+            ->get();
+
+        if (count($suspensions) > 0) {
+            return response()->json(['message' => 'Suspension Dates were already set.'], 400);
+        }
 
         $date_is_filed = false;
 
