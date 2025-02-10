@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Timekeeper;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
-use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\TemporaryBranchAssignment;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TDTRBranch;
@@ -114,7 +113,15 @@ class ComputationCtrl extends Controller
             ->orderBy('trdate', 'asc')
             ->first();
 
-        if (!empty($is_finalized) || !empty($temp_is_finalized)) {
+        $is_completely_finalized = TDTRBranch::select('tDtrBranch.*')
+            ->leftJoin('tEmployee', 'tDtrBranch.empid', '=', 'tEmployee.EmpID')
+            ->where('tEmployee.Division', '=', trim($request->division))
+            ->where('tEmployee.PayFreq', '=', trim($request->PayFreq))
+            ->whereBetween('tDtrBranch.trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->where('posted', '=', 0)
+            ->first();
+
+        if (!empty($is_finalized) || (!empty($temp_is_finalized) && empty($is_completely_finalized))) {
             return response()->json(['message' => 'Division is already finalized for this pay period.']);
         }
 
@@ -124,6 +131,7 @@ class ComputationCtrl extends Controller
             ->where('tEmployee.Division', '=', trim($request->division))
             ->where('tEmployee.PayFreq', '=', trim($request->PayFreq))
             ->whereBetween('tDtrBranch.trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->where('posted', '=', 0)
             ->orderBy('tDtrBranch.empid', 'asc')
             ->orderBy('tDtrBranch.trdate', 'asc')
             ->get();
@@ -579,8 +587,7 @@ class ComputationCtrl extends Controller
                         } elseif ($sick_leave === 0.5 && $absent === 0.5) {
                             $absent = 0;
                         }
-                    }
-                    ;
+                    };
                 }
 
                 // Update absent based on flexiTime
@@ -3519,9 +3526,14 @@ class ComputationCtrl extends Controller
         $nightdiff_time = [1, 2, 3, 4, 5, 22, 23, 00];
 
         $date = new DateTime($tr_date);
-        $time = $date->format('H');
+        $time = $date->format('H:i');
+        $hour = $date->format('H');
 
-        return in_array((int) $time, $nightdiff_time);
+        if ($time >= "22:15" && $date->format('H') == "22") {
+            return false;
+        }
+
+        return in_array((int) $hour, $nightdiff_time);
     }
 
     public function isBetweenRequiredLogs($tr_date, $required_logs)
