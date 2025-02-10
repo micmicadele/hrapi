@@ -361,6 +361,7 @@ class SuspensionEntryCtrl extends Controller
         $violationData = EmployeeViolations::where('UniqueId', '=', $id)->first();
 
         $suspensions = EmployeeSuspensions::select('empid')
+            ->where('headuid', '=', $id)
             ->whereIn(DB::raw('cast(dFrom as date)'), $filed_sus_dates)
             ->get();
 
@@ -392,7 +393,7 @@ class SuspensionEntryCtrl extends Controller
         }
 
         // Return messages based on conditions
-        if ($date_is_filed) {
+        if ($date_is_filed == true) {
             return response()->json(['message' => 'Suspension Dates were already set.'], 400);
         }
     }
