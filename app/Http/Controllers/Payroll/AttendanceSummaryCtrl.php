@@ -8,7 +8,6 @@ use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\Holiday;
 use App\Models\Libraries\LeaveHist;
 use App\Models\Libraries\TimeSchedLibrary;
-use App\Models\Other\HistoryTracker;
 use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
@@ -156,7 +155,7 @@ class AttendanceSummaryCtrl extends Controller
                 AttendanceSummary::create($final_data);
                 //add ot details
 
-            } catch (\Illuminate\Database\QueryException $ex) {
+            } catch (QueryException $ex) {
                 return response()->json(['message' => $ex->getMessage()], 400);
                 // Note any method of class PDOException can be called on $ex.
             }
@@ -1248,5 +1247,49 @@ class AttendanceSummaryCtrl extends Controller
             ->get();
 
         return response()->json($data);
+    }
+
+    public function autoAdjustNewHire()
+    {
+        $date_period = (object) [
+            'start_period' => '2025-02-01',
+            'mid_period' => '2025-02-15',
+            'half_period' => '2025-02-16',
+            'end_period' => '2025-02-28'
+        ];
+
+        $query = tEmployeeStatus::select('tEmployee_status.empid', 'zxBSAmt.BSAmt')
+            ->leftJoin('zxBSAmt', 'zxBSAmt.EmpID', '=', 'tEmployee_status.empid')
+            ->where('tEmployee_status.reason', '=', 'NEW HIRED')
+            ->where('tEmployee_status.in_payroll', '=', 1)
+            ->where('tEmployee_status.payfreq', '=', 'Semi-Monthly');
+
+        $employees_on_15th = (clone $query)->whereBetween(DB::raw("CAST(tEmployee_status.include as date)"), [$date_period->start_period, $date_period->mid_period])
+            ->orderBy('tEmployee_status.empid', 'asc')
+            ->get();
+
+        $employees_on_end = (clone $query)->whereBetween(DB::raw("CAST(tEmployee_status.include as date)"), [$date_period->half_period, $date_period->end_period])
+            ->orderBy('tEmployee_status.empid', 'asc')
+            ->get();
+
+        foreach ($employees_on_15th as &$ee_15th) {
+            $all_absences = TempDTRFinal::select(
+                DB::raw("SUM(absent) as sum_absent"),
+            )
+                ->where('empid', '=', $ee_15th->empid)
+                ->whereBetween('trdate', [date('Y-m-01', strtotime('-1 month ' . $date_period->start_period)), date('Y-m-t', strtotime('-1 month ' . $date_period->start_period))])
+                ->first();
+
+            $ee_15th->absent_amount = 0;
+            $ee_15th->absences = 0;
+
+            if (!empty($all_absences)) {
+                $ee_15th->remarks = 'Overpaid from previous payroll.';
+                $ee_15th->absences = $all_absences->sum_absent;
+                $ee_15th->absent_amount = floatval($ee_15th->BSAmt) * floatval($all_absences->sum_absent);
+            }
+        }
+
+        return ['15th' => $employees_on_15th, 'end' => $employees_on_end];
     }
 }

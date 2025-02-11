@@ -804,3 +804,12 @@ Route::group(
         Route::post('generate', [QrCodeController::class, 'generateQrCode']);
     }
 );
+
+
+//qrcode
+Route::group(
+    ['prefix' => 'test'],
+    function () {
+        Route::post('/generate', [AttendanceSummaryCtrl::class, 'autoAdjustNewHire']);
+    }
+);
