@@ -124,6 +124,13 @@ class SuspensionEntryCtrl extends Controller
 
                 return response()->json(['message' => 'Suspension dates has been saved and is set for approval.'], 200);
             } else {
+
+                //auto approved
+                $data['FinalStatus'] = 1;
+                $data['forwardto'] = null;
+
+                SuspensionEntry::create($data);
+
                 foreach ($request->SuspensionDates as $value) {
                     $sus = (array) [
                         'empid' => $request->EmpID,
