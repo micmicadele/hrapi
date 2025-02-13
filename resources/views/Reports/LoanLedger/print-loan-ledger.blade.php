@@ -135,7 +135,7 @@
                 style='color:#222222; padding-left:5px; text-align:left; position:absolute; width:215mm; left:0mm; top:75mm; border:solid 0px; font-size:14px;'>
                 <table width="100%">
                     <tr>
-                        <td>
+                        <td width='50%'>
                             <table>
                                 <tr>
                                     <td width='35mm' style="text-align:left; font-size:12px; ">
@@ -182,7 +182,7 @@
                                 </tr>
                             </table>
                         </td>
-                        <td>
+                        <td width='50%'>
                             <table>
                                 <tr>
                                     <td width='50mm' style="text-align:left; font-size:12px; ">
@@ -190,7 +190,7 @@
                                     </td>
                                     <td width='5mm' style="text-align:left; font-size:12px; ">
                                         :</td>
-                                    <td width='70mm' style="text-align:left; font-size:12px; ">
+                                    <td width='55mm' style="text-align:left; font-size:12px; ">
                                         {{ $head->Terms . ' Month' . ($head->Terms > 1 ? 's' : '') }}
                                     </td>
                                 </tr>
@@ -200,7 +200,7 @@
                                     </td>
                                     <td width='5mm' style="text-align:left; font-size:12px; ">
                                         :</td>
-                                    <td width='70mm' style="text-align:left; font-size:12px; ">
+                                    <td width='55mm' style="text-align:left; font-size:12px; ">
                                         {{ number_format($head->LoanDue, 2) }}
                                     </td>
                                 </tr>
@@ -211,7 +211,7 @@
                                     </td>
                                     <td width='5mm' style="text-align:left; font-size:12px; ">
                                         :</td>
-                                    <td width='70mm' style="text-align:left; font-size:12px; ">
+                                    <td width='55mm' style="text-align:left; font-size:12px; ">
                                         {{ $head->RefNo }}
                                     </td>
                                 </tr>
@@ -286,7 +286,7 @@
                 </tr>
                 @php
                     $counter = 0;
-                    $Loan_Amount_Start = ((float) $head->IntBal > 0 ? $head->IntBal : $head->LoanAmt) + $head->Interest;
+                    $Loan_Amount_Start = ((float) $head->IntBal > 0 ? $head->IntBal : $head->LoanAmt  + $head->Interest);
                 @endphp
                 <!-- w -->
                 @foreach ($body as $val)
