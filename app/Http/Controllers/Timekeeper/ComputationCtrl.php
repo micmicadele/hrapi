@@ -194,7 +194,7 @@ class ComputationCtrl extends Controller
                 return response()->json($e, 400);
             }
         } else {
-            return response()->json("No existing DTR data for this branch.", 400);
+            return response()->json(['message' => "No existing DTR data for this branch."], 400);
         }
     }
 
