@@ -59,6 +59,12 @@ class SuspensionEntryCtrl extends Controller
             ->orderBy('tLBT_SuspensionHist.DateFiled', 'asc')
             ->get();
 
+        foreach ($data as &$dt) {
+
+            $dt['susDates'] = explode(',', $dt->susDates);
+            $dt['totalDaysFiled'] = count($dt->susDates);
+        }
+
         return response()->json($data);
     }
 
@@ -546,5 +552,34 @@ class SuspensionEntryCtrl extends Controller
             ->get();
 
         return response()->json($sus_details);
+    }
+
+    public function createHistEntry()
+    {
+
+        $suspension = EmployeeSuspensions::select('empid', 'headuid', 'dFrom', 'remarks')
+            ->where('remarks', 'LIKE', '%Encoded by HR%')
+            ->orderBy('dFrom', 'asc')
+            ->get();
+
+        foreach ($suspension as $sus_details) {
+
+            $remarks = explode('on', trim($sus_details->remarks));
+            $violation = EmployeeViolations::find($sus_details->headuid);
+
+            if (!empty($violation)) {
+                $data = (array) [
+                    'DateFiled' => date('Y-m-d', strtotime($remarks[1])),
+                    'susDates' => $sus_details->dFrom,
+                    'Reason' => $violation?->violationtype,
+                    'RecordNo' => $sus_details->headuid,
+                    'FinalStatus' => 1,
+                    'forwardto' =>  null,
+                    'EmpId' => $sus_details->empid,
+                ];
+
+                SuspensionEntry::create($data);
+            }
+        }
     }
 }
