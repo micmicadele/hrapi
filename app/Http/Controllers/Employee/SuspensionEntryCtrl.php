@@ -59,6 +59,12 @@ class SuspensionEntryCtrl extends Controller
             ->orderBy('tLBT_SuspensionHist.DateFiled', 'asc')
             ->get();
 
+        foreach ($data as &$dt) {
+
+            $dt['susDates'] = explode(',', $dt->susDates);
+            $dt['totalDaysFiled'] = count($dt->susDates);
+        }
+
         return response()->json($data);
     }
 
@@ -124,6 +130,13 @@ class SuspensionEntryCtrl extends Controller
 
                 return response()->json(['message' => 'Suspension dates has been saved and is set for approval.'], 200);
             } else {
+
+                //auto approved
+                $data['FinalStatus'] = 1;
+                $data['forwardto'] = null;
+
+                SuspensionEntry::create($data);
+
                 foreach ($request->SuspensionDates as $value) {
                     $sus = (array) [
                         'empid' => $request->EmpID,
@@ -146,7 +159,7 @@ class SuspensionEntryCtrl extends Controller
                     }
                 }
 
-                $violation->update(['susdates' => ($violation->susdates == '' ? '' : ',') . $current_sus_dates]);
+                $violation->update(['susdates' => $current_sus_dates]);
 
                 return response()->json(['message' => 'Suspension dates has been saved.'], 200);
             }
@@ -352,7 +365,6 @@ class SuspensionEntryCtrl extends Controller
 
     public function checkIfAlreadySet(string $id, $SUS_DATES)
     {
-        $date_is_filed = false;
         $filed_sus_dates = explode(',', $SUS_DATES);
 
         $forApproval = SuspensionEntry::where('RecordNo', '=', $id)
@@ -360,6 +372,15 @@ class SuspensionEntryCtrl extends Controller
             ->get();
 
         $violationData = EmployeeViolations::where('UniqueId', '=', $id)->first();
+
+        $suspensions = EmployeeSuspensions::select('empid')
+            ->where('headuid', '=', $id)
+            ->whereIn(DB::raw('cast(dFrom as date)'), $filed_sus_dates)
+            ->get();
+
+        if (count($suspensions) > 0) {
+            return response()->json(['message' => 'Suspension Dates were already set.'], 400);
+        }
 
         $date_is_filed = false;
 
@@ -385,7 +406,7 @@ class SuspensionEntryCtrl extends Controller
         }
 
         // Return messages based on conditions
-        if ($date_is_filed) {
+        if ($date_is_filed == true) {
             return response()->json(['message' => 'Suspension Dates were already set.'], 400);
         }
     }
@@ -531,5 +552,34 @@ class SuspensionEntryCtrl extends Controller
             ->get();
 
         return response()->json($sus_details);
+    }
+
+    public function createHistEntry()
+    {
+
+        $suspension = EmployeeSuspensions::select('empid', 'headuid', 'dFrom', 'remarks')
+            ->where('remarks', 'LIKE', '%Encoded by HR%')
+            ->orderBy('dFrom', 'asc')
+            ->get();
+
+        foreach ($suspension as $sus_details) {
+
+            $remarks = explode('on', trim($sus_details->remarks));
+            $violation = EmployeeViolations::find($sus_details->headuid);
+
+            if (!empty($violation)) {
+                $data = (array) [
+                    'DateFiled' => date('Y-m-d', strtotime($remarks[1])),
+                    'susDates' => $sus_details->dFrom,
+                    'Reason' => $violation?->violationtype,
+                    'RecordNo' => $sus_details->headuid,
+                    'FinalStatus' => 1,
+                    'forwardto' =>  null,
+                    'EmpId' => $sus_details->empid,
+                ];
+
+                SuspensionEntry::create($data);
+            }
+        }
     }
 }

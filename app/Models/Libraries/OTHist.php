@@ -41,6 +41,7 @@ class OTHist extends Model
         'approvernote5',
         'forwardto',
         'trdate',
+        'is_deleted'
     ];
 
     public $timestamps = false;

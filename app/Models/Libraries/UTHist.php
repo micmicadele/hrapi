@@ -39,7 +39,8 @@ class UTHist extends Model
         'appr3date',
         'appr4date',
         'appr5date',
-        'forwardto'
+        'forwardto',
+        'is_deleted'
     ];
 
     public $timestamps = false;

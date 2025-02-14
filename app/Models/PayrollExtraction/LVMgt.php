@@ -34,5 +34,8 @@ class LVMgt extends Model
         'UserID',
         'done',
         'DateUploaded',
+        'is_deleted'
     ];
+
+    public $timestamps = false;
 }

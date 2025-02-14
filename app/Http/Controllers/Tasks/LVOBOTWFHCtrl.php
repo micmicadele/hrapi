@@ -21,9 +21,11 @@ use App\Models\PayrollExtraction\PayMaster;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\Tasks\EmployeeEnrollment;
 use Barryvdh\DomPDF\Facade\Pdf;
+use DateTime;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class LVOBOTWFHCtrl extends Controller
 {
@@ -80,10 +82,11 @@ class LVOBOTWFHCtrl extends Controller
             'employee' => null,
         ];
 
-        $helper->saveTransactionHistory($history_data);
+        $date = new DateTime($request->first_date);
+        $date->modify('+1 month');
 
-        $month = date('F', strtotime($request->first_date));
-        $year = date('Y', strtotime($request->first_date));
+        $month = $date->format('F'); // Get the full month name
+        $year = $date->format('Y');  // Get the year
 
         //check if payroll is posted
         $is_posted = PayMaster::select('empid')
@@ -93,7 +96,7 @@ class LVOBOTWFHCtrl extends Controller
             ->first();
 
         if (!empty($is_posted)) {
-            return response()->json(['message' => 'Action is cancelled, Payroll is already posted!']);
+            return response()->json(['message' => 'Action is cancelled, Payroll is already posted!'], 400);
         }
 
         //check if with finalized dtr
@@ -108,11 +111,11 @@ class LVOBOTWFHCtrl extends Controller
             ->first();
 
         if (!empty($is_finalized) || !empty($is_temp_finalized)) {
-            return response()->json(['message' => 'Action is cancelled, DTR is already finalized!']);
+            return response()->json(['message' => 'Action is cancelled, DTR is already finalized!'], 400);
         }
 
         $tables = (array) [
-            'LV' => (object) ['hist' => LeaveHist::class, 'approved' =>  LVMgt::class],
+            'LV' => (object) ['hist' => LeaveHist::class, 'approved' => LVMgt::class],
             'OBT' => (object) ['hist' => OBApplications::class, 'approved' => ApprovedOB::class],
             'OT' => (object) ['hist' => OTHist::class, 'approved' => ApprovedOvertime::class],
             'UT' => (object) ['hist' => UTHist::class, 'approved' => UTHist::class],
@@ -121,9 +124,6 @@ class LVOBOTWFHCtrl extends Controller
             'WFH' => (object) ['hist' => WFHApplications::class, 'approved' => ApprovedWFH::class],
         ];
 
-
-        //check all necessary.
-        //add history
         $approvedModel = $tables[$request->type]->approved;
         $histModel = $tables[$request->type]->hist;
 
@@ -133,47 +133,59 @@ class LVOBOTWFHCtrl extends Controller
 
             if (!empty($hist_data)) {
 
-                $lv_types = (array)
-                [
-                    'VL' => 'VACATION LEAVE',
-                    'EL' => 'EMERGENCY LEAVE',
-                    'SL' => 'SICK LEAVE',
-                    'ML' => 'MATERNITY LEAVE',
-                    'PL' => 'PATERNITY LEAVE',
-                    'BL' => 'BEREAVEMENT LEAVE',
-                    'MCL' => 'MAGNA CARTA LEAVE',
-                ];
+                $history_data->employee = $hist_data->EmpId;
+
+                $lv_types = (array) 
+                    [
+                        'VL' => 'VACATION LEAVE',
+                        'EL' => 'EMERGENCY LEAVE',
+                        'SL' => 'SICK LEAVE',
+                        'ML' => 'MATERNITY LEAVE',
+                        'PL' => 'PATERNITY LEAVE',
+                        'BL' => 'BEREAVEMENT LEAVE',
+                        'MCL' => 'MAGNA CARTA LEAVE',
+                    ];
 
                 $query = (array) [
                     'LV' => [
-                        "EmpID = " . $hist_data->EmpId,
-                        "LvType = " . $lv_types[$hist_data->LeaveType],
-                        "CAST(dFrom as date) = " . date('Y-m-d', strtotime($hist_data->StartDate)),
-                        "CAST(dTo as date) = " . date('Y-m-d', strtotime($hist_data->EndDate)),
-                        "NumDays = " . $hist_data->NoOfDays,
-                        "Description = " . $hist_data->Reason
+                        'query' => "EmpID = ? AND LvType = ? AND CAST(dFrom as date) = ? AND CAST(dTo as date) = ? AND NumDays = ? AND Description = ?",
+                        'params' => [$hist_data->EmpId, $lv_types[trim($hist_data->LeaveType)], date('Y-m-d', strtotime($hist_data->StartDate)), date('Y-m-d', strtotime($hist_data->EndDate)), $hist_data->NoOfDays, trim($hist_data->Reason),],
                     ],
                     'OBT' => [
-                        "EmpID = " . $hist_data->EmpId,
-                        "DestLoc = " . $hist_data->Destination,
-                        "OrigLoc = " . $hist_data->Origin,
-                        "CAST(dFrom as date) = " . date('Y-m-d', strtotime($hist_data->DepDate)),
-                        "Description = " . $hist_data->Purpose
+                        'query' => "EmpID = ? AND DestLoc = ? AND OrigLoc = ? AND CAST(dFrom as date) = ? AND Description = ?",
+                        'params' => [$hist_data->EmpId, trim($hist_data->Destination), trim($hist_data->Origin), date('Y-m-d', strtotime($hist_data->DepDate)), trim($hist_data->Purpose)],
                     ],
                     'OT' => [
-                        "EmpID = " . $hist_data->EmpId,
-                        "CAST(tFrom as date) = " . date('Y-m-d', strtotime($hist_data->StartTime)),
-                        "CAST(tTo as date) = " . date('Y-m-d', strtotime($hist_data->EndTime)),
-                        "OvPurpose = " . $hist_data->Purpose
+                        'query' => "EmpID = ? AND CAST(tFrom as date) = ? AND CAST(tTo as date) =  AND OvPurpose = ?",
+                        'params' => [$hist_data->EmpId, date('Y-m-d', strtotime($hist_data->StartTime)), date('Y-m-d', strtotime($hist_data->EndTime)), trim($hist_data->Purpose)]
                     ],
                     'WFH' => [
-                        "Projcode = " . $hist_data->EmpId,
+                        'query' => "LEFT(Projcode, ?) = ? AND CAST(trdate as date) = ?",
+                        'params' => [strlen(trim($hist_data->EmpId)), trim($hist_data->EmpId), $hist_data->wfhDate]
                     ],
                 ];
 
-                $approvedModel::whereRaw($query[$request->type])->delete();
-                $hist_data->delete();
+                $forwardingAppr = (array) [
+                    'LV' => 'tLBT_4ApprLv',
+                    'OBT' => 'tLBT_4ApprOb',
+                    'OT' => 'tLBT_4ApprOt',
+                    'UT' => 'tLBT_4ApprUt',
+                    'CRD' => 'tLBT_4ApprCdr',
+                    'WFH' => 'tLBT_4ApprWfh',
+                ];
+
+                if (in_array($request->type, (array) ['LV', 'OBT', 'OT', 'WFH'])) {
+                    $approvedModel::whereRaw($query[$request->type]['query'], $query[$request->type]['params'])->update(['is_deleted' => 1]);
+                }
+
+                if (in_array($request->type, (array) ['LV', 'OBT', 'OT', 'WFH', 'UT', 'CRD'])) {
+                    DB::connection('sqlsrv')->table($forwardingAppr[$request->type])->where('RecordNo', '=', $request->RecordNo)->delete();
+                }
+
+                $hist_data->update(['is_deleted' => 1]);
             }
+
+            $helper->saveTransactionHistory($history_data);
 
             return response()->json(['message' => 'Filed application has been removed.'], 200);
         } catch (QueryException $e) {
@@ -227,7 +239,7 @@ class LVOBOTWFHCtrl extends Controller
 
         $data = DB::connection('sqlsrv')
             ->table($tables[$data?->Type])
-            ->selectRaw("RecordNo, CAST(DateFiled as DATE) as date_filed," . $col_names[$data?->Type] . ",CONCAT(Approved1, ' | ', CAST(appr1date as DATE)) as first_approver, CONCAT(Approved2, ' | ', CAST(appr2date as DATE)) as second_approver, CONCAT(Approved3, ' | ', CAST(appr3date as DATE)) as third_approver, CONCAT(Approved4, ' | ', CAST(appr4date as DATE)) as fourth_approver, CONCAT(Approved5, ' | ', CAST(appr5date as DATE)) as fifth_approver, FinalStatus as status")
+            ->selectRaw("RecordNo, CAST(DateFiled as DATE) as date_filed," . $col_names[$data?->Type] . ",CONCAT(Approved1, ' | ', CAST(appr1date as DATE)) as first_approver, CONCAT(Approved2, ' | ', CAST(appr2date as DATE)) as second_approver, CONCAT(Approved3, ' | ', CAST(appr3date as DATE)) as third_approver, CONCAT(Approved4, ' | ', CAST(appr4date as DATE)) as fourth_approver, CONCAT(Approved5, ' | ', CAST(appr5date as DATE)) as fifth_approver, FinalStatus as status, COALESCE(is_deleted,0) as is_deleted")
             ->where('EmpId', '=', $data?->Employee)
             ->whereBetween(DB::raw('CAST(' . $where_param[$data?->Type] . ' as DATE)'), [date('Y-m-d', strtotime($data?->start_date)), date('Y-m-d', strtotime($data?->end_date))])
             ->orderBy('DateFiled', 'asc')
@@ -288,5 +300,119 @@ class LVOBOTWFHCtrl extends Controller
         }
 
         return $signatories;
+    }
+
+    protected $rules = [
+        'ArvDate' => ['required', 'date_format:Y/m/d H:i'],
+        'accomplishment' => ['required'],
+        'RecordNo' => ['required'],
+        'ActNoDays' => ['required', 'numeric'],
+    ];
+
+    protected $messages = [
+        'RecordNo.required' => 'No Record Number indicated, please try again',
+        'ArvDate.required' => 'Please indicate your arrivial date!',
+        'ArvDate.date_format' => 'Please provide a proper arrival date.',
+        'ActNoDays.required' => 'Number of days must be indicated!',
+        'ActNoDays.numeric' => 'Number of days value must be a number!',
+        'accomplishment.required' => 'Please indicate your accomplishment!',
+    ];
+
+    public function setOBArrivalDate(Request $request)
+    {
+        set_time_limit(0);
+        $helper = new HelpersCtrl();
+
+        $history_data = (object) [
+            'program_name' => 'HRv2 LVOBOTWFH Monitoring',
+            'action_type' => 'Arrival of OB',
+            'UserID' => $request?->UserID,
+            'employee' => null,
+        ];
+
+        //set arrival date to hist and fldwrk
+        $today = date('Y-m-d h:i:s');
+
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $hist_data = OBApplications::find($request->RecordNo);
+
+        if (empty($hist_data)) {
+            return response()->json(['message' => 'No Filed application found, please try again!'], 400);
+        }
+
+        if ($hist_data->FinalStatus != 1) {
+            return response()->json(['message' => 'Business Trip application is not approved yet!'], 400);
+        }
+
+        if ((float) $request->ActNoDays <= 0.0) {
+            return response()->json(['message' => 'Actual Days must be greater than 0!'], 400);
+        }
+
+        try {
+            $history_data->employee = $hist_data->EmpId;
+
+            //update hist
+            $hist_data->update([
+                'Edited' => 1,
+                'ArvDate' => date('Y-m-d h:ia', strtotime($request->ArvDate)),
+                'ActNoDays' => $request->ActNoDays,
+                'ArvDateEdit' => $today,
+                'accomplishment' => $request->accomplishment,
+            ]);
+
+            $contact_person = str_replace("/", "|", trim($hist_data->ContactName));
+
+            //then fetch and update record too
+            ApprovedOB::where('EmpID', '=', $hist_data->EmpId)
+                ->whereDate('FileDate', '=', date('Y-m-d', strtotime($hist_data->DateFiled)))
+                ->where('DestLoc', '=', trim($hist_data->Destination))
+                ->where('bDepTime', '=', $hist_data->DepDate)
+                ->where('OrigLoc', '=', trim($hist_data->Origin))
+                ->update([
+                    'EstNumDays' => $hist_data->EstNoDays,
+                    'HROStatus' => 'Approved',
+                    'ActNumDaysDuty' => $request->ActNoDays,
+                    'ActNumDaysAll' => $request->ActNoDays,
+                    'dArvDate' => $request->ArvDate,
+                    'dArvTime' => $request->ArvDate,
+                    'ConPer' => $contact_person,
+                    'done' => 1,
+                    'ArvDateEdit' => $today,
+                ]);
+
+            $helper->saveTransactionHistory($history_data);
+
+            return response()->json(['message' => 'Arrival Date has been set.']);
+        } catch (QueryException $e) {
+            return response()->json($e, 400);
+        }
+    }
+
+    public function fetchFiledApplication(Request $request)
+    {
+        $tables = (array) [
+            'LV' => (object) ['hist' => LeaveHist::class],
+            'OBT' => (object) ['hist' => OBApplications::class],
+            'OT' => (object) ['hist' => OTHist::class],
+            'UT' => (object) ['hist' => UTHist::class],
+            'CRD' => (object) ['hist' => ApprovedCRD::class],
+            'OBL' => (object) ['hist' => ApprovedOBL::class],
+            'WFH' => (object) ['hist' => WFHApplications::class],
+        ];
+
+        $histModel = $tables[$request->type]->hist;
+
+        $data = $histModel->find($request->RecordNo);
+
+        if (!empty($data)) {
+            return response()->json($data);
+        }
+
+        return response()->json(['message' => 'No filed application was found, please try again.'], 400);
     }
 }

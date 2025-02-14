@@ -1,4 +1,8 @@
 <!doctype html>
+<div?php
+    /*Just for your server-side code*/
+    header('Content-Type: text/html; charset=ISO-8859-1');
+    ?>
 <html lang="en">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">

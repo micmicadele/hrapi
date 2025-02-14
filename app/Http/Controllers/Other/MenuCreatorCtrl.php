@@ -29,7 +29,7 @@ class MenuCreatorCtrl extends Controller
                 array_push($array, ['code' => $value]);
             }
 
-            return response()->json(['codes' =>$array,'branches' => $menu->division ? explode(',',$menu->division) : null, 'pay_freq' => $menu->payfreq ? explode(',', $menu->payfreq) : null, 'access_level' => $menu->access_level ? $menu->access_level : 0]);
+            return response()->json(['codes' => $array, 'branches' => $menu->division ? explode(',', $menu->division) : null, 'pay_freq' => $menu->payfreq ? explode(',', $menu->payfreq) : null, 'access_level' => $menu->access_level ? $menu->access_level : 0]);
         }
 
         return response()->json([]);
@@ -95,8 +95,7 @@ class MenuCreatorCtrl extends Controller
             return response()->json(['message' => 'Log in Success', 'uac' => $array, 'empid' => $menu->emp_id, 'isHR' => $menu->access_level, 'name' => trim($menu->Wname)]);
         }
 
-        return response()->json(['message' =>
-        'We\'re sorry, User has no access.'], 400);
+        return response()->json(['message' => 'Log in Success', 'uac' => [], 'empid' => $empid, 'isHR' => 0, 'name' => trim('')], 200);
     }
 
     public function personsToNotify()

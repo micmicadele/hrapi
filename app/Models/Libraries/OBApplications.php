@@ -56,6 +56,7 @@ class OBApplications extends Model
         'forwarto',
         'ArvDateEdit',
         'accomplishment',
+        'is_deleted'
     ];
 
     public $timestamps = false;

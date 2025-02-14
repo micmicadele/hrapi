@@ -24,6 +24,7 @@ class ApprovedWFH extends Model
         'evaluatedRem',
         'hrposted',
         'hrRem',
+        'is_deleted'
     ];
 
     public $timestamps = false;

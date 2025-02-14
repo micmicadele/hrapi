@@ -7,6 +7,7 @@ use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EmployeeSuspensions;
 use App\Models\Employee\EmployeeViolations;
+use App\Models\Employee\TemporaryBranchAssignment;
 use App\Models\Libraries\ApprovedCRD;
 use App\Models\Libraries\ApprovedLeave;
 use App\Models\Libraries\ApprovedOB;
@@ -164,6 +165,7 @@ class DataFetchCtrl extends Controller
         $employee_details->VL = $this->roundLeave($employee_details->VL, $yearDiff);
         $employee_details->SL = $this->roundLeave($employee_details->SL, $yearDiff);
 
+
         return response()->json($employee_details);
     }
 
@@ -181,6 +183,7 @@ class DataFetchCtrl extends Controller
                 $query->where('FinalStatus', '=', 2)
                     ->orWhere('FinalStatus', '=', 0);
             })
+            ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
             ->get();
 
         if (count($leave) > 0) {
@@ -204,6 +207,7 @@ class DataFetchCtrl extends Controller
                 $query->where('FinalStatus', '=', 2)
                     ->orWhere('FinalStatus', '=', 0);
             })
+            ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
             ->get();
 
         if (count($ob) > 0) {
@@ -226,6 +230,7 @@ class DataFetchCtrl extends Controller
                 $query->whereYear('ArvDateEdit', '<', 2000)
                     ->orWhere('ArvDateEdit', '=', null);
             })
+            ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
             ->get();
 
         if (count($ob) > 0) {
@@ -264,6 +269,7 @@ class DataFetchCtrl extends Controller
         $ob_lunch = ApprovedOBL::where('EmpID', '=', $employee_id)
             ->whereDate('OBDate', '=', $currentDate)
             ->where('FinalStatus', '=', 1)
+            ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
             ->first();
 
         return $ob_lunch;
@@ -278,6 +284,7 @@ class DataFetchCtrl extends Controller
         $crd = ApprovedCRD::where('EmpID', '=', $employee_id)
             ->whereDate('Date1', '=', $currentDate)
             ->where('FinalStatus', '=', 1)
+            ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
             ->first();
 
         return $crd;
@@ -329,6 +336,7 @@ class DataFetchCtrl extends Controller
             $overtime = ApprovedOvertime::select('tFrom', 'tTo', DB::raw('OvPurpose'))
                 ->where('EmpID', '=', $employee_id)
                 ->whereBetween('trdate', [$date->format('Y-m-d'), $next_day->modify('+1 day')->format('Y-m-d')])
+                ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
                 ->orderBy('tFrom', 'asc')
                 ->distinct()
                 ->get();
@@ -338,6 +346,7 @@ class DataFetchCtrl extends Controller
             $overtime = ApprovedOvertime::select('tFrom', 'tTo', DB::raw('OvPurpose'))
                 ->where('EmpID', '=', $employee_id)
                 ->whereDate('tFrom', $date->format('Y-m-d'))
+                ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
                 // ->whereRaw('? between CAST(tFrom AS DATE)  AND CAST(tTo AS DATE)', [$date->format('Y-m-d')])
                 ->orderBy('tFrom', 'asc')
                 ->distinct()
@@ -357,6 +366,7 @@ class DataFetchCtrl extends Controller
             $overtime = ApprovedOvertime::select('tFrom', 'tTo', DB::raw('OvPurpose'))
                 ->where('EmpID', '=', $employee_id)
                 ->whereBetween('trdate', [$date->format('Y-m-d'), $next_day->modify('+1 day')->format('Y-m-d')])
+                ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
                 ->orderBy('tTo', 'desc')
                 ->distinct()
                 ->get();
@@ -366,6 +376,7 @@ class DataFetchCtrl extends Controller
             $overtime = ApprovedOvertime::select('tFrom', 'tTo', DB::raw('OvPurpose'))
                 ->where('EmpID', '=', $employee_id)
                 ->whereDate('tFrom', $date->format('Y-m-d'))
+                ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
                 // ->whereRaw('? between CAST(tFrom AS DATE)  AND CAST(tTo AS DATE)', [$date->format('Y-m-d')])
                 ->orderBy('tTo', 'desc')
                 ->distinct()
@@ -383,6 +394,7 @@ class DataFetchCtrl extends Controller
             ->where('EmpID', '=', $employee_id)
             ->whereRaw('? between CAST(dFrom AS DATE)  AND CAST(dTo AS DATE)', [$date->format('Y-m-d')])
             ->where('LvType', 'LIKE', '%' . $type . '%')
+            ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
             ->get();
 
         return $leave;
@@ -396,6 +408,7 @@ class DataFetchCtrl extends Controller
             ->join('tLBT_WfhHist', 'tWFH.Projcode', '=', 'tLBT_WfhHist.Projcode')
             ->whereDate('tWFH.trdate', '=', $date->format('Y-m-d'))
             ->where('tLBT_WfhHist.EmpId', '=', $employee_id)
+            ->whereRaw('COALESCE(tWFH.is_deleted,0) = ?', [0])
             ->get();
 
         return $WFH;
@@ -412,6 +425,7 @@ class DataFetchCtrl extends Controller
             ->where('LvType', 'LIKE', '%EMERGENCY%')
             ->whereDate('dFrom', '<', $date->format('Y-m-d'))
             ->whereYear('dTo', '=', $year)
+            ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
             ->get();
 
         if (count($leave) > 0) {
@@ -468,6 +482,7 @@ class DataFetchCtrl extends Controller
             $ob = ApprovedOB::select('EstNumDays', 'dDepDate', 'dDepTime', 'dArvDate', 'dArvTime', 'Description')
                 ->where('EmpID', '=', $employee_id)
                 ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(ExecArvDate AS DATE)', [$date->format('Y-m-d')])
+                ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
                 ->first();
 
             return $ob;
@@ -477,6 +492,7 @@ class DataFetchCtrl extends Controller
                 ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(dArvDate AS DATE)', [$date->format('Y-m-d')])
                 ->whereYear('dArvDate', '>', 2000)
                 ->whereYear('ArvDateEdit', '>', 2000)
+                ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
                 ->first();
 
             return $ob;
@@ -706,6 +722,7 @@ class DataFetchCtrl extends Controller
         $ob = ApprovedOB::select('dFrom', 'EstNumDays', 'dArvDate')
             ->where('empid', '=', $employee_id)
             ->whereDate('dFrom', '=', date('Y-m-d', strtotime($tr_date)))
+            ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
             ->get();
 
         //update
@@ -718,6 +735,7 @@ class DataFetchCtrl extends Controller
 
                         ApprovedOB::where('empid', '=', $employee_id)
                             ->whereDate('dFrom', '=', date('Y-m-d', strtotime($tr_date)))
+                            ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
                             ->update(['ExecArvDate' => date('Y-m-d', strtotime($val['dFrom']))]);
                     } elseif ($val['EstNumDays'] >= 2) {
                         $total_days_to_add = (float) $val['EstNumDays'] - 1;
@@ -729,11 +747,13 @@ class DataFetchCtrl extends Controller
 
                         ApprovedOB::where('empid', '=', $employee_id)
                             ->whereDate('dFrom', '=', date('Y-m-d', strtotime($tr_date)))
+                            ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
                             ->update(['ExecArvDate' => $arrival_date->format('Y-m-d')]);
                     }
                 } else {
                     ApprovedOB::where('empid', '=', $employee_id)
                         ->whereDate('dFrom', '=', date('Y-m-d', strtotime($tr_date)))
+                        ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
                         ->update(['ExecArvDate' => date('Y-m-d', strtotime($val['dArvDate']))]);
                 }
             }
@@ -825,7 +845,13 @@ class DataFetchCtrl extends Controller
         // Check if Leave has halfday
         // count dito yung leave kung isa lang, wala naman siguro na tatlong 0.5 na leave -kerbs
         if (strpos($leave[0]->NumDays, '0.5') !== false && count($leave) == 1) {
-            if ($computation->getTotalHours($dtr_details['min_and_max_logs']) <= 6 || (float) $ob == 0.5) {
+
+            // may half day and may leave
+            // may 8am 12pm 1pm then nag-leave after. (el / sl)
+            $num_of_logs = $time_id_details['no_of_logs'] >= 3;
+            $half_day_dtr = $computation->getTotalHours($dtr_details['min_and_max_logs']) <= 6;
+
+            if ($half_day_dtr || $num_of_logs || (float) $ob == 0.5) {
                 return 0.5;
             } else {
                 return 1;

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class AnnualPhysicalExam extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+    protected $connection = 'sqlsrv';
 
     protected $table = 'tApe';
 
@@ -24,6 +24,8 @@ protected $connection = 'sqlsrv';
         'followUpClinical',
         'followUpMedical',
         'deadlineMedical',
+        'clinicalRecommendations',
+        'followUpRecommendations',
     ];
 
     public $timestamps = false;
