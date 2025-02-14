@@ -807,9 +807,9 @@ Route::group(
 
 
 //qrcode
-Route::group(
-    ['prefix' => 'test'],
-    function () {
-        Route::post('/generate', [AttendanceSummaryCtrl::class, 'autoAdjustNewHire']);
-    }
-);
+// Route::group(
+//     ['prefix' => 'test'],
+//     function () {
+//         Route::post('/save', [SuspensionEntryCtrl::class, 'createHistEntry']);
+//     }
+// );
