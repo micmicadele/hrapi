@@ -127,7 +127,7 @@ class AcknowledgementLetterCtrl extends Controller
             'BUSINESS MIRROR (Makati) & PHIL. GRAPHIC PUBLISHING HOUSE, INC. (Makati)',
             'CITYSTATE SAVINGS BANK, INC. (Pasig)',
             'ETERNAL PLANS, INC. (Pasig)',
-            'FIG FINANCE COMPANY (Makati)',
+            'FIG LENDING INVESTOR CORP. (Makati)',
             'FORTUNE GENERAL INSURANCE CORP. (Pasig)',
             'FORTUNE LIFE INSURANCE COMPANY, INC. (Makati)',
             'ISUZU MAKATI - GENCARS, INC. (Makati)',
