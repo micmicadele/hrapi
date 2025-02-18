@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class EmployeeInformation extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+    protected $connection = 'sqlsrv';
     protected $table = 'tEmployee';
     protected $primaryKey = "EmpID";
 
@@ -28,6 +28,7 @@ protected $connection = 'sqlsrv';
         'PAddr',
         'PTelno',
         'Email',
+        'corp_email',
         'Sex',
         'Height',
         'Weight',
