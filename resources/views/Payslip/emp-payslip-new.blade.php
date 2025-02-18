@@ -294,15 +294,18 @@
                             </tr>
 
                             <tr>
-                                <td style="text-align: left; font-size: 12px !important; ">&nbsp;&nbsp; Suspension</td>
-                                <td style="text-align: right; font-size: 12px !important; ">{{ number_format(0, 2) }}
+                                <td style="text-align: left; font-size: 12px !important; ">&nbsp;&nbsp; Suspension
+                                </td>
+                                <td style="text-align: right; font-size: 12px !important; ">
+                                    {{ number_format($pay_data->sus_amt, 2) }}
                                 </td>
 
                             </tr>
 
                             @php
                                 $total_basic_pay =
-                                    $pay_data->bpay - ($pay_data->absent + $pay_data->ut + $pay_data->late);
+                                    $pay_data->bpay -
+                                    ($pay_data->absent + $pay_data->ut + $pay_data->late + $pay_data->sus_amt);
                             @endphp
                             <tr>
                                 <!-- credited earnings -->
