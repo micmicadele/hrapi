@@ -34,26 +34,26 @@
     </style>
 </head>
 @php
-$logo = 'eg_logo.png';
+    $logo = 'eg_logo.png';
 
-if (trim($head->Company) == 'VENTURES') {
-$logo = 'batven.png';
-} elseif (trim($head->Company) == 'CREMATORY') {
-$logo = 'ecc_logo.png';
-} elseif (trim($head->Company) == 'MORTUARY') {
-$logo = 'chapels.png';
-} elseif (trim($head->Company) == 'KIA') {
-$logo = 'primelegacy.png';
-} else {
-$logo = 'eg_logo.png';
-}
+    if (trim($head->Company) == 'VENTURES') {
+        $logo = 'batven.png';
+    } elseif (trim($head->Company) == 'CREMATORY') {
+        $logo = 'ecc_logo.png';
+    } elseif (trim($head->Company) == 'MORTUARY') {
+        $logo = 'chapels.png';
+    } elseif (trim($head->Company) == 'KIA') {
+        $logo = 'primelegacy.png';
+    } else {
+        $logo = 'eg_logo.png';
+    }
 
-$level = (array) [
-'1' => 'Executive',
-'2' => 'Manager',
-'3' => 'Supervisor',
-'4' => 'Rank & File',
-];
+    $level = (array) [
+        '1' => 'Executive',
+        '2' => 'Manager',
+        '3' => 'Supervisor',
+        '4' => 'Rank & File',
+    ];
 
 @endphp
 
@@ -63,15 +63,18 @@ $level = (array) [
         <header>
             <div style='position:absolute; width:15mm; height:8mm; left:0mm; top:0mm; background:#7e7e7e;'></div>
 
-            <div style='color:#222222; padding-left:5px; text-align:left; position:absolute; width:185mm; height:8mm; left:16mm; top:0mm; border:solid 0px; background:#e0dede; font-size:18px;'>
+            <div
+                style='color:#222222; padding-left:5px; text-align:left; position:absolute; width:185mm; height:8mm; left:16mm; top:0mm; border:solid 0px; background:#e0dede; font-size:18px;'>
                 <b>MANPOWER REQUISITION FORM</b>
             </div>
 
-            <div style='text-align:left; position:absolute; width:200mm; height:10mm; left:0mm; top:10mm; border:solid 0px; font-size:22px;'>
+            <div
+                style='text-align:left; position:absolute; width:200mm; height:10mm; left:0mm; top:10mm; border:solid 0px; font-size:22px;'>
                 <img style="margin: 5px;" src={{ $logo }} height=70 />
             </div>
 
-            <div style='text-align:left; position:absolute; width:110mm; height:10mm; right:0mm; top:15mm; border:solid 0px;'>
+            <div
+                style='text-align:left; position:absolute; width:110mm; height:10mm; right:0mm; top:15mm; border:solid 0px;'>
                 <table style='font-size:13px;' width="100%">
                     <tr>
                         <td width="110mm" style="text-align:left;">
@@ -185,7 +188,8 @@ $level = (array) [
                                     <td width="20mm" style="text-align:center; background-color:black; color:white; ">
                                         No :
                                     </td>
-                                    <td width="30mm" style="text-align:center; font-weight:bold; border: 1px solid black;">
+                                    <td width="30mm"
+                                        style="text-align:center; font-weight:bold; border: 1px solid black;">
                                         {{ (int) $head->rsno }}
                                     </td>
                                 </tr>
@@ -194,7 +198,8 @@ $level = (array) [
                                     <td width="20mm" style="text-align:center; background-color:black; color:white; ">
                                         Date :
                                     </td>
-                                    <td width="30mm" style="text-align:center; font-weight:bold; border: 1px solid black;">
+                                    <td width="30mm"
+                                        style="text-align:center; font-weight:bold; border: 1px solid black;">
                                         {{ date('M d, Y', strtotime($head->rsdate)) }}
                                     </td>
                                 </tr>
@@ -209,7 +214,8 @@ $level = (array) [
 
 
         <div id="table-container" style="position: relative; top:60mm; bottom:0mm; width:205mm; ">
-            <div style="width: 50mm; border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
+            <div
+                style="width: 50mm; border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
                 <label style='color:#000000; padding:5px;'>GENERAL INFORMATION</label>
             </div>
             <table width="100%" style="border: 1px solid black; margin-bottom:10px">
@@ -218,7 +224,8 @@ $level = (array) [
                     <td width='45mm' height='15' style="padding:5px; text-align:left; font-size:12px; ">
                         Contractual</th>
                     <td width='5mm' height='15' style="padding:5px; text-align:center; font-size:11px;">:</td>
-                    <td width='145mm' height='15' style="padding:5px; text-align:justify; font-size:11px; font-weight:bold;">
+                    <td width='145mm' height='15'
+                        style="padding:5px; text-align:justify; font-size:11px; font-weight:bold;">
                         {{ $head->Contractual ? $head->Contractual : 'Not Indicated' }}
                     </td>
                 </tr>
@@ -227,14 +234,16 @@ $level = (array) [
                     <td width='45mm' height='15' style="padding:5px; text-align:left; font-size:12px; ">
                         Replacement</th>
                     <td width='5mm' height='15' style="padding:5px; text-align:center; font-size:11px;">:</td>
-                    <td width='145mm' height='15' style="padding:5px; text-align:justify; font-size:11px; font-weight:bold;">
+                    <td width='145mm' height='15'
+                        style="padding:5px; text-align:justify; font-size:11px; font-weight:bold;">
                         {{ $head->replace ? $head->replace : 'Not Indicated' }}
                     </td>
                 </tr>
 
             </table>
 
-            <div style="width: 50mm; border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
+            <div
+                style="width: 50mm; border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
                 <label style='color:#000000; padding:5px;'>REQUIREMENTS</label>
             </div>
             <table width="100%" style="border: 1px solid black; margin-bottom:10px ">
@@ -243,7 +252,8 @@ $level = (array) [
                     <td width='45mm' height='15' style="padding:5px; text-align:left; font-size:12px; ">
                         Gender</th>
                     <td width='5mm' height='15' style="padding:5px; text-align:center; font-size:11px;">:</td>
-                    <td width='145mm' height='15' style="padding:5px; text-align:justify; font-size:11px; font-weight:bold;">
+                    <td width='145mm' height='15'
+                        style="padding:5px; text-align:justify; font-size:11px; font-weight:bold;">
                         {{ $head->gender ? $head->gender : 'Not Indicated' }}
                     </td>
                 </tr>
@@ -252,7 +262,8 @@ $level = (array) [
                     <td width='45mm' height='15' style="padding:5px; text-align:left; font-size:12px; ">
                         Academic Background</th>
                     <td width='5mm' height='15' style="padding:5px; text-align:center; font-size:11px;">:</td>
-                    <td width='145mm' height='15' style="padding:5px; text-align:justify; font-size:11px; font-weight:bold;">
+                    <td width='145mm' height='15'
+                        style="padding:5px; text-align:justify; font-size:11px; font-weight:bold;">
                         {{ $head->academic ? $head->academic : 'Not Indicated' }}
                     </td>
                 </tr>
@@ -261,7 +272,8 @@ $level = (array) [
                     <td width='45mm' height='15' style="padding:5px; text-align:left; font-size:12px; ">
                         Age Range</th>
                     <td width='5mm' height='15' style="padding:5px; text-align:center; font-size:11px;">:</td>
-                    <td width='145mm' height='15' style="padding:5px; text-align:justify; font-size:11px; font-weight:bold;">
+                    <td width='145mm' height='15'
+                        style="padding:5px; text-align:justify; font-size:11px; font-weight:bold;">
                         {{ $head?->age1 > 0 ? $head?->age1 . ' - ' . $head?->age2 : 'No Age Indicated' }}
                     </td>
                 </tr>
@@ -269,7 +281,8 @@ $level = (array) [
                     <td width='45mm' height='15' style="padding:5px; text-align:left; font-size:12px; ">
                         Salary Range</th>
                     <td width='5mm' height='15' style="padding:5px; text-align:center; font-size:11px;">:</td>
-                    <td width='145mm' height='15' style="padding:5px; text-align:justify; font-size:11px; font-weight:bold;">
+                    <td width='145mm' height='15'
+                        style="padding:5px; text-align:justify; font-size:11px; font-weight:bold;">
                         {{ $head?->salary1 > 0 ? number_format($head?->salary1, 2) . ' - ' . number_format($head?->salary2, 2) : 'No Salary Indicated' }}
                     </td>
                 </tr>
@@ -277,7 +290,8 @@ $level = (array) [
                     <td width='45mm' height='15' style="padding:5px; text-align:left; font-size:12px; ">
                         No of Personnel Required</th>
                     <td width='5mm' height='15' style="padding:5px; text-align:center; font-size:11px;">:</td>
-                    <td width='145mm' height='15' style="padding:5px; text-align:justify; font-size:11px; font-weight:bold;">
+                    <td width='145mm' height='15'
+                        style="padding:5px; text-align:justify; font-size:11px; font-weight:bold;">
                         {{ $head->noofpersonnel ? $head->noofpersonnel : 'Not Indicated' }}
                     </td>
                 </tr>
@@ -286,13 +300,15 @@ $level = (array) [
 
             <table width="205mm" style="border: 1px solid black;  margin-bottom:10px">
                 <tr>
-                    <td width='205mm' colspan="3" style="border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
+                    <td width='205mm' colspan="3"
+                        style="border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
                         <label style='color:#000000; padding:5px;'>WORK EXPERIENCE REQUIRED</label>
                     </td>
                 </tr>
                 <tr>
 
-                    <td width='205mm' colspan="3" height='15' style="padding:5px; text-align:justify; font-size:11px; font-weight:bold;">
+                    <td width='205mm' colspan="3" height='15'
+                        style="padding:5px; text-align:justify; font-size:11px; font-weight:bold;">
                         {{ $head->workexp ? $head->workexp : 'Not Indicated' }}
                     </td>
                 </tr>
@@ -309,56 +325,68 @@ $level = (array) [
             <table class='page_footer' style='width: 100%; font-size:12px; '>
 
                 <tr style="border: 1px solid #7e7e7e">
-                    <td colspan="1" style="width: 33%; height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
+                    <td colspan="1" style="width: 33%; height:6mm; text-align:center; color:#222222;"
+                        bgcolor='E3E3E3'>
                         <b>PREPARED BY</b>
                     </td>
-                    <td colspan="1" style="width: 33%;height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
+                    <td colspan="1" style="width: 33%;height:6mm; text-align:center; color:#222222;"
+                        bgcolor='E3E3E3'>
                         <b>NOTED BY</b>
                     </td>
-                    <td colspan="1" style="width: 33%; height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
+                    <td colspan="1" style="width: 33%; height:6mm; text-align:center; color:#222222;"
+                        bgcolor='E3E3E3'>
                         <b>NOTED BY</b>
                     </td>
 
                 </tr>
 
                 <tr style="border: 1px solid #7e7e7e">
-                    <td colspan="1" style="width: 33%; border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                    <td colspan="1"
+                        style="width: 33%; border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->requested_by['Wname'] }}</b> <br />
                         <p style="font-size:8px!important;">{{ $signatories->requested_by['Positn'] }}</p>
                     </td>
-                    <td colspan="1" style=" width: 33%; border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                    <td colspan="1"
+                        style=" width: 33%; border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->check_by['Wname'] }}</b> <br />
                         <p style="font-size:8px!important;">{{ $signatories->check_by['Positn'] }}</p>
                     </td>
-                    <td colspan="1" style="width: 33%; border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                    <td colspan="1"
+                        style="width: 33%; border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->noted_by['Wname'] }}</b> <br />
                         <p style="font-size:8px!important;">{{ $signatories->noted_by['Positn'] }}</p>
                     </td>
                 </tr>
 
                 <tr style="border: 1px solid #7e7e7e">
-                    <td colspan="1" style="width: 33%; height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
+                    <td colspan="1" style="width: 33%; height:6mm; text-align:center; color:#222222;"
+                        bgcolor='E3E3E3'>
                         &nbsp;
                     </td>
-                    <td colspan="1" style="width: 33%; height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
+                    <td colspan="1" style="width: 33%; height:6mm; text-align:center; color:#222222;"
+                        bgcolor='E3E3E3'>
                         <b>RECOMMENDING APPROVAL</b>
                     </td>
-                    <td colspan="1" style="width: 33%; height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
+                    <td colspan="1" style="width: 33%; height:6mm; text-align:center; color:#222222;"
+                        bgcolor='E3E3E3'>
                         <b>APPROVED BY</b>
                     </td>
 
                 </tr>
 
                 <tr style="border: 1px solid #7e7e7e">
-                    <td colspan="1" style="width: 33%; border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                    <td colspan="1"
+                        style="width: 33%; border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->check_by_1['Wname'] }}</b> <br />
                         <p style="font-size:8px!important;">{{ $signatories->check_by_1['Positn'] }}</p>
                     </td>
-                    <td colspan="1" style="width: 33%; border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                    <td colspan="1"
+                        style="width: 33%; border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->recommending['Wname'] }}</b> <br />
                         <p style="font-size:8px!important;">{{ $signatories->recommending['Positn'] }}</p>
                     </td>
-                    <td colspan="1" style="width: 33%; border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                    <td colspan="1"
+                        style="width: 33%; border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $head->approveby }}</b> <br />
                         <p style="font-size:8px!important;">
                             {{ $head->approveby == 'CABANGON, D. EDGARD A.'
@@ -371,8 +399,9 @@ $level = (array) [
                 <tr>
                     <td colspan="2" style='text-align: left; width: 50%; font-size:9px;'><b>Run
                             date:<?php
-                                    echo date('j-F Y h:i a'); ?></b></td>
-                    <td colspan="1" style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"></strong></td>
+                            echo date('j-F Y h:i a'); ?></b></td>
+                    <td colspan="1" style='text-align: right; width: 50%; font-size:9px;'><strong
+                            class="page-number"></strong></td>
                 </tr>
             </table>
         </footer>
