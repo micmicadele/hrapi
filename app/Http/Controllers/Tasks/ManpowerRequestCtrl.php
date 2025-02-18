@@ -251,6 +251,7 @@ class ManpowerRequestCtrl extends Controller
      */
     public function destroy(string $id)
     {
+
         $rsNo = str_pad($id, 8, '0', STR_PAD_LEFT);
 
         $ManpowerRequest = ManpowerRequest::where('rsno', $rsNo)->first();
@@ -261,6 +262,8 @@ class ManpowerRequestCtrl extends Controller
             'message' => 'Manpower Request no: ' . $id . ' has been successfully removed',
             'status' => 201,
         ];
+
+        $this->disableNotif((int) $id);
 
         return response($response, 201);
     }
