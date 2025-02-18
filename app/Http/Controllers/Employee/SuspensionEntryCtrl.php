@@ -11,6 +11,7 @@ use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\LBUsers;
 use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\DTRFinal;
+use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\Tasks\EmployeeEnrollment;
 use Exception;
 use Illuminate\Database\QueryException;
@@ -422,13 +423,18 @@ class SuspensionEntryCtrl extends Controller
             return response()->json(['message' => 'Suspension date was removed!'], 200);
         }
 
-        $dtr_is_posted = DTRFinal::select('empid')
+        $payroll_is_posted = DTRFinal::select('empid')
             ->where('empid', '=', $request->empid)
             ->whereDate('trdate', date('Y-m-d', strtotime($request->date)))
             ->first();
 
-        if (!empty($dtr_is_posted)) {
-            return response()->json(['message' => 'DTR is already posted, can`t proceed'], 400);
+        $dtr_is_posted = TempDTRFinal::select('empid')
+            ->where('empid', '=', $request->empid)
+            ->whereDate('trdate', date('Y-m-d', strtotime($request->date)))
+            ->first();
+
+        if (!empty($dtr_is_posted) || !empty($payroll_is_posted)) {
+            return response()->json(['message' => 'DTR already posted, can`t proceed'], 400);
         }
 
         try {
@@ -556,7 +562,6 @@ class SuspensionEntryCtrl extends Controller
 
     public function createHistEntry()
     {
-
         $suspension = EmployeeSuspensions::select('empid', 'headuid', 'dFrom', 'remarks')
             ->where('remarks', 'LIKE', '%Encoded by HR%')
             ->orderBy('dFrom', 'asc')

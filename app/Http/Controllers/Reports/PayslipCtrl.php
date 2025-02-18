@@ -130,11 +130,11 @@ class PayslipCtrl extends Controller
         return (array) [
             'Monthly' => (array) [
                 'table' => 'tPayMaster',
-                'columns' => 'levelid, drate, bpay, ot, ut, nd, late , allowt as allowance, advances, loan, gross , net, wtax, sssprem, sssmpf as ssscontri, phealth, pagprem as pagcon, ktfequity, cfund, deduc as deduction, adjtax as adjustment, ecola, absent, ktf_investor, gptd, wttd, sl as slleft, vl as vlleft',
+                'columns' => 'levelid, drate, sus as sus_amt, bpay, ot, ut, nd, late , allowt as allowance, advances, loan, gross , net, wtax, sssprem, sssmpf as ssscontri, phealth, pagprem as pagcon, ktfequity, cfund, deduc as deduction, adjtax as adjustment, ecola, absent, ktf_investor, gptd, wttd, sl as slleft, vl as vlleft, spay as posted',
             ],
             'Semi-Monthly' => (array) [
                 'table' => 'tSMPayMaster',
-                'columns' => "'4' as levelid, drate, (drate * (dw + hol + sl + vl + bl)) as  bpay, ot, ut, nd, late, lateamt as lateamt, allow as allowance, advance as advances, totalded as loan, gross, netpay as net, tax as wtax, ssscont as sssprem, sssmpf as ssscontri,  medcont as phealth, hdmfcont as pagcon, ktfequity, cfund, totalded as deduction, adjust as adjustment, ecola = 0, absent = 0, ktf_investor, gptd, wttd, slleft, vlleft",
+                'columns' => "'4' as levelid, '0' as sus_amt , drate, (drate * (dw + hol + sl + vl + bl)) as  bpay, ot, ut, nd, late, lateamt as lateamt, allow as allowance, advance as advances, totalded as loan, gross, netpay as net, tax as wtax, ssscont as sssprem, sssmpf as ssscontri,  medcont as phealth, hdmfcont as pagcon, ktfequity, cfund, totalded as deduction, adjust as adjustment, ecola = 0, absent = 0, ktf_investor, gptd, wttd, slleft, vlleft, posted",
             ]
         ];
     }
