@@ -383,11 +383,13 @@ Route::group(
 Route::group(
     ['prefix' => 'tasks/mrf'],
     function () {
-        Route::get('/', [ManpowerRequestCtrl::class, 'index']);
-        Route::get('/{id}', [ManpowerRequestCtrl::class, 'show']);
-        Route::get('/print/{id}', [ManpowerRequestCtrl::class, 'printManpowerRequest']);
-        Route::get('/requestor/{id}', [ManpowerRequestCtrl::class, 'getManpowerRequestByRequestor']);
+        Route::get('/requests-for-tech-assessments', [ManpowerRequestCtrl::class, 'getRequestsForAssessment']);
         Route::get('/approve/{mrf_no}', [ManpowerRequestCtrl::class, 'approveMRF']);
+        Route::get('/requestor/{id}', [ManpowerRequestCtrl::class, 'getManpowerRequestByRequestor']);
+        Route::get('/print/{id}', [ManpowerRequestCtrl::class, 'printManpowerRequest']);
+        Route::get('/{id}', [ManpowerRequestCtrl::class, 'show']);
+        Route::get('/', [ManpowerRequestCtrl::class, 'index']);
+        Route::post('/tag-requests-as-done', [ManpowerRequestCtrl::class, 'tagRequestAsDone']);
         Route::post('/extract-positions', [ManpowerRequestCtrl::class, 'getPositions']);
         Route::post('/generate', [ManpowerRequestCtrl::class, 'generateExcel']);
         Route::post('/save', [ManpowerRequestCtrl::class, 'store']);
