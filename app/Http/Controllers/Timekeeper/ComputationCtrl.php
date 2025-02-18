@@ -135,7 +135,7 @@ class ComputationCtrl extends Controller
             ->orderBy('tDtrBranch.empid', 'asc')
             ->orderBy('tDtrBranch.trdate', 'asc')
             ->get();
-
+   
         if (count($data) > 0) {
             DB::beginTransaction();
             try {
@@ -194,7 +194,7 @@ class ComputationCtrl extends Controller
                 return response()->json($e, 400);
             }
         } else {
-            return response()->json("No existing DTR data for this branch.", 400);
+            return response()->json(['message' => "No existing DTR data for this branch."], 400);
         }
     }
 

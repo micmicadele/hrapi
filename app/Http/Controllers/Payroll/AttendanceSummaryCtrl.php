@@ -98,7 +98,7 @@ class AttendanceSummaryCtrl extends Controller
             ->get();
 
         //empty DTR Final
-        if (empty($emp_included)) {
+        if (count($emp_included) == 0) {
             //hr is not finished in finalizing dtr (optional)
             return response()->json(['message' => 'There are no finalized time logs yet!'], 400);
         }
@@ -1157,7 +1157,7 @@ class AttendanceSummaryCtrl extends Controller
                             ->distinct('tempDtrFinal.empid')
                             ->pluck('tempDtrFinal.empid')
                             ->toArray();
-
+        
                         if (!empty($attendanceEmpIds)) {
                             // Delete OT Details
                             OTDetails::where('pmonth', '=', $pay_month_name)

@@ -164,9 +164,9 @@ class LoanLedgerCtrl extends Controller
 
             $helper->saveTransactionHistory($history_data);
 
+            DB::commit();
             return response()->json(['message' => 'New Loan with ID# ' . $loan->LoanID . ' has been created!']);
 
-            DB::commit();
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();
@@ -235,10 +235,10 @@ class LoanLedgerCtrl extends Controller
             ];
 
             $helper->saveTransactionHistory($history_data);
-
+            DB::commit();
             return response()->json(['message' => 'Updated Loan with ID# ' . $loan_id . ' has been created!']);
 
-            DB::commit();
+       
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();
@@ -262,9 +262,9 @@ class LoanLedgerCtrl extends Controller
             $loan = tLoan::find($loan_id);
 
             $loan->delete();
-
-            return response()->json(['message' => 'Loan has been successfully removed!']);
             DB::commit();
+            return response()->json(['message' => 'Loan has been successfully removed!']);
+      
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();
