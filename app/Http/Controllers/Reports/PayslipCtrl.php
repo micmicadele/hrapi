@@ -164,13 +164,15 @@ class PayslipCtrl extends Controller
             if ($request->payfreq == 'Semi-Monthly') {
                 $cutoffs = SMPayMaster::select(DB::raw("RTRIM(pmonth) as pmonth"), 'pyear',  DB::raw("CASE WHEN posted = 'T' THEN 1 ELSE 0 END as status"), 'endperiod')
                     ->where('division', trim($request->division))
+                    ->where('pyear', '>', 2010)
                     ->orderBy('endperiod', 'desc')
                     ->distinct('pmonth', 'pyear', 'endperiod')
                     ->get()
                     ->toArray();
             } else {
-                $cutoffs = PayMaster::select(DB::raw("RTRIM(pmonth) as pmonth"), 'pyear', 'spay', DB::raw("MONTH(pmonth + '1,1') as month_order"),)
+                $cutoffs = PayMaster::select(DB::raw("RTRIM(pmonth) as pmonth"), 'pyear', 'spay as status', DB::raw("MONTH(pmonth + '1,1') as month_order"),)
                     ->where('division', trim($request->division))
+                    ->where('pyear', '>', 2010)
                     ->distinct('pmonth', 'pyear', 'spay')
                     ->orderBy('pyear', 'desc')
                     ->orderBy('month_order', 'desc')
