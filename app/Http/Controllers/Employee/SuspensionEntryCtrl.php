@@ -13,6 +13,7 @@ use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\Tasks\EmployeeEnrollment;
+use DateTime;
 use Exception;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -97,11 +98,21 @@ class SuspensionEntryCtrl extends Controller
         }
 
         $violation = EmployeeViolations::find($request->ViolationID['violation_id']);
-        $current_sus_dates = join(',', $request->susDates);
+
+        $new_suspension_dates = [];
+
+        foreach ($request->SuspensionDates as $sus) {
+            if ($sus['is_new'] == 1) {
+                $new_suspension_dates[] = date('Y-m-d', strtotime($sus['date']));
+            }
+        }
+
+        $current_sus_dates = implode(',', $new_suspension_dates);
+        $all_suspension_dates = implode(',', $request->susDates);
 
         $data = (array) [
             'DateFiled' => date('Y-m-d'),
-            'susDates' => str_replace(($violation?->susdates == ''  ? $violation?->susdates : $violation?->susdates . ','), "", $current_sus_dates),
+            'susDates' => $current_sus_dates,
             'Reason' => $request->ViolationID['violation_type'],
             'RecordNo' => $request->ViolationID['violation_id'],
             'FinalStatus' => 0,
@@ -109,7 +120,7 @@ class SuspensionEntryCtrl extends Controller
             'EmpId' => $request->EmpID,
         ];
 
-        $is_set = $this->checkIfAlreadySet($data['RecordNo'], $data['susDates']);
+        $is_set = $this->checkIfAlreadySet($data['RecordNo'], $new_suspension_dates);
 
         if (!empty($is_set)) {
             return $is_set;
@@ -160,7 +171,7 @@ class SuspensionEntryCtrl extends Controller
                     }
                 }
 
-                $violation->update(['susdates' => $current_sus_dates]);
+                $violation->update(['susdates' => $all_suspension_dates]);
 
                 return response()->json(['message' => 'Suspension dates has been saved.'], 200);
             }
@@ -366,48 +377,11 @@ class SuspensionEntryCtrl extends Controller
 
     public function checkIfAlreadySet(string $id, $SUS_DATES)
     {
-        $filed_sus_dates = explode(',', $SUS_DATES);
+        $suspensions = EmployeeSuspensions::where('headuid', '=', $id)
+            ->whereIn(DB::raw('cast(dFrom as date)'), $SUS_DATES)
+            ->count();
 
-        $forApproval = SuspensionEntry::where('RecordNo', '=', $id)
-            ->whereIn('FinalStatus', [0, 1])
-            ->get();
-
-        $violationData = EmployeeViolations::where('UniqueId', '=', $id)->first();
-
-        $suspensions = EmployeeSuspensions::select('empid')
-            ->where('headuid', '=', $id)
-            ->whereIn(DB::raw('cast(dFrom as date)'), $filed_sus_dates)
-            ->get();
-
-        if (count($suspensions) > 0) {
-            return response()->json(['message' => 'Suspension Dates were already set.'], 400);
-        }
-
-        $date_is_filed = false;
-
-        if (!$forApproval->isEmpty() && !empty($violationData)) {
-            $filed_dates = explode(',', $violationData->susdates);
-
-            foreach ($forApproval as $entry) {
-                $for_approval_dates = explode(',', $entry->susDates);
-
-                // Check overlap with violation data
-                $common = array_intersect($filed_dates, $filed_sus_dates);
-
-                if (empty($common) && !empty($for_approval_dates)) {
-                    // Check overlap with approval data
-                    $common = array_intersect($for_approval_dates, $filed_sus_dates);
-                }
-
-                if (!empty($common)) {
-                    $date_is_filed = true;
-                    break; // Exit the loop if a match is found
-                }
-            }
-        }
-
-        // Return messages based on conditions
-        if ($date_is_filed == true) {
+        if ($suspensions > 0) {
             return response()->json(['message' => 'Suspension Dates were already set.'], 400);
         }
     }
