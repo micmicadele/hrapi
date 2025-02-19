@@ -99,14 +99,16 @@ Route::group(
 Route::group(
     ['prefix' => 'employee/information-sheet'],
     function () {
-        Route::get('/', [EmployeeInformationCtrl::class, 'index']);
         Route::get('/get-contribution-status/{EmpID}', [EmployeeInformationCtrl::class, 'getContriStatus']);
-        Route::get('/last-emp-id', [EmployeeInformationCtrl::class, 'getLatestEmployeeID']);
-        Route::get('/show/{EmpID}', [EmployeeInformationCtrl::class, 'show']);
         Route::get('/fetch-non-hr-data/{EmpID}', [EmployeeInformationCtrl::class, 'dataForNonHR']);
-        Route::post('/store', [EmployeeInformationCtrl::class, 'store']);
+        Route::get('/get-requests-for-email', [EmployeeInformationCtrl::class, 'getEmailRequests']);
+        Route::get('/show/{EmpID}', [EmployeeInformationCtrl::class, 'show']);
+        Route::get('/last-emp-id', [EmployeeInformationCtrl::class, 'getLatestEmployeeID']);
+        Route::get('/', [EmployeeInformationCtrl::class, 'index']);
         Route::post('/reset-password', [EmployeeInformationCtrl::class, 'resetPassword']);
         Route::post('/upload-image', [EmployeeInformationCtrl::class, 'saveImage']);
+        Route::post('/set-email', [EmployeeInformationCtrl::class, 'setEmail']);
+        Route::post('/store', [EmployeeInformationCtrl::class, 'store']);
         Route::patch('/change-contribution-status/{EmpID}', [EmployeeInformationCtrl::class, 'changeContriStatus']);
         Route::patch('/update/{EmpID}', [EmployeeInformationCtrl::class, 'update']);
     }
@@ -381,11 +383,13 @@ Route::group(
 Route::group(
     ['prefix' => 'tasks/mrf'],
     function () {
-        Route::get('/', [ManpowerRequestCtrl::class, 'index']);
-        Route::get('/{id}', [ManpowerRequestCtrl::class, 'show']);
-        Route::get('/print/{id}', [ManpowerRequestCtrl::class, 'printManpowerRequest']);
-        Route::get('/requestor/{id}', [ManpowerRequestCtrl::class, 'getManpowerRequestByRequestor']);
+        Route::get('/requests-for-tech-assessments', [ManpowerRequestCtrl::class, 'getRequestsForAssessment']);
         Route::get('/approve/{mrf_no}', [ManpowerRequestCtrl::class, 'approveMRF']);
+        Route::get('/requestor/{id}', [ManpowerRequestCtrl::class, 'getManpowerRequestByRequestor']);
+        Route::get('/print/{id}', [ManpowerRequestCtrl::class, 'printManpowerRequest']);
+        Route::get('/{id}', [ManpowerRequestCtrl::class, 'show']);
+        Route::get('/', [ManpowerRequestCtrl::class, 'index']);
+        Route::post('/tag-requests-as-done', [ManpowerRequestCtrl::class, 'tagRequestAsDone']);
         Route::post('/extract-positions', [ManpowerRequestCtrl::class, 'getPositions']);
         Route::post('/generate', [ManpowerRequestCtrl::class, 'generateExcel']);
         Route::post('/save', [ManpowerRequestCtrl::class, 'store']);

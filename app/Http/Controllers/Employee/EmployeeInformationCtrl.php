@@ -9,6 +9,8 @@ use App\Models\Employee\EmployeeEducation;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\PreviousEmployeeRecord;
 use App\Models\Employee\TemporaryBranchAssignment;
+use App\Models\Other\Notification;
+use App\Models\PayrollExtraction\tEmployee;
 use App\Models\PayrollExtraction\ZXBSAmt;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -66,6 +68,7 @@ class EmployeeInformationCtrl extends Controller
         'HTelno',
         'PAddr',
         'PTelno',
+        'corp_email',
         'Email',
         'Sex',
         'Height',
@@ -304,6 +307,14 @@ class EmployeeInformationCtrl extends Controller
 
             $helper->saveTransactionHistory($history_data);
 
+            Notification::create([
+                'EmpID' =>  0000,
+                'transaction_id' => $request->EmpID,
+                'transaction_type' => '14',
+                'remarks' => 'Requests for corporate email!',
+                'status' => 0,
+            ]);
+
             DB::commit();
             return response()
                 ->json(['message' => "You have successfully saved the employee details!"]);
@@ -497,7 +508,6 @@ class EmployeeInformationCtrl extends Controller
         }
 
         try {
-
             EmployeeInformation::where('EmpID', '=', $EmpID)->update([
                 'eSSSstat' => $request->eSSSstat,
                 'sect' => $request->sect,
@@ -515,7 +525,6 @@ class EmployeeInformationCtrl extends Controller
 
     public function resetPassword(Request $request)
     {
-
         if (is_null($request?->EmpID)) {
             return response()->json(['message' => 'Employee ID is invalid, please try again!'], 400);
         }
@@ -536,5 +545,76 @@ class EmployeeInformationCtrl extends Controller
                 'message' => 'Error: ' . $e->getMessage()
             ]);
         }
+    }
+
+    public function setEmail(Request $request)
+    {
+
+        $helper = new HelpersCtrl();
+
+
+        $validator = Validator::make(
+            $request->all(),
+            [
+                'corp_email' => [
+                    'required',
+                    'email',
+                ],
+            ],
+            [
+                'corp_email.required' => 'Please indicate an email!',
+                'corp_email.email' => 'Please enter a valid email!',
+            ]
+        );
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        try {
+            $emp_details = EmployeeInformation::find($request->EmpID);
+
+            if (empty($emp_details)) {
+                return response()->json(['message' => 'No details found.'], 400);
+            }
+            $history_data = (object) [
+                'program_name' => 'HRv2',
+                'action_type' => 'Set corporate email of ' . $request->EmpID . ' to ' . $request->corp_email,
+                'UserID' => $request?->UserID,
+            ];
+
+            $emp_details->update(['corp_email' => $request->corp_email]);
+            $helper->saveTransactionHistory($history_data);
+
+            $this->disableNotif($request->EmpID);
+            return response()->json(['message' => 'Company email has been set!']);
+        } catch (QueryException $e) {
+            return response()->json($e, 400);
+        }
+    }
+
+    public function disableNotif($id)
+    {
+        Notification::where('transaction_type', '=', 14)
+            ->where('transaction_id', '=', $id)
+            ->update(['status' => 1]);
+    }
+
+    public function getEmailRequests()
+    {
+        $data = Notification::select(
+            DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),
+            DB::raw(
+                'RTRIM(Positn) as Positn'
+            ),
+            'notifications.*'
+        )
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'notifications.transaction_id')
+            ->where('transaction_type', '=', 14)
+            ->where('status', '=', 0)
+            ->orderBy('transaction_id', 'asc')
+            ->get();
+
+        return response()->json($data);
     }
 }

@@ -29,7 +29,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
             bottom: 0px;
             left: 0px;
             right: 0px;
-            height: 110px;
+            height: 130px;
         }
 
         .page-number:before {
@@ -252,6 +252,16 @@ header('Content-Type: text/html; charset=ISO-8859-1');
 
         <footer>
             <table class='page_footer' style='width: 100%; font-size:12px; '>
+                <tr>
+                    <td colspan=4>
+                        <font style='font-size:10px;'>
+                            <b>*Policy Reminder:</b> <span style="font-style:italic;">It is stated in our policy that
+                                unserved suspension of resigned
+                                employees
+                                will be treated as accountability and deducted from their final pay.</span>
+                        </font>
+                    </td>
+                </tr>
                 <tr>
                     <td>
                         <font style='font-size:12px; font-weight:bolder;'>CC:
