@@ -673,8 +673,8 @@ class ComputationCtrl extends Controller
                             $undertime = 0;
                             $late = 0;
                         } else {
-                            // not just check ob but also check if total rendered is equal or more than 8 hours
-                            if ((!empty($filed_ob) && (float) $filed_ob->EstNumDays == 0) || $total_hours_rendered >= 8) {
+                            // not just check ob / ot but also check if total rendered is equal or more than 8 hours
+                            if (!empty($filed_ob) || (count($filed_ot) == 0 && (float) $total_hours_rendered >= 8)) {
                                 $sick_leave = 0;
                                 $vacation_leave = 0;
                                 $emergency_leave = 0;
