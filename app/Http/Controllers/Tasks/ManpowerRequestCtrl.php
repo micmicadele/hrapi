@@ -106,6 +106,15 @@ class ManpowerRequestCtrl extends Controller
                     'status' => 0,
                 ]);
             }
+
+            Notification::create([
+                'EmpID' => 0,
+                'transaction_id' => $rsnumber,
+                'transaction_type' => '15',
+                'remarks' => 'New Manpower Request, assess tech!',
+                'status' => 0,
+            ]);
+
             DB::commit();
             return response()->json(['message' => 'MRF has been saved']);
         } catch (QueryException $e) {
@@ -116,6 +125,60 @@ class ManpowerRequestCtrl extends Controller
                 'message' => 'Error: ' . $e->getMessage(),
             ]);
         }
+    }
+
+    public function getRequestsForAssessment()
+    {
+        $data = Notification::select(
+            'tmrf.*'
+        )
+            ->leftJoin('tmrf', 'tmrf.rsno', '=', 'notifications.transaction_id')
+            ->where('notifications.transaction_type', '=', 15)
+            ->where('notifications.status', '=', 0)
+            ->orderBy('notifications.id', 'desc')
+            ->get();
+
+        return response()->json($data);
+    }
+
+    public function tagRequestAsDone(Request $request)
+    {
+        $helper = new HelpersCtrl();
+
+        $history_data = (object) [
+            'program_name' => 'HRv2 Requests for Tech Assessment',
+            'action_type' => 'Tech Assessment tagging as Done',
+            'UserID' => $request?->UserID,
+            'employee' => null,
+        ];
+
+        try {
+            foreach ($request->Data as $value) {
+
+                $request->validate([
+                    'Data' => 'required',
+                    'action' => 'required',
+                ]);
+
+                $id = (int) $value['id'];
+
+                //update notif
+                $this->disableNotif($id);
+            }
+
+            $helper->saveTransactionHistory($history_data);
+
+            return response()->json(['message' => 'Requests has been tagged as ' . $request->action]);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function disableNotif($id)
+    {
+        Notification::where('transaction_type', '=', 15)
+            ->where('transaction_id', '=', $id)
+            ->update(['status' => 1]);
     }
 
     /**
@@ -188,6 +251,7 @@ class ManpowerRequestCtrl extends Controller
      */
     public function destroy(string $id)
     {
+
         $rsNo = str_pad($id, 8, '0', STR_PAD_LEFT);
 
         $ManpowerRequest = ManpowerRequest::where('rsno', $rsNo)->first();
@@ -198,6 +262,8 @@ class ManpowerRequestCtrl extends Controller
             'message' => 'Manpower Request no: ' . $id . ' has been successfully removed',
             'status' => 201,
         ];
+
+        $this->disableNotif((int) $id);
 
         return response($response, 201);
     }
@@ -225,6 +291,7 @@ class ManpowerRequestCtrl extends Controller
                 $data = $query->where('requested_empid', $id)
                     ->get();
             }
+
             return response()->json($data);
         }
 
@@ -247,7 +314,7 @@ class ManpowerRequestCtrl extends Controller
                 'recommending' => $manpower?->recapp ? $this->getEEDetails($manpower->recapp) : (array) ['Wname' => '', 'Positn' => ''],
                 'noted_by' => $this->getEEDetails('MOJICA, EVAN ROJALES'),
             ];
-     
+
             $pdf = Pdf::loadView('MRF.print-mrf', ['head' => $manpower, 'signatories' => $signatories])->setPaper('letter', 'portrait');
             return $pdf->stream('MRF#_.' . $mrfID . ".pdf"); // ->download
         }
@@ -265,7 +332,7 @@ class ManpowerRequestCtrl extends Controller
             ->where('wname', 'LIKE', '%' . $wname . '%')
             ->first();
 
-        if(empty($data)){
+        if (empty($data)) {
             return (array) ['Wname' => '', 'Positn' => ''];
         }
 

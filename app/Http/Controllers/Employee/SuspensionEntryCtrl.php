@@ -11,7 +11,9 @@ use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\LBUsers;
 use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\DTRFinal;
+use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\Tasks\EmployeeEnrollment;
+use DateTime;
 use Exception;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -59,6 +61,12 @@ class SuspensionEntryCtrl extends Controller
             ->orderBy('tLBT_SuspensionHist.DateFiled', 'asc')
             ->get();
 
+        foreach ($data as &$dt) {
+
+            $dt['susDates'] = explode(',', $dt->susDates);
+            $dt['totalDaysFiled'] = count($dt->susDates);
+        }
+
         return response()->json($data);
     }
 
@@ -90,11 +98,21 @@ class SuspensionEntryCtrl extends Controller
         }
 
         $violation = EmployeeViolations::find($request->ViolationID['violation_id']);
-        $current_sus_dates = join(',', $request->susDates);
+
+        $new_suspension_dates = [];
+
+        foreach ($request->SuspensionDates as $sus) {
+            if ($sus['is_new'] == 1) {
+                $new_suspension_dates[] = date('Y-m-d', strtotime($sus['date']));
+            }
+        }
+
+        $current_sus_dates = implode(',', $new_suspension_dates);
+        $all_suspension_dates = implode(',', $request->susDates);
 
         $data = (array) [
             'DateFiled' => date('Y-m-d'),
-            'susDates' => str_replace(($violation?->susdates == ''  ? $violation?->susdates : $violation?->susdates . ','), "", $current_sus_dates),
+            'susDates' => $current_sus_dates,
             'Reason' => $request->ViolationID['violation_type'],
             'RecordNo' => $request->ViolationID['violation_id'],
             'FinalStatus' => 0,
@@ -102,7 +120,7 @@ class SuspensionEntryCtrl extends Controller
             'EmpId' => $request->EmpID,
         ];
 
-        $is_set = $this->checkIfAlreadySet($data['RecordNo'], $data['susDates']);
+        $is_set = $this->checkIfAlreadySet($data['RecordNo'], $new_suspension_dates);
 
         if (!empty($is_set)) {
             return $is_set;
@@ -124,6 +142,13 @@ class SuspensionEntryCtrl extends Controller
 
                 return response()->json(['message' => 'Suspension dates has been saved and is set for approval.'], 200);
             } else {
+
+                //auto approved
+                $data['FinalStatus'] = 1;
+                $data['forwardto'] = null;
+
+                SuspensionEntry::create($data);
+
                 foreach ($request->SuspensionDates as $value) {
                     $sus = (array) [
                         'empid' => $request->EmpID,
@@ -146,7 +171,7 @@ class SuspensionEntryCtrl extends Controller
                     }
                 }
 
-                $violation->update(['susdates' => ($violation->susdates == '' ? '' : ',') . $current_sus_dates]);
+                $violation->update(['susdates' => $all_suspension_dates]);
 
                 return response()->json(['message' => 'Suspension dates has been saved.'], 200);
             }
@@ -352,40 +377,11 @@ class SuspensionEntryCtrl extends Controller
 
     public function checkIfAlreadySet(string $id, $SUS_DATES)
     {
-        $date_is_filed = false;
-        $filed_sus_dates = explode(',', $SUS_DATES);
+        $suspensions = EmployeeSuspensions::where('headuid', '=', $id)
+            ->whereIn(DB::raw('cast(dFrom as date)'), $SUS_DATES)
+            ->count();
 
-        $forApproval = SuspensionEntry::where('RecordNo', '=', $id)
-            ->whereIn('FinalStatus', [0, 1])
-            ->get();
-
-        $violationData = EmployeeViolations::where('UniqueId', '=', $id)->first();
-
-        $date_is_filed = false;
-
-        if (!$forApproval->isEmpty() && !empty($violationData)) {
-            $filed_dates = explode(',', $violationData->susdates);
-
-            foreach ($forApproval as $entry) {
-                $for_approval_dates = explode(',', $entry->susDates);
-
-                // Check overlap with violation data
-                $common = array_intersect($filed_dates, $filed_sus_dates);
-
-                if (empty($common) && !empty($for_approval_dates)) {
-                    // Check overlap with approval data
-                    $common = array_intersect($for_approval_dates, $filed_sus_dates);
-                }
-
-                if (!empty($common)) {
-                    $date_is_filed = true;
-                    break; // Exit the loop if a match is found
-                }
-            }
-        }
-
-        // Return messages based on conditions
-        if ($date_is_filed) {
+        if ($suspensions > 0) {
             return response()->json(['message' => 'Suspension Dates were already set.'], 400);
         }
     }
@@ -401,13 +397,18 @@ class SuspensionEntryCtrl extends Controller
             return response()->json(['message' => 'Suspension date was removed!'], 200);
         }
 
-        $dtr_is_posted = DTRFinal::select('empid')
+        $payroll_is_posted = DTRFinal::select('empid')
             ->where('empid', '=', $request->empid)
             ->whereDate('trdate', date('Y-m-d', strtotime($request->date)))
             ->first();
 
-        if (!empty($dtr_is_posted)) {
-            return response()->json(['message' => 'DTR is already posted, can`t proceed'], 400);
+        $dtr_is_posted = TempDTRFinal::select('empid')
+            ->where('empid', '=', $request->empid)
+            ->whereDate('trdate', date('Y-m-d', strtotime($request->date)))
+            ->first();
+
+        if (!empty($dtr_is_posted) || !empty($payroll_is_posted)) {
+            return response()->json(['message' => 'DTR already posted, can`t proceed'], 400);
         }
 
         try {
@@ -531,5 +532,33 @@ class SuspensionEntryCtrl extends Controller
             ->get();
 
         return response()->json($sus_details);
+    }
+
+    public function createHistEntry()
+    {
+        $suspension = EmployeeSuspensions::select('empid', 'headuid', 'dFrom', 'remarks')
+            ->where('remarks', 'LIKE', '%Encoded by HR%')
+            ->orderBy('dFrom', 'asc')
+            ->get();
+
+        foreach ($suspension as $sus_details) {
+
+            $remarks = explode('on', trim($sus_details->remarks));
+            $violation = EmployeeViolations::find($sus_details->headuid);
+
+            if (!empty($violation)) {
+                $data = (array) [
+                    'DateFiled' => date('Y-m-d', strtotime($remarks[1])),
+                    'susDates' => $sus_details->dFrom,
+                    'Reason' => $violation?->violationtype,
+                    'RecordNo' => $sus_details->headuid,
+                    'FinalStatus' => 1,
+                    'forwardto' =>  null,
+                    'EmpId' => $sus_details->empid,
+                ];
+
+                SuspensionEntry::create($data);
+            }
+        }
     }
 }

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Timekeeper;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
-use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\TemporaryBranchAssignment;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TDTRBranch;
@@ -114,7 +113,15 @@ class ComputationCtrl extends Controller
             ->orderBy('trdate', 'asc')
             ->first();
 
-        if (!empty($is_finalized) || !empty($temp_is_finalized)) {
+        $is_completely_finalized = TDTRBranch::select('tDtrBranch.*')
+            ->leftJoin('tEmployee', 'tDtrBranch.empid', '=', 'tEmployee.EmpID')
+            ->where('tEmployee.Division', '=', trim($request->division))
+            ->where('tEmployee.PayFreq', '=', trim($request->PayFreq))
+            ->whereBetween('tDtrBranch.trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->where('posted', '=', 0)
+            ->first();
+
+        if (!empty($is_finalized) || (!empty($temp_is_finalized) && empty($is_completely_finalized))) {
             return response()->json(['message' => 'Division is already finalized for this pay period.']);
         }
 
@@ -124,6 +131,7 @@ class ComputationCtrl extends Controller
             ->where('tEmployee.Division', '=', trim($request->division))
             ->where('tEmployee.PayFreq', '=', trim($request->PayFreq))
             ->whereBetween('tDtrBranch.trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->where('posted', '=', 0)
             ->orderBy('tDtrBranch.empid', 'asc')
             ->orderBy('tDtrBranch.trdate', 'asc')
             ->get();
@@ -186,7 +194,7 @@ class ComputationCtrl extends Controller
                 return response()->json($e, 400);
             }
         } else {
-            return response()->json("No existing DTR data for this branch.", 400);
+            return response()->json(['message' => "No existing DTR data for this branch."], 400);
         }
     }
 
@@ -579,7 +587,7 @@ class ComputationCtrl extends Controller
                         } elseif ($sick_leave === 0.5 && $absent === 0.5) {
                             $absent = 0;
                         }
-                    }
+                    };
                 }
 
                 // Update absent based on flexiTime
