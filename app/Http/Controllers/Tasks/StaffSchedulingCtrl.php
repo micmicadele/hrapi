@@ -172,8 +172,8 @@ class StaffSchedulingCtrl extends Controller
         $is_duplicate = false;
 
         $query = StaffScheduling::where('division', '=', $data->Branches)
-            ->whereBetween('period_from', '=', [date('Y-m-d', strtotime($data->period_from)), date('Y-m-d', strtotime($data->period_to))])
-            ->whereBetween('period_to', '=', [date('Y-m-d', strtotime($data->period_from)), date('Y-m-d', strtotime($data->period_to))])
+            ->whereBetween('period_from', [date('Y-m-d', strtotime($data->period_from)), date('Y-m-d', strtotime($data->period_to))])
+            ->whereBetween('period_to', [date('Y-m-d', strtotime($data->period_from)), date('Y-m-d', strtotime($data->period_to))])
             ->where('schedule_id', '!=', $sched_id)
             ->whereIn('status', [0, 1, 2])
             ->first();
