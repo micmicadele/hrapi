@@ -469,10 +469,11 @@ END AS no_of_rd_days
                     'Data' => 'required',
                     'action' => 'required',
                 ]);
+                $location = last(explode(' - ',  $value['division']));
 
                 $manager = EmployeeInformation::select('EmpID')
                     ->where('LevelID', '=', 2)
-                    ->where('Division', '=', $value['division'])
+                    ->where('Division', 'LIKE', '%' . $location . '%')
                     ->where('eRem', '=', 'Active')
                     ->where('Positn', 'like', '%MANAGER%')
                     ->orderBy('EmpID', 'asc')
