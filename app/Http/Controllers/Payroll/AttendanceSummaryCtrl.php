@@ -1157,7 +1157,7 @@ class AttendanceSummaryCtrl extends Controller
                             ->distinct('tempDtrFinal.empid')
                             ->pluck('tempDtrFinal.empid')
                             ->toArray();
-        
+
                         if (!empty($attendanceEmpIds)) {
                             // Delete OT Details
                             OTDetails::where('pmonth', '=', $pay_month_name)
