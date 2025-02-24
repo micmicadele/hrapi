@@ -83,7 +83,7 @@ class StaffSchedulingCtrl extends Controller
             'program_name' => 'HRv2 Staff Scheduling',
             'action_type' => 'Add Staff Schedule ',
             'UserID' => $request?->UserID,
-            'transaction_date' => date('Y-m-d'),
+            'transaction_date' => date('Y-m-d h:i:s'),
         ];
 
         $helper = new HelpersCtrl();
@@ -96,6 +96,10 @@ class StaffSchedulingCtrl extends Controller
 
         if ($validator->fails()) {
             return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        if ($request->period_from > $request->period_to) {
+            return response()->json(['message' => 'Invalid date range, please double check and try again!'], 400);
         }
 
         $is_duplicate = $this->checkIfDuplicate($request);
@@ -117,7 +121,7 @@ class StaffSchedulingCtrl extends Controller
 
             $head = StaffScheduling::create(
                 [
-                    'approver' => empty($manager) ? 350 : $manager->EmpID,
+                    'approver' => empty($manager) || str_contains($request->Branches, 'Head Office') ? 350 : $manager->EmpID,
                     'title' => 'Staff schedule for ' . $request->Branches . ' periods ' . $request->period_from . ' to ' . $request->period_to,
                     'division' => $request->Branches,
                 ] +
@@ -143,7 +147,7 @@ class StaffSchedulingCtrl extends Controller
 
                 //notify
                 Notification::create([
-                    'EmpID' => empty($manager) ? 350 : $manager->EmpID,
+                    'EmpID' => empty($manager) || str_contains($request->Branches, 'Head Office') ? 350 : $manager->EmpID,
                     'transaction_id' => $head->schedule_id,
                     'transaction_type' => '12',
                     'remarks' => 'Staff schedule for approval!',
@@ -209,6 +213,10 @@ class StaffSchedulingCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
+        if ($request->period_from > $request->period_to) {
+            return response()->json(['message' => 'Invalid date range, please double check and try again!'], 400);
+        }
+
         $is_duplicate = $this->checkIfDuplicate($request, $id);
 
         if ($is_duplicate) {
@@ -259,7 +267,7 @@ class StaffSchedulingCtrl extends Controller
                 Notification::where('transaction_id', '=', $head->schedule_id)
                     ->where('transaction_type', '=', '12')
                     ->update([
-                        'EmpID' => empty($manager) ? 350 : $manager->EmpID,
+                        'EmpID' => empty($manager) || str_contains($request->Branches, 'Head Office') ? 350 : $manager->EmpID,
                         'status' => 0,
                     ]);
 
