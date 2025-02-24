@@ -121,7 +121,7 @@ class StaffSchedulingCtrl extends Controller
 
             $head = StaffScheduling::create(
                 [
-                    'approver' => empty($manager) || str_contains($request->Branches, 'Head Office') ? 350 : $manager->EmpID,
+                    'approver' => empty($manager) || str_contains($request->Branches, 'Head Office') || $request->is_hr == 1 ? 350 : $manager->EmpID,
                     'title' => 'Staff schedule for ' . $request->Branches . ' periods ' . $request->period_from . ' to ' . $request->period_to,
                     'division' => $request->Branches,
                 ] +
@@ -147,7 +147,7 @@ class StaffSchedulingCtrl extends Controller
 
                 //notify
                 Notification::create([
-                    'EmpID' => empty($manager) || str_contains($request->Branches, 'Head Office') ? 350 : $manager->EmpID,
+                    'EmpID' => empty($manager) || str_contains($request->Branches, 'Head Office') || $request->is_hr == 1 ? 350 : $manager->EmpID,
                     'transaction_id' => $head->schedule_id,
                     'transaction_type' => '12',
                     'remarks' => 'Staff schedule for approval!',
@@ -237,7 +237,7 @@ class StaffSchedulingCtrl extends Controller
             $head = StaffScheduling::updateOrCreate(
                 ['schedule_id' => $id],
                 [
-                    'approver' => empty($manager) || str_contains($request->Branches, 'Head Office') ? 350 : $manager->EmpID,
+                    'approver' => empty($manager) || str_contains($request->Branches, 'Head Office') || $request->is_hr == 1 ? 350 : $manager->EmpID,
                     'title' => 'Staff schedule for ' . $request->Branches . ' periods ' . $request->period_from . ' to ' . $request->period_to,
                     'division' => $request->Branches,
                 ] +
@@ -267,7 +267,7 @@ class StaffSchedulingCtrl extends Controller
                 Notification::where('transaction_id', '=', $head->schedule_id)
                     ->where('transaction_type', '=', '12')
                     ->update([
-                        'EmpID' => empty($manager) || str_contains($request->Branches, 'Head Office') ? 350 : $manager->EmpID,
+                        'EmpID' => empty($manager) || str_contains($request->Branches, 'Head Office') || $request->is_hr == 1 ? 350 : $manager->EmpID,
                         'status' => 0,
                     ]);
 
