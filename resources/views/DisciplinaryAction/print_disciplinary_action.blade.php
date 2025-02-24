@@ -26,7 +26,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
 
         footer {
             position: fixed;
-            bottom: 0px;
+            bottom: 10px;
             left: 0px;
             right: 0px;
             height: 130px;
@@ -252,16 +252,19 @@ header('Content-Type: text/html; charset=ISO-8859-1');
 
         <footer>
             <table class='page_footer' style='width: 100%; font-size:12px; '>
-                <tr>
-                    <td colspan=4>
-                        <font style='font-size:10px;'>
-                            <b>*Policy Reminder:</b> <span style="font-style:italic;">It is stated in our policy that
-                                unserved suspension of resigned
-                                employees
-                                will be treated as accountability and deducted from their final pay.</span>
-                        </font>
-                    </td>
-                </tr>
+                @if (str_contains($head->penalty, 'SUSPENSION'))
+                    <tr>
+                        <td colspan=4>
+                            <font style='font-size:10px;'>
+                                <b>*Policy Reminder:</b> <span style="font-style:italic;">It is stated in our policy
+                                    that
+                                    unserved suspension of resigned
+                                    employees
+                                    will be treated as accountability and deducted from their final pay.</span>
+                            </font>
+                        </td>
+                    </tr>
+                @endif
                 <tr>
                     <td>
                         <font style='font-size:12px; font-weight:bolder;'>CC:
@@ -293,22 +296,25 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                     <td width="25%" colspan="1"
                         style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->prepared['Wname'] }}</b> <br />
-                        <p style="font-size:8px!important;">{{ $signatories->prepared['Positn'] }}</p>
+                        <p style="font-size:8px!important;margin-bottom:0mm;">{{ $signatories->prepared['Positn'] }}
+                        </p>
                     </td>
                     <td width="25%" colspan="1"
                         style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->noted['Wname'] }}</b> <br />
-                        <p style="font-size:8px!important;">{{ $signatories->noted['Positn'] }}</p>
+                        <p style="font-size:8px!important;margin-bottom:0mm;">{{ $signatories->noted['Positn'] }}</p>
                     </td>
                     <td width="25%" colspan="1"
                         style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->approved['Wname'] }}</b> <br />
-                        <p style="font-size:8px!important;">{{ $signatories->approved['Positn'] }}</p>
+                        <p style="font-size:8px!important;margin-bottom:0mm;">{{ $signatories->approved['Positn'] }}
+                        </p>
                     </td>
                     <td width="25%" colspan="1"
                         style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->received['Wname'] }}</b> <br />
-                        <p style="font-size:8px!important;">{{ $signatories->received['Positn'] }}</p>
+                        <p style="font-size:8px!important;margin-bottom:0mm;">{{ $signatories->received['Positn'] }}
+                        </p>
                     </td>
                 </tr>
 

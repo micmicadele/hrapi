@@ -303,6 +303,10 @@ class DisciplinaryActionCtrl extends Controller
             ->where('UniqueId', $id)
             ->first();
 
+        if (empty($head)) {
+            return response()->json(['message' => 'No data found.'], 400);
+        }
+
         $second_violation = null;
 
         if ($head?->PrevVio > 0) {
@@ -314,12 +318,14 @@ class DisciplinaryActionCtrl extends Controller
             'EGMPC' => '5',
             'KIA' => '276',
             'VENTURES' => '5',
+            'MORTUARY' => '5',
+            'CREMATORY' => '5',
         ];
 
         $signatories = (object) [
             'prepared' => $helper->getEmployeeDetails($UserID),
             'noted' => $helper->getEmployeeDetails(350),
-            'approved' => $this->getCompanyApprover(trim($head->Company), $approver_signatory[trim($head->Company)]),
+            'approved' => $this->getCompanyApprover(trim($head->Company), isset($approver_signatory[trim($head->Company)]) ? $approver_signatory[trim($head->Company)] : 0),
             'received' => $helper->getEmployeeDetails($head->empid),
         ];
 

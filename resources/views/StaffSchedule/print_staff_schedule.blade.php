@@ -107,6 +107,11 @@
                                     </td>
                                 </tr>
 
+                                <tr>
+                                    <td colspan="3" width="85mm" style="text-align:left; font-size:15px;">
+                                        {{ (($data->status == '3' ? 'DISAPPROVED - ' : $data->status == '2') ? 'APPROVED - ' : 'PENDING') . ($data->status != 0 ? date('Y-m-d h:i A', strtotime($data->updated_at)) : '') }}
+                                    </td>
+                                </tr>
                             </table>
                         </td>
 
@@ -115,7 +120,7 @@
 
                 {{-- start of table --}}
                 <div
-                    style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:15mm; border:solid 0px;font-size:18px;'>
+                    style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:20mm; border:solid 0px;font-size:18px;'>
                     <hr
                         style="
                         border: none;
@@ -125,12 +130,12 @@
                 </div>
 
                 <div
-                    style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:20mm; border:solid 0px;font-size:13px; font-weight:bold; text-decoration:underline;'>
+                    style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:24mm; border:solid 0px;font-size:13px; font-weight:bold; text-decoration:underline;'>
                     EMPLOYEE SCHEDULE
                 </div>
 
                 <div
-                    style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:23mm; border:solid 0px;font-size:18px;'>
+                    style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:25mm; border:solid 0px;font-size:18px;'>
                     <hr
                         style="
                     border: none;
@@ -140,7 +145,7 @@
                 </div>
 
                 <div
-                    style='text-align:left; position:absolute; width:200mm; height:8mm; left:0mm; top:25mm; border:solid 0px; font-size:13px;'>
+                    style='text-align:left; position:absolute; width:200mm; height:8mm; left:0mm; top:30mm; border:solid 0px; font-size:13px;'>
                     <table style='font-size:11px; margin-top:5mm;' width="100%">
                         <tr>
                             <td width="45mm" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
@@ -160,7 +165,7 @@
         </header>
 
         <div
-            style='text-align:left; position:absolute; width:200mm; height:8mm; left:0mm; top:35mm; border:solid 0px; font-size:13px;'>
+            style='text-align:left; position:absolute; width:200mm; height:8mm; left:0mm; top:40mm; border:solid 0px; font-size:13px;'>
             <table style='font-size:11px; margin-top:5mm;' width="100%">
                 @foreach ($data->body as $ee)
                     <tr>
