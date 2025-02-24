@@ -7,6 +7,7 @@ use App\Models\Employee\EmployeeInformation;
 use App\Models\Tasks\AnnualPhysicalExam;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Exception;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -273,5 +274,31 @@ class APECtrl extends Controller
 
         $pdf = Pdf::loadView('APE.print_ape_follow_up_notice', ['details' => $details, 'recommendations' => $recommendations])->setPaper('letter', 'portrait');
         return $pdf->stream("APE_NOTICE_" . $EmpID . "_" . $year . ".pdf");
+    }
+
+    //api
+    public function tagFollowUpAsDone(Request $request)
+    {
+        try {
+            $data = AnnualPhysicalExam::find($request->id);
+
+            $data->update(['status' => 3]);
+
+            return response()->json(['message' => 'HR has been notified, thank you!']);
+        } catch (QueryException $e) {
+            return response()->json($e, 400);
+        }
+    }
+
+    public function fetchFollowUpData($type, $year)
+    {
+        //if 3 all done in follow up
+        //if 2 not yet
+        $data = AnnualPhysicalExam::where('year', $year)
+            ->where('status', $type)
+            ->orderBy('dateFollowUp')
+            ->get();
+
+        return response()->json($data);
     }
 }
