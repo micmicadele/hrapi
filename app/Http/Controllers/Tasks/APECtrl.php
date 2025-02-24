@@ -156,6 +156,8 @@ class APECtrl extends Controller
             $data = $this->extractAll();
         } elseif ($request->type == 'NotEncoded') {
             $data = $this->excelEmployeesWithoutEncodedAPE($params);
+        } elseif ($request->type == 'FollowUp') {
+            $data = $this->excelEmployeesWithFollowUpAPE($params);
         }
 
         return response()->json($data, 200);
@@ -166,7 +168,7 @@ class APECtrl extends Controller
         $info = AnnualPhysicalExam::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tEmployee.division', 'tApe.*')
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
             // extract all order by surname first
-            ->orderBy('tEmployee.wname', 'asc')
+            ->orderBy('tEmployee.Lname', 'asc')
             ->orderByRaw('CAST(tApe.medical AS VARCHAR(MAX))', 'asc')
             ->get();
 
@@ -181,7 +183,7 @@ class APECtrl extends Controller
             ->whereBetween('tApe.year', [$data->yearFrom, $data->yearTo])
             ->where('tEmployee.eRem', '=', 'Active')
             ->orderBy('tApe.medical', 'asc')
-            ->orderBy('tEmployee.wname', 'asc')
+            ->orderBy('tEmployee.Lname', 'asc')
             ->get();
 
         return $info;
@@ -195,7 +197,7 @@ class APECtrl extends Controller
             ->whereBetween('tApe.year', [$data->yearFrom, $data->yearTo])
             ->where('tEmployee.eRem', '=', 'Active')
             ->orderBy('tApe.medical', 'asc')
-            ->orderBy('tEmployee.wname', 'asc')
+            ->orderBy('tEmployee.Lname', 'asc')
             ->get();
 
         return $info;
@@ -209,7 +211,7 @@ class APECtrl extends Controller
             ->whereBetween('tApe.year', [$data->yearFrom, $data->yearTo])
             ->where('tEmployee.eRem', '=', 'Active')
             ->orderBy('tApe.medical', 'asc')
-            ->orderBy('tEmployee.wname', 'asc')
+            ->orderBy('tEmployee.Lname', 'asc')
             ->get();
 
         return $info;
@@ -224,7 +226,22 @@ class APECtrl extends Controller
             ->whereBetween('tApe.year', [$data->yearFrom, $data->yearTo])
             ->where('tEmployee.eRem', '=', 'Active')
             ->orderBy('tApe.medical', 'asc')
-            ->orderBy('tEmployee.wname', 'asc')
+            ->orderBy('tEmployee.Lname', 'asc')
+            ->get();
+
+        return $info;
+    }
+
+    public function excelEmployeesWithFollowUpAPE(object $data)
+    {
+        $info = EmployeeInformation::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tEmployee.division', 'tApe.dateFollowUp')
+            ->leftJoin('tApe', 'tApe.empid', '=', 'tEmployee.EmpID')
+            ->whereRaw('tApe.dateFollowUp IS NOT NULL')
+            ->whereDate('tApe.dateFollowUp', '<=', date('Y-m-d'))
+            ->where('tApe.status', '=', 2)
+            ->whereBetween('tApe.year', [$data->yearFrom, $data->yearTo])
+            ->where('tEmployee.eRem', '=', 'Active')
+            ->orderBy('tEmployee.Lname', 'asc')
             ->get();
 
         return $info;
@@ -235,7 +252,7 @@ class APECtrl extends Controller
         $info = EmployeeInformation::select(DB::raw('RTRIM(tEmployee.wname) as wname'), DB::raw('RTRIM(tEmployee.Positn) as positn'), 'tEmployee.division')
             ->whereRaw('tEmployee.EmpID NOT IN (SELECT EmpID from tApe where tApe.year between ? and ? )', [$data->yearFrom, $data->yearTo])
             ->where('tEmployee.eRem', '=', 'Active')
-            ->orderBy('tEmployee.wname', 'asc')
+            ->orderBy('tEmployee.Lname', 'asc')
             ->get();
 
         return $info;
