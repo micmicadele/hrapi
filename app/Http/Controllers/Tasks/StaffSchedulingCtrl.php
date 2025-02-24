@@ -104,8 +104,8 @@ class StaffSchedulingCtrl extends Controller
 
         $is_duplicate = $this->checkIfDuplicate($request);
 
-        if ($is_duplicate) {
-            return response()->json(['message' => 'Schedule for the selected date period has already been set, please double check ang try again!'], 400);
+        if ($is_duplicate['dup']) {
+            return response()->json(['message' => 'Schedule for the selected date period has already been set, please double check ang try again!', 'data' => $is_duplicate['data']], 400);
         }
 
         try {
@@ -169,6 +169,7 @@ class StaffSchedulingCtrl extends Controller
 
     public function checkIfDuplicate($data, $sched_id = null)
     {
+        $body = [];
         $is_duplicate = false;
 
         $query = StaffScheduling::where('division', '=', $data->Branches)
@@ -180,8 +181,10 @@ class StaffSchedulingCtrl extends Controller
 
         if (!empty($query)) {
 
-            $body = StaffSchedulingBody::where('head_id', '=', $query->schedule_id)
-                ->whereIn('EmpID', array_column($data->staff, 'empid'))
+            $body = StaffSchedulingBody::select(DB::raw("CONCAT(RTRIM(tEmployee.Lname), ', ',RTRIM(tEmployee.Fname), ' ',LEFT(tEmployee.Mname,1), '.') as Wname", 'tEmployee.EmpID as EmpID'))
+                ->leftJoin('tEmployee', 'tEmployee.EmpID', 'tbl_staff_scheduling_body.EmpID')
+                ->where('tbl_staff_scheduling_body.head_id', '=', $query->schedule_id)
+                ->whereIn('tbl_staff_scheduling_body.EmpID', array_column($data->staff, 'empid'))
                 ->get();
 
             if (count($body) > 0) {
@@ -189,7 +192,7 @@ class StaffSchedulingCtrl extends Controller
             }
         }
 
-        return $is_duplicate;
+        return ['dup' => $is_duplicate, 'data' => $body];
     }
 
     public function update(Request $request, $id)
@@ -219,8 +222,8 @@ class StaffSchedulingCtrl extends Controller
 
         $is_duplicate = $this->checkIfDuplicate($request, $id);
 
-        if ($is_duplicate) {
-            return response()->json(['message' => 'Schedule for the selected date period has already been set, please double check ang try again!'], 400);
+        if ($is_duplicate['dup']) {
+            return response()->json(['message' => 'Schedule for the selected date period has already been set, please double check ang try again!', 'data' => $is_duplicate['data']], 400);
         }
 
         $location = last(explode(' - ', $request->Branches ?? ''));
