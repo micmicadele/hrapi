@@ -36,16 +36,20 @@ class StaffSchedulingCtrl extends Controller
         'period_to.required' => 'Please indicate end period!',
     ];
 
-    public function index($UserID)
+    public function index($UserID, $is_hr)
     {
         $User_Info = EmployeeInformation::select('Division')->where('EmpID', '=', $UserID)->first();
 
-        $staff_schedules = StaffScheduling::select('*')
-            ->where('division', '=', $User_Info?->Division)
-            ->orderBy('period_to', 'desc')
+        $staff_schedules = StaffScheduling::select('*');
+
+        if ($is_hr == 0) {
+            $staff_schedules->where('division', '=', $User_Info?->Division);
+        }
+
+        $data = $staff_schedules->orderBy('period_to', 'desc')
             ->get();
 
-        return response()->json($staff_schedules);
+        return response()->json($data);
     }
 
     public function getBranchAccess($UserID, $is_hr)

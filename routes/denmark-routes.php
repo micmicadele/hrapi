@@ -369,8 +369,8 @@ Route::group(
         Route::get('/print-schedule/{id}/{UserID}', [StaffSchedulingCtrl::class, 'printSchedule']);
         Route::get('/branches/{UserID}/{is_hr}', [StaffSchedulingCtrl::class, 'getBranchAccess']);
         Route::get('/for-approval/{empid}', [StaffSchedulingCtrl::class, 'forApproval']);
+        Route::get('/{UserID}/{is_hr}', [StaffSchedulingCtrl::class, 'index']);
         Route::get('/view/{id}', [StaffSchedulingCtrl::class, 'show']);
-        Route::get('/{UserID}', [StaffSchedulingCtrl::class, 'index']);
         Route::get('/{id}', [StaffSchedulingCtrl::class, 'setTimeID']);
         Route::post('/save', [StaffSchedulingCtrl::class, 'store']);
         Route::post('/generate-schedule', [StaffSchedulingCtrl::class, 'generateSchedule']);
