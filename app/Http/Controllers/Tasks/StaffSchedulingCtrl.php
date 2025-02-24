@@ -302,8 +302,8 @@ class StaffSchedulingCtrl extends Controller
                 DB::raw("CONCAT(RTRIM(tEmployee.Lname), ', ',RTRIM(tEmployee.Fname), ' ',LEFT(tEmployee.Mname,1), '.') as wname"),
                 DB::raw("CASE WHEN tEmployee.Division != 'Eternal Gardens - Head Office' THEN 1 ELSE 2 END AS no_of_rd_days ")
             )
+                ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tbl_staff_scheduling_body.EmpID')
                 ->where('tbl_staff_scheduling_body.head_id', $id)
-                ->leftJoin('tEmployee', 'tEmployee.EmpID', 'tbl_staff_scheduling_body.EmpID')
                 ->orderBy('tbl_staff_scheduling_body.EmpID')
                 ->get();
 
