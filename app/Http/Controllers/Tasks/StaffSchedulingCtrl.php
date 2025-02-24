@@ -83,7 +83,7 @@ class StaffSchedulingCtrl extends Controller
             'program_name' => 'HRv2 Staff Scheduling',
             'action_type' => 'Add Staff Schedule ',
             'UserID' => $request?->UserID,
-            'transaction_date' => date('Y-m-d'),
+            'transaction_date' => date('Y-m-d h:i:s'),
         ];
 
         $helper = new HelpersCtrl();
@@ -96,6 +96,10 @@ class StaffSchedulingCtrl extends Controller
 
         if ($validator->fails()) {
             return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        if ($request->period_from > $request->period_to) {
+            return response()->json(['message' => 'Invalid date range, please double check and try again!'], 400);
         }
 
         $is_duplicate = $this->checkIfDuplicate($request);
@@ -117,7 +121,7 @@ class StaffSchedulingCtrl extends Controller
 
             $head = StaffScheduling::create(
                 [
-                    'approver' => empty($manager) ? 350 : $manager->EmpID,
+                    'approver' => empty($manager) || str_contains($request->Branches, 'Head Office') ? 350 : $manager->EmpID,
                     'title' => 'Staff schedule for ' . $request->Branches . ' periods ' . $request->period_from . ' to ' . $request->period_to,
                     'division' => $request->Branches,
                 ] +
@@ -143,7 +147,7 @@ class StaffSchedulingCtrl extends Controller
 
                 //notify
                 Notification::create([
-                    'EmpID' => empty($manager) ? 350 : $manager->EmpID,
+                    'EmpID' => empty($manager) || str_contains($request->Branches, 'Head Office') ? 350 : $manager->EmpID,
                     'transaction_id' => $head->schedule_id,
                     'transaction_type' => '12',
                     'remarks' => 'Staff schedule for approval!',
@@ -167,16 +171,22 @@ class StaffSchedulingCtrl extends Controller
     {
         $is_duplicate = false;
 
-        $query = StaffScheduling::where('title', '=', 'Staff schedule for ' . $data->Branches . ' periods ' . $data->period_from . ' to ' . $data->period_to)
-            ->where('division', '=', $data->Branches)
-            ->whereDate('period_from', '=', date('Y-m-d', strtotime($data->period_from)))
-            ->whereDate('period_to', '=', date('Y-m-d', strtotime($data->period_to)))
+        $query = StaffScheduling::where('division', '=', $data->Branches)
+            ->whereBetween('period_from', '=', [date('Y-m-d', strtotime($data->period_from)), date('Y-m-d', strtotime($data->period_to))])
+            ->whereBetween('period_to', '=', [date('Y-m-d', strtotime($data->period_from)), date('Y-m-d', strtotime($data->period_to))])
             ->where('schedule_id', '!=', $sched_id)
             ->whereIn('status', [0, 1, 2])
             ->first();
 
         if (!empty($query)) {
-            $is_duplicate = true;
+
+            $body = StaffSchedulingBody::where('head_id', '=', $query->schedule_id)
+                ->whereIn('EmpID', array_column($data->staff, 'empid'))
+                ->get();
+
+            if (count($body) > 0) {
+                $is_duplicate = true;
+            }
         }
 
         return $is_duplicate;
@@ -203,6 +213,10 @@ class StaffSchedulingCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
+        if ($request->period_from > $request->period_to) {
+            return response()->json(['message' => 'Invalid date range, please double check and try again!'], 400);
+        }
+
         $is_duplicate = $this->checkIfDuplicate($request, $id);
 
         if ($is_duplicate) {
@@ -223,7 +237,7 @@ class StaffSchedulingCtrl extends Controller
             $head = StaffScheduling::updateOrCreate(
                 ['schedule_id' => $id],
                 [
-                    'approver' => empty($manager) ? 350 : $manager->EmpID,
+                    'approver' => empty($manager) || str_contains($request->Branches, 'Head Office') ? 350 : $manager->EmpID,
                     'title' => 'Staff schedule for ' . $request->Branches . ' periods ' . $request->period_from . ' to ' . $request->period_to,
                     'division' => $request->Branches,
                 ] +
@@ -234,7 +248,6 @@ class StaffSchedulingCtrl extends Controller
             );
 
             if ($head) {
-
                 StaffSchedulingBody::where('head_id', '=', $head->schedule_id)
                     ->delete();
 
@@ -254,13 +267,13 @@ class StaffSchedulingCtrl extends Controller
                 Notification::where('transaction_id', '=', $head->schedule_id)
                     ->where('transaction_type', '=', '12')
                     ->update([
-                        'EmpID' => empty($manager) ? 350 : $manager->EmpID,
+                        'EmpID' => empty($manager) || str_contains($request->Branches, 'Head Office') ? 350 : $manager->EmpID,
                         'status' => 0,
                     ]);
 
-                DB::commit();
 
                 $helper->saveTransactionHistory($history_data);
+                DB::commit();
                 return response()->json(['message' => "Staff Schedule details has been saved!"]);
             }
 
@@ -287,11 +300,7 @@ class StaffSchedulingCtrl extends Controller
                 DB::raw('tbl_staff_scheduling_body.EmpID as empid'),
                 DB::raw('tbl_staff_scheduling_body.is_next_day as is_next_day_out'),
                 DB::raw("CONCAT(RTRIM(tEmployee.Lname), ', ',RTRIM(tEmployee.Fname), ' ',LEFT(tEmployee.Mname,1), '.') as wname"),
-                DB::raw("CASE
-    WHEN tEmployee.Division != 'Eternal Gardens - Head Office' THEN 1
-    ELSE 2
-END AS no_of_rd_days
-")
+                DB::raw("CASE WHEN tEmployee.Division != 'Eternal Gardens - Head Office' THEN 1 ELSE 2 END AS no_of_rd_days ")
             )
                 ->where('tbl_staff_scheduling_body.head_id', $id)
                 ->leftJoin('tEmployee', 'tEmployee.EmpID', 'tbl_staff_scheduling_body.EmpID')
@@ -369,9 +378,9 @@ END AS no_of_rd_days
 
         foreach ($employees as $employee) {
 
-            $noOfLogs = ($employee->LevelID == 3 ? 2 : 4);
+            $noOfLogs = ($employee->LevelID == 3 || str_contains($employee->Division, 'Eternal Chapels') ? 2 : 4);
             $shiftDuration = ($employee->Division == 'Eternal Gardens - Head Office' ? 10 : 9); // Total shift duration (e.g., 9 hours)
-            $no_of_rd = ($employee->Division == 'Eternal Gardens - Head Office' ? 2 : 1);
+            $no_of_rd = (str_contains($employee->Division, 'Head Office') ? 2 : 1);
             $is_next_day = false;
 
             if ($noOfLogs == 2) {
@@ -434,7 +443,8 @@ END AS no_of_rd_days
 
         $included_emps = $employees->map(function ($employee) {
             return $employee->EmpID;
-        })->toArray();
+        })
+            ->toArray();
 
         return response()->json(['sched' => $schedule, 'Employees' => $included_emps]);
     }
@@ -653,11 +663,12 @@ END AS no_of_rd_days
                                 'empid' => $sched->EmpID,
                                 'trdate' => $tr_date,
                                 'timeid' => $time_id_set,
+                                'Remarks' => 'TIME ID was Auto set by HRv2 Staff Scheduling with ID: ' . $head->schedule_id,
                             ];
 
                             TDTRBranch::create($data);
                         } else {
-                            $log->update(['timeid' => $time_id_set]);
+                            $log->update(['timeid' => $time_id_set, 'Remarks' => $log->Remarks . ' - TIME ID was Auto set by HRv2 Staff Scheduling with ID: ' . $head->schedule_id]);
                         }
                     }
                     //end setting
