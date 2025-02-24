@@ -655,11 +655,12 @@ class StaffSchedulingCtrl extends Controller
                                 'empid' => $sched->EmpID,
                                 'trdate' => $tr_date,
                                 'timeid' => $time_id_set,
+                                'Remarks' => 'TIME ID was Auto set by HRv2 Staff Scheduling with ID: ' . $head->schedule_id,
                             ];
 
                             TDTRBranch::create($data);
                         } else {
-                            $log->update(['timeid' => $time_id_set]);
+                            $log->update(['timeid' => $time_id_set, 'Remarks' => $log->Remarks . ' - TIME ID was Auto set by HRv2 Staff Scheduling with ID: ' . $head->schedule_id]);
                         }
                     }
                     //end setting
