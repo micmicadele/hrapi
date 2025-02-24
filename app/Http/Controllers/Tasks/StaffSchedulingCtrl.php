@@ -43,7 +43,9 @@ class StaffSchedulingCtrl extends Controller
         $staff_schedules = StaffScheduling::select('*');
 
         if ($is_hr == 0) {
-            $staff_schedules->where('division', '=', $User_Info?->Division);
+            $location = last(explode(' - ', $User_Info?->Division ?? ''));
+
+            $staff_schedules->where('division', 'LIKE', '%' . $location . '%');
         }
 
         $data = $staff_schedules->orderBy('period_to', 'desc')
@@ -103,10 +105,11 @@ class StaffSchedulingCtrl extends Controller
         }
 
         try {
+            $location = last(explode(' - ', $request->Branches));
 
             $manager = EmployeeInformation::select('EmpID')
                 ->where('LevelID', '=', 2)
-                ->where('Division', '=', $request->Branches)
+                ->where('Division', 'LIKE', '%' . $location . '%')
                 ->where('eRem', '=', 'Active')
                 ->where('Positn', 'like', '%MANAGER%')
                 ->orderBy('EmpID', 'asc')
