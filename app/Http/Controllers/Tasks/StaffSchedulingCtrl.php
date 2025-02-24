@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tasks;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Libraries\BranchLibrary;
 use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\TDTRBranch;
@@ -35,13 +36,39 @@ class StaffSchedulingCtrl extends Controller
         'period_to.required' => 'Please indicate end period!',
     ];
 
-    public function index()
+    public function index($UserID)
     {
+        $User_Info = EmployeeInformation::select('Division')->where('EmpID', '=', $UserID)->first();
+
         $staff_schedules = StaffScheduling::select('*')
+            ->where('division', '=', $User_Info?->Division)
             ->orderBy('period_to', 'desc')
             ->get();
 
         return response()->json($staff_schedules);
+    }
+
+    public function getBranchAccess($UserID, $is_hr)
+    {
+        $User_Info = EmployeeInformation::select('Division', 'LevelID')->where('EmpID', '=', $UserID)->first();
+
+        $branches = BranchLibrary::selectRaw('BrLoc as brloc');
+
+        if ($is_hr == 0) {
+            if (intval($User_Info?->LevelID) <= 2) {
+
+                $location = last(explode(' - ', $User_Info?->Division ?? ''));
+
+                $branches->where('BrLoc', 'LIKE', '%' . $location . '%');
+            } else {
+                $branches->where('BrLoc', '=', $User_Info?->Division);
+            }
+        }
+
+        $data = $branches->orderBy('BrLoc', 'asc')
+            ->get();
+
+        return response()->json($data);
     }
 
     public function store(Request $request)
@@ -175,10 +202,12 @@ class StaffSchedulingCtrl extends Controller
             return response()->json(['message' => 'Schedule for the selected date period has already been set, please double check ang try again!'], 400);
         }
 
+        $location = last(explode(' - ', $request->Branches ?? ''));
+
         try {
             $manager = EmployeeInformation::select('EmpID')
                 ->where('LevelID', '=', 2)
-                ->where('Division', '=', $request->Branches)
+                ->where('Division', 'LIKE', '%' . $location . '%')
                 ->where('eRem', '=', 'Active')
                 ->where('Positn', 'like', '%MANAGER%')
                 ->orderBy('EmpID', 'asc')
@@ -621,7 +650,7 @@ END AS no_of_rd_days
 
                             TDTRBranch::create($data);
                         } else {
-                                $log->update(['timeid' => $time_id_set]);
+                            $log->update(['timeid' => $time_id_set]);
                         }
                     }
                     //end setting
