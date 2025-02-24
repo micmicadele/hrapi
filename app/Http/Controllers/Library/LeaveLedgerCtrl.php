@@ -493,7 +493,7 @@ class LeaveLedgerCtrl extends Controller
 
         $data_from_excel = $helper->extractExcel($request)->getData();
 
-        $requiredHeaders = ['vl', 'sl', 'empid'];
+        $requiredHeaders = ['remaining_sl', 'remaining_vl', 'empid', 'earned_sl', 'earned_vl', 'used_sl', 'used_vl'];
         // Check if data is an array and has at least one row
         if (!empty($data_from_excel)) {
             // Assume the first row contains the headers
@@ -521,13 +521,12 @@ class LeaveLedgerCtrl extends Controller
             foreach ($data_from_excel as $data) {
 
                 $data_array = (array) [
-                    'vlearned' => (is_array($data) && isset($data['vl'])) ? $data['vl'] : (is_object($data) && isset($data->vl) ? $data->vl : 0),
-                    'slearned' => (is_array($data) && isset($data['sl'])) ? $data['sl'] : (is_object($data) && isset($data->sl) ? $data->sl : 0),
-                    'slbalance' => (is_array($data) && isset($data['sl'])) ? $data['sl'] : (is_object($data) && isset($data->sl) ? $data->sl : 0),
-                    'vlbalance' => (is_array($data) && isset($data['vl'])) ? $data['vl'] : (is_object($data) && isset($data->vl) ? $data->vl : 0),
-
-                    'vlused' => 0,
-                    'slused' => 0,
+                    'vlearned' => (is_array($data) && isset($data['earned_vl'])) ? $data['earned_vl'] : (is_object($data) && isset($data->earned_vl) ? $data->earned_vl : 0),
+                    'slearned' => (is_array($data) && isset($data['earned_sl'])) ? $data['earned_sl'] : (is_object($data) && isset($data->earned_sl) ? $data->earned_sl : 0),
+                    'slbalance' => (is_array($data) && isset($data['remaining_sl'])) ? $data['remaining_sl'] : (is_object($data) && isset($data->remaining_sl) ? $data->remaining_sl : 0),
+                    'vlbalance' => (is_array($data) && isset($data['remaining_vl'])) ? $data['remaining_vl'] : (is_object($data) && isset($data->remaining_vl) ? $data->remaining_vl : 0),
+                    'vlused' => (is_array($data) && isset($data['used_vl'])) ? $data['used_vl'] : (is_object($data) && isset($data->used_vl) ? $data->used_vl : 0),
+                    'slused' => (is_array($data) && isset($data['used_sl'])) ? $data['used_sl'] : (is_object($data) && isset($data->used_sl) ? $data->used_sl : 0),
                     'remarks' => 'Uploaded Credits from Excel by ' . $request->UserID . ' - on ' . date('Y-m-d'),
                     'nyear' => $request->year,
                 ];
