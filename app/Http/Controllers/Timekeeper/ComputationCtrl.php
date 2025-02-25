@@ -243,7 +243,7 @@ class ComputationCtrl extends Controller
             $employee_details = $data_fetch->getEmployeeInformation($employee_id)->getData();
 
             //check logs if next day out then fix
-            $utility->arrangeLogs($employee_id, $date_periods);
+            //$utility->arrangeLogs($employee_id, $date_periods);
             //
 
             //get total credits remaining
