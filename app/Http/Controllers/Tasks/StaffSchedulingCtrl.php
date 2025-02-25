@@ -483,9 +483,12 @@ class StaffSchedulingCtrl extends Controller
                     'action' => 'required',
                 ]);
 
+                $location = last(explode(' - ', $value['division']));
+
+
                 $manager = EmployeeInformation::select('EmpID')
                     ->where('LevelID', '=', 2)
-                    ->where('Division', '=', $value['division'])
+                    ->where('Division', 'LIKE', '%' . $location . '%')
                     ->where('eRem', '=', 'Active')
                     ->where('Positn', 'like', '%MANAGER%')
                     ->orderBy('EmpID', 'asc')
@@ -571,6 +574,8 @@ class StaffSchedulingCtrl extends Controller
                     $description .= $sched->is_next_day == '1' ? '(Next Day Out) ' : '';
 
                     $time_is_set = false;
+                    $double_check_next_day = false;
+                    $next_day_is_checked = false;
                     // Loop through all days to build the schedule
                     foreach ($dayMapping as $dayNum => $daySuffix) {
                         if (in_array($dayNum, $restDays)) {
@@ -585,6 +590,21 @@ class StaffSchedulingCtrl extends Controller
                             if ($time_is_set == false) {
                                 $description .= ($sched->in1) . ' - ' . ($sched->out2 == '-' ? $sched->out1 :  $sched->out2) . ' ';
                                 $time_is_set = true;
+
+
+                                //check if schedule is next day
+                                if ($next_day_is_checked == false) {
+                                    $in = explode(":", $sched->in1);
+                                    $out = explode(":", $sched->out2 == '-' ? $sched->out1 :  $sched->out2);
+
+                                    $double_check_next_day = (int)$out[0] < (int)$in[0] ||
+                                        ((int)$out[0] == (int)$in[0] && (int)$out[1] < (int)$in[1]);
+
+                                    if ($double_check_next_day) {
+                                        $next_day_is_checked = true;
+                                        $sched->is_next_day = 1;
+                                    }
+                                }
                             }
                             // Working day: set time columns based on $sched
                             $newSchedule['timein' . $daySuffix . '1'] = ($sched->in1 == '-') ? null : date('Y-m-01') . ' ' . $sched->in1 . ':00';
@@ -592,6 +612,10 @@ class StaffSchedulingCtrl extends Controller
                             $newSchedule['timein' . $daySuffix . '2'] = ($sched->in2 == '-') ? null : date('Y-m-01') . ' ' . $sched->in2 . ':00';
                             $newSchedule['timeout' . $daySuffix . '2'] = ($sched->out2 == '-') ? null : date('Y-m-01') . ' ' . $sched->out2 . ':00';
                         }
+                    }
+
+                    if (!str_contains($description, 'Next Day Out') && $next_day_is_checked) {
+                        $description = '(Next Day Out) ' . $description;
                     }
 
                     // Check if the schedule already exists

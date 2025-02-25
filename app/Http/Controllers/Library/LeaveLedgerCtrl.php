@@ -510,7 +510,6 @@ class LeaveLedgerCtrl extends Controller
 
             // Check if all required headers are present
             $missingHeaders = array_diff($requiredHeaders, $headers);
-
             if (!empty($missingHeaders)) {
                 // Handle missing headers
                 return response()->json([
