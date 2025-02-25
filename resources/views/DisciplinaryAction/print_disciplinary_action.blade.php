@@ -26,7 +26,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
 
         footer {
             position: fixed;
-            bottom: 10px;
+            bottom: 20px;
             left: 0px;
             right: 0px;
             height: 130px;
@@ -255,7 +255,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                 @if (str_contains($head->penalty, 'SUSPENSION'))
                     <tr>
                         <td colspan=4>
-                            <font style='font-size:10px;'>
+                            <font style='font-size:15px;'>
                                 <b>*Policy Reminder:</b> <span style="font-style:italic;">It is stated in our policy
                                     that
                                     unserved suspension of resigned
