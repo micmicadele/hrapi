@@ -513,4 +513,139 @@ class UtilityCtrl extends Controller
         $pdf = Pdf::loadView('TimeKeeper.print_final_report', ['head' => $head, 'body' => $body])->setPaper('a4', 'landscape');
         return $pdf->stream('finalized_data-.' . $employee_id . '_for_' . $head['start_period'] . ".pdf"); // ->download
     }
+
+    public function arrangeLogs($employee_id, $date_periods)
+    {
+        $utility = new DataFetchCtrl();
+
+        $dtr = TDTRBranch::select('tDtrBranch.empid', 'tDtrBranch.in1', 'tDtrBranch.out1', 'tDtrBranch.in2', 'tDtrBranch.out2', 'tDtrBranch.trdate', 'lbTimeSched.NextDayLogOut', 'tDtrBranch.uniqueid')
+            ->leftJoin('lbTimeSched', 'lbTimeSched.timeid', '=', 'tDtrBranch.timeid')
+            ->where('tDtrBranch.empid', '=', $employee_id)
+            ->whereBetween('tDtrBranch.trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->orderBy('tDtrBranch.trdate', 'asc')
+            ->get();
+
+        foreach ($dtr as $index => $day) {
+
+            $main_day = (array) [
+                'in1' => $day['in1'] ?? null,
+                'out1' => $day['out1'] ?? null,
+                'in2' => $day['in2'] ?? null,
+                'out2' => $day['out2'] ?? null,
+            ];
+
+            $renderedLog1 = (is_null($day['in1']) || empty($day['in1'])) ? null : new DateTime($day['in1']);
+            $renderedLog2 = (is_null($day['out1']) || empty($day['out1'])) ? null : new DateTime($day['out1']);
+            $renderedLog3 = (is_null($day['in2']) || empty($day['in2'])) ? null : new DateTime($day['in2']);
+            $renderedLog4 = (is_null($day['out2']) || empty($day['out2'])) ? null : new DateTime($day['out2']);
+
+            // Collect logs
+            $logs = [
+                $renderedLog1,
+                $renderedLog2,
+                $renderedLog3,
+                $renderedLog4
+            ];
+
+            $min_and_max_logs = $utility->getMinAndMaxLogs($logs);
+
+            // Check if min and max are DateTime objects, skip if not
+            if (!($min_and_max_logs['min'] instanceof \DateTime) || !($min_and_max_logs['max'] instanceof \DateTime)) {
+                continue;
+            }
+
+            // Get the difference as a DateInterval
+            $interval = $min_and_max_logs['min']->diff($min_and_max_logs['max']);
+
+            // Convert the interval to hours
+            $hours = $interval->h + ($interval->days * 24);
+
+            // Check if duty spans 8 hours
+            if ($hours < 8) {
+                // Check if other logs are null
+                if ($min_and_max_logs['min'] == $min_and_max_logs['max'] ||  ((($interval->days * 24 * 60) + ($interval->h * 60) + $interval->i < 30))) {
+                    // Fetch the next day's in1 log if available
+                    $next_day = date('Y-m-d', strtotime('+1 day ', strtotime($day['trdate'])));
+
+                    $next_day_query = TDTRBranch::select('tDtrBranch.empid', 'tDtrBranch.in1', 'tDtrBranch.out1', 'tDtrBranch.in2', 'tDtrBranch.out2', 'tDtrBranch.trdate', 'tDtrBranch.uniqueid')
+                        ->where('tDtrBranch.empid', '=', $employee_id)
+                        ->where('tDtrBranch.trdate', '=', $next_day);
+
+                    $check_next_day_log = $next_day_query->first();
+
+                    if (!empty($check_next_day_log)) {
+
+                        $second_day = (array) [
+                            $check_next_day_log->in1,
+                            $check_next_day_log->out1,
+                            $check_next_day_log->in2,
+                            $check_next_day_log->out2,
+                        ];
+
+                        $updated = false;
+
+                        // Insert into the first null value if it exists
+                        foreach ($main_day as $key => $value) {
+                            if (is_null($value)) {
+                                $main_day[$key] = $check_next_day_log->in1;
+                                $updated = true;
+                                break; // Stop after filling the first null value
+                            }
+                        }
+
+                        // If no null value was found, replace the last value
+                        if (!$updated) {
+                            end($main_day); // Move internal pointer to the last element
+                            $last_key = key($main_day); // Get the key of the last element
+                            $main_day[$last_key] = $check_next_day_log->in1;
+                        }
+
+                        $new_array = [
+                            'in1' => null,
+                            'out1' => null,
+                            'in2' => null,
+                            'out2' => null,
+                        ];
+
+                        unset($second_day[0]);
+
+                        $filtered_logs = array_filter($second_day);
+                        //
+                        sort($filtered_logs);
+
+                        //sorted logs
+                        foreach ($filtered_logs as $key => $corrected_logs) {
+                            switch ($key) {
+                                case 0:
+                                    $new_array['in1'] = $corrected_logs;
+                                    break;
+                                case  1:
+                                    $new_array['out1'] = $corrected_logs;
+                                    break;
+                                case  2:
+                                    $new_array['in2'] = $corrected_logs;
+                                    break;
+                                case  3:
+                                    $new_array['out2'] = $corrected_logs;
+                                    break;
+                            }
+                        }
+
+                        $main_update = TDTRBranch::find($day['uniqueid']);
+
+                        // update main
+                        if (!empty($main_update)) {
+                            $main_update->update($main_day);
+                        }
+
+                        $second_update = TDTRBranch::find($check_next_day_log->uniqueid);
+                        //update second day
+                        if (!empty($second_update)) {
+                            $second_update->update($new_array);
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

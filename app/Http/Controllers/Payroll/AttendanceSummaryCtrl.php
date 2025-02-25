@@ -9,6 +9,7 @@ use App\Models\Libraries\Holiday;
 use App\Models\Libraries\LeaveHist;
 use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Other\Notification;
+use App\Models\PayrollExtraction\AdjustmentRequest;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\OTDetails;
@@ -20,6 +21,7 @@ use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\PayrollExtraction\tEmployee;
 use App\Models\PayrollExtraction\tEmployeeStatus;
 use App\Models\Reports\HRTmane;
+use App\Models\Tasks\AdjustmentDetails;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
 use Illuminate\Database\QueryException;
@@ -428,9 +430,11 @@ class AttendanceSummaryCtrl extends Controller
         $total_days_worked = (float) $employee_details->total_days - (float) $discreps;
 
         if (trim($employee_details->pay_freq) == 'Semi-Monthly') {
-            $check_if_new_hire = $this->isNewlyHired($employee_details, $total_rest_days);
+            $check_if_new_hire = $this->isNewlyHired($employee_details, $total_rest_days, $special_holiday, $legal_holiday);
 
             if (!empty($check_if_new_hire)) {
+                //must auto adjust
+
                 return $check_if_new_hire;
             }
         }
@@ -469,7 +473,46 @@ class AttendanceSummaryCtrl extends Controller
         return $final_data;
     }
 
-    public function isNewlyHired(object $employee_details, $total_rest_days)
+    // public function setAdjustment($EmpID, $UserID, $date_periods)
+    // {
+    //     $start = date('Y-m-d', strtotime('+1 month', strtotime($date_periods->start_period)));
+    //     $end = date('Y-m-d', strtotime('+1 month', strtotime($date_periods->start_period)));
+
+    //     $adjustment = AdjustmentRequest::create(
+    //         [
+    //             'dateencode' => date('Y-m-d h:i:s'),
+    //             'encodedby' => $UserID . ' | AUTO ADJUSTED BY ATTENDANCE SUMMARY | ' . date('h:i:s'),
+    //             'startperiod' => date('Y-m-d', $start),
+    //             'endperiod' => date('Y-m-d', $end),
+    //         ] +
+    //             $request->all(),
+    //     );
+
+    //     //insert into adjdetails
+    //     AdjustmentDetails::create(
+    //         [
+    //             'AdjID' => $adjustment->adjid,
+    //             'EmpID' => $EmpID,
+    //             'Approver' => 350,
+    //             'ApprLevel' => 2,
+    //             'Trdate' => $start,
+    //             'noted' => 'Auto Adjust from Attendance Summary',
+    //             'HrId' =>  $UserID,
+    //         ]
+    //     );
+
+    //     $history_data = (object) [
+    //         'program_name' => 'HRv2',
+    //         'action_type' => 'Adjustment Request Entry from Attendance Summary with ADJ#:' . $adjustment->adjid,
+    //         'UserID' => $UserID,
+    //     ];
+
+    //     $helper = new HelpersCtrl();
+
+    //     $helper->saveTransactionHistory($history_data);
+    // }
+
+    public function isNewlyHired(object $employee_details, $total_rest_days, $special_holiday, $legal_holiday)
     {
         $start_period = date('Y-m-15', strtotime($employee_details->date_periods->start_period));
         $end_period = date('Y-m-t', strtotime($start_period));
@@ -481,7 +524,7 @@ class AttendanceSummaryCtrl extends Controller
         $final_data = array(
             'empid' => trim($employee_details->empid),
             'wname' => trim($employee_details->wname),
-            'days_work' => $employee_details->total_days - $total_rest_days,
+            'days_work' => $employee_details->total_days - $special_holiday - $legal_holiday - $total_rest_days,
             'absent' => 0,
             'suspension' => 0,
             'late' => 0,
@@ -497,9 +540,9 @@ class AttendanceSummaryCtrl extends Controller
             'paternity_leave' => 0,
             'maternity_leave' => 0,
             'bereavement_leave' => 0,
-            'unrendered_SH' => 0,
+            'unrendered_SH' => $special_holiday,
             'rendered_SH' => 0,
-            'unrendered_LH' => 0,
+            'unrendered_LH' => $$legal_holiday,
             'rendered_LH' => 0,
             'rest_days' => $total_rest_days,
             'total' => $employee_details->total_days,

@@ -202,8 +202,8 @@ class ComputationCtrl extends Controller
     {
         set_time_limit(0);
 
-
         $helper = new HelpersCtrl();
+        $utility = new UtilityCtrl();
         $data_fetch = new DataFetchCtrl();
         $date_periods = $helper->dateRangeHandler((int) $year, (int) $month);
 
@@ -232,7 +232,7 @@ class ComputationCtrl extends Controller
 
         $history_data = (object) [
             'program_name' => 'HRv2 Time Keeper',
-            'action_type' => 'Extract Data of Employee #' . $employee_id,
+            'action_type' => 'Attempt Extraction of Employee #' . $employee_id,
             'UserID' => $UserID,
             'employee' => $employee_id,
         ];
@@ -241,6 +241,10 @@ class ComputationCtrl extends Controller
 
         try {
             $employee_details = $data_fetch->getEmployeeInformation($employee_id)->getData();
+
+            //check logs if next day out then fix
+            $utility->arrangeLogs($employee_id, $date_periods);
+            //
 
             //get total credits remaining
             $total_emergency_leave = (float) $data_fetch->getTotalEL($employee_id, $start_period->format('Y-m-d'));
@@ -799,6 +803,14 @@ class ComputationCtrl extends Controller
                 array_push($final_array, $data);
             }
 
+            $finished_extraction = (object) [
+                'program_name' => 'HRv2 Time Keeper',
+                'action_type' => 'Successful Extraction of Employee #' . $employee_id,
+                'UserID' => $UserID,
+                'employee' => $employee_id,
+            ];
+
+            $helper->saveTransactionHistory($finished_extraction);
             return response()->json(['rows' => $final_array, 'is_finalized' => 0]);
         } catch (Exception $e) {
             return $e;

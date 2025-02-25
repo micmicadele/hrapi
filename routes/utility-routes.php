@@ -65,6 +65,7 @@ Route::group(
                 Route::get('/getTotalEL/{employee_id}/{start_date}', [DataFetchCtrl::class, 'getTotalEL']);
                 Route::post('/check-unextracted-dtr', [ComputationCtrl::class, 'checkUnextracted']);
                 Route::post('/finalize-dtr', [ComputationCtrl::class, 'finalizeData']);
+                // Route::post('/arrange-logs/{employee_id}/{month}/{year}', [UtilityCtrl::class, 'arrangeLogs']);
                 Route::post('/sort-logs', [UtilityCtrl::class, 'sortLogs']);
             }
         );
