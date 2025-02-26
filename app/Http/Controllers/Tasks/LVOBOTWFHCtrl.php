@@ -135,21 +135,21 @@ class LVOBOTWFHCtrl extends Controller
 
                 $history_data->employee = $hist_data->EmpId;
 
-                $lv_types = (array) 
-                    [
-                        'VL' => 'VACATION LEAVE',
-                        'EL' => 'EMERGENCY LEAVE',
-                        'SL' => 'SICK LEAVE',
-                        'ML' => 'MATERNITY LEAVE',
-                        'PL' => 'PATERNITY LEAVE',
-                        'BL' => 'BEREAVEMENT LEAVE',
-                        'MCL' => 'MAGNA CARTA LEAVE',
-                    ];
-           
+                $lv_types = (array)
+                [
+                    'VL' => 'VACATION LEAVE',
+                    'EL' => 'EMERGENCY LEAVE',
+                    'SL' => 'SICK LEAVE',
+                    'ML' => 'MATERNITY LEAVE',
+                    'PL' => 'PATERNITY LEAVE',
+                    'BL' => 'BEREAVEMENT LEAVE',
+                    'MCL' => 'MAGNA CARTA LEAVE',
+                ];
+
                 $query = (array) [
                     'LV' => [
                         'query' => "EmpID = ? AND LvType = ? AND CAST(dFrom as date) = ? AND CAST(dTo as date) = ? AND NumDays = ? AND Description = ?",
-                        'params' => [$hist_data?->EmpId, isset($lv_types[trim($hist_data?->LeaveType)]) ? $lv_types[trim($hist_data?->LeaveType)] : '' , date('Y-m-d', strtotime($hist_data?->StartDate)), date('Y-m-d', strtotime($hist_data?->EndDate)), $hist_data?->NoOfDays, trim($hist_data?->Reason),],
+                        'params' => [$hist_data?->EmpId, isset($lv_types[trim($hist_data?->LeaveType)]) ? $lv_types[trim($hist_data?->LeaveType)] : '', date('Y-m-d', strtotime($hist_data?->StartDate)), date('Y-m-d', strtotime($hist_data?->EndDate)), $hist_data?->NoOfDays, trim($hist_data?->Reason),],
                     ],
                     'OBT' => [
                         'query' => "EmpID = ? AND DestLoc = ? AND OrigLoc = ? AND CAST(dFrom as date) = ? AND Description = ?",
