@@ -245,7 +245,6 @@ class ComputationCtrl extends Controller
             //check logs if next day out then fix
             //$utility->arrangeLogs($employee_id, $date_periods);
             //
-
             //get total credits remaining
             $total_emergency_leave = (float) $data_fetch->getTotalEL($employee_id, $start_period->format('Y-m-d'));
             $total_vacation_leave = (float) $employee_details->VL;
