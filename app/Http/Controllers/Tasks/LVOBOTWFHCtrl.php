@@ -145,26 +145,25 @@ class LVOBOTWFHCtrl extends Controller
                         'BL' => 'BEREAVEMENT LEAVE',
                         'MCL' => 'MAGNA CARTA LEAVE',
                     ];
-
+           
                 $query = (array) [
                     'LV' => [
                         'query' => "EmpID = ? AND LvType = ? AND CAST(dFrom as date) = ? AND CAST(dTo as date) = ? AND NumDays = ? AND Description = ?",
-                        'params' => [$hist_data->EmpId, $lv_types[trim($hist_data->LeaveType)], date('Y-m-d', strtotime($hist_data->StartDate)), date('Y-m-d', strtotime($hist_data->EndDate)), $hist_data->NoOfDays, trim($hist_data->Reason),],
+                        'params' => [$hist_data?->EmpId, isset($lv_types[trim($hist_data?->LeaveType)]) ?$lv_types[trim($hist_data?->LeaveType)] : '' , date('Y-m-d', strtotime($hist_data?->StartDate)), date('Y-m-d', strtotime($hist_data?->EndDate)), $hist_data?->NoOfDays, trim($hist_data?->Reason),],
                     ],
                     'OBT' => [
                         'query' => "EmpID = ? AND DestLoc = ? AND OrigLoc = ? AND CAST(dFrom as date) = ? AND Description = ?",
-                        'params' => [$hist_data->EmpId, trim($hist_data->Destination), trim($hist_data->Origin), date('Y-m-d', strtotime($hist_data->DepDate)), trim($hist_data->Purpose)],
+                        'params' => [$hist_data?->EmpId, trim($hist_data?->Destination), trim($hist_data?->Origin), date('Y-m-d', strtotime($hist_data?->DepDate)), trim($hist_data?->Purpose)],
                     ],
                     'OT' => [
                         'query' => "EmpID = ? AND CAST(tFrom as date) = ? AND CAST(tTo as date) =  AND OvPurpose = ?",
-                        'params' => [$hist_data->EmpId, date('Y-m-d', strtotime($hist_data->StartTime)), date('Y-m-d', strtotime($hist_data->EndTime)), trim($hist_data->Purpose)]
+                        'params' => [$hist_data?->EmpId, date('Y-m-d', strtotime($hist_data?->StartTime)), date('Y-m-d', strtotime($hist_data?->EndTime)), trim($hist_data?->Purpose)]
                     ],
                     'WFH' => [
                         'query' => "LEFT(Projcode, ?) = ? AND CAST(trdate as date) = ?",
-                        'params' => [strlen(trim($hist_data->EmpId)), trim($hist_data->EmpId), $hist_data->wfhDate]
+                        'params' => [strlen(trim($hist_data?->EmpId)), trim($hist_data?->EmpId), $hist_data?->wfhDate]
                     ],
                 ];
-
                 $forwardingAppr = (array) [
                     'LV' => 'tLBT_4ApprLv',
                     'OBT' => 'tLBT_4ApprOb',
