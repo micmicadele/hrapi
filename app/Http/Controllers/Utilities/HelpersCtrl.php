@@ -13,6 +13,7 @@ use App\Models\PayrollExtraction\PayMaster;
 use App\Models\PayrollExtraction\SMPayMaster;
 use App\Models\PayrollExtraction\tEmployee;
 use DateTime;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
@@ -345,6 +346,26 @@ class HelpersCtrl extends Controller
             return array_combine($headers, $row);
         }, $data);
 
+
+        foreach ($associativeData as $val) {
+
+            $data_to_update = (array) [
+                'slbalance' => floatval($val['remaining_sl']),
+                'slused' => floatval($val['used_sl']),
+            ];
+
+            // DB::beginTransaction();
+            // try {
+            //     LeaveHistory::where('empid', $val['EmpID'])
+            //         ->where('nyear', 2025)
+            //         ->update($data_to_update);
+
+            //     DB::commit();
+            // } catch (QueryException $e) {
+            //     DB::rollBack();
+            // }
+        }
+        return $associativeData;
         return response()->json($associativeData);
     }
 
