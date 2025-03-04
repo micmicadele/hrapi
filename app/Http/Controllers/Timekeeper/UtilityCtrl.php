@@ -42,57 +42,60 @@ class UtilityCtrl extends Controller
 
     public function sortLogs($EmpID, $date_periods)
     {
-        set_time_limit(0);
+        try {
+            $logs = TDTRBranch::select('tdtrbranch.empid', 'in1', 'out1', 'in2', 'out2', 'trdate', 'tdtrbranch.uniqueid')
+                ->where('tdtrbranch.empid', '=', $EmpID)
+                ->whereBetween('trdate', [date('Y-m-d', strtotime($date_periods->start_period)), date('Y-m-d', strtotime($date_periods->end_period))])
+                ->orderBy('trdate', 'asc')
+                ->get();
 
-        $logs = TDTRBranch::select('tdtrbranch.empid', 'in1', 'out1', 'in2', 'out2', 'trdate', 'tdtrbranch.uniqueid')
-            ->where('tdtrbranch.empid', '=', $EmpID)
-            ->whereBetween('trdate', [date('Y-m-d', strtotime($date_periods->start_period)), date('Y-m-d', strtotime($date_periods->end_period))])
-            ->orderBy('trdate', 'asc')
-            ->get();
+            foreach ($logs as $value) {
+                $logs_to_sort = (array)
+                [
+                    $value['in1'],
+                    $value['out1'],
+                    $value['in2'],
+                    $value['out2'],
+                ];
 
-        foreach ($logs as $value) {
-            $logs_to_sort = (array)
-            [
-                $value['in1'],
-                $value['out1'],
-                $value['in2'],
-                $value['out2'],
-            ];
+                $new_array = [
+                    'in1' => null,
+                    'out1' => null,
+                    'in2' => null,
+                    'out2' => null,
+                ];
 
-            $new_array = [
-                'in1' => null,
-                'out1' => null,
-                'in2' => null,
-                'out2' => null,
-            ];
+                $filtered_logs = array_filter($logs_to_sort);
+                //
+                sort($filtered_logs);
 
-            $filtered_logs = array_filter($logs_to_sort);
-            //
-            sort($filtered_logs);
+                //sorted logs
+                foreach ($filtered_logs as $key => $corrected_logs) {
 
-            //sorted logs
-            foreach ($filtered_logs as $key => $corrected_logs) {
-
-                switch ($key) {
-                    case 0:
-                        $new_array['in1'] = $corrected_logs;
-                        break;
-                    case  1:
-                        $new_array['out1'] = $corrected_logs;
-                        break;
-                    case  2:
-                        $new_array['in2'] = $corrected_logs;
-                        break;
-                    case  3:
-                        $new_array['out2'] = $corrected_logs;
-                        break;
+                    switch ($key) {
+                        case 0:
+                            $new_array['in1'] = $corrected_logs;
+                            break;
+                        case  1:
+                            $new_array['out1'] = $corrected_logs;
+                            break;
+                        case  2:
+                            $new_array['in2'] = $corrected_logs;
+                            break;
+                        case  3:
+                            $new_array['out2'] = $corrected_logs;
+                            break;
+                    }
                 }
-            }
 
-            TDTRBranch::where('uniqueid', '=', $value['uniqueid'])
-                ->where('empid', '=', $value['empid'])
-                ->where('trdate', '=', $value['trdate'])
-                ->update($new_array);
+                TDTRBranch::where('uniqueid', '=', $value['uniqueid'])
+                    ->where('empid', '=', $value['empid'])
+                    ->where('trdate', '=', $value['trdate'])
+                    ->update($new_array);
+            }
+            return true;
+        } catch (QueryException $e) {
+            return false;
         }
     }
 
@@ -513,148 +516,154 @@ class UtilityCtrl extends Controller
 
     public function arrangeLogs($employee_id, $date_periods)
     {
-        set_time_limit(0);
         $utility = new DataFetchCtrl();
 
         $beginning_date = new DateTime($date_periods->start_period);
         $ending_date = new DateTime($date_periods->end_period);
+        $ending_date->modify('+1 day');
 
-        while ($beginning_date <= $ending_date) {
+        try {
 
-            $current_date = $beginning_date->format('Y-m-d');
+            while ($beginning_date < $ending_date) {
 
-            $day = TDTRBranch::select('tDtrBranch.empid', 'tDtrBranch.in1', 'tDtrBranch.out1', 'tDtrBranch.in2', 'tDtrBranch.out2', 'tDtrBranch.trdate', 'lbTimeSched.NextDayLogOut', 'tDtrBranch.uniqueid')
-                ->leftJoin('lbTimeSched', 'lbTimeSched.timeid', '=', 'tDtrBranch.timeid')
-                ->where('tDtrBranch.empid', '=', $employee_id)
-                ->whereDate('tDtrBranch.trdate', $current_date)
-                ->orderBy('tDtrBranch.trdate', 'asc')
-                ->first();
+                $current_date = $beginning_date->format('Y-m-d');
 
-            if (empty($day)) {
-                continue;
-            }
+                $day = TDTRBranch::select('tDtrBranch.empid', 'tDtrBranch.in1', 'tDtrBranch.out1', 'tDtrBranch.in2', 'tDtrBranch.out2', 'tDtrBranch.trdate', 'lbTimeSched.NextDayLogOut', 'tDtrBranch.uniqueid')
+                    ->leftJoin('lbTimeSched', 'lbTimeSched.timeid', '=', 'tDtrBranch.timeid')
+                    ->where('tDtrBranch.empid', '=', $employee_id)
+                    ->whereDate('tDtrBranch.trdate', $current_date)
+                    ->orderBy('tDtrBranch.trdate', 'asc')
+                    ->first();
 
-            $main_day = (array) [
-                'in1' => $day?->in1,
-                'out1' => $day?->out1,
-                'in2' => $day?->in2,
-                'out2' => $day?->out2,
-            ];
+                if (empty($day)) {
+                    continue;
+                }
 
-            $renderedLog1 = (is_null($day?->in1) || empty($day?->in1)) ? null : new DateTime($day?->in1);
-            $renderedLog2 = (is_null($day?->out1) || empty($day?->out1)) ? null : new DateTime($day?->out1);
-            $renderedLog3 = (is_null($day?->in2) || empty($day?->in2)) ? null : new DateTime($day?->in2);
-            $renderedLog4 = (is_null($day?->out2) || empty($day?->out2)) ? null : new DateTime($day?->out2);
+                $main_day = (array) [
+                    'in1' => $day?->in1,
+                    'out1' => $day?->out1,
+                    'in2' => $day?->in2,
+                    'out2' => $day?->out2,
+                ];
 
-            // Collect logs
-            $logs = [
-                $renderedLog1,
-                $renderedLog2,
-                $renderedLog3,
-                $renderedLog4
-            ];
+                $renderedLog1 = (is_null($day?->in1) || empty($day?->in1)) ? null : new DateTime($day?->in1);
+                $renderedLog2 = (is_null($day?->out1) || empty($day?->out1)) ? null : new DateTime($day?->out1);
+                $renderedLog3 = (is_null($day?->in2) || empty($day?->in2)) ? null : new DateTime($day?->in2);
+                $renderedLog4 = (is_null($day?->out2) || empty($day?->out2)) ? null : new DateTime($day?->out2);
 
-            $min_and_max_logs = $utility->getMinAndMaxLogs($logs);
+                // Collect logs
+                $logs = [
+                    $renderedLog1,
+                    $renderedLog2,
+                    $renderedLog3,
+                    $renderedLog4
+                ];
 
-            // Check if min and max are DateTime objects, skip if not
-            if (!($min_and_max_logs['min'] instanceof \DateTime) || !($min_and_max_logs['max'] instanceof \DateTime)) {
-                continue;
-            }
+                $min_and_max_logs = $utility->getMinAndMaxLogs($logs);
 
-            // Get the difference as a DateInterval
-            $interval = $min_and_max_logs['min']->diff($min_and_max_logs['max']);
+                // Check if min and max are DateTime objects, skip if not
+                if (!($min_and_max_logs['min'] instanceof \DateTime) || !($min_and_max_logs['max'] instanceof \DateTime)) {
+                    continue;
+                }
 
-            // Convert the interval to hours
-            $hours = $interval->h + ($interval->days * 24);
+                // Get the difference as a DateInterval
+                $interval = $min_and_max_logs['min']->diff($min_and_max_logs['max']);
 
-            // Check if duty spans 8 hours
-            if ($hours < 8) {
-                // Check if other logs are null
-                if ($min_and_max_logs['min'] == $min_and_max_logs['max'] ||  ((($interval->days * 24 * 60) + ($interval->h * 60) + $interval->i < 30))) {
-                    // Fetch the next day's in1 log if available
-                    $next_day = date('Y-m-d', strtotime('+1 day ', strtotime($day['trdate'])));
+                // Convert the interval to hours
+                $hours = $interval->h + ($interval->days * 24);
 
-                    $next_day_query = TDTRBranch::select('tDtrBranch.empid', 'tDtrBranch.in1', 'tDtrBranch.out1', 'tDtrBranch.in2', 'tDtrBranch.out2', 'tDtrBranch.trdate', 'tDtrBranch.uniqueid')
-                        ->where('tDtrBranch.empid', '=', $employee_id)
-                        ->where('tDtrBranch.trdate', '=', $next_day);
+                // Check if duty spans 8 hours
+                if ($hours < 8) {
+                    // Check if other logs are null
+                    if ($min_and_max_logs['min'] == $min_and_max_logs['max'] ||  ((($interval->days * 24 * 60) + ($interval->h * 60) + $interval->i < 30))) {
+                        // Fetch the next day's in1 log if available
+                        $next_day = date('Y-m-d', strtotime('+1 day ', strtotime($day['trdate'])));
 
-                    $check_next_day_log = $next_day_query->first();
+                        $next_day_query = TDTRBranch::select('tDtrBranch.empid', 'tDtrBranch.in1', 'tDtrBranch.out1', 'tDtrBranch.in2', 'tDtrBranch.out2', 'tDtrBranch.trdate', 'tDtrBranch.uniqueid')
+                            ->where('tDtrBranch.empid', '=', $employee_id)
+                            ->where('tDtrBranch.trdate', '=', $next_day);
 
-                    if (!empty($check_next_day_log)) {
+                        $check_next_day_log = $next_day_query->first();
 
-                        $second_day = (array) [
-                            $check_next_day_log->in1,
-                            $check_next_day_log->out1,
-                            $check_next_day_log->in2,
-                            $check_next_day_log->out2,
-                        ];
+                        if (!empty($check_next_day_log)) {
 
-                        $updated = false;
+                            $second_day = (array) [
+                                $check_next_day_log->in1,
+                                $check_next_day_log->out1,
+                                $check_next_day_log->in2,
+                                $check_next_day_log->out2,
+                            ];
 
-                        // Insert into the first null value if it exists
-                        foreach ($main_day as $key => $value) {
-                            if (is_null($value)) {
-                                $main_day[$key] = $check_next_day_log->in1;
-                                $updated = true;
-                                break; // Stop after filling the first null value
+                            $updated = false;
+
+                            // Insert into the first null value if it exists
+                            foreach ($main_day as $key => $value) {
+                                if (is_null($value)) {
+                                    $main_day[$key] = $check_next_day_log->in1;
+                                    $updated = true;
+                                    break; // Stop after filling the first null value
+                                }
                             }
-                        }
 
-                        // If no null value was found, replace the last value
-                        if (!$updated) {
-                            end($main_day); // Move internal pointer to the last element
-                            $last_key = key($main_day); // Get the key of the last element
-                            $main_day[$last_key] = $check_next_day_log->in1;
-                        }
-
-                        $new_array = [
-                            'in1' => null,
-                            'out1' => null,
-                            'in2' => null,
-                            'out2' => null,
-                        ];
-
-                        unset($second_day[0]);
-
-                        $filtered_logs = array_filter($second_day);
-                        //
-                        sort($filtered_logs);
-
-                        //sorted logs
-                        foreach ($filtered_logs as $key => $corrected_logs) {
-                            switch ($key) {
-                                case 0:
-                                    $new_array['in1'] = $corrected_logs;
-                                    break;
-                                case  1:
-                                    $new_array['out1'] = $corrected_logs;
-                                    break;
-                                case  2:
-                                    $new_array['in2'] = $corrected_logs;
-                                    break;
-                                case  3:
-                                    $new_array['out2'] = $corrected_logs;
-                                    break;
+                            // If no null value was found, replace the last value
+                            if (!$updated) {
+                                end($main_day); // Move internal pointer to the last element
+                                $last_key = key($main_day); // Get the key of the last element
+                                $main_day[$last_key] = $check_next_day_log->in1;
                             }
-                        }
 
-                        $main_update = TDTRBranch::find($day?->uniqueid);
+                            $new_array = [
+                                'in1' => null,
+                                'out1' => null,
+                                'in2' => null,
+                                'out2' => null,
+                            ];
 
-                        // update main
-                        if (!empty($main_update)) {
-                            $main_update->update($main_day);
-                        }
+                            unset($second_day[0]);
 
-                        $second_update = TDTRBranch::find($check_next_day_log->uniqueid);
-                        //update second day
-                        if (!empty($second_update)) {
-                            $second_update->update($new_array);
+                            $filtered_logs = array_filter($second_day);
+                            //
+                            sort($filtered_logs);
+
+                            //sorted logs
+                            foreach ($filtered_logs as $key => $corrected_logs) {
+                                switch ($key) {
+                                    case 0:
+                                        $new_array['in1'] = $corrected_logs;
+                                        break;
+                                    case  1:
+                                        $new_array['out1'] = $corrected_logs;
+                                        break;
+                                    case  2:
+                                        $new_array['in2'] = $corrected_logs;
+                                        break;
+                                    case  3:
+                                        $new_array['out2'] = $corrected_logs;
+                                        break;
+                                }
+                            }
+
+                            $main_update = TDTRBranch::find($day?->uniqueid);
+
+                            // update main
+                            if (!empty($main_update)) {
+                                $main_update->update($main_day);
+                            }
+
+                            $second_update = TDTRBranch::find($check_next_day_log->uniqueid);
+                            //update second day
+                            if (!empty($second_update)) {
+                                $second_update->update($new_array);
+                            }
                         }
                     }
                 }
+                // add day
+                $beginning_date->modify('+1 day');
             }
-            // add day
-            $beginning_date->modify('+1 day');
+            return true;
+        } catch (QueryException $e) {
+            return false;
         }
     }
 }

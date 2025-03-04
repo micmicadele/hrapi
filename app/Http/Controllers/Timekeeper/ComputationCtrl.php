@@ -242,9 +242,17 @@ class ComputationCtrl extends Controller
         try {
             $employee_details = $data_fetch->getEmployeeInformation($employee_id)->getData();
 
+            if (empty($employee_details)) {
+                return response()->json(['message' => 'Employee not found.'], 404);
+            }
+
             //check logs if next day out then fix
-            $utility->arrangeLogs($employee_id, $date_periods);
-            $utility->sortLogs($employee_id, $date_periods);
+            $is_arranged = $utility->arrangeLogs($employee_id, $date_periods);
+            $is_sorted = $utility->sortLogs($employee_id, $date_periods);
+
+            if (!$is_arranged || !$is_sorted) {
+                return response()->json(['message' => 'Logs are not arranged properly, please try again.'], 400);
+            }
 
             //get total credits remaining
             $total_emergency_leave = (float) $data_fetch->getTotalEL($employee_id, $start_period->format('Y-m-d'));
