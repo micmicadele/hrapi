@@ -513,6 +513,7 @@ class UtilityCtrl extends Controller
 
     public function arrangeLogs($employee_id, $date_periods)
     {
+        set_time_limit(0);
         $utility = new DataFetchCtrl();
 
         $beginning_date = new DateTime($date_periods->start_period);
