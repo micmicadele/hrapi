@@ -40,15 +40,14 @@ class UtilityCtrl extends Controller
         'TimeID.required' => 'Please indicate Time ID!',
     ];
 
-    public function sortLogs(Request $request)
+    public function sortLogs($EmpID, $date_periods)
     {
         set_time_limit(0);
 
-
         $logs = TDTRBranch::select('tdtrbranch.empid', 'in1', 'out1', 'in2', 'out2', 'trdate', 'tdtrbranch.uniqueid')
-            ->leftJoin('tEmployee', 'tdtrbranch.empid', '=', 'tEmployee.EmpID')
-            ->where('tEmployee.Division', '=', 'Eternal Gardens - Head Office')
-            ->where('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
+            ->where('tEmployee.EmpID', '=', $EmpID)
+            ->whereBetween('trdate', [date('Y-m-d', strtotime($date_periods->start_period)), date('Y-m-d', strtotime($date_periods->end_period))])
+            ->orderBy('trdate', 'asc')
             ->get();
 
         foreach ($logs as $value) {
@@ -95,8 +94,6 @@ class UtilityCtrl extends Controller
                 ->where('trdate', '=', $value['trdate'])
                 ->update($new_array);
         }
-
-        return response()->json(['message' => 'Sorting Success']);
     }
 
     public function updateLogs(Request $request)
@@ -518,26 +515,35 @@ class UtilityCtrl extends Controller
     {
         $utility = new DataFetchCtrl();
 
-        $dtr = TDTRBranch::select('tDtrBranch.empid', 'tDtrBranch.in1', 'tDtrBranch.out1', 'tDtrBranch.in2', 'tDtrBranch.out2', 'tDtrBranch.trdate', 'lbTimeSched.NextDayLogOut', 'tDtrBranch.uniqueid')
-            ->leftJoin('lbTimeSched', 'lbTimeSched.timeid', '=', 'tDtrBranch.timeid')
-            ->where('tDtrBranch.empid', '=', $employee_id)
-            ->whereBetween('tDtrBranch.trdate', [$date_periods->start_period, $date_periods->end_period])
-            ->orderBy('tDtrBranch.trdate', 'asc')
-            ->get();
+        $beginning_date = new DateTime($date_periods->start_period);
+        $ending_date = new DateTime($date_periods->end_period);
 
-        foreach ($dtr as $index => $day) {
+        while ($beginning_date <= $ending_date) {
+
+            $current_date = $beginning_date->format('Y-m-d');
+
+            $day = TDTRBranch::select('tDtrBranch.empid', 'tDtrBranch.in1', 'tDtrBranch.out1', 'tDtrBranch.in2', 'tDtrBranch.out2', 'tDtrBranch.trdate', 'lbTimeSched.NextDayLogOut', 'tDtrBranch.uniqueid')
+                ->leftJoin('lbTimeSched', 'lbTimeSched.timeid', '=', 'tDtrBranch.timeid')
+                ->where('tDtrBranch.empid', '=', $employee_id)
+                ->whereDate('tDtrBranch.trdate', $current_date)
+                ->orderBy('tDtrBranch.trdate', 'asc')
+                ->first();
+
+            if (empty($day)) {
+                continue;
+            }
 
             $main_day = (array) [
-                'in1' => $day['in1'] ?? null,
-                'out1' => $day['out1'] ?? null,
-                'in2' => $day['in2'] ?? null,
-                'out2' => $day['out2'] ?? null,
+                'in1' => $day?->in1,
+                'out1' => $day?->out1,
+                'in2' => $day?->in2,
+                'out2' => $day?->out2,
             ];
 
-            $renderedLog1 = (is_null($day['in1']) || empty($day['in1'])) ? null : new DateTime($day['in1']);
-            $renderedLog2 = (is_null($day['out1']) || empty($day['out1'])) ? null : new DateTime($day['out1']);
-            $renderedLog3 = (is_null($day['in2']) || empty($day['in2'])) ? null : new DateTime($day['in2']);
-            $renderedLog4 = (is_null($day['out2']) || empty($day['out2'])) ? null : new DateTime($day['out2']);
+            $renderedLog1 = (is_null($day?->in1) || empty($day?->in1)) ? null : new DateTime($day?->in1);
+            $renderedLog2 = (is_null($day?->out1) || empty($day?->out1)) ? null : new DateTime($day?->out1);
+            $renderedLog3 = (is_null($day?->in2) || empty($day?->in2)) ? null : new DateTime($day?->in2);
+            $renderedLog4 = (is_null($day?->out2) || empty($day?->out2)) ? null : new DateTime($day?->out2);
 
             // Collect logs
             $logs = [
@@ -631,7 +637,7 @@ class UtilityCtrl extends Controller
                             }
                         }
 
-                        $main_update = TDTRBranch::find($day['uniqueid']);
+                        $main_update = TDTRBranch::find($day?->uniqueid);
 
                         // update main
                         if (!empty($main_update)) {
@@ -646,6 +652,8 @@ class UtilityCtrl extends Controller
                     }
                 }
             }
+            // add day
+            $beginning_date->modify('+1 day');
         }
     }
 }
