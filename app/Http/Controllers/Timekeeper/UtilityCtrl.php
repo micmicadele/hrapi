@@ -45,7 +45,7 @@ class UtilityCtrl extends Controller
         set_time_limit(0);
 
         $logs = TDTRBranch::select('tdtrbranch.empid', 'in1', 'out1', 'in2', 'out2', 'trdate', 'tdtrbranch.uniqueid')
-            ->where('tEmployee.EmpID', '=', $EmpID)
+            ->where('tdtrbranch.empid', '=', $EmpID)
             ->whereBetween('trdate', [date('Y-m-d', strtotime($date_periods->start_period)), date('Y-m-d', strtotime($date_periods->end_period))])
             ->orderBy('trdate', 'asc')
             ->get();
