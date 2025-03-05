@@ -10,6 +10,7 @@ use App\Models\Libraries\ApprovedOvertime;
 use App\Models\Libraries\ApprovedWFH;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
+use App\Models\PayrollExtraction\LVMgt;
 use App\Models\PayrollExtraction\OTDetails;
 use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\TKRemarks;
@@ -577,8 +578,10 @@ class UtilityCtrl extends Controller
             // Convert the interval to hours
             $hours = $interval->h + ($interval->days * 24);
 
+            $has_filed_leave_or_ob = $this->getFiledApplications($employee_id, $current_date);
+
             // Check if duty spans 8 hours
-            if ($hours < 8 && $day->NextDayLogOut == 1) {
+            if ($hours < 6 && $day->NextDayLogOut == 1 && !$has_filed_leave_or_ob) {
                 // Check if other logs are null
                 if ($min_and_max_logs['min'] == $min_and_max_logs['max'] ||  (((($interval->days * 24 * 60) + ($interval->h * 60) + $interval->i) < 30))) {
                     // Fetch the next day's in1 log if available
@@ -665,5 +668,30 @@ class UtilityCtrl extends Controller
             }
         }
         return true;
+    }
+
+    public function getFiledApplications($EmpID, $date)
+    {
+        $status = false;
+
+        $leave = LVMgt::select()
+            ->where('EmpID', '=', $EmpID)
+            ->whereRaw('? between CAST(dFrom as DATE) and CAST(dTo as DATE)', [$date])
+            ->where('is_deleted', '=', '0')
+            ->orderBy('dFrom', 'asc')
+            ->first();
+
+        $ob = ApprovedOB::select('EmpID')
+            ->where('EmpID', '=', $EmpID)
+            ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(dArvDate AS DATE)', [$date])
+            ->where('is_deleted', '=', '0')
+            ->orderBy('dDepDate', 'asc')
+            ->first();
+
+        if (!empty($leave) || !empty($ob)) {
+            $status = true;
+        }
+
+        return $status;
     }
 }
