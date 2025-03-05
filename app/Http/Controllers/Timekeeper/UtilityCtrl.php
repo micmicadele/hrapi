@@ -578,9 +578,9 @@ class UtilityCtrl extends Controller
             $hours = $interval->h + ($interval->days * 24);
 
             // Check if duty spans 8 hours
-            if ($hours < 8) {
+            if ($hours < 8 && $day->NextDayLogOut == 1) {
                 // Check if other logs are null
-                if ($min_and_max_logs['min'] == $min_and_max_logs['max'] ||  ((($interval->days * 24 * 60) + ($interval->h * 60) + $interval->i < 30))) {
+                if ($min_and_max_logs['min'] == $min_and_max_logs['max'] ||  (((($interval->days * 24 * 60) + ($interval->h * 60) + $interval->i) < 30))) {
                     // Fetch the next day's in1 log if available
                     $next_day = date('Y-m-d', strtotime('+1 day ', strtotime($day['trdate'])));
 
