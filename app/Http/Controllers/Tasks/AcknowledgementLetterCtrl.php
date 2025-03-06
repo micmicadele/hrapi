@@ -32,7 +32,7 @@ class AcknowledgementLetterCtrl extends Controller
             ->where('EmpID', '=', $empid)
             ->first();
 
-        $separation_date = tEmployeeStatus::select('separation')
+        $separation_date = tEmployeeStatus::select('separation', 'reason')
             ->where('EmpID', '=', $empid)
             ->whereNotNull('separation')
             ->orderBy('uid', 'desc')
@@ -43,6 +43,7 @@ class AcknowledgementLetterCtrl extends Controller
         }
 
         $employee_info->separatedate = $separation_date->separation;
+        $employee_info->separatereason = str_contains(strtolower(trim($separation_date->reason)), 'retire') ? ($language == 'english' ? 'retirement' : 'pagreretiro') : ($language == 'english' ? 'resignation' : 'pagbitiw');
         $employee_info->interview_status = $interview_status;
         $employee_info->interviewdate = $interview_date;
         $employee_info->meetingid = $meeting_id;
@@ -81,7 +82,7 @@ class AcknowledgementLetterCtrl extends Controller
             return response()->json(['message' => 'No payroll status with separation date encoded.'], 400);
         }
 
-        if(trim($employee_info->Division) == 'Eternal Gardens - Head Office' && $type == 'br') {
+        if (trim($employee_info->Division) == 'Eternal Gardens - Head Office' && $type == 'br') {
             return response()->json(['status' => 'no']);
         }
 
