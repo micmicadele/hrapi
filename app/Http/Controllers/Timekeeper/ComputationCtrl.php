@@ -126,7 +126,7 @@ class ComputationCtrl extends Controller
         }
 
         //if not yet finalized then continue
-        $data = TDTRBranch::select('tDtrBranch.*')
+        $data = TDTRBranch::select('tDtrBranch.*', DB::raw("CONCAT(RTRIM(tEmployee.Lname), ', ',RTRIM(tEmployee.Fname)) as name"))
             ->leftJoin('tEmployee', 'tDtrBranch.empid', '=', 'tEmployee.EmpID')
             ->where('tEmployee.Division', '=', trim($request->division))
             ->where('tEmployee.PayFreq', '=', trim($request->PayFreq))
@@ -136,9 +136,12 @@ class ComputationCtrl extends Controller
             ->orderBy('tDtrBranch.trdate', 'asc')
             ->get();
 
+        $employees_finalized = [];
+
         if (count($data) > 0) {
-            DB::beginTransaction();
+
             try {
+                DB::beginTransaction();
                 foreach ($data as $value) {
 
                     $curr_row = TDTRBranch::find($value['uniqueid']);
@@ -173,9 +176,21 @@ class ComputationCtrl extends Controller
                         "Remarks" => trim($data_fetch->getTKRemarks($value['empid'], $value['trdate'])?->remarks),
                     ];
 
-                    TempDTRFinal::create($dtr);
+                    $check_if_existing = TempDTRFinal::select('empid')
+                        ->where('empid', '=', $value['empid'])
+                        ->whereDate('trdate', '=', $value['trdate'])
+                        ->orderBy('trdate')
+                        ->first();
+
+                    if (empty($check_if_existing)) {
+                        TempDTRFinal::create($dtr);
+
+                        if (!array_search($value['empid'], array_column($employees_finalized, 'empid'))) {
+                            $employees_finalized[] = ['empid' => $value['empid'], 'name' => $value['name']];
+                        }
+                    }
+
                     $curr_row->update(['posted' => 1]);
-                    DB::commit();
                 }
 
                 $history_data = (object) [
@@ -187,8 +202,9 @@ class ComputationCtrl extends Controller
 
                 $helper->saveTransactionHistory($history_data);
 
-
-                return response()->json(['message' => 'The DTR for ' . trim($request->division) . ' has been Finalized']);
+                //commit data
+                DB::commit();
+                return response()->json(['message' => 'The DTR for ' . trim($request->division) . ' has been Finalized', 'employees' => $employees_finalized]);
             } catch (Exception $e) {
                 DB::rollback();
                 return response()->json($e, 400);

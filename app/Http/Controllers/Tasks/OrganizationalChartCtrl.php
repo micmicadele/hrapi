@@ -121,9 +121,6 @@ class OrganizationalChartCtrl extends Controller
 
     public function store(Request $request)
     {
-        date_default_timezone_set("Asia/Singapore");
-        //Validate Form Data before trying to save
-
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
         if ($validator->fails()) {
