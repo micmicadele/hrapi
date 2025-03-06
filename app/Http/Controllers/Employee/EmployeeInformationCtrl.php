@@ -87,6 +87,7 @@ class EmployeeInformationCtrl extends Controller
         'eStatus',
         'eRem',
         'dHired',
+        'job_classification',
         'PinCde',
         'LevelID',
         'TimeID',

@@ -421,6 +421,7 @@ class AttendanceSummaryCtrl extends Controller
         // if (trim($employee_details->pay_freq) == 'Semi-Monthly') {
         //     $less_8_discreps = $ot_rendered['rd_less_8_ot'] + $ot_rendered['legal_less_8_ot']  + $ot_rendered['special_less_8_ot'];
         // }
+
         $discreps = $sum_val->sum_absent + $total_ob + $sum_val->sum_sus + $total_rest_days +
             $sum_val->sum_vl + $sum_val->sum_el + $sum_val->sum_sl + $sum_val->sum_bl + $total_wfh + $sum_val->sum_ml +
             $sum_val->sum_pl + $special_holiday + $legal_holiday + $ot_rendered['legal_ot'] + $ot_rendered['special_ot'] +
@@ -434,7 +435,7 @@ class AttendanceSummaryCtrl extends Controller
 
             if (!empty($check_if_new_hire)) {
                 //must auto adjust
-
+                //if included in payroll for
                 return $check_if_new_hire;
             }
         }

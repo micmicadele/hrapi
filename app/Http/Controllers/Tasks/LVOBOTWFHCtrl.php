@@ -77,7 +77,7 @@ class LVOBOTWFHCtrl extends Controller
 
         $history_data = (object) [
             'program_name' => 'HRv2 LVOBOTWFH Monitoring',
-            'action_type' => 'Removal of Record',
+            'action_type' => 'Removal of Record ' . $request->RecordNo . ' - ' . $request->type,
             'UserID' => $request?->UserID,
             'employee' => null,
         ];

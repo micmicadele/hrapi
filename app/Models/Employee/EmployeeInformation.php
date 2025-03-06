@@ -104,6 +104,7 @@ class EmployeeInformation extends Model
         'atmgroup',
         'email_payslip',
         'img_src',
+        'job_classification',
     ];
 
     public $timestamps = false;
