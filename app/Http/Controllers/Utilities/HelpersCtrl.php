@@ -108,14 +108,14 @@ class HelpersCtrl extends Controller
 
     public function saveTransactionHistory(object $data)
     {
-
         //save history of action with date and time and program name (add empid in future)
         HistoryTracker::create([
             'program_name' => $data->program_name,
             'action_type' => $data->action_type,
             'dateandtime' => date('Y-m-d h:i:s'),
             'empid' => $data->UserID,
-            // 'employee' => !is_null($data?->employee) ? $data?->employee : null,
+            'employee' => isset($data?->employee) ? $data?->employee : null,
+            'transaction_date' => isset($data?->transaction_date) ? $data?->transaction_date : null,
         ]);
     }
 
