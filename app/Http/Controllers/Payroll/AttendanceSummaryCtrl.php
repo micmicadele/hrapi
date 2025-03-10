@@ -543,7 +543,7 @@ class AttendanceSummaryCtrl extends Controller
             'bereavement_leave' => 0,
             'unrendered_SH' => $special_holiday,
             'rendered_SH' => 0,
-            'unrendered_LH' => $$legal_holiday,
+            'unrendered_LH' => $legal_holiday,
             'rendered_LH' => 0,
             'rest_days' => $total_rest_days,
             'total' => $employee_details->total_days,
