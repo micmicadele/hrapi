@@ -815,6 +815,6 @@ Route::group(
 // Route::group(
 //     ['prefix' => 'test'],
 //     function () {
-//         Route::post('/save', [SuspensionEntryCtrl::class, 'createHistEntry']);
+//         Route::post('/save', [HelpersCtrl::class, 'getYearsWorked']);
 //     }
 // );

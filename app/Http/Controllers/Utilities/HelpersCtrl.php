@@ -13,6 +13,7 @@ use App\Models\PayrollExtraction\PayMaster;
 use App\Models\PayrollExtraction\SMPayMaster;
 use App\Models\PayrollExtraction\tEmployee;
 use DateTime;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
@@ -419,5 +420,30 @@ class HelpersCtrl extends Controller
         }
 
         return $data;
+    }
+
+    public function getYearsWorked()
+    {
+        $currentDate = new DateTime();
+        $employees = EmployeeInformation::selectRaw("EmpID, CONCAT(RTRIM(Lname), ', ',RTRIM(Fname)) as Name, CAST(dHired as date) as Date_Hired, RTRIM(Division) as Division")
+            ->where('EmpID', '<', 4000)
+            ->whereDate('dHired', '<', '2025-02-01')
+            ->orderBy('Division', 'asc')
+            ->orderBy('Wname', 'asc')
+            ->get();
+
+        foreach ($employees as $ee) {
+
+            $dateHired = new DateTime($ee->Date_Hired);
+
+            $interval = $this->getInfoBetweenDate($dateHired->format('Y-m-d'), $currentDate->format('Y-m-d'));
+
+            $monthDiff = $interval->format('%m');
+            $yearDiff = $interval->format('%y');
+
+            $ee->Years_Worked = round($yearDiff + ($monthDiff / 12), 3);
+        }
+
+        return $employees;
     }
 }

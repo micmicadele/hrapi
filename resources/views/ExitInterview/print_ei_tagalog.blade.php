@@ -80,7 +80,8 @@
             </p>
 
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
-                Ito ay tungkol sa pagtanggap namin sa iyong pagreretiro sa tungkulin bilang <b> {{ $head->Positn }}</b>
+                Ito ay tungkol sa pagtanggap namin sa iyong {{ $head->separatereason }} sa tungkulin bilang <b>
+                    {{ $head->Positn }}</b>
                 ng {{ $head->Division }}, epektibo ang ika-huling araw sa iyong trabaho sa
                 <b> {{ date('F d, Y', strtotime($head->separatedate)) }}.</b> Ito ay sasailalim sa paglilinaw ng iyong
                 mga pananagutan sa kumpanya.
@@ -98,10 +99,13 @@
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
                 Mangyaring mapaalalahanan na ikaw ay nararapat paring pumasok sa trabaho sa huling <b>
                     {{ $head->notice }} araw </b>
-                bago ang bisa ng iyong pagbibitiw sa trabaho. Anumang hiling na mahabang pagliban ay hindi papayagan
-                maliban na lamang kung mayroong pahintulot ng <i> management </i>. Ang hindi pag-ulat sa trabaho ay
-                magbigbigay-karapatan sa kumpanya na magbawas ng kabuuang halaga hanggang kalahati ng iyong suweldo mula
-                sa iyong matatanggap na <i> final pay </i> at mga angkop na katulad ng anyo ng parusa. Ang kumpanya ay
+                bago ang bisa ng iyong {{ $head->separatereason }} sa trabaho. Anumang hiling na mahabang pagliban ay
+                hindi papayagan
+                maliban na lamang kung mayroong pahintulot ng <i> management </i>. <b>Ang hindi pag-ulat sa trabaho ay
+                    magbigbigay-karapatan sa kumpanya na magbawas ng kabuuang halaga hanggang kalahati ng iyong suweldo
+                    mula
+                    sa iyong matatanggap na <i> final pay </i> at mga angkop na katulad ng anyo ng parusa.</b> Ang
+                kumpanya ay
                 maaring gumawa ng aksyon kung mayroon mang pinsalang maiwan o matuklasan na labag sa kapakanan ng ating
                 kumpanya.
             </p>
@@ -130,7 +134,8 @@
             {{-- check if prob or regular --}}
             @if ($head->eStatus == 'Regular')
                 <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
-                    Kaugnay pa nito, sa iyong pag bibitiw, ikaw ay may pribilehiyong iconvert ang iyong group life
+                    Kaugnay pa nito, sa iyong {{ $head->separatereason }}, ikaw ay may pribilehiyong iconvert ang iyong
+                    group life
                     insurance na maging individual permanent policy sa mga sumusunod ng kundisyon;
                 </p>
                 <ol type="a" style="text-align: justify; margin-left: 28px; width:182mm;">
@@ -167,9 +172,9 @@
                 <b>
                     <i>
                         {{ empty($head->interview_status) || $head->interview_status == 0
-                            ? 'face-to-face exit interview kay Ms. ' . ucwords(strtolower("MARIA SOLEDAD LUNA - REYES")) . ' sa kanyang opisina'
+                            ? 'face-to-face exit interview kay Ms. ' . ucwords(strtolower('MARIA SOLEDAD LUNA - REYES')) . ' sa kanyang opisina'
                             : 'online exit interview via zoom kay Ms. ' .
-                                ucwords(strtolower("MARIA SOLEDAD LUNA - REYES")) .
+                                ucwords(strtolower('MARIA SOLEDAD LUNA - REYES')) .
                                 ' sa kanyang opisina, sa pamamagitan ng zoom,' .
                                 ', Meeting ID: ' .
                                 $head->meetingid .

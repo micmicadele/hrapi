@@ -126,7 +126,7 @@ class ComputationCtrl extends Controller
         }
 
         //if not yet finalized then continue
-        $data = TDTRBranch::select('tDtrBranch.*')
+        $data = TDTRBranch::select('tDtrBranch.*', DB::raw("CONCAT(RTRIM(tEmployee.Lname), ', ',RTRIM(tEmployee.Fname)) as name"))
             ->leftJoin('tEmployee', 'tDtrBranch.empid', '=', 'tEmployee.EmpID')
             ->where('tEmployee.Division', '=', trim($request->division))
             ->where('tEmployee.PayFreq', '=', trim($request->PayFreq))
@@ -136,9 +136,12 @@ class ComputationCtrl extends Controller
             ->orderBy('tDtrBranch.trdate', 'asc')
             ->get();
 
+        $employees_finalized = [];
+
         if (count($data) > 0) {
-            DB::beginTransaction();
+
             try {
+                DB::beginTransaction();
                 foreach ($data as $value) {
 
                     $curr_row = TDTRBranch::find($value['uniqueid']);
@@ -173,9 +176,21 @@ class ComputationCtrl extends Controller
                         "Remarks" => trim($data_fetch->getTKRemarks($value['empid'], $value['trdate'])?->remarks),
                     ];
 
-                    TempDTRFinal::create($dtr);
+                    $check_if_existing = TempDTRFinal::select('empid')
+                        ->where('empid', '=', $value['empid'])
+                        ->whereDate('trdate', '=', $value['trdate'])
+                        ->orderBy('trdate')
+                        ->first();
+
+                    if (empty($check_if_existing)) {
+                        TempDTRFinal::create($dtr);
+
+                        if (!array_search($value['empid'], array_column($employees_finalized, 'empid'))) {
+                            $employees_finalized[] = ['empid' => $value['empid'], 'name' => $value['name']];
+                        }
+                    }
+
                     $curr_row->update(['posted' => 1]);
-                    DB::commit();
                 }
 
                 $history_data = (object) [
@@ -187,8 +202,9 @@ class ComputationCtrl extends Controller
 
                 $helper->saveTransactionHistory($history_data);
 
-
-                return response()->json(['message' => 'The DTR for ' . trim($request->division) . ' has been Finalized']);
+                //commit data
+                DB::commit();
+                return response()->json(['message' => 'The DTR for ' . trim($request->division) . ' has been Finalized', 'employees' => $employees_finalized]);
             } catch (Exception $e) {
                 DB::rollback();
                 return response()->json($e, 400);
@@ -202,8 +218,8 @@ class ComputationCtrl extends Controller
     {
         set_time_limit(0);
 
-
         $helper = new HelpersCtrl();
+        $utility = new UtilityCtrl();
         $data_fetch = new DataFetchCtrl();
         $date_periods = $helper->dateRangeHandler((int) $year, (int) $month);
 
@@ -232,7 +248,7 @@ class ComputationCtrl extends Controller
 
         $history_data = (object) [
             'program_name' => 'HRv2 Time Keeper',
-            'action_type' => 'Extract Data of Employee #' . $employee_id,
+            'action_type' => 'Attempt Extraction of Employee #' . $employee_id,
             'UserID' => $UserID,
             'employee' => $employee_id,
         ];
@@ -240,7 +256,20 @@ class ComputationCtrl extends Controller
         $helper->saveTransactionHistory($history_data);
 
         try {
+
             $employee_details = $data_fetch->getEmployeeInformation($employee_id)->getData();
+
+            if (empty($employee_details)) {
+                return response()->json(['message' => 'Employee not found.'], 404);
+            }
+
+            //check logs if next day out then fix
+            $is_sorted = $utility->sortLogs($employee_id, $date_periods);
+            $is_arranged = $utility->arrangeLogs($employee_id, $date_periods);
+
+            if (!$is_arranged || !$is_sorted) {
+                return response()->json(['message' => 'Something is wrong with his/her logs, please try again.'], 400);
+            }
 
             //get total credits remaining
             $total_emergency_leave = (float) $data_fetch->getTotalEL($employee_id, $start_period->format('Y-m-d'));
@@ -799,6 +828,14 @@ class ComputationCtrl extends Controller
                 array_push($final_array, $data);
             }
 
+            $finished_extraction = (object) [
+                'program_name' => 'HRv2 Time Keeper',
+                'action_type' => 'Successful Extraction of Employee #' . $employee_id,
+                'UserID' => $UserID,
+                'employee' => $employee_id,
+            ];
+
+            $helper->saveTransactionHistory($finished_extraction);
             return response()->json(['rows' => $final_array, 'is_finalized' => 0]);
         } catch (Exception $e) {
             return $e;
