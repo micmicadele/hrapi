@@ -462,14 +462,15 @@ Route::group(
 Route::group(
     ['prefix' => 'tasks/skip-level'],
     function () {
-        Route::get('/{year}', [SkipLevelCtrl::class, 'index']);
+        Route::get('/extract-excel/overall/{year}', [SkipLevelCtrl::class, 'extractExcelFile']);
         Route::get('/show/{headid}/{empid}', [SkipLevelCtrl::class, 'show']);
         Route::get('/print/individual/{id}', [SkipLevelCtrl::class, 'printIndividualResult']);
         Route::get('/evaluators/{headid}', [SkipLevelCtrl::class, 'showEvaluators']);
         Route::get('/print/overall/{id}', [SkipLevelCtrl::class, 'printOverAllResult']);
-        Route::patch('/post/{id}', [SkipLevelCtrl::class, 'postAssessment']);
+        Route::get('/{year}', [SkipLevelCtrl::class, 'index']);
         Route::post('/save', [SkipLevelCtrl::class, 'store']);
         Route::patch('/update/{headid}', [SkipLevelCtrl::class, 'update']);
+        Route::patch('/post/{id}', [SkipLevelCtrl::class, 'postAssessment']);
     }
 );
 
@@ -811,10 +812,10 @@ Route::group(
 );
 
 
-//qrcode
+// //qrcode
 // Route::group(
-//     ['prefix' => 'test'],
+//     ['prefix' => 'excel'],
 //     function () {
-//         Route::post('/save', [HelpersCtrl::class, 'getYearsWorked']);
+//         Route::post('/extract', [HelpersCtrl::class, 'extractExcel']);
 //     }
 // );
