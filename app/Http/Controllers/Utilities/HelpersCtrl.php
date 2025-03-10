@@ -112,7 +112,7 @@ class HelpersCtrl extends Controller
         HistoryTracker::create([
             'program_name' => $data->program_name,
             'action_type' => $data->action_type,
-            'dateandtime' => date('Y-m-d h:i:s'),
+            'dateandtime' => date('Y-m-d H:i:s'),
             'empid' => $data->UserID,
             'employee' => isset($data?->employee) ? $data?->employee : null,
             'transaction_date' => isset($data?->transaction_date) ? $data?->transaction_date : null,

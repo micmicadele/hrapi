@@ -105,6 +105,7 @@ Route::group(
         Route::get('/show/{EmpID}', [EmployeeInformationCtrl::class, 'show']);
         Route::get('/last-emp-id', [EmployeeInformationCtrl::class, 'getLatestEmployeeID']);
         Route::get('/', [EmployeeInformationCtrl::class, 'index']);
+        Route::post('/job-classification/upload-excel-file', [EmployeeInformationCtrl::class, 'updateJobClassification']);
         Route::post('/reset-password', [EmployeeInformationCtrl::class, 'resetPassword']);
         Route::post('/upload-image', [EmployeeInformationCtrl::class, 'saveImage']);
         Route::post('/set-email', [EmployeeInformationCtrl::class, 'setEmail']);
