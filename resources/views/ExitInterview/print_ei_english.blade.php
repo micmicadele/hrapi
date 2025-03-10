@@ -80,11 +80,12 @@
             </p>
 
             <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
-                Acceptance of your {{ $head->separatereason }} as <b> {{ $head->Positn }} </b> assigned in
-                {{ $head->Division }}, with
-                last day effective <b> {{ date('F d, Y', strtotime($head->separatedate)) }} </b> shall be subject to
-                your
-                clearance from accountabilities with the company.
+                This acknowledges receipt of your {{ $head->separatereason }} letter dated
+                {{ date('F d, Y', strtotime($head->separatedate)) }} which was submitted to HRMD on
+                {{ date('F d, Y', strtotime($head->encoded_date)) }}.
+                The company hereby accepts your resignation as {{ trim($head->Positn) }} effective the closing of
+                office hours on
+                {{ date('F d, Y', strtotime($head->separatedate)) }}
             </p>
 
             <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
@@ -125,7 +126,9 @@
                 (if there's any) upon signing your quitclaim and/or receiving/claiming your final pay. Also, please be
                 reminded that your last government contributions and loan remittances will be deducted on your last
                 payroll. We will also delete your payroll account 30 days after the release of your final pay; thus, you
-                shall empty your payroll account immediately.
+                shall empty your payroll account immediately. However, if you wish to convert it to a savings account,
+                approval from the Operation Support Group (OSG) Head at CSBI Head Office Pasig is required. Should you
+                wish to continue, you may coordinate with HRM Division for the list of requirements to be submitted.
             </p>
 
             {{-- check if prob or regular --}}
