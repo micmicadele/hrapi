@@ -22,6 +22,7 @@ use App\Http\Controllers\Library\LogsEncoderCtrl;
 use App\Http\Controllers\Library\QuestionnaireLibraryCtrl;
 use App\Http\Controllers\Tasks\ApplicantCtrl;
 use App\Http\Controllers\Library\HolidayCtrl;
+use App\Http\Controllers\Library\JobClassCtrl;
 use App\Http\Controllers\Library\LeaveLedgerCtrl;
 use App\Http\Controllers\Library\PayingCompanyCtrl;
 use App\Http\Controllers\Library\PositionCtrl;
@@ -698,6 +699,9 @@ Route::resource('libraries/trainors', TrainingDirectoryCtrl::class);
 
 //position
 Route::resource('libraries/position', PositionCtrl::class);
+
+//position
+Route::resource('libraries/job-class', JobClassCtrl::class);
 
 //division
 Route::resource('libraries/division', DivisionCtrl::class);

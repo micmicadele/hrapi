@@ -770,7 +770,7 @@
                                     break;
                                 case $total >= 2.9 && $total <= 2.99:
                                     $adjective_rating = 'Excellent';
-                                    $rating = 88.75;
+                                    $rating = 98.75;
                                     break;
                                 case $total >= 2.8 && $total <= 2.89:
                                     $adjective_rating = 'Excellent';

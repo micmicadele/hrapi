@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Library;
 
 use App\Http\Controllers\Controller;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\Position;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -50,7 +51,12 @@ class PositionCtrl extends Controller
         }
 
         try {
-            Position::create($request->all());
+            $position = Position::create($request->all());
+
+            if ($position && ($request?->job_classification != '' || $request?->job_classification != null)) {
+                EmployeeInformation::where(DB::raw('RTRIM(Positn)'), '=', trim($position?->Positn))
+                    ->update(['job_classification' => $request->job_classification]);
+            }
 
             DB::commit();
             return response()->json(['message' => 'You have successfully added a new position!']);
@@ -101,6 +107,11 @@ class PositionCtrl extends Controller
 
             $position->update($request->all());
 
+            if ($request?->job_classification != '' || $request?->job_classification != null) {
+                EmployeeInformation::where(DB::raw('RTRIM(Positn)'), '=', trim($position?->Positn))
+                    ->update(['job_classification' => $request->job_classification]);
+            }
+
             DB::commit();
             return response()
                 ->json(['message' => "You have successfully updated the position!"]);
@@ -117,8 +128,8 @@ class PositionCtrl extends Controller
     public function checkIfDuplicate(string $position, string $id)
     {
         $is_existing = Position::where('Positn', '=', $position)
-        ->where('PosID', '!=', $id)
-        ->get();
+            ->where('PosID', '!=', $id)
+            ->get();
 
         if (count($is_existing) > 0) {
             return true;
