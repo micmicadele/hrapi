@@ -9,6 +9,7 @@ use App\Models\Employee\EmployeeEducation;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\PreviousEmployeeRecord;
 use App\Models\Employee\TemporaryBranchAssignment;
+use App\Models\Libraries\Position;
 use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\tEmployee;
 use App\Models\PayrollExtraction\ZXBSAmt;
@@ -226,6 +227,7 @@ class EmployeeInformationCtrl extends Controller
             'program_name' => 'HRv2',
             'action_type' => 'NEW Employee Information with ID # ' . $request->EmpID,
             'UserID' => $request->UserID,
+            'employee' => $request->EmpID,
         ];
 
         $validator = Validator::make($request->all(), $this->tEmployee_rules + [
@@ -265,6 +267,11 @@ class EmployeeInformationCtrl extends Controller
                 ['EmpID' => $request->EmpID],
                 $request->only($this->tEmployee)
             );
+
+            if ($request->job_classification != '' &&  $request->job_classification != null) {
+                Position::where(DB::raw('RTRIM(Positn)'), '=', trim($data?->Positn))
+                    ->update(['job_classification' => $request->job_classification]);
+            }
 
             //add to previous record
             PreviousEmployeeRecord::create(
@@ -392,6 +399,7 @@ class EmployeeInformationCtrl extends Controller
             'program_name' => 'HRv2',
             'action_type' => 'UPDATING Employee Information with ID # ' . $EmpID,
             'UserID' => $request->UserID,
+            'employee' => $EmpID,
         ];
 
         $validator = Validator::make($request->all(), [
@@ -437,6 +445,11 @@ class EmployeeInformationCtrl extends Controller
             }
 
             $employee_primary_data->update($request->only($this->tEmployee));
+
+            if ($request->job_classification != '' &&  $request->job_classification != null) {
+                Position::where(DB::raw('RTRIM(Positn)'), '=', trim($employee_primary_data?->Positn))
+                    ->update(['job_classification' => $request->job_classification]);
+            }
 
             EmployeeEducation::updateOrCreate(
                 ['EmpId' => $EmpID],
@@ -675,6 +688,10 @@ class EmployeeInformationCtrl extends Controller
                     $Employee = EmployeeInformation::find($EmpID);
 
                     if (!empty($Employee)) {
+                        if ($data_array['job_classification'] != '' &&  $data_array['job_classification'] != null) {
+                            Position::where(DB::raw('RTRIM(Positn)'), '=', trim($Employee?->Positn))
+                                ->update(['job_classification' => $data_array['job_classification']]);
+                        }
                         $Employee->update($data_array);
                     }
                 }
