@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class SkipLevelBody extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+    protected $connection = 'sqlsrv';
 
     protected $table = 'tSkipLevelEvaluation';
     protected $primaryKey = "id";

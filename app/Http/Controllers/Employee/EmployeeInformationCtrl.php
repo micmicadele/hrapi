@@ -9,6 +9,7 @@ use App\Models\Employee\EmployeeEducation;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\PreviousEmployeeRecord;
 use App\Models\Employee\TemporaryBranchAssignment;
+use App\Models\Libraries\Position;
 use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\tEmployee;
 use App\Models\PayrollExtraction\ZXBSAmt;
@@ -87,6 +88,7 @@ class EmployeeInformationCtrl extends Controller
         'eStatus',
         'eRem',
         'dHired',
+        'job_classification',
         'PinCde',
         'LevelID',
         'TimeID',
@@ -225,6 +227,7 @@ class EmployeeInformationCtrl extends Controller
             'program_name' => 'HRv2',
             'action_type' => 'NEW Employee Information with ID # ' . $request->EmpID,
             'UserID' => $request->UserID,
+            'employee' => $request->EmpID,
         ];
 
         $validator = Validator::make($request->all(), $this->tEmployee_rules + [
@@ -264,6 +267,11 @@ class EmployeeInformationCtrl extends Controller
                 ['EmpID' => $request->EmpID],
                 $request->only($this->tEmployee)
             );
+
+            if ($request->job_classification != '' &&  $request->job_classification != null) {
+                Position::where(DB::raw('RTRIM(Positn)'), '=', trim($data?->Positn))
+                    ->update(['job_classification' => $request->job_classification]);
+            }
 
             //add to previous record
             PreviousEmployeeRecord::create(
@@ -391,6 +399,7 @@ class EmployeeInformationCtrl extends Controller
             'program_name' => 'HRv2',
             'action_type' => 'UPDATING Employee Information with ID # ' . $EmpID,
             'UserID' => $request->UserID,
+            'employee' => $EmpID,
         ];
 
         $validator = Validator::make($request->all(), [
@@ -436,6 +445,11 @@ class EmployeeInformationCtrl extends Controller
             }
 
             $employee_primary_data->update($request->only($this->tEmployee));
+
+            if ($request->job_classification != '' &&  $request->job_classification != null) {
+                Position::where(DB::raw('RTRIM(Positn)'), '=', trim($employee_primary_data?->Positn))
+                    ->update(['job_classification' => $request->job_classification]);
+            }
 
             EmployeeEducation::updateOrCreate(
                 ['EmpId' => $EmpID],
@@ -616,5 +630,77 @@ class EmployeeInformationCtrl extends Controller
             ->get();
 
         return response()->json($data);
+    }
+
+    public function updateJobClassification(Request $request)
+    {
+        $helper = new HelpersCtrl();
+
+        $validator = Validator::make($request->all(), [
+            'file' => 'required|mimes:xlsx,xls,csv',
+            'UserID' => 'required',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $data_from_excel = $helper->extractExcel($request)->getData();
+
+        $requiredHeaders = [
+            'empid',
+            'job_classification',
+        ];
+
+        // Check if data is an array and has at least one row
+        if (!empty($data_from_excel)) {
+            // Assume the first row contains the headers
+            if (is_array($data_from_excel[0])) {
+                // If the first row is an array
+                $headers = array_keys($data_from_excel[0]);
+            } elseif (is_object($data_from_excel[0])) {
+                // If the first row is an object
+                $headers = array_keys(get_object_vars($data_from_excel[0]));
+            } else {
+                // Handle invalid or empty data
+                return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+            }
+
+            // Check if all required headers are present
+            $missingHeaders = array_diff($requiredHeaders, $headers);
+
+            if (!empty($missingHeaders)) {
+                // Handle missing headers
+                return response()->json([
+                    'message' => 'Missing required headers: ' . implode(', ', $missingHeaders),
+                ], 400);
+            }
+
+            foreach ($data_from_excel as $data) {
+
+                $data_array = (array) [
+                    'job_classification' => (is_array($data) && isset($data['job_classification'])) ? $data['job_classification'] : (is_object($data) && isset($data->job_classification) ? $data->job_classification : null),
+                ];
+
+                $EmpID = (is_array($data) && isset($data['empid'])) ? $data['empid'] : (is_object($data) && isset($data->empid) ? $data->empid : null);
+
+                if ($EmpID != null) {
+                    $Employee = EmployeeInformation::find($EmpID);
+
+                    if (!empty($Employee)) {
+                        if ($data_array['job_classification'] != '' &&  $data_array['job_classification'] != null) {
+                            Position::where(DB::raw('RTRIM(Positn)'), '=', trim($Employee?->Positn))
+                                ->update(['job_classification' => $data_array['job_classification']]);
+                        }
+                        $Employee->update($data_array);
+                    }
+                }
+            }
+
+            return response()->json(['message' => 'Employee Job Class has been successfully uploaded!']);
+        } else {
+            // Handle empty or invalid data
+            return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+        }
     }
 }

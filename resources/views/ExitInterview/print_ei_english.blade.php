@@ -39,14 +39,14 @@
     <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
 
         @php
-        // initialize
-        date_default_timezone_set('Asia/Hong_Kong');
-        $now = new DateTime();
-        $hired_date = new DateTime($head->dHired);
-        $interval = $now->diff($hired_date);
+            // initialize
+            date_default_timezone_set('Asia/Hong_Kong');
+            $now = new DateTime();
+            $hired_date = new DateTime($head->dHired);
+            $interval = $now->diff($hired_date);
 
-        // Calculate the total number of months
-        $total_months = $interval->y * 12 + $interval->m;
+            // Calculate the total number of months
+            $total_months = $interval->y * 12 + $interval->m;
         @endphp
         <!-- Define header and footer blocks before your content -->
         <header>
@@ -80,10 +80,12 @@
             </p>
 
             <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
-                Acceptance of your resignation as <b> {{ $head->Positn }} </b> assigned in {{ $head->Division }}, with
-                last day effective <b> {{ date('F d, Y', strtotime($head->separatedate)) }} </b> shall be subject to
-                your
-                clearance from accountabilities with the company.
+                This acknowledges receipt of your {{ $head->separatereason }} letter dated
+                {{ date('F d, Y', strtotime($head->separatedate)) }} which was submitted to HRMD on
+                {{ date('F d, Y', strtotime($head->encoded_date)) }}.
+                The company hereby accepts your resignation as {{ trim($head->Positn) }} effective the closing of
+                office hours on
+                {{ date('F d, Y', strtotime($head->separatedate)) }}
             </p>
 
             <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
@@ -95,11 +97,14 @@
                 <li>Company Uniform (if any)</li>
             </ul>
             <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
-                Please be reminded that you should be physically present for the last <b> {{$head->notice}} days prior </b> to your
+                Please be reminded that you should be physically present for the last <b> {{ $head->notice }} days
+                    prior </b> to your
                 last
-                day and any request for terminal leave shall not be allowed unless consented by the management. Failure
-                to report shall entitle the company to withhold a sum equivalent to half of your salary from your
-                receivables to the company and appropriate the same as form of penalty. This is without prejudice to
+                day and any request for terminal leave shall not be allowed unless consented by the management.
+                <b>Failure
+                    to report shall entitle the company to withhold a sum equivalent to half of your salary from your
+                    receivables to the company and appropriate the same as form of penalty.</b> This is without
+                prejudice to
                 the right of the company to commence an action against you if the company suffered damages more than the
                 amount of the penalty imposed or its right to file a case against you should the company later on
                 discover that you have committed acts detrimental to the interest of the company.
@@ -121,42 +126,44 @@
                 (if there's any) upon signing your quitclaim and/or receiving/claiming your final pay. Also, please be
                 reminded that your last government contributions and loan remittances will be deducted on your last
                 payroll. We will also delete your payroll account 30 days after the release of your final pay; thus, you
-                shall empty your payroll account immediately.
+                shall empty your payroll account immediately. However, if you wish to convert it to a savings account,
+                approval from the Operation Support Group (OSG) Head at CSBI Head Office Pasig is required. Should you
+                wish to continue, you may coordinate with HRM Division for the list of requirements to be submitted.
             </p>
 
             {{-- check if prob or regular --}}
             @if ($total_months >= 6)
-            <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
-                Furthermore, upon your separation from the company, you shall have the privilege of converting your
-                group life insurance into an individual permanent policy under the following conditions;
-            </p>
-            <ol type="a" style="text-align: justify; margin-left: 28px; width:182mm;">
-                <li>
-                    Written applications for the policy and payment of the first premium thereon, must be made
-                    within thirty-one (31) days from the date of your separation from Fortune Life.
-                </li>
-                <li>
-                    The individual policy shall be in any of the policy plans then customarily issued by the Company
-                    except term preferred risk plans and without supplementary benefits.
-                </li>
-                <li>
-                    The individual policy shall be effective at the end of the thirty-one (31) days period after
-                    your separation.
-                </li>
-                <li>
-                    The amount of insurance shall be equal to or less than the amount of your insurance under the
-                    group plan, and
-                </li>
-                <li>
-                    The premium rate shall be based upon the Company’s rate applicable to both the class of risk to
-                    which you belong and your attained age.
-                </li>
-            </ol>
+                <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
+                    Furthermore, upon your separation from the company, you shall have the privilege of converting your
+                    group life insurance into an individual permanent policy under the following conditions;
+                </p>
+                <ol type="a" style="text-align: justify; margin-left: 28px; width:182mm;">
+                    <li>
+                        Written applications for the policy and payment of the first premium thereon, must be made
+                        within thirty-one (31) days from the date of your separation from Fortune Life.
+                    </li>
+                    <li>
+                        The individual policy shall be in any of the policy plans then customarily issued by the Company
+                        except term preferred risk plans and without supplementary benefits.
+                    </li>
+                    <li>
+                        The individual policy shall be effective at the end of the thirty-one (31) days period after
+                        your separation.
+                    </li>
+                    <li>
+                        The amount of insurance shall be equal to or less than the amount of your insurance under the
+                        group plan, and
+                    </li>
+                    <li>
+                        The premium rate shall be based upon the Company’s rate applicable to both the class of risk to
+                        which you belong and your attained age.
+                    </li>
+                </ol>
             @endif
 
             @php
-            $meeting_date = date('F d, Y', strtotime($head->interviewdate));
-            $meeting_time = date('h:i a', strtotime($head->interviewdate));
+                $meeting_date = date('F d, Y', strtotime($head->interviewdate));
+                $meeting_time = date('h:i a', strtotime($head->interviewdate));
             @endphp
             <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
                 Lastly, you are invited for a
@@ -165,7 +172,8 @@
                         ? 'face-to-face exit interview'
                         : 'online exit interview via zoom, Meeting ID: ' . $head->meetingid . ', Passcode: ' . $head->passcode }}
                 </b>
-                with Ms. {{ ucwords(strtolower("MARIA SOLEDAD LUNA - REYES")) }} - {{ trim("Acting Employee Engagement Officer") }}, on
+                with Ms. {{ ucwords(strtolower('MARIA SOLEDAD LUNA - REYES')) }} -
+                {{ trim('Acting Employee Engagement Officer') }}, on
                 <b>{{ $meeting_date . ' at ' . $meeting_time }}.</b>
                 Please fill out the
                 <b>exit interview form</b> that you may find in your e-portal notification. You may also sign the
@@ -218,7 +226,7 @@
                 {{ trim($hr_manager->Positn) }}
             </p>
             <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
-                   <b>{{ !empty($president) ? $president->Wname : 'NUMERIANO B. RODRIN' }}</b>
+                <b>{{ !empty($president) ? $president->Wname : 'NUMERIANO B. RODRIN' }}</b>
                 <br />
                 {{ !empty($president) ? trim($president->position) : 'President & COO' }}
             </p>

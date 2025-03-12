@@ -32,7 +32,7 @@ class AcknowledgementLetterCtrl extends Controller
             ->where('EmpID', '=', $empid)
             ->first();
 
-        $separation_date = tEmployeeStatus::select('separation')
+        $separation_date = tEmployeeStatus::select('separation', 'reason', 'updatedate')
             ->where('EmpID', '=', $empid)
             ->whereNotNull('separation')
             ->orderBy('uid', 'desc')
@@ -43,6 +43,8 @@ class AcknowledgementLetterCtrl extends Controller
         }
 
         $employee_info->separatedate = $separation_date->separation;
+        $employee_info->encoded_date = $separation_date->updatedate;
+        $employee_info->separatereason = str_contains(strtolower(trim($separation_date->reason)), 'retire') ? ($language == 'english' ? 'retirement' : 'pagreretiro') : ($language == 'english' ? 'resignation' : 'pagbitiw');
         $employee_info->interview_status = $interview_status;
         $employee_info->interviewdate = $interview_date;
         $employee_info->meetingid = $meeting_id;
@@ -60,7 +62,7 @@ class AcknowledgementLetterCtrl extends Controller
             ->orderBy('EmpID', 'asc')
             ->first();
 
-        $pdf = Pdf::loadView('ExitInterview.print_ei_' . $language, ['head' => $employee_info, 'hr_manager' => $hr_manager, 'president' => $president])->setPaper('legal', 'portrait');
+        $pdf = Pdf::loadView('ExitInterview.print_ei_' . $language, ['head' => $employee_info, 'hr_manager' => $hr_manager ? $hr_manager : (object) ['Wname' => '', 'position' => ''], 'president' => $president ? $president : (object) ['Wname' => '', 'position' => '']])->setPaper('legal', 'portrait');
         return $pdf->stream("Acknowledgement_Letter_" . $employee_info->Fname . "_" . $empid . ".pdf"); // ->download
     }
 
@@ -81,7 +83,7 @@ class AcknowledgementLetterCtrl extends Controller
             return response()->json(['message' => 'No payroll status with separation date encoded.'], 400);
         }
 
-        if(trim($employee_info->Division) == 'Eternal Gardens - Head Office' && $type == 'br') {
+        if (trim($employee_info->Division) == 'Eternal Gardens - Head Office' && $type == 'br') {
             return response()->json(['status' => 'no']);
         }
 

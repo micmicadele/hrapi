@@ -22,6 +22,7 @@ use App\Http\Controllers\Library\LogsEncoderCtrl;
 use App\Http\Controllers\Library\QuestionnaireLibraryCtrl;
 use App\Http\Controllers\Tasks\ApplicantCtrl;
 use App\Http\Controllers\Library\HolidayCtrl;
+use App\Http\Controllers\Library\JobClassCtrl;
 use App\Http\Controllers\Library\LeaveLedgerCtrl;
 use App\Http\Controllers\Library\PayingCompanyCtrl;
 use App\Http\Controllers\Library\PositionCtrl;
@@ -105,6 +106,7 @@ Route::group(
         Route::get('/show/{EmpID}', [EmployeeInformationCtrl::class, 'show']);
         Route::get('/last-emp-id', [EmployeeInformationCtrl::class, 'getLatestEmployeeID']);
         Route::get('/', [EmployeeInformationCtrl::class, 'index']);
+        Route::post('/job-classification/upload-excel-file', [EmployeeInformationCtrl::class, 'updateJobClassification']);
         Route::post('/reset-password', [EmployeeInformationCtrl::class, 'resetPassword']);
         Route::post('/upload-image', [EmployeeInformationCtrl::class, 'saveImage']);
         Route::post('/set-email', [EmployeeInformationCtrl::class, 'setEmail']);
@@ -462,14 +464,15 @@ Route::group(
 Route::group(
     ['prefix' => 'tasks/skip-level'],
     function () {
-        Route::get('/{year}', [SkipLevelCtrl::class, 'index']);
+        Route::get('/extract-excel/overall/{year}', [SkipLevelCtrl::class, 'extractExcelFile']);
         Route::get('/show/{headid}/{empid}', [SkipLevelCtrl::class, 'show']);
         Route::get('/print/individual/{id}', [SkipLevelCtrl::class, 'printIndividualResult']);
         Route::get('/evaluators/{headid}', [SkipLevelCtrl::class, 'showEvaluators']);
         Route::get('/print/overall/{id}', [SkipLevelCtrl::class, 'printOverAllResult']);
-        Route::patch('/post/{id}', [SkipLevelCtrl::class, 'postAssessment']);
+        Route::get('/{year}', [SkipLevelCtrl::class, 'index']);
         Route::post('/save', [SkipLevelCtrl::class, 'store']);
         Route::patch('/update/{headid}', [SkipLevelCtrl::class, 'update']);
+        Route::patch('/post/{id}', [SkipLevelCtrl::class, 'postAssessment']);
     }
 );
 
@@ -697,6 +700,9 @@ Route::resource('libraries/trainors', TrainingDirectoryCtrl::class);
 //position
 Route::resource('libraries/position', PositionCtrl::class);
 
+//position
+Route::resource('libraries/job-class', JobClassCtrl::class);
+
 //division
 Route::resource('libraries/division', DivisionCtrl::class);
 
@@ -811,10 +817,10 @@ Route::group(
 );
 
 
-//qrcode
+// //qrcode
 // Route::group(
-//     ['prefix' => 'test'],
+//     ['prefix' => 'excel'],
 //     function () {
-//         Route::post('/save', [SuspensionEntryCtrl::class, 'createHistEntry']);
+//         Route::post('/extract', [HelpersCtrl::class, 'extractExcel']);
 //     }
 // );
