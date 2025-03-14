@@ -717,7 +717,7 @@ class ComputationCtrl extends Controller
 
                     // Subtract the total leave
                     $work_from_home -= $total_leave;
-                    $obt -= $total_leave;
+                    if ($rendered_logs['no_of_logs'] > 1) $obt -= $total_leave;
                 }
 
                 // Reset values for WFH
