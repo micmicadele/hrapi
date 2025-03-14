@@ -9,7 +9,6 @@ use Illuminate\Http\Request;
 
 class EmployeeStatusCtrl extends Controller
 {
-
     public function index()
     {
         $final = array();

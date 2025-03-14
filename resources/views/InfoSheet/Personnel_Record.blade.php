@@ -5,16 +5,16 @@
 <title>PERSONNEL RECORD - {{ $head->FullName }}</title>
 
 @php
-$company_logos = (array) [
-'EGMPC' => 'eg_logo.png',
-'CREMATORY' => 'ecc_logo.png',
-'MORTUARY' => 'chapels.png',
-'VENTURES' => 'batven.png',
-'KIA' => 'primelegacy.png',
-'GARDEN' => '',
-'PAW' => '',
-'' => 'eg_logo.png',
-];
+    $company_logos = (array) [
+        'EGMPC' => 'eg_logo.png',
+        'CREMATORY' => 'ecc_logo.png',
+        'MORTUARY' => 'chapels.png',
+        'VENTURES' => 'batven.png',
+        'KIA' => 'primelegacy.png',
+        'GARDEN' => '',
+        'PAW' => '',
+        '' => 'eg_logo.png',
+    ];
 
 @endphp
 
@@ -54,25 +54,25 @@ $company_logos = (array) [
 <body>
 
     @php
-    $row_count = 0;
+        $row_count = 0;
 
-    $total_pages = 1;
+        $total_pages = 1;
 
-    $level_of_position = (array) [
-    '1' => 'Executive',
-    '2' => 'Managerial',
-    '3' => 'Supervisory',
-    '4' => 'Rank & File',
-    ];
+        $level_of_position = (array) [
+            '1' => 'Executive',
+            '2' => 'Managerial',
+            '3' => 'Supervisory',
+            '4' => 'Rank & File',
+        ];
 
-    function getImage($imgsrc_png)
-    {
-    if (!empty($imgsrc_png) && $imgsrc_png != null) {
-    return $imgsrc_png;
-    }
-    // Default to NoUser.png if none are found
-    return 'NoUser.png';
-    }
+        function getImage($imgsrc_png)
+        {
+            if (!empty($imgsrc_png) && $imgsrc_png != null) {
+                return $imgsrc_png;
+            }
+            // Default to NoUser.png if none are found
+            return 'NoUser.png';
+        }
 
     @endphp
 
@@ -205,10 +205,10 @@ $company_logos = (array) [
         <hr />
         <table width="100%" style="font-size: 12px;">
             <tr>
-                <td width="25%">SSS:{{ $head->SSSNo }}</td>
-                <td width="25%">PHILHEALTH:{{ $head->PhilHealthID }}</td>
-                <td width="25%">PAG-IBIG:{{ $head->PAGNo }}</td>
-                <td width="25%">TIN:{{ $head->TIN }}</td>
+                <td width="25%" style="text-align: center;">SSS:{{ $head->SSSNo }}</td>
+                <td width="25%" style="text-align: center;">PHILHEALTH:{{ $head->PhilHealthID }}</td>
+                <td width="25%" style="text-align: center;">PAG-IBIG:{{ $head->PAGNo }}</td>
+                <td width="25%" style="text-align: center;">TIN:{{ $head->TIN }}</td>
             </tr>
         </table>
         <hr />
@@ -258,303 +258,313 @@ $company_logos = (array) [
         </table>
         {{-- Promotions --}}
         @if (count($records['promotion']) > 0)
-        <table width="100%" style="font-size: 12px;">
-            <tr>
-                <th colspan="5"
-                    style="font-weight: bold; font-style:italic; font-size:16px !important;  text-align:left;">
-                    Records
-                </th>
+            <table width="100%" style="font-size: 12px;">
+                <tr>
+                    <th colspan="6"
+                        style="font-weight: bold; font-style:italic; font-size:16px !important;  text-align:left;">
+                        Records
+                    </th>
 
-            </tr>
-            <tr>
-                <th width="10%"
-                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
-                    DATE
-                </th>
-                <th width="30%"
-                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
-                    POSITION</th>
-                <th width="15%"
-                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
-                    DEPARTMENT</th>
-                <th width="30%"
-                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
-                    REMARKS</th>
-                <th width="15%"
-                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:right;">
-                    SALARY</th>
-
-            </tr>
-            @foreach ($records['promotion'] as $record)
-            @php
-            $row_count++;
-            @endphp
-
-            <tr>
-                <td style="text-align:center;">
-                    {{ $record->dFrom ? date('m/d/Y', strtotime($record->dFrom)) : '' }}
-                </td>
-                <td style="text-align:center;">{{ $record->Positn ? trim($record->Positn) : '' }}</td>
-                <td style="text-align:center;">{{ $record->Department ? trim($record->Department) : '' }}</td>
-                <td style="text-align:center;">{{ $record->Remarks ? trim($record->Remarks) : '' }}</td>
-                <td style="text-align:right;">
-                    {{ $record->Salary && $head->LevelID >= 3 ? number_format($record?->Salary, 2) : '0.00' }}
-                </td>
-            </tr>
-
-            @if ($row_count > 18 && $total_pages == 1)
-        </table>
-        @php
-        $row_count = 0;
-        $total_pages++;
-        @endphp
-        <footer>
-            <table class='page_footer' style='width: 100%; font-size:15px; '>
-                <tr style="border-top: solid 1px #A7A7A7;">
-                    <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
-                                                                                            echo date('j-F Y h:i a'); ?> | HRv2
-                            |
-                            Employee`s Personnel Record</b></td>
-                    <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
-                            data-total-pages={{ $total_pages }}></strong>
-                    </td>
                 </tr>
+                <tr>
+                    <th width="10%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                        DATE
+                    </th>
+                    <th width="20%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                        POSITION</th>
+                    <th width="15%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                        DIVISION</th>
+                    <th width="15%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                        DEPARTMENT</th>
+                    <th width="30%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                        REMARKS</th>
+                    <th width="10%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:right;">
+                        SALARY</th>
+
+                </tr>
+                @foreach ($records['promotion'] as $record)
+                    <tr>
+                        <td style="text-align:center;">
+                            {{ $record->dFrom ? date('m/d/Y', strtotime($record->dFrom)) : '' }}
+                        </td>
+                        <td style="text-align:left;">{{ $record->Positn ? trim($record->Positn) : '' }}</td>
+                        <td style="text-align:left;">{{ $record->division ? trim($record->division) : '' }}</td>
+                        <td style="text-align:left;">{{ $record->Department ? trim($record->Department) : '' }}</td>
+                        <td style="text-align:left;">{{ $record->Remarks ? trim($record->Remarks) : '' }}</td>
+                        <td style="text-align:right;">
+                            {{ $record->Salary && $head->LevelID >= 3 ? number_format($record?->Salary, 2) : '0.00' }}
+                        </td>
+                    </tr>
+
+                    @php
+                        $row_count +=
+                            strlen($record->Positn) > 12 ||
+                            strlen($record->division) > 16 ||
+                            strlen($record->Department) > 17 ||
+                            strlen($record->Remarks) > 21
+                                ? 2
+                                : 1;
+                    @endphp
+
+                    @if ($row_count > 18 && $total_pages == 1)
             </table>
-        </footer>
-        <div style="page-break-after: always; "></div>
-        <header>
+            @php
+                $row_count = 0;
+                $total_pages++;
+            @endphp
+            <footer>
+                <table class='page_footer' style='width: 100%; font-size:15px; '>
+                    <tr style="border-top: solid 1px #A7A7A7;">
+                        <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
+                        echo date('j-F Y h:i a'); ?> | HRv2
+                                |
+                                Employee`s Personnel Record</b></td>
+                        <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
+                                data-total-pages={{ $total_pages }}></strong>
+                        </td>
+                    </tr>
+                </table>
+            </footer>
+            <div style="page-break-after: always; "></div>
+            <header>
 
-            @include('InfoSheet.components.header')
-        </header>
-        <div width=100% style="margin-top: 20mm;"></div>
-        <table width="100%" style="font-size: 12px;">
-            <tr>
-                <th colspan="5"
-                    style="font-weight: bold; font-style:italic; font-size:16px !important;  text-align:left;">
-                    Records
-                </th>
+                @include('InfoSheet.components.header')
+            </header>
+            <div width=100% style="margin-top: 20mm;"></div>
+            <table width="100%" style="font-size: 12px;">
+                <tr>
+                    <th colspan="5"
+                        style="font-weight: bold; font-style:italic; font-size:16px !important;  text-align:left;">
+                        Records
+                    </th>
 
-            </tr>
-            <tr>
-                <th width="10%"
-                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
-                    DATE
-                </th>
-                <th width="30%"
-                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
-                    POSITION</th>
-                <th width="15%"
-                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
-                    DEPARTMENT</th>
-                <th width="30%"
-                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
-                    REMARKS</th>
-                <th width="15%"
-                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:right;">
-                    SALARY</th>
+                </tr>
+                <tr>
+                    <th width="10%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                        DATE
+                    </th>
+                    <th width="30%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                        POSITION</th>
+                    <th width="15%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                        DEPARTMENT</th>
+                    <th width="30%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                        REMARKS</th>
+                    <th width="15%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:right;">
+                        SALARY</th>
 
-            </tr>
-            @endif
-            @endforeach
+                </tr>
+        @endif
+        @endforeach
         </table>
         @endif
         {{-- Seminars --}}
         @if (count($records['seminars']) > 0)
-        <table width="100%" style="font-size: 12px;">
-            <tr>
-                <th colspan="4"
-                    style="font-weight: bold; font-style:italic; font-size:16px !important;  text-align:left;">
-                    Seminars Attended
-                </th>
+            <table width="100%" style="font-size: 12px;">
+                <tr>
+                    <th colspan="4"
+                        style="font-weight: bold; font-style:italic; font-size:16px !important;  text-align:left;">
+                        Seminars Attended
+                    </th>
 
-            </tr>
-            <tr>
-                <th width="25%"
-                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
-                    Start
-                    Date
-                </th>
-                <th width="25%"
-                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
-                    End Date</th>
-                <th width="25%"
-                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
-                    Topic</th>
-                <th width="25%"
-                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
-                    Speaker</th>
-
-            </tr>
-
-            @foreach ($records['seminars'] as $record)
-            @php
-            $row_count++;
-            @endphp
-
-            <tr>
-                <td style="text-align:center;">
-                    {{ $record->SemDateFrom ? date('m/d/Y', strtotime($record->SemDateFrom)) : 'Not Indicated' }}
-                </td>
-                <td style="text-align:center;">
-                    {{ $record->SemDateTo ? date('m/d/Y', strtotime($record->SemDateTo)) : 'Not Indicated' }}
-                </td>
-                <td style="text-align:left;">
-                    {{ $record->SemTitle ? trim($record->SemTitle) : 'Not Indicated' }}
-                </td>
-                <td style="text-align:left;">{{ $record->Speaker ? trim($record->Speaker) : 'Not Indicated' }}
-                </td>
-
-            </tr>
-
-            @if ($row_count > 18 && $total_pages == 1)
-        </table>
-        @php
-        $row_count = 0;
-        $total_pages++;
-        @endphp
-        <footer>
-            <table class='page_footer' style='width: 100%; font-size:15px; '>
-                <tr style="border-top: solid 1px #A7A7A7;">
-                    <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
-                                                                                            echo date('j-F Y h:i a'); ?> | HRv2
-                            |
-                            Employee`s Personnel Record</b></td>
-                    <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
-                            data-total-pages={{ $total_pages }}></strong>
-                    </td>
                 </tr>
+                <tr>
+                    <th width="25%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                        Start
+                        Date
+                    </th>
+                    <th width="25%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                        End Date</th>
+                    <th width="25%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                        Topic</th>
+                    <th width="25%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                        Speaker</th>
+
+                </tr>
+
+                @foreach ($records['seminars'] as $record)
+                    @php
+                        $row_count++;
+                    @endphp
+
+                    <tr>
+                        <td style="text-align:center;">
+                            {{ $record->SemDateFrom ? date('m/d/Y', strtotime($record->SemDateFrom)) : 'Not Indicated' }}
+                        </td>
+                        <td style="text-align:center;">
+                            {{ $record->SemDateTo ? date('m/d/Y', strtotime($record->SemDateTo)) : 'Not Indicated' }}
+                        </td>
+                        <td style="text-align:left;">
+                            {{ $record->SemTitle ? trim($record->SemTitle) : 'Not Indicated' }}
+                        </td>
+                        <td style="text-align:left;">{{ $record->Speaker ? trim($record->Speaker) : 'Not Indicated' }}
+                        </td>
+
+                    </tr>
+
+                    @if ($row_count > 18 && $total_pages == 1)
             </table>
-        </footer>
-        <div style="page-break-after: always; "></div>
-        <header>
+            @php
+                $row_count = 0;
+                $total_pages++;
+            @endphp
+            <footer>
+                <table class='page_footer' style='width: 100%; font-size:15px; '>
+                    <tr style="border-top: solid 1px #A7A7A7;">
+                        <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
+                        echo date('j-F Y h:i a'); ?> | HRv2
+                                |
+                                Employee`s Personnel Record</b></td>
+                        <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
+                                data-total-pages={{ $total_pages }}></strong>
+                        </td>
+                    </tr>
+                </table>
+            </footer>
+            <div style="page-break-after: always; "></div>
+            <header>
 
-            @include('InfoSheet.components.header')
-        </header>
-        <div width=100% style="margin-top: 20mm;"></div>
-        <table width="100%" style="font-size: 12px;">
-            <tr>
-                <th colspan="4"
-                    style="font-weight: bold; font-style:italic; font-size:16px !important;  text-align:left;">
-                    Seminars Attended
-                </th>
+                @include('InfoSheet.components.header')
+            </header>
+            <div width=100% style="margin-top: 20mm;"></div>
+            <table width="100%" style="font-size: 12px;">
+                <tr>
+                    <th colspan="4"
+                        style="font-weight: bold; font-style:italic; font-size:16px !important;  text-align:left;">
+                        Seminars Attended
+                    </th>
 
-            </tr>
-            <tr>
-                <th width="25%"
-                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
-                    Start
-                    Date
-                </th>
-                <th width="25%"
-                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
-                    End Date</th>
-                <th width="25%"
-                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
-                    Topic</th>
-                <th width="25%"
-                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
-                    Speaker</th>
-            </tr>
-            @endif
-            @endforeach
+                </tr>
+                <tr>
+                    <th width="25%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                        Start
+                        Date
+                    </th>
+                    <th width="25%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                        End Date</th>
+                    <th width="25%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                        Topic</th>
+                    <th width="25%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                        Speaker</th>
+                </tr>
+        @endif
+        @endforeach
         </table>
         @endif
         {{-- ee record --}}
 
         {{-- Awards --}}
         @if (count($records['recognition']) > 0)
-        <table width="100%" style="font-size: 12px;">
-            <tr>
-                <th colspan="3"
-                    style="font-weight: bold; font-style:italic; font-size:16px !important;  text-align:left;">
-                    Awards and Recognitions
-                </th>
+            <table width="100%" style="font-size: 12px;">
+                <tr>
+                    <th colspan="3"
+                        style="font-weight: bold; font-style:italic; font-size:16px !important;  text-align:left;">
+                        Awards and Recognitions
+                    </th>
 
-            </tr>
-            <tr>
-                <th width="34%"
-                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
-                    Date
-                </th>
-                <th width="33%"
-                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
-                    Award</th>
-                <th width="33%"
-                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
-                    Remarks</th>
-            </tr>
-
-            @foreach ($records['recognition'] as $record)
-            @php
-            $row_count++;
-            @endphp
-
-            <tr>
-                <td style="text-align:center;">
-                    {{ $record->Date ? date('m/d/Y', strtotime($record->Date)) : 'Not Indicated' }}
-                </td>
-                <td style="text-align:left;">{{ $record->Awards ? trim($record->Awards) : 'Not Indicated' }}
-                </td>
-                <td style="text-align:left;">{{ $record->remarks ? trim($record->remarks) : 'Not Indicated' }}
-                </td>
-
-            </tr>
-
-            @if ($row_count > 18 && $total_pages == 1)
-        </table>
-        @php
-        $row_count = 0;
-        $total_pages++;
-        @endphp
-        <footer>
-            <table class='page_footer' style='width: 100%; font-size:15px; '>
-                <tr style="border-top: solid 1px #A7A7A7;">
-                    <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
-                                                                                            echo date('j-F Y h:i a'); ?> | HRv2
-                            |
-                            Employee`s Personnel Record</b></td>
-                    <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
-                            data-total-pages={{ $total_pages }}></strong>
-                    </td>
                 </tr>
+                <tr>
+                    <th width="34%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                        Date
+                    </th>
+                    <th width="33%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                        Award</th>
+                    <th width="33%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                        Remarks</th>
+                </tr>
+
+                @foreach ($records['recognition'] as $record)
+                    @php
+                        $row_count++;
+                    @endphp
+
+                    <tr>
+                        <td style="text-align:center;">
+                            {{ $record->Date ? date('m/d/Y', strtotime($record->Date)) : 'Not Indicated' }}
+                        </td>
+                        <td style="text-align:left;">{{ $record->Awards ? trim($record->Awards) : 'Not Indicated' }}
+                        </td>
+                        <td style="text-align:left;">{{ $record->remarks ? trim($record->remarks) : 'Not Indicated' }}
+                        </td>
+
+                    </tr>
+
+                    @if ($row_count > 18 && $total_pages == 1)
             </table>
-        </footer>
-        <div style="page-break-after: always; "></div>
-        <header>
+            @php
+                $row_count = 0;
+                $total_pages++;
+            @endphp
+            <footer>
+                <table class='page_footer' style='width: 100%; font-size:15px; '>
+                    <tr style="border-top: solid 1px #A7A7A7;">
+                        <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
+                        echo date('j-F Y h:i a'); ?> | HRv2
+                                |
+                                Employee`s Personnel Record</b></td>
+                        <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
+                                data-total-pages={{ $total_pages }}></strong>
+                        </td>
+                    </tr>
+                </table>
+            </footer>
+            <div style="page-break-after: always; "></div>
+            <header>
 
-            @include('InfoSheet.components.header')
-        </header>
-        <div width=100% style="margin-top: 20mm;"></div>
-        <table width="100%" style="font-size: 12px;">
-            <tr>
-                <th colspan="3"
-                    style="font-weight: bold; font-style:italic; font-size:16px !important;  text-align:left;">
-                    Awards and Recognitions
-                </th>
+                @include('InfoSheet.components.header')
+            </header>
+            <div width=100% style="margin-top: 20mm;"></div>
+            <table width="100%" style="font-size: 12px;">
+                <tr>
+                    <th colspan="3"
+                        style="font-weight: bold; font-style:italic; font-size:16px !important;  text-align:left;">
+                        Awards and Recognitions
+                    </th>
 
-            </tr>
-            <tr>
-                <th width="34%"
-                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
-                    Date
-                </th>
-                <th width="33%"
-                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
-                    Award</th>
-                <th width="33%"
-                    style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
-                    Remarks</th>
+                </tr>
+                <tr>
+                    <th width="34%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                        Date
+                    </th>
+                    <th width="33%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                        Award</th>
+                    <th width="33%"
+                        style="font-weight: bold; font-style:italic; font-size:14px !important;  text-align:center;">
+                        Remarks</th>
 
-            </tr>
-            @endif
-            @endforeach
+                </tr>
+        @endif
+        @endforeach
         </table>
         @endif
         <footer>
             <table class='page_footer' style='width: 100%; font-size:15px; '>
                 <tr style="border-top: solid 1px #A7A7A7;">
                     <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
-                                                                                            echo date('j-F Y h:i a'); ?> | HRv2 |
+                    echo date('j-F Y h:i a'); ?> | HRv2 |
                             Employee`s Personnel Record</b></td>
                     <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
                             data-total-pages={{ $total_pages }}></strong>
