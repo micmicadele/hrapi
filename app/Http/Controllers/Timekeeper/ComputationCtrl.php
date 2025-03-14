@@ -92,7 +92,6 @@ class ComputationCtrl extends Controller
     {
         set_time_limit(0);
 
-
         $helper = new HelpersCtrl();
         $data_fetch = new DataFetchCtrl();
         $date_periods = $helper->dateRangeHandler((int) $request->year, (int) $request->month);
