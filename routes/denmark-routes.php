@@ -60,6 +60,7 @@ use App\Http\Controllers\Tasks\StaffSchedulingCtrl;
 use App\Http\Controllers\Tasks\StaffToSupCtrl;
 use App\Http\Controllers\Tasks\TimeLogsExtractorCtrl;
 use App\Http\Controllers\Tasks\TrainingAndEvaluation;
+use App\Http\Controllers\Timekeeper\UtilityCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use Illuminate\Support\Facades\Route;
 
@@ -817,10 +818,10 @@ Route::group(
 );
 
 
-// //qrcode
+// qrcode
 // Route::group(
 //     ['prefix' => 'excel'],
 //     function () {
-//         Route::post('/extract', [HelpersCtrl::class, 'extractExcel']);
+//         Route::post('/extract-job-class', [UtilityCtrl::class, 'uploadExcelTest']);
 //     }
 // );

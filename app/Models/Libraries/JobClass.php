@@ -11,7 +11,7 @@ class JobClass extends Model
     protected $connection = 'sqlsrv';
 
     protected $table = 'lbJobClass';
-    protected $primaryKey = "uid";
+    protected $primaryKey = "job_classification";
     protected $fillable = [
         'job_classification',
     ];
