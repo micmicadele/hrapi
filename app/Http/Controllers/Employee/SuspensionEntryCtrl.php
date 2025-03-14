@@ -223,7 +223,7 @@ class SuspensionEntryCtrl extends Controller
             ->where('tEmployee.eRem', '=', 'Active')
             ->where('tEmployee.EmpID', '=', $EmpID)
             ->whereRaw("(CAST(SUBSTRING(penalty, 1, PATINDEX('%[^0-9]%', tViolation.penalty + ' ') - 1) AS INT) - CAST( (select count(tSuspension.uid) from tSuspension where tSuspension.headuid = tViolation.UniqueId and tSuspension.done = 1) as INT)) > ?", [0])
-            ->orderBy('tEmployee.Wname', 'asc')
+            ->orderBy('tViolation.UniqueId', 'asc')
             ->get();
 
         foreach ($violations as $viol) {
@@ -242,6 +242,10 @@ class SuspensionEntryCtrl extends Controller
                 array_push($final_array, $viol);
             }
         }
+
+        usort($final_array, function ($a, $b) {
+            return strcmp($a['date'], $b['date']);
+        });
 
         return response()->json($final_array, 200);
     }
