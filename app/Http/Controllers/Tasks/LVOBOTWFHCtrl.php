@@ -130,7 +130,7 @@ class LVOBOTWFHCtrl extends Controller
         try {
 
             $hist_data = $histModel::find($request->RecordNo);
-
+        
             if (!empty($hist_data)) {
 
                 $history_data->employee = $hist_data->EmpId;
