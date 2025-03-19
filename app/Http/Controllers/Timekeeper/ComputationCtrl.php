@@ -717,7 +717,7 @@ class ComputationCtrl extends Controller
 
                     // Subtract the total leave
                     $work_from_home -= $total_leave;
-                    $obt -= $total_leave;
+                    if ($rendered_logs['no_of_logs'] > 1) $obt -= $total_leave;
                 }
 
                 // Reset values for WFH
@@ -2484,7 +2484,7 @@ class ComputationCtrl extends Controller
                             $date2 = $ot_date2 <= $maxRenderedLogs ? $ot_date2 : $maxRenderedLogs;
 
                             // check if ob is greater or less
-                            if ($isNoLogOut) {
+                            if ($rendered_logs['no_of_logs'] < $required_logs['no_of_logs']) {
                                 $date2 = $ot_date2 <= $ob_time2 ? $ot_date2 : $ob_time2;
                             }
                         } else if ($isAbsent) {
@@ -2621,7 +2621,7 @@ class ComputationCtrl extends Controller
                             $date2 = $ot_date2 <= $maxRenderedLogs ? $ot_date2 : $maxRenderedLogs;
 
                             // check if ob is greater or less
-                            if ($isNoLogOut) {
+                            if ($rendered_logs['no_of_logs'] < $required_logs['no_of_logs']) {
                                 $date2 = $ot_date2 <= $ob_time2 ? $ot_date2 : $ob_time2;
                             }
                         } else if ($isAbsent) {
