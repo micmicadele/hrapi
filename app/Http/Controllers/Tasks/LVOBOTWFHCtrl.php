@@ -239,7 +239,7 @@ class LVOBOTWFHCtrl extends Controller
 
         $data = DB::connection('sqlsrv')
             ->table($tables[$data?->Type])
-            ->selectRaw("RecordNo, CAST(DateFiled as DATE) as date_filed," . $col_names[$data?->Type] . ",CONCAT(Approved1, ' | ', CAST(appr1date as DATE)) as first_approver, CONCAT(Approved2, ' | ', CAST(appr2date as DATE)) as second_approver, CONCAT(Approved3, ' | ', CAST(appr3date as DATE)) as third_approver, CONCAT(Approved4, ' | ', CAST(appr4date as DATE)) as fourth_approver, CONCAT(Approved5, ' | ', CAST(appr5date as DATE)) as fifth_approver, FinalStatus as status, COALESCE(is_deleted,0) as is_deleted")
+            ->selectRaw("RecordNo, DateFiled as date_filed," . $col_names[$data?->Type] . ",CONCAT(Approved1, ' | ', CAST(appr1date as DATE)) as first_approver, CONCAT(Approved2, ' | ', CAST(appr2date as DATE)) as second_approver, CONCAT(Approved3, ' | ', CAST(appr3date as DATE)) as third_approver, CONCAT(Approved4, ' | ', CAST(appr4date as DATE)) as fourth_approver, CONCAT(Approved5, ' | ', CAST(appr5date as DATE)) as fifth_approver, FinalStatus as status, COALESCE(is_deleted,0) as is_deleted")
             ->where('EmpId', '=', $data?->Employee)
             ->whereBetween(DB::raw('CAST(' . $where_param[$data?->Type] . ' as DATE)'), [date('Y-m-d', strtotime($data?->start_date)), date('Y-m-d', strtotime($data?->end_date))])
             ->orderBy('DateFiled', 'asc')
