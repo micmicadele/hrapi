@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class ManagerAttendanceSummary extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+    protected $connection = 'sqlsrv';
 
     protected $table = 'tSummOfManagersAttendance';
     protected $fillable =
@@ -26,7 +26,8 @@ protected $connection = 'sqlsrv';
         'vl',
         'sl',
         'ob',
-        'pml',
+        'ml',
+        'pl',
         'bl',
         'wfh',
         'total_rendered_hours',

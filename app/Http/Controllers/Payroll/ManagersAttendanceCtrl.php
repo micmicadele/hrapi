@@ -156,7 +156,8 @@ class ManagersAttendanceCtrl extends Controller
         $final_array = array();
 
         //date handling
-        $pay_month_name = $month;
+        $pay_month_name = DateTime::createFromFormat('!m', (intval($month)))->format('F');
+
         // issue: this code below return month as 01 because of strtotime -kerbs
         // $month = date("m", strtotime($pay_month_name));
 
@@ -648,6 +649,9 @@ class ManagersAttendanceCtrl extends Controller
             'el' => 0,
             'vl' =>  0,
             'sl' => 0,
+            'bl' => 0,
+            'pl' => 0,
+            'ml' => 0,
             'ob' => 0,
             'wfh' =>  0,
             "hol" => 0,
@@ -692,7 +696,7 @@ class ManagersAttendanceCtrl extends Controller
                 $in = $min_max_logs['min'];
                 $out = $min_max_logs['max'];
 
-                if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5) {
+                if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5 || $value['ml'] == 0.5 || $value['pl'] == 0.5 || $value['bl'] == 0.5) {
 
                     if (date('N', strtotime($value['trdate'])) == 5) {
                         $total_hours = $this->getTotalHours($in->setTime(13, 0, 0), $out);
@@ -703,7 +707,7 @@ class ManagersAttendanceCtrl extends Controller
                     $total_hours = $this->getTotalHours($in, $out);
 
                     // check if late
-                    if ($in->format('H:i') > "10:00") {
+                    if ($in->format('H:i') > "10:00" && $ob_time1->format('H:i') > "10:00") {
                         if (date('N', strtotime($value['trdate'])) == 5) {
                             $total_hours = $this->getTotalHours($in->setTime(13, 0, 0), $out);
                         } else {
@@ -718,35 +722,35 @@ class ManagersAttendanceCtrl extends Controller
                 }
 
                 if ($value['ob'] > 0 && !empty($official_business_trip)) {
-
                     // if ee have log1 and log2 and the rendered hours will be the log1 and log2
-                    if (min($filtered_logs) != max($filtered_logs)) {
+                    if (min($filtered_logs)->format('H:i') != max($filtered_logs)->format('H:i')) {
 
-                        if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5) {
+                        if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5 || $value['ml'] == 0.5 || $value['pl'] == 0.5 || $value['bl'] == 0.5) {
                             if (date('N', strtotime($value['trdate'])) == 5) {
                                 $total_hours = $this->getTotalHours($in->setTime(13, 0, 0), $out);
                             } else {
                                 $total_hours = $this->getTotalHours($in->setTime(13, 30, 0), $out);
                             }
                         } else {
-                            $total_hours = $this->getTotalHours($in, $out);
-
                             // check if late
-                            if ($in->format('H:i') > "10:00") {
+                            if ($in->format('H:i') > "10:00" && $ob_time1->format('H:i') > "10:00") {
                                 if (date('N', strtotime($value['trdate'])) == 5) {
                                     $total_hours = $this->getTotalHours($in->setTime(13, 0, 0), $out);
                                 } else {
                                     $total_hours = $this->getTotalHours($in->setTime(13, 30, 0), $out);
                                 }
                             }
+
+                            $total_hours = $this->getTotalHours($in, $out);
                         }
 
                         $rendered_hours = $total_hours->format('%h') * 60;
                     }
 
                     // if ee have log1 and ob arrival, arrival time will the log2
-                    else if (min($filtered_logs) == max($filtered_logs)) {
+                    else if (min($filtered_logs)->format('H:i') == max($filtered_logs)->format('H:i')) {
                         // if ee did not yet set their ob arr, then make rendered automatic to 8hrs -krbx
+
                         if (empty($official_business_trip->dArvTime)) {
 
                             if ($value['ob'] == .5) {
@@ -755,14 +759,22 @@ class ManagersAttendanceCtrl extends Controller
                                 $rendered_hours = 540; // set to 9hrs, may minus 60 sa baba as lunch break -krbx
                             }
                         } else {
-                            $total_hours = $this->getTotalHours($in, $ob_time2);
 
-                            $rendered_hours =  $total_hours->format('%h') * 60;
+                            $param_hour = 4;
+                            $total_sample_rendered = $this->getTotalHours($ob_time1, $out);
+
+                            if (($total_sample_rendered->format('%h')) > $param_hour) {
+                                $total_hours = $this->getTotalHours($ob_time1, $out);
+                                $rendered_hours =  $total_hours->format('%h') * 60 + $total_hours->format('%i');
+                            } else {
+                                $total_hours = $this->getTotalHours($in, $ob_time2);
+                                $rendered_hours =  $total_hours->format('%h') * 60 + $total_hours->format('%i');
+                            }
                         }
                     }
                 }
 
-                if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5 || $in->format('H:i') > "10:00") {
+                if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5 || $value['ml'] == 0.5 || $value['pl'] == 0.5 || $value['bl'] == 0.5 || $in->format('H:i') > "10:00") {
                     $rendered_hours = $rendered_hours > 0 ?  $rendered_hours : 0;
                 } else {
                     $rendered_hours = $rendered_hours > 0 ?  $rendered_hours - 60 : 0;
@@ -791,7 +803,7 @@ class ManagersAttendanceCtrl extends Controller
             //reset required to 0 if no logs and with holvlslel
             if ($required_logs['no_of_logs'] === 0 || $value['hol'] > 0) {
                 $required_hours = 0;
-            } else if ($value['sl'] > 0 || $value['vl'] > 0 || $value['el'] > 0) {
+            } else if ($value['sl'] > 0 || $value['vl'] > 0 || $value['el'] > 0 || $value['ml'] > 0 || $value['pl'] > 0 || $value['bl'] > 0) {
                 if ($employee_details->Division == 'Eternal Gardens - Head Office') {
                     $required_hours = 540;
                 } else {
@@ -810,12 +822,12 @@ class ManagersAttendanceCtrl extends Controller
                 }
             }
 
-            if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('D', strtotime($value['trdate'])) == 'Fri' && $value['sl'] <= 0 && $value['vl'] <= 0 && $value['el'] <= 0 && $value['hol'] <= 0) {
+            if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('D', strtotime($value['trdate'])) == 'Fri' && $value['sl'] <= 0 && $value['vl'] <= 0 && $value['el'] <= 0 && $value['ml'] <= 0 && $value['pl'] <= 0 && $value['bl'] <= 0 && $value['hol'] <= 0) {
                 $required_hours = 480;
             }
 
 
-            if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5) {
+            if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5 || $value['ml'] == 0.5 || $value['pl'] == 0.5 || $value['bl'] == 0.5) {
                 if ($employee_details->Division == 'Eternal Gardens - Head Office') {
                     if (date('N', strtotime($value['trdate'])) == 5) {
                         $rendered_hours += 210;
@@ -827,7 +839,7 @@ class ManagersAttendanceCtrl extends Controller
                 }
             }
 
-            if ($value['sl'] == 1 || $value['vl'] == 1 || $value['el'] == 1) {
+            if ($value['sl'] == 1 || $value['vl'] == 1 || $value['el'] == 1 || $value['ml'] == 1 || $value['pl'] == 1 || $value['bl'] == 1) {
                 if ($employee_details->Division == 'Eternal Gardens - Head Office') {
                     if (date('N', strtotime($value['trdate'])) == 5) {
                         $rendered_hours += 420;
@@ -861,7 +873,7 @@ class ManagersAttendanceCtrl extends Controller
                 }
             }
 
-            if ($value['sl'] > 0 || $value['vl'] > 0 || $value['ob'] > 0 || $value['hol'] > 0 || $value['wfh'] == 1 || $value['el'] > 0) {
+            if ($value['sl'] > 0 || $value['vl'] > 0 || $value['ob'] > 0 || $value['hol'] > 0 || $value['wfh'] == 1 || $value['el'] > 0 || $value['ml'] > 0 || $value['pl'] > 0 || $value['bl'] > 0) {
                 $lost_hours = 0;
             }
 
@@ -884,7 +896,7 @@ class ManagersAttendanceCtrl extends Controller
             //remove rd ot
             //rd and holiday working
             $rd_hol =  count($filtered_logs) > 0 ? 0 : (($required_logs['no_of_logs'] === 0 ? 1 : 0) + (float) $value['hol']);
-            $discreps = $rd_hol + (float) $value['el'] + (float) $value['vl'] + (float) $value['sl']
+            $discreps = $rd_hol + (float) $value['el'] + (float) $value['vl'] + (float) $value['sl'] + (float) $value['ml'] + (float) $value['pl'] + (float) $value['bl']
                 + (float) $value['wfh'];
 
             $total_array['total_days_of_month'] -= $discreps;
@@ -897,6 +909,9 @@ class ManagersAttendanceCtrl extends Controller
             $total_array['el'] +=  (float) $value['el'];
             $total_array['vl'] +=  (float) $value['vl'];
             $total_array['sl'] +=  (float) $value['sl'];
+            $total_array['ml'] +=  (float) $value['ml'];
+            $total_array['pl'] +=  (float) $value['pl'];
+            $total_array['bl'] +=  (float) $value['bl'];
             $total_array['ob'] += (float) $value['ob'];
             $total_array['wfh'] +=  (float) $value['wfh'];
             $total_array['hol'] +=  (float) $value['hol'];
@@ -913,6 +928,9 @@ class ManagersAttendanceCtrl extends Controller
                 'el' => $this->formatNumbers((float) $value['el']),
                 'vl' =>  $this->formatNumbers((float) $value['vl']),
                 'sl' =>  $this->formatNumbers((float) $value['sl']),
+                'ml' =>  $this->formatNumbers((float) $value['ml']),
+                'pl' =>  $this->formatNumbers((float) $value['pl']),
+                'bl' =>  $this->formatNumbers((float) $value['bl']),
                 'ob' => $this->formatNumbers((float) $value['ob']),
                 'wfh' =>  $this->formatNumbers((float) $value['wfh']),
                 "timeid" => (float) $value['timeid'],

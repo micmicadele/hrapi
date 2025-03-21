@@ -769,7 +769,7 @@ Route::group(
         Route::post('/branch/employees', [LibraryCtrl::class, 'getEmployeesOfBranch']);
 
         Route::get('/employees/{type}', [LibraryCtrl::class, 'getActiveEmployees']);
-        //jd
+        //jd``
         Route::get('/jd/{id}', [LibraryCtrl::class, 'getJobDescription']);
         //branches
         Route::get('/branches/{EmpID}/{type}', [LibraryCtrl::class, 'getBranches']);
