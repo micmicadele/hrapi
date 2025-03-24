@@ -513,13 +513,13 @@ Route::group(
 Route::group(
     ['prefix' => 'tasks/organizational-chart'],
     function () {
-        Route::get('/', [OrganizationalChartCtrl::class, 'index']);
-        Route::get('/show/{head_uid}', [OrganizationalChartCtrl::class, 'getOrganizationData']);
+        Route::get('/print-organizational-chart/{uid}', [OrganizationalChartCtrl::class, 'printOrganizationalChart']);
         Route::get('/show-job-description/{employee_id}', [OrganizationalChartCtrl::class, 'getJobDescription']);
-        Route::get('/print-organizational-chart/{brcode}', [OrganizationalChartCtrl::class, 'printOrganizationalChart']);
-        Route::post('/save', [OrganizationalChartCtrl::class, 'store']);
+        Route::get('/show/{head_uid}', [OrganizationalChartCtrl::class, 'getOrganizationData']);
+        Route::get('/employee-list', [OrganizationalChartCtrl::class, 'getEmployeesForSelection']);
+        Route::get('/', [OrganizationalChartCtrl::class, 'index']);
         Route::post('/fetch-organization-structure', [OrganizationalChartCtrl::class, 'setOrganizationalData']);
-        Route::patch('/update/{head_uid}', [OrganizationalChartCtrl::class, 'update']);
+        Route::post('/save', [OrganizationalChartCtrl::class, 'store']);
     }
 );
 
