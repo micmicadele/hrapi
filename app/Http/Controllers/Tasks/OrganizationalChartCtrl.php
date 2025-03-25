@@ -43,7 +43,8 @@ class OrganizationalChartCtrl extends Controller
 
     public function index()
     {
-        $data = OrgChartHead::orderBy('Division')
+        $data = OrgChartHead::where('status', '=', 0)
+            ->orderBy('Division')
             ->get();
 
         return response()->json($data);
@@ -85,7 +86,8 @@ class OrganizationalChartCtrl extends Controller
 
     public function getOrganizationData($head_uid)
     {
-        $head = OrgChartHead::where('head_uid', '=', $head_uid)
+        $head = OrgChartHead::where('status', '=', 0)
+            ->where('head_uid', '=', $head_uid)
             ->first();
 
         if (!empty($head)) {
@@ -208,6 +210,7 @@ class OrganizationalChartCtrl extends Controller
             ->where('Department', '=', $data->Department)
             ->where('division', '=', $data->Branches)
             ->where('head_uid', '!=', $data->head_uid)
+            ->where('status', '=', 0)
             ->get();
 
         return count($chart_data) > 0 ? true : false;
@@ -268,7 +271,8 @@ class OrganizationalChartCtrl extends Controller
         set_time_limit(0);
         ini_set('memory_limit', '2G');
 
-        $head = OrgChartHead::where('head_uid', '=', $uid)
+        $head = OrgChartHead::where('status', '=', 0)
+            ->where('head_uid', '=', $uid)
             ->first();
 
         if (empty($head)) {
@@ -344,5 +348,31 @@ class OrganizationalChartCtrl extends Controller
             ->get();
 
         return response()->json($employees);
+    }
+
+    public function removeOrgChart(Request $request)
+    {
+        $helper = new HelpersCtrl();
+        $is_existing = OrgChartHead::find($request->head_uid);
+
+        if (empty($is_existing)) {
+            return response()->json(['message' => 'No data found, please try again!'], 400);
+        }
+        try {
+            DB::beginTransaction();
+            $is_existing->update(['status' => 1]);
+
+            $helper->saveTransactionHistory((object) [
+                'program_name' => 'HRv2',
+                'action_type' => 'REMOVAL OF ORG CHART FOR ' . strtoupper($is_existing->division),
+                'UserID' => $request->UserID,
+            ]);
+
+            DB::commit();
+            return response()->json(['message' => 'Organizational chart has been removed!']);
+        } catch (QueryException $e) {
+            DB::rollBack();
+            return response()->json(['message' => 'Failed to remove organizational chart, please try again!'], 400);
+        }
     }
 }

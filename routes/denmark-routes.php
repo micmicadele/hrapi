@@ -519,6 +519,7 @@ Route::group(
         Route::get('/employee-list', [OrganizationalChartCtrl::class, 'getEmployeesForSelection']);
         Route::get('/', [OrganizationalChartCtrl::class, 'index']);
         Route::post('/fetch-organization-structure', [OrganizationalChartCtrl::class, 'setOrganizationalData']);
+        Route::post('/delete-org', [OrganizationalChartCtrl::class, 'removeOrgChart']);
         Route::post('/save', [OrganizationalChartCtrl::class, 'store']);
     }
 );
