@@ -790,8 +790,8 @@ class ManagersAttendanceCtrl extends Controller
                 $ob_time2 = new DateTime($official_business_trip->dArvTime);
 
                 if ($value['ob'] == 1) {
-                    $total_hours = $this->getTotalHours($ob_time1, $ob_time2);
-                    $rendered_hours =  $total_hours->format('%h') * 60;
+                    $total_hours = 8;
+                    $rendered_hours =  $total_hours * 60;
                 } elseif ($value['ob'] == .5) {
                     $total_hours = $this->getTotalHours($ob_time1, $ob_time2);
                     $rendered_hours =  $total_hours->format('%h') * 60;
