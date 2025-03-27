@@ -707,7 +707,7 @@ class ManagersAttendanceCtrl extends Controller
                     $total_hours = $this->getTotalHours($in, $out);
 
                     // check if late
-                    if ($in->format('H:i') > "10:00" && $ob_time1->format('H:i') > "10:00") {
+                    if ($in->format('H:i') > "10:00" && !empty($ob_time1) && $ob_time1->format('H:i') > "10:00") {
                         if (date('N', strtotime($value['trdate'])) == 5) {
                             $total_hours = $this->getTotalHours($in->setTime(13, 0, 0), $out);
                         } else {
