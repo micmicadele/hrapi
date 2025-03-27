@@ -227,7 +227,7 @@ class EventEvaluationCtrl extends Controller
         )
             ->leftJoin('table_event_evaluation', 'tbl_questionnaire_body.id', '=', 'table_event_evaluation.question_body_id')
             ->where('tbl_questionnaire_body.head_uid', '=', $data->questionnaire_id)
-            ->where('tbl_questionnaire_body.event_body_id', '=', $data->id)
+            ->where('tbl_questionnaire_body.head_uid', '=', $data->id)
             ->orderBy('order', 'asc')
             ->get();
 
