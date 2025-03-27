@@ -346,6 +346,13 @@ class ComputationCtrl extends Controller
 
                 $total_hours_rendered = $this->getTotalHours($rendered_logs['min_and_max_logs']);
 
+                // move checker for overtime
+
+                // check if supervisor or higher rank and ot is less than 3 hrs -kerbs
+                if ($employee_details->LevelID <= 3 && $overtime < 180) {
+                    return 0;
+                }
+
                 $year = $helper->getInfoBetweenDate($date_hired, $tr_date);
 
                 if ((int) $year->y == 0) {
@@ -2443,11 +2450,6 @@ class ComputationCtrl extends Controller
             }
 
             if ($check_total_ot < 60) {
-                return 0;
-            }
-
-            // check if supervisor or higher rank and ot is less than 3 hrs -kerbs
-            if ($ee_info->LevelID <= 3 && $check_total_ot < 180) {
                 return 0;
             }
 
