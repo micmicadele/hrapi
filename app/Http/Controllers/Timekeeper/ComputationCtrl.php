@@ -223,11 +223,11 @@ class ComputationCtrl extends Controller
         $date_periods = $helper->dateRangeHandler((int) $year, (int) $month);
 
         //  check if there is finalized data
-        $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
+        // $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
 
-        if (!empty($is_finalized)) {
-            return $is_finalized;
-        }
+        // if (!empty($is_finalized)) {
+        //     return $is_finalized;
+        // }
 
         //continue
         $start_period = new DateTime($date_periods->start_period);
@@ -252,7 +252,7 @@ class ComputationCtrl extends Controller
             'employee' => $employee_id,
         ];
 
-        $helper->saveTransactionHistory($history_data);
+        // $helper->saveTransactionHistory($history_data);
 
         try {
 
@@ -346,12 +346,7 @@ class ComputationCtrl extends Controller
 
                 $total_hours_rendered = $this->getTotalHours($rendered_logs['min_and_max_logs']);
 
-                // move checker for overtime
 
-                // check if supervisor or higher rank and ot is less than 3 hrs -kerbs
-                if ($employee_details->LevelID <= 3 && $overtime < 180) {
-                    return 0;
-                }
 
                 $year = $helper->getInfoBetweenDate($date_hired, $tr_date);
 
@@ -841,7 +836,7 @@ class ComputationCtrl extends Controller
                 'employee' => $employee_id,
             ];
 
-            $helper->saveTransactionHistory($finished_extraction);
+            // $helper->saveTransactionHistory($finished_extraction);
             return response()->json(['rows' => $final_array, 'is_finalized' => 0]);
         } catch (Exception $e) {
             return $e;
@@ -2449,7 +2444,13 @@ class ComputationCtrl extends Controller
                 $check_total_ot += $this->computeFullOT($ot_date1, $ot_date2, null, $required_logs, $isHoliday);
             }
 
+            // move checker for overtime
             if ($check_total_ot < 60) {
+                return 0;
+            }
+
+            // check if supervisor or higher rank and ot is less than 3 hrs -kerbs
+            if ($ee_info->LevelID <= 3 && $check_total_ot < 180) {
                 return 0;
             }
 
