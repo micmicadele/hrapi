@@ -988,6 +988,25 @@ class ComputationCtrl extends Controller
                 $filed_wfh = $data_fetch->getWFH($employee_details->EmpID, $value['trdate']);
                 $filed_ob = $data_fetch->getBusinessTrip($employee_details->EmpID, $value['trdate'], $employee_details->LevelID);
 
+                // check sl and absent
+                $noSL = 0;
+                $noVL = 0;
+                $noEL = 0;
+
+                $filed_sl = count($data_fetch->getLeave($value['empid'], $value['trdate'], 'SICK')) > 0;
+                $filed_vl = count($data_fetch->getLeave($value['empid'], $value['trdate'], 'VACATION')) > 0;
+                $filed_el = count($data_fetch->getLeave($value['empid'], $value['trdate'], 'EMERGENCY')) > 0;
+
+                if ((int) $value['absent'] > 0) {
+                    if ($filed_sl) {
+                        $noSL = 1;
+                    } elseif ($filed_vl) {
+                        $noVL = 1;
+                    } elseif ($filed_el) {
+                        $noEL = 1;
+                    }
+                }
+
                 $data = (array) [
                     "empid" => $value['empid'],
                     "in1" => $value['in1'],
@@ -1008,13 +1027,13 @@ class ComputationCtrl extends Controller
                     "absent" => $this->formatNumbers($value['absent']),
                     "sl" => $this->formatNumbers($value['sl']),
                     "slInfo" => $data_fetch->getLeave($value['empid'], $value['trdate'], 'SICK'), // Newly Added Jp
-                    "noSL" => 0,
+                    "noSL" => $noSL,
                     "el" => $this->formatNumbers($value['el']),
                     "elInfo" => $data_fetch->getLeave($value['empid'], $value['trdate'], 'EMERGENCY'), // Newly Added Jp
-                    "noEL" => 0,
+                    "noEL" => $noEL,
                     "vl" => $this->formatNumbers($value['vl']),
                     "vlInfo" => $data_fetch->getLeave($value['empid'], $value['trdate'], 'VACATION'), // Newly Added Jp
-                    "noVL" => 0,
+                    "noVL" => $noVL,
                     "bl" => $this->formatNumbers($value['bl']),
                     "blInfo" => $data_fetch->getLeave($value['empid'], $value['trdate'], 'BEREAVEMENT'), // Newly Added Jp
                     "pl" => $this->formatNumbers($value['pl']),
