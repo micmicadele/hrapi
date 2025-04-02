@@ -157,6 +157,8 @@ Route::group(
         Route::get('/', [EmployeeSalaryEntryCtrl::class, 'index']);
         Route::get('/view/{EmpID}', [EmployeeSalaryEntryCtrl::class, 'viewInfo']);
         Route::get('/edit/{EmpID}', [EmployeeSalaryEntryCtrl::class, 'show']);
+
+        Route::post('/upload-excel-file', [EmployeeSalaryEntryCtrl::class, 'uploadRecords']);
         Route::patch('/update/{EmpID}', [EmployeeSalaryEntryCtrl::class, 'update']);
     }
 );

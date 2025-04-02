@@ -233,4 +233,85 @@ class EmployeeSalaryEntryCtrl extends Controller
 
         return $val;
     }
+
+    public function uploadRecords(Request $request)
+    {
+        $helper = new HelpersCtrl();
+
+        $validator = Validator::make($request->all(), [
+            'file' => 'required|mimes:xlsx,xls,csv',
+            'UserID' => 'required',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $data_from_excel = $helper->extractExcel($request)->getData();
+
+        $requiredHeaders = [
+            'empid',
+            'salary',
+        ];
+
+        // Check if data is an array and has at least one row
+        if (!empty($data_from_excel)) {
+            // Assume the first row contains the headers
+            if (is_array($data_from_excel[0])) {
+                // If the first row is an array
+                $headers = array_keys($data_from_excel[0]);
+            } elseif (is_object($data_from_excel[0])) {
+                // If the first row is an object
+                $headers = array_keys(get_object_vars($data_from_excel[0]));
+            } else {
+                // Handle invalid or empty data
+                return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+            }
+
+            // Check if all required headers are present
+            $missingHeaders = array_diff($requiredHeaders, $headers);
+
+            if (!empty($missingHeaders)) {
+                // Handle missing headers
+                return response()->json([
+                    'message' => 'Missing required headers: ' . implode(', ', $missingHeaders),
+                ], 400);
+            }
+
+            foreach ($data_from_excel as $data) {
+
+                $data_array = (array) [
+                    'EmpID' => (is_array($data) && isset($data['empid'])) ? $data['empid'] : (is_object($data) && isset($data->empid) ? $data->empid : null),
+                    'BSAmt' => (is_array($data) && isset($data['salary'])) ? $data['salary'] : (is_object($data) && isset($data->salary) ? $data->salary : null),
+                ];
+
+                $EmpID = $data_array['EmpID'];
+
+                if ($EmpID != null) {
+                    $bs_amt = ZXBSAmt::find($EmpID);
+
+                    if (!empty($bs_amt)) {
+                        //save history of updating
+                        SalaryHistory::create([
+                            'EmpID' => $bs_amt->EmpID,
+                            'BSAmt' => $bs_amt->BSAmt,
+                            'ECOLA' => $bs_amt->ECOLA,
+                            'AllowT' => $bs_amt->AllowT,
+                            'TShield' => $bs_amt->TShield,
+                            'GPTD' => $bs_amt->GPTD,
+                            'GROSS' => $bs_amt->GROSS,
+                            'WTTD' => $bs_amt->WTTD,
+                        ]);
+
+                        $bs_amt->update(['BSAmt' => $data_array['BSAmt']]);
+                    }
+                }
+            }
+
+            return response()->json(['message' => 'Salaries has been successfully updated!']);
+        } else {
+            // Handle empty or invalid data
+            return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+        }
+    }
 }
