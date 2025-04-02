@@ -303,7 +303,7 @@ class EmployeeSalaryEntryCtrl extends Controller
                             'WTTD' => $bs_amt->WTTD,
                         ]);
 
-                        $bs_amt->update(['BSAmt' => $data_array['BSAmt']]);
+                        $bs_amt->update(['BSAmt' => round(str_replace(',', '',trim($data_array['BSAmt'])),2)]);
                     }
                 }
             }
