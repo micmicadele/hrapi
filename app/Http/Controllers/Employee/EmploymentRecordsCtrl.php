@@ -266,14 +266,14 @@ class EmploymentRecordsCtrl extends Controller
         $data_from_excel = $helper->extractExcel($request)->getData();
 
         $requiredHeaders = [
-            'EmpId',
-            'dFrom',
-            'CoName',
+            'empid',
+            'from',
+            'company',
             'division',
-            'Department',
-            'Positn',
-            'Salary',
-            'Remarks',
+            'department',
+            'position',
+            'salary',
+            'remarks',
         ];
 
         // Check if data is an array and has at least one row
