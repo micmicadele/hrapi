@@ -2507,11 +2507,12 @@ class ComputationCtrl extends Controller
 
                             // check if ob is greater or less
                             if ($rendered_logs['no_of_logs'] < $required_logs['no_of_logs']) {
+                                // ob vs ot
                                 $date2 = $ot_date2 <= $ob_time2 ? $ot_date2 : $ob_time2;
 
                                 // prio logs
-                                if (!empty($maxRenderedLogs) && $maxRenderedLogs >= $ot_date2) {
-                                    $date2 = $ot_date2;
+                                if ($maxRenderedLogs > $requiredMaxLog) {
+                                    $date2 = $maxRenderedLogs <= $ot_date2 ? $maxRenderedLogs : $ot_date2;
                                 }
                             }
                         } else if ($isAbsent) {
@@ -2649,11 +2650,12 @@ class ComputationCtrl extends Controller
 
                             // check if ob is greater or less
                             if ($rendered_logs['no_of_logs'] < $required_logs['no_of_logs']) {
+                                // ob vs ot
                                 $date2 = $ot_date2 <= $ob_time2 ? $ot_date2 : $ob_time2;
 
                                 // prio logs
-                                if (!empty($maxRenderedLogs) && $maxRenderedLogs >= $ot_date2) {
-                                    $date2 = $ot_date2;
+                                if ($maxRenderedLogs > $requiredMaxLog) {
+                                    $date2 = $maxRenderedLogs <= $ot_date2 ? $maxRenderedLogs : $ot_date2;
                                 }
                             }
                         } else if ($isAbsent) {
