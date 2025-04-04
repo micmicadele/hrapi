@@ -101,11 +101,13 @@ class LVOBOTWFHCtrl extends Controller
 
         //check if with finalized dtr
         $is_finalized = DTRFinal::select('empid')
+            ->where('EmpId', $request->EmpId)
             ->where('pmonth', '=', $month)
             ->where('pyear', '=', $year)
             ->first();
 
         $is_temp_finalized = TempDTRFinal::select('empid')
+            ->where('EmpId', $request->EmpId)
             ->where('pmonth', '=', $month)
             ->where('pyear', '=', $year)
             ->first();
