@@ -252,7 +252,7 @@ class ComputationCtrl extends Controller
             'employee' => $employee_id,
         ];
 
-        // $helper->saveTransactionHistory($history_data);
+        $helper->saveTransactionHistory($history_data);
 
         try {
 
@@ -528,7 +528,7 @@ class ComputationCtrl extends Controller
                     }
                 }
 
-                if (!empty($work_suspension) || $holiday['is_holiday']) {
+                if (!empty($work_suspension) || $holiday['is_holiday'] || $rendered_logs['no_of_logs'] > 0) {
                     $hired = new DateTime($date_hired);
                     if ($hired->format('Y-m-d') > $tr_date) {
                         $absent = 1;
@@ -2438,8 +2438,8 @@ class ComputationCtrl extends Controller
             $requiredMinLog = $required_logs['requiredLogs']['LOG1'];
             $requiredMaxLog = $required_logs['requiredLogs']['LOG4'];
 
-            $breaktime1 = date('H', ($required_logs['requiredLogs']['LOG2']));
-            $breaktime2 = date('H', $required_logs['requiredLogs']['LOG3']);
+            $breaktime1 = $required_logs['requiredLogs']['LOG2'];
+            $breaktime2 = $required_logs['requiredLogs']['LOG3'];
         }
         if ($required_logs['no_of_logs'] == 2) {
             $requiredMinLog = $required_logs['requiredLogs']['LOG1'];
@@ -2451,6 +2451,14 @@ class ComputationCtrl extends Controller
             if ($isNoLogOut && !$ob) {
                 return 0;
             }
+        }
+
+        // remove duplicate tFrom and tTo
+        // use unique as collection manipulation that targets the duplicate tfrom and tto
+        if (count($overtime) > 1) {
+            $overtime = $overtime->unique(function ($item) {
+                return $item['tFrom'] . $item['tTo'];
+            });
         }
 
         // no ob, and is absent / no rendered logs
