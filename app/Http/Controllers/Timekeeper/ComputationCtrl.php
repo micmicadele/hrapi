@@ -223,11 +223,11 @@ class ComputationCtrl extends Controller
         $date_periods = $helper->dateRangeHandler((int) $year, (int) $month);
 
         //  check if there is finalized data
-        $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
+        // $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
 
-        if (!empty($is_finalized)) {
-            return $is_finalized;
-        }
+        // if (!empty($is_finalized)) {
+        //     return $is_finalized;
+        // }
 
         //continue
         $start_period = new DateTime($date_periods->start_period);
@@ -252,7 +252,7 @@ class ComputationCtrl extends Controller
             'employee' => $employee_id,
         ];
 
-        $helper->saveTransactionHistory($history_data);
+        // $helper->saveTransactionHistory($history_data);
 
         try {
 
@@ -528,7 +528,7 @@ class ComputationCtrl extends Controller
                     }
                 }
 
-                if (!empty($work_suspension) || $holiday['is_holiday'] || $rendered_logs['no_of_logs'] > 0) {
+                if (!empty($work_suspension) || $holiday['is_holiday']) {
                     $hired = new DateTime($date_hired);
                     if ($hired->format('Y-m-d') > $tr_date) {
                         $absent = 1;
@@ -753,6 +753,12 @@ class ComputationCtrl extends Controller
                     }
                 }
 
+                if ($rendered_logs['no_of_logs'] == $required_logs['no_of_logs']) {
+                    $sick_leave = 0;
+                    $vacation_leave = 0;
+                    $emergency_leave = 0;
+                }
+
                 //boss ramos bawal awop
                 if ($employee_details->EmpID == 59 || $employee_details->EmpID == 1113 || $employee_details->EmpID == 1264) {
                     $absent = 0;
@@ -819,12 +825,12 @@ class ComputationCtrl extends Controller
                     'modified' => $modified,
                 ];
 
-                TDTRBranch::updateOrCreate(
-                    [
-                        'uniqueid' => $rendered_logs['dtr_info']->uniqueid,
-                    ],
-                    $data,
-                );
+                // TDTRBranch::updateOrCreate(
+                //     [
+                //         'uniqueid' => $rendered_logs['dtr_info']->uniqueid,
+                //     ],
+                //     $data,
+                // );
 
                 array_push($final_array, $data);
             }
@@ -836,7 +842,7 @@ class ComputationCtrl extends Controller
                 'employee' => $employee_id,
             ];
 
-            $helper->saveTransactionHistory($finished_extraction);
+            // $helper->saveTransactionHistory($finished_extraction);
             return response()->json(['rows' => $final_array, 'is_finalized' => 0]);
         } catch (Exception $e) {
             return $e;
@@ -1174,7 +1180,34 @@ class ComputationCtrl extends Controller
     }
 
     public function computeNightDiff(string $tr_date, object $ee_info, $rendered_logs, $required_logs, $ob, $overtime, $isHoliday, $isFlexi)
+    // public function computeNightDiff($empid, $tr_date)
+
     {
+        // $data_fetch = new DataFetchCtrl();
+
+        // $ee_info = $data_fetch->getEmployeeInformation($empid)->getData();
+
+        // //dtr info
+        // $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $ee_info);
+        // $required_logs = $data_fetch->getRequiredLogs($tr_date, $ee_info, $rendered_logs['dtr_info']);
+
+        // $isFlexi = $required_logs['schedule']->isFlexi;
+        // $isNextDayLogOut = $required_logs['schedule']->NextDayLogOut;
+
+        // $isHoliday = $data_fetch->getHoliday($tr_date, $ee_info->Division);
+        // $time_adj = $data_fetch->approvedTimeAdjustment($ee_info->EmpID, $tr_date);
+        // $overtime = $data_fetch->getOvertime($tr_date, $ee_info->EmpID, $isNextDayLogOut);
+
+        // $overtime_nd = $data_fetch->getOvertimeForNightDiff($tr_date, $ee_info->EmpID, $isNextDayLogOut);
+
+        // $isWFH = $data_fetch->getWFH($ee_info->EmpID, $tr_date);
+        // $ob = $data_fetch->getBusinessTrip($ee_info->EmpID, $tr_date, $ee_info->LevelID);
+        // $ob_lunch = $data_fetch->getBusinessLunch($tr_date, $ee_info->EmpID);
+        // $isHoliday = $isHoliday['is_holiday'];
+
+
+
+
         $total = 0;
         $date1 = null;
         $date2 = null;
@@ -1206,6 +1239,14 @@ class ComputationCtrl extends Controller
         // return zero if 2 of them is missing // must be restday and holiday
         if ((int) $isAbsent + empty($ob) + (count($overtime) == 0) > 1 && ($isRestDay || $isHoliday)) {
             return 0;
+        }
+
+        // remove duplicate tFrom and tTo
+        // use unique as collection manipulation that targets the duplicate tfrom and tto
+        if (count($overtime) > 1) {
+            $overtime = $overtime->unique(function ($item) {
+                return $item['tFrom'] . $item['tTo'];
+            });
         }
 
         // check first if time logs is within the nd
@@ -1629,6 +1670,7 @@ class ComputationCtrl extends Controller
                 }
             }
         }
+
 
         if ($total > 480) {
             return 480;
@@ -2404,7 +2446,32 @@ class ComputationCtrl extends Controller
     }
 
     public function computeOverTime(string $tr_date, $required_logs, $rendered_logs, $ob, $isHoliday, $overtime, $isWFH, $ee_info)
+    // public function computeOverTime($empid, $tr_date)
     {
+        // $data_fetch = new DataFetchCtrl();
+
+        // $ee_info = $data_fetch->getEmployeeInformation($empid)->getData();
+
+        // //dtr info
+        // $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $ee_info);
+        // $required_logs = $data_fetch->getRequiredLogs($tr_date, $ee_info, $rendered_logs['dtr_info']);
+
+        // $isFlexi = $required_logs['schedule']->isFlexi;
+        // $isNextDayLogOut = $required_logs['schedule']->NextDayLogOut;
+
+        // $isHoliday = $data_fetch->getHoliday($tr_date, $ee_info->Division);
+        // $time_adj = $data_fetch->approvedTimeAdjustment($ee_info->EmpID, $tr_date);
+        // $overtime = $data_fetch->getOvertime($tr_date, $ee_info->EmpID, $isNextDayLogOut);
+
+        // $overtime_nd = $data_fetch->getOvertimeForNightDiff($tr_date, $ee_info->EmpID, $isNextDayLogOut);
+
+        // $isWFH = $data_fetch->getWFH($ee_info->EmpID, $tr_date);
+        // $ob = $data_fetch->getBusinessTrip($ee_info->EmpID, $tr_date, $ee_info->LevelID);
+        // $ob_lunch = $data_fetch->getBusinessLunch($tr_date, $ee_info->EmpID);
+        // $isHoliday = $isHoliday['is_holiday'];
+
+
+
         $current_date = new DateTime($tr_date);
 
         $isRestDay = $required_logs['no_of_logs'] == 0;
@@ -2479,7 +2546,7 @@ class ComputationCtrl extends Controller
                 $ot_date1 = new DateTime($ot->tFrom);
                 $ot_date2 = new DateTime($ot->tTo);
 
-                $check_total_ot += $this->computeFullOT($ot_date1, $ot_date2, null, $required_logs, $isHoliday);
+                $check_total_ot = $this->computeFullOT($ot_date1, $ot_date2, null, $required_logs, $isHoliday);
             }
 
             // move checker for overtime
@@ -2804,6 +2871,11 @@ class ComputationCtrl extends Controller
                 }
 
                 $total_Ot += $totalOt;
+            }
+
+            // para sure
+            if ($total_Ot < 60) {
+                return 0;
             }
 
             // check if supervisor or higher rank and ot is less than 3 hrs (180mins)
@@ -3291,6 +3363,25 @@ class ComputationCtrl extends Controller
         if ((int) $interval->days > 0) {
             $ot += ((int) $interval->days * 24) * 60;
         }
+
+        // manipulate datetime_from regard less na sa date to
+        $from_minutes = (int) $datetime_from->format('i');
+        $from_hours = (int) $datetime_from->format('H');
+        $from_rounded = ceil($from_minutes / 15) * 15;
+        if ($from_rounded === 60) {
+            $datetime_from->setTime($from_hours + 1, 0);
+        } else {
+            $datetime_from->setTime($from_hours, $from_rounded);
+        }
+
+        // $to_minutes = (int) $datetime_to->format('i');
+        // $to_hours = (int) $datetime_to->format('H');
+        // $to_rounded = floor($to_minutes / 15) * 15;
+        // if ($to_rounded === 60) {
+        //     $datetime_to->setTime($to_hours + 1, 0);
+        // } else {
+        //     $datetime_to->setTime($to_hours, $to_rounded);
+        // }
 
         // Check if $datetime_from and $datetime_to have the same minutes
         if ((int) $datetime_from->format('i') == (int) $datetime_to->format('i')) {
