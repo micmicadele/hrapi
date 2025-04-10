@@ -3320,6 +3320,12 @@ class ComputationCtrl extends Controller
 
         if (!$isAbsent) {
             $isNoLogOut = $rendered_logs['min_and_max_logs']['min']->format('H:i m-d-y') == $rendered_logs['min_and_max_logs']['max']->format('H:i m-d-y');
+
+            // if supervisor or higher rank and dalawang beses nag logs
+            // kase marahil "iniisip nila na required logs nila ay dalawa" -kerbs
+            if ($ee_info->LevelID < 4 && $rendered_logs['no_of_logs'] == 2 && (int) $this->getTotalHours($rendered_logs['min_and_max_logs']) == 0) {
+                $isNoLogOut = true;
+            }
         }
 
         // possible ba na magkaconflict sa no of logs dpende sa levelid? - kerbs
