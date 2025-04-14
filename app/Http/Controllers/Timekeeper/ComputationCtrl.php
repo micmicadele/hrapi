@@ -868,7 +868,7 @@ class ComputationCtrl extends Controller
                 'employee' => $employee_id,
             ];
 
-            // $helper->saveTransactionHistory($finished_extraction);
+            $helper->saveTransactionHistory($finished_extraction);
             return response()->json(['rows' => $final_array, 'is_finalized' => 0]);
         } catch (Exception $e) {
             return $e;
@@ -1206,34 +1206,7 @@ class ComputationCtrl extends Controller
     }
 
     public function computeNightDiff(string $tr_date, object $ee_info, $rendered_logs, $required_logs, $ob, $overtime, $isHoliday, $isFlexi)
-    // public function computeNightDiff($empid, $tr_date)
-
     {
-        // $data_fetch = new DataFetchCtrl();
-
-        // $ee_info = $data_fetch->getEmployeeInformation($empid)->getData();
-
-        // //dtr info
-        // $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $ee_info);
-        // $required_logs = $data_fetch->getRequiredLogs($tr_date, $ee_info, $rendered_logs['dtr_info']);
-
-        // $isFlexi = $required_logs['schedule']->isFlexi;
-        // $isNextDayLogOut = $required_logs['schedule']->NextDayLogOut;
-
-        // $isHoliday = $data_fetch->getHoliday($tr_date, $ee_info->Division);
-        // $time_adj = $data_fetch->approvedTimeAdjustment($ee_info->EmpID, $tr_date);
-        // $overtime = $data_fetch->getOvertime($tr_date, $ee_info->EmpID, $isNextDayLogOut);
-
-        // $overtime_nd = $data_fetch->getOvertimeForNightDiff($tr_date, $ee_info->EmpID, $isNextDayLogOut);
-
-        // $isWFH = $data_fetch->getWFH($ee_info->EmpID, $tr_date);
-        // $ob = $data_fetch->getBusinessTrip($ee_info->EmpID, $tr_date, $ee_info->LevelID);
-        // $ob_lunch = $data_fetch->getBusinessLunch($tr_date, $ee_info->EmpID);
-        // $isHoliday = $isHoliday['is_holiday'];
-
-
-
-
         $total = 0;
         $date1 = null;
         $date2 = null;
@@ -2472,32 +2445,7 @@ class ComputationCtrl extends Controller
     }
 
     public function computeOverTime(string $tr_date, $required_logs, $rendered_logs, $ob, $isHoliday, $overtime, $isWFH, $ee_info)
-    // public function computeOverTime($empid, $tr_date)
     {
-        // $data_fetch = new DataFetchCtrl();
-
-        // $ee_info = $data_fetch->getEmployeeInformation($empid)->getData();
-
-        // //dtr info
-        // $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $ee_info);
-        // $required_logs = $data_fetch->getRequiredLogs($tr_date, $ee_info, $rendered_logs['dtr_info']);
-
-        // $isFlexi = $required_logs['schedule']->isFlexi;
-        // $isNextDayLogOut = $required_logs['schedule']->NextDayLogOut;
-
-        // $isHoliday = $data_fetch->getHoliday($tr_date, $ee_info->Division);
-        // $time_adj = $data_fetch->approvedTimeAdjustment($ee_info->EmpID, $tr_date);
-        // $overtime = $data_fetch->getOvertime($tr_date, $ee_info->EmpID, $isNextDayLogOut);
-
-        // $overtime_nd = $data_fetch->getOvertimeForNightDiff($tr_date, $ee_info->EmpID, $isNextDayLogOut);
-
-        // $isWFH = $data_fetch->getWFH($ee_info->EmpID, $tr_date);
-        // $ob = $data_fetch->getBusinessTrip($ee_info->EmpID, $tr_date, $ee_info->LevelID);
-        // $ob_lunch = $data_fetch->getBusinessLunch($tr_date, $ee_info->EmpID);
-        // $isHoliday = $isHoliday['is_holiday'];
-
-
-
         $current_date = new DateTime($tr_date);
 
         $isRestDay = $required_logs['no_of_logs'] == 0;
