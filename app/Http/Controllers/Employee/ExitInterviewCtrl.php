@@ -84,9 +84,11 @@ class ExitInterviewCtrl extends Controller
         'required' => 'Please complete the Interview',
         'Empid.required' => 'You are not authorized to do this!',
     ];
+
     /**
      * Display a listing of the resource.
      */
+
     public function index($year)
     {
         $data = ExitInterview::select('tEmployee_exit.*', DB::raw('RTRIM(tEmployee.wname) as name'), 'division', 'department', 'positn as position', 'dHired')
@@ -113,11 +115,10 @@ class ExitInterviewCtrl extends Controller
             ->orderBy('uid', 'asc')
             ->first();
 
-
         $head['entry_salary'] = $entry_data?->Salary ? $entry_data->Salary : 'Not Indicated';
         $head['entry_position'] = $entry_data?->Positn ? trim($entry_data->Positn) : 'Not Indicated';
 
-        $head['lengthofservice'] = $this->getLengthOfService($head['dHired'], $head['separation']);
+        $head['lengthofservice'] = $this->getLengthOfService(date('Y-m-d', strtotime($head['dHired'])), date('Y-m-d', strtotime($head['separation'])));
 
         if (!empty($head)) {
             return response()->json($head, 200);
@@ -139,9 +140,9 @@ class ExitInterviewCtrl extends Controller
     /**
      * Update the specified resource in storage.
      */
+
     public function update(Request $request, string $headid)
     {
-
 
         if ($request->is_posting == true) {
             $validator = Validator::make($request->all(), $this->posting_rules, $this->messages);
@@ -183,6 +184,7 @@ class ExitInterviewCtrl extends Controller
     /**
      * Remove the specified resource from storage.
      */
+
     public function destroy(string $id)
     {
         $data = ExitInterview::find($id);
@@ -210,11 +212,11 @@ class ExitInterviewCtrl extends Controller
             'tEmployee.Lname',
             DB::raw("CONCAT(LEFT(tEmployee.Mname, 1), '.') AS Mname"),
             'tEmployee.levelid',
-            DB::raw('CAST(tEmployee.separatedate as date) as separatedate'),
+            'tEmployee.separatedate',
             'tEmployee.Department',
             'tEmployee.Positn',
             'tEmployee.Division',
-            DB::raw('CAST(tEmployee.dHired as date) as dHired'),
+            'tEmployee.dHired',
             DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'),
             DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'),
             'tEmployee_exit.*',
@@ -236,7 +238,7 @@ class ExitInterviewCtrl extends Controller
         $head->entry_salary = $entry_data->Salary;
         $head->entry_position = $entry_data->Positn;
 
-        $head->lengthofservice = $this->getLengthOfService($head->dHired, $head->separation);
+        $head->lengthofservice = $this->getLengthOfService(date('Y-m-d', strtotime($head->dHired)), date('Y-m-d', strtotime($head->separation)));
 
         if (empty($head)) {
             return response()->json(['message' => "Exit Interview does not exist."], 400);
@@ -260,11 +262,11 @@ class ExitInterviewCtrl extends Controller
             'tEmployee.Lname',
             DB::raw("CONCAT(LEFT(tEmployee.Mname, 1), '.') AS Mname"),
             'tEmployee.levelid',
-            DB::raw('CAST(tEmployee.separatedate as date) as separatedate'),
+            'tEmployee.separatedate',
             'tEmployee.Department',
             'tEmployee.Positn',
             'tEmployee.Division',
-            DB::raw('CAST(tEmployee.dHired as date) as dHired'),
+            'tEmployee.dHired',
             DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'),
             DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'),
             'lbBranch.Company',
@@ -285,7 +287,7 @@ class ExitInterviewCtrl extends Controller
             $head->entry_salary = $entry_data->Salary;
             $head->entry_position = $entry_data->Positn;
 
-            $head->lengthofservice = $this->getLengthOfService($head->dHired, $head->separation);
+            $head->lengthofservice = $this->getLengthOfService(date('Y-m-d', strtotime($head->dHired)), date('Y-m-d', strtotime($head->separation)));
         } else {
             $head = (object) [
                 'Wname' => '',
