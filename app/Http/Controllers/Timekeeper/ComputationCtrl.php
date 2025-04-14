@@ -223,11 +223,11 @@ class ComputationCtrl extends Controller
         $date_periods = $helper->dateRangeHandler((int) $year, (int) $month);
 
         //  check if there is finalized data
-        // $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
+        $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
 
-        // if (!empty($is_finalized)) {
-        //     return $is_finalized;
-        // }
+        if (!empty($is_finalized)) {
+            return $is_finalized;
+        }
 
         //continue
         $start_period = new DateTime($date_periods->start_period);
@@ -252,7 +252,7 @@ class ComputationCtrl extends Controller
             'employee' => $employee_id,
         ];
 
-        // $helper->saveTransactionHistory($history_data);
+        $helper->saveTransactionHistory($history_data);
 
         try {
 
@@ -759,6 +759,32 @@ class ComputationCtrl extends Controller
                     $emergency_leave = 0;
                 }
 
+                $slInfo = [];
+                $vlInfo = [];
+                $elInfo = [];
+
+                // check pending leave
+                $pending_el = $data_fetch->getDTRPendingLeave($employee_id, $tr_date, 'EL');
+                $pending_sl = $data_fetch->getDTRPendingLeave($employee_id, $tr_date, 'SL');
+                $pending_vl = $data_fetch->getDTRPendingLeave($employee_id, $tr_date, 'VL');
+
+                if (count($pending_el) <= 0 && count($pending_sl) <= 0 && count($pending_vl) <= 0) {
+                    $slInfo = $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'SICK'); // Newly Added Jp
+                    $elInfo = $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'EMERGENCY'); // Newly Added Jp
+                    $vlInfo = $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'VACATION'); // Newly Added Jp
+                } else {
+                    if (count($pending_el) > 0) {
+                        $noEL = 2;
+                        $elInfo = $pending_el;
+                    } elseif (count($pending_sl) > 0) {
+                        $noSL = 2;
+                        $slInfo = $pending_sl;
+                    } elseif (count($pending_vl) > 0) {
+                        $noVL = 2;
+                        $vlInfo = $pending_vl;
+                    }
+                }
+
                 //boss ramos bawal awop
                 if ($employee_details->EmpID == 59 || $employee_details->EmpID == 1113 || $employee_details->EmpID == 1264) {
                     $absent = 0;
@@ -794,13 +820,13 @@ class ComputationCtrl extends Controller
                     "nd" => $this->formatNumbers($night_differential),
                     "absent" => $this->formatNumbers($absent),
                     "sl" => $this->formatNumbers($sick_leave),
-                    "slInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'SICK'), // Newly Added Jp
+                    "slInfo" => $slInfo,
                     "noSL" => $noSL,
                     "el" => $this->formatNumbers($emergency_leave),
-                    "elInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'EMERGENCY'), // Newly Added Jp
+                    "elInfo" => $elInfo,
                     "noEL" => $noEL,
                     "vl" => $this->formatNumbers($vacation_leave),
-                    "vlInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'VACATION'), // Newly Added Jp
+                    "vlInfo" => $vlInfo,
                     "noVL" => $noVL,
                     "bl" => $this->formatNumbers($bereavement_leave),
                     "blInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'BEREAVEMENT'), // Newly Added Jp
@@ -825,12 +851,12 @@ class ComputationCtrl extends Controller
                     'modified' => $modified,
                 ];
 
-                // TDTRBranch::updateOrCreate(
-                //     [
-                //         'uniqueid' => $rendered_logs['dtr_info']->uniqueid,
-                //     ],
-                //     $data,
-                // );
+                TDTRBranch::updateOrCreate(
+                    [
+                        'uniqueid' => $rendered_logs['dtr_info']->uniqueid,
+                    ],
+                    $data,
+                );
 
                 array_push($final_array, $data);
             }
@@ -1005,11 +1031,11 @@ class ComputationCtrl extends Controller
 
                 if ((int) $value['absent'] > 0) {
                     if ($filed_sl) {
-                        $noSL = 1;
+                        $noSL = 2;
                     } elseif ($filed_vl) {
-                        $noVL = 1;
+                        $noVL = 2;
                     } elseif ($filed_el) {
-                        $noEL = 1;
+                        $noEL = 2;
                     }
                 }
 
