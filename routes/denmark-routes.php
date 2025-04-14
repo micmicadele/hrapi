@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Dashboard\AnalyticsCtrl;
 use App\Http\Controllers\Employee\CertificatesCtrl;
 use App\Http\Controllers\Library\ContractualsCtrl;
 use App\Http\Controllers\Employee\COECtrl;
@@ -71,6 +72,15 @@ Route::group(
         Route::get('/getUAC/{empid}', [MenuCreatorCtrl::class, 'show']);
         Route::get('/showAssignedUAC/{empid}', [MenuCreatorCtrl::class, 'UACShow']);
         Route::post('/setUAC', [MenuCreatorCtrl::class, 'store']);
+
+        // dashboards
+        Route::group(
+            ['prefix' => '/dashboard'],
+            function () {
+                Route::get('/{year}', [AnalyticsCtrl::class, 'fetchHRAnalytics']);
+                Route::get('/retention/{year}', [AnalyticsCtrl::class, 'fetchRetentionRate']);
+            }
+        );
     }
 );
 
@@ -157,7 +167,6 @@ Route::group(
         Route::get('/', [EmployeeSalaryEntryCtrl::class, 'index']);
         Route::get('/view/{EmpID}', [EmployeeSalaryEntryCtrl::class, 'viewInfo']);
         Route::get('/edit/{EmpID}', [EmployeeSalaryEntryCtrl::class, 'show']);
-
         Route::post('/upload-excel-file', [EmployeeSalaryEntryCtrl::class, 'uploadRecords']);
         Route::patch('/update/{EmpID}', [EmployeeSalaryEntryCtrl::class, 'update']);
     }

@@ -42,7 +42,6 @@
             content: "Page: " counter(page) " / " attr(data-total-pages);
         }
 
-
         hr {
             border: none;
             height: 3px;
@@ -175,7 +174,8 @@
                             <tr>
                                 <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->hire }}</td>
                                 <td width="2%" style="font-size: 11px;">:</td>
-                                <td width="65%" style="font-size: 11px;">{{ $head->dHired }}</td>
+                                <td width="65%" style="font-size: 11px;">
+                                    {{ $head->dHired ? date('F d, Y', strtotime($head->dHired)) : '' }}</td>
                             </tr>
                             <tr>
                                 <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->year }}</td>
@@ -227,7 +227,9 @@
                                 <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->separate }}
                                 </td>
                                 <td width="2%" style="font-size: 11px;">:</td>
-                                <td width="65%" style="font-size: 11px;">{{ $head->separatedate }}</td>
+                                <td width="65%" style="font-size: 11px;">
+                                    {{ $head->separatedate ? date('F d, Y', strtotime($head->separatedate)) : '' }}
+                                </td>
                             </tr>
                             <tr>
                                 <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->sal2 }}</td>
@@ -386,17 +388,16 @@
                                 </td>
                             </tr>
                             <tr style="font-size: 13px;">
-
-                                <td class="answers" style="text-align: left;">
+                                <td class="answers" style="text-align: left; padding-left:2mm;">
                                     {{ $head->company ? $head->company : 'Not Provided' }}
                                 </td>
-                                <td class="answers" style="text-align: left;">
+                                <td class="answers" style="text-align: left; padding-left:2mm;">
                                     {{ $head->address ? $head->address : 'Not Provided' }}
                                 </td>
-                                <td class="answers" style="text-align: left;">
+                                <td class="answers" style="text-align: left; padding-left:2mm;">
                                     {{ $head->job ? $head->job : 'Not Provided' }}
                                 </td>
-                                <td class="answers" style="text-align: right;">
+                                <td class="answers" style="text-align: right; padding-left:2mm;">
                                     {{ $head->rate ? $head->rate : 'Not Provided' }}
                                 </td>
                             </tr>
@@ -413,7 +414,8 @@
                     <td colspan=2 class='answers'>
                         - {{ $head->question3 }}
                     </td>
-                </tr> {{-- question 4 --}}
+                </tr>
+                {{-- question 4 --}}
                 <tr>
                     <td colspan=2 align="left" class='questions'>
                         {{ $questions['4'] }}
@@ -423,7 +425,8 @@
                     <td colspan=2 class='answers'>
                         - {{ $head->question4 }}
                     </td>
-                </tr>{{-- question 5 --}}
+                </tr>
+                {{-- question 5 --}}
                 <tr>
                     <td colspan=2 align="left" class='questions'>
                         {{ $questions['5'] }}
