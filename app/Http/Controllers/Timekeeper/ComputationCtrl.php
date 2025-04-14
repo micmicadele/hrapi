@@ -528,7 +528,7 @@ class ComputationCtrl extends Controller
                     }
                 }
 
-                if (!empty($work_suspension) || $holiday['is_holiday'] || $rendered_logs['no_of_logs'] > 0) {
+                if (!empty($work_suspension) || $holiday['is_holiday']) {
                     $hired = new DateTime($date_hired);
                     if ($hired->format('Y-m-d') > $tr_date) {
                         $absent = 1;
@@ -753,6 +753,38 @@ class ComputationCtrl extends Controller
                     }
                 }
 
+                if ($rendered_logs['no_of_logs'] == $required_logs['no_of_logs']) {
+                    $sick_leave = 0;
+                    $vacation_leave = 0;
+                    $emergency_leave = 0;
+                }
+
+                $slInfo = [];
+                $vlInfo = [];
+                $elInfo = [];
+
+                // check pending leave
+                $pending_el = $data_fetch->getDTRPendingLeave($employee_id, $tr_date, 'EL');
+                $pending_sl = $data_fetch->getDTRPendingLeave($employee_id, $tr_date, 'SL');
+                $pending_vl = $data_fetch->getDTRPendingLeave($employee_id, $tr_date, 'VL');
+
+                if (count($pending_el) <= 0 && count($pending_sl) <= 0 && count($pending_vl) <= 0) {
+                    $slInfo = $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'SICK'); // Newly Added Jp
+                    $elInfo = $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'EMERGENCY'); // Newly Added Jp
+                    $vlInfo = $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'VACATION'); // Newly Added Jp
+                } else {
+                    if (count($pending_el) > 0) {
+                        $noEL = 2;
+                        $elInfo = $pending_el;
+                    } elseif (count($pending_sl) > 0) {
+                        $noSL = 2;
+                        $slInfo = $pending_sl;
+                    } elseif (count($pending_vl) > 0) {
+                        $noVL = 2;
+                        $vlInfo = $pending_vl;
+                    }
+                }
+
                 //boss ramos bawal awop
                 if ($employee_details->EmpID == 59 || $employee_details->EmpID == 1113 || $employee_details->EmpID == 1264) {
                     $absent = 0;
@@ -788,13 +820,13 @@ class ComputationCtrl extends Controller
                     "nd" => $this->formatNumbers($night_differential),
                     "absent" => $this->formatNumbers($absent),
                     "sl" => $this->formatNumbers($sick_leave),
-                    "slInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'SICK'), // Newly Added Jp
+                    "slInfo" => $slInfo,
                     "noSL" => $noSL,
                     "el" => $this->formatNumbers($emergency_leave),
-                    "elInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'EMERGENCY'), // Newly Added Jp
+                    "elInfo" => $elInfo,
                     "noEL" => $noEL,
                     "vl" => $this->formatNumbers($vacation_leave),
-                    "vlInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'VACATION'), // Newly Added Jp
+                    "vlInfo" => $vlInfo,
                     "noVL" => $noVL,
                     "bl" => $this->formatNumbers($bereavement_leave),
                     "blInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'BEREAVEMENT'), // Newly Added Jp
@@ -999,11 +1031,11 @@ class ComputationCtrl extends Controller
 
                 if ((int) $value['absent'] > 0) {
                     if ($filed_sl) {
-                        $noSL = 1;
+                        $noSL = 2;
                     } elseif ($filed_vl) {
-                        $noVL = 1;
+                        $noVL = 2;
                     } elseif ($filed_el) {
-                        $noEL = 1;
+                        $noEL = 2;
                     }
                 }
 
@@ -1206,6 +1238,14 @@ class ComputationCtrl extends Controller
         // return zero if 2 of them is missing // must be restday and holiday
         if ((int) $isAbsent + empty($ob) + (count($overtime) == 0) > 1 && ($isRestDay || $isHoliday)) {
             return 0;
+        }
+
+        // remove duplicate tFrom and tTo
+        // use unique as collection manipulation that targets the duplicate tfrom and tto
+        if (count($overtime) > 1) {
+            $overtime = $overtime->unique(function ($item) {
+                return $item['tFrom'] . $item['tTo'];
+            });
         }
 
         // check first if time logs is within the nd
@@ -1629,6 +1669,7 @@ class ComputationCtrl extends Controller
                 }
             }
         }
+
 
         if ($total > 480) {
             return 480;
@@ -2479,7 +2520,7 @@ class ComputationCtrl extends Controller
                 $ot_date1 = new DateTime($ot->tFrom);
                 $ot_date2 = new DateTime($ot->tTo);
 
-                $check_total_ot += $this->computeFullOT($ot_date1, $ot_date2, null, $required_logs, $isHoliday);
+                $check_total_ot = $this->computeFullOT($ot_date1, $ot_date2, null, $required_logs, $isHoliday);
             }
 
             // move checker for overtime
@@ -2804,6 +2845,11 @@ class ComputationCtrl extends Controller
                 }
 
                 $total_Ot += $totalOt;
+            }
+
+            // para sure
+            if ($total_Ot < 60) {
+                return 0;
             }
 
             // check if supervisor or higher rank and ot is less than 3 hrs (180mins)
@@ -3291,6 +3337,25 @@ class ComputationCtrl extends Controller
         if ((int) $interval->days > 0) {
             $ot += ((int) $interval->days * 24) * 60;
         }
+
+        // manipulate datetime_from regard less na sa date to
+        $from_minutes = (int) $datetime_from->format('i');
+        $from_hours = (int) $datetime_from->format('H');
+        $from_rounded = ceil($from_minutes / 15) * 15;
+        if ($from_rounded === 60) {
+            $datetime_from->setTime($from_hours + 1, 0);
+        } else {
+            $datetime_from->setTime($from_hours, $from_rounded);
+        }
+
+        // $to_minutes = (int) $datetime_to->format('i');
+        // $to_hours = (int) $datetime_to->format('H');
+        // $to_rounded = floor($to_minutes / 15) * 15;
+        // if ($to_rounded === 60) {
+        //     $datetime_to->setTime($to_hours + 1, 0);
+        // } else {
+        //     $datetime_to->setTime($to_hours, $to_rounded);
+        // }
 
         // Check if $datetime_from and $datetime_to have the same minutes
         if ((int) $datetime_from->format('i') == (int) $datetime_to->format('i')) {
