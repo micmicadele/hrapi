@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Employee\ExitInterview;
 use App\Models\PayrollExtraction\tEmployeeStatus;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -137,6 +138,11 @@ class EmployeeStatusCtrl extends Controller
             DB::beginTransaction('sqlsrv');
 
             $data->update(['is_deleted', '=', 1]);
+
+            $exit_interview = ExitInterview::where('Empid', '=', $data->empid)
+                ->where()
+                ->where()
+                ->update(['is_deleted', '=', 1]);
 
             DB::commit();
             return response()->json($data);
