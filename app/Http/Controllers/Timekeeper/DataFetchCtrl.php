@@ -390,7 +390,7 @@ class DataFetchCtrl extends Controller
     {
         $date = new DateTime($tr_date);
         //////Added selecting description to retreive description and show it in ui
-        $leave = ApprovedLeave::select('dFrom', 'dTo', 'NumDays', 'Description')
+        $leave = ApprovedLeave::select('dFrom', 'dTo', 'NumDays', 'Description', DB::raw('1 as status'))
             ->where('EmpID', '=', $employee_id)
             ->whereRaw('? between CAST(dFrom AS DATE)  AND CAST(dTo AS DATE)', [$date->format('Y-m-d')])
             ->where('LvType', 'LIKE', '%' . $type . '%')
@@ -1053,5 +1053,21 @@ class DataFetchCtrl extends Controller
         }
 
         return $code;
+    }
+
+    public function getDTRPendingLeave($employee_id, $tr_date, $type)
+    {
+        $leave = LeaveApplications::select('StartDate as dFrom', 'EndDate as dTo', 'NoOfDays as NumDays', 'Reason as Description', 'FinalStatus as status')
+            ->where('EmpID', '=', $employee_id)
+            ->where('StartDate', $tr_date)
+            ->where('LeaveType', 'LIKE', '%' . $type . '%')
+            ->where(function ($query) {
+                $query->where('FinalStatus', '=', 2)
+                    ->orWhere('FinalStatus', '=', 0);
+            })
+            ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
+            ->get();
+
+        return $leave;
     }
 }
