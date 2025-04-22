@@ -847,3 +847,11 @@ Route::group(
         Route::post('/extract-job-class', [UtilityCtrl::class, 'uploadExcelTest']);
     }
 );
+
+// evaluation monitoring
+Route::group(
+    ['prefix' => 'tasks/evaluation-monitoring'],
+    function () {
+        Route::get('/{year}', [EvalMonitoringCtrl::class, 'index']);
+    }
+);
