@@ -227,7 +227,6 @@ class EventEvaluationCtrl extends Controller
         )
             ->leftJoin('table_event_evaluation', 'tbl_questionnaire_body.id', '=', 'table_event_evaluation.question_body_id')
             ->where('tbl_questionnaire_body.head_uid', '=', $data->questionnaire_id)
-            ->where('tbl_questionnaire_body.head_uid', '=', $data->id)
             ->orderBy('order', 'asc')
             ->get();
 
@@ -348,8 +347,8 @@ class EventEvaluationCtrl extends Controller
 
     public function printIndividualResult(string $id)
     {
-        $data = EventHead::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), 'tEmployee.Division', 'table_event_evaluation.event_name', 'table_event_evaluation.event_date_time', 'table_event_evaluation.event_date_time_end', 'table_event_evaluation.location', 'table_event_evaluation.questionnaire_id', 'table_event_evaluation.speaker', 'table_event_evaluation.speaker_designation', 'table_event_evaluation.location', 'tEmployee.positn as position', 'table_event_body.*')
-            ->join('table_event_body', 'table_event_body.event_id', '=', 'table_event_evaluation.event_id')
+        $data = EventHead::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), 'tEmployee.Division', 'table_event_head.event_name', 'table_event_head.event_date_time', 'table_event_head.event_date_time_end', 'table_event_head.location', 'table_event_head.questionnaire_id',  'tEmployee.positn as position', 'table_event_body.*')
+            ->join('table_event_body', 'table_event_body.event_id', '=', 'table_event_head.event_id')
             ->join('tEmployee', 'tEmployee.empid', '=', 'table_event_body.empid')
             ->where('table_event_body.id', '=', $id)
             ->where('table_event_body.status', '=', 1)
@@ -366,22 +365,29 @@ class EventEvaluationCtrl extends Controller
             'tbl_questionnaire_body.order',
             DB::raw('tbl_questionnaire_body.id as question_body_id'),
             DB::raw('tbl_questionnaire_body.head_uid as question_head_id'),
-            'table_training_and_eval_evaluation.id',
-            DB::raw($data->id . ' as training_body_id'),
-            'table_training_and_eval_evaluation.answer'
+            'table_event_evaluation.id',
+            'table_event_evaluation.answer'
         )
-            ->leftJoin('table_training_and_eval_evaluation', 'tbl_questionnaire_body.id', '=', 'table_training_and_eval_evaluation.question_body_id')
-            ->where('tbl_questionnaire_body.head_uid', '=', $data->questionnaire_id);
+            ->leftJoin('table_event_evaluation', 'tbl_questionnaire_body.id', '=', 'table_event_evaluation.question_body_id')
+            ->where('tbl_questionnaire_body.head_uid', '=', $data->questionnaire_id)
+            ->where('table_event_evaluation.event_body_id', '=', $data->id);
 
-        $check_if_saved = (clone $query)
-            ->where('table_training_and_eval_evaluation.training_body_id', '=', $data->id)
-            ->orderBy('order', 'asc')
+        $with_answer = $query->orderBy('order', 'asc')
             ->get();
 
-        if (count($check_if_saved) > 0) {
-            $body = $check_if_saved;
+        if (count($with_answer) > 0) {
+            $body = $with_answer;
         } else {
-            $body = $query->orderBy('order', 'asc')
+            $body = QuestionnaireBody::select(
+                'tbl_questionnaire_body.question',
+                'tbl_questionnaire_body.type',
+                'tbl_questionnaire_body.options',
+                'tbl_questionnaire_body.order',
+                DB::raw("'' as id"),
+                DB::raw("'' as answer"),
+            )
+                ->where('tbl_questionnaire_body.head_uid', '=', $data->questionnaire_id)
+                ->orderBy('order', 'asc')
                 ->get();
         }
 
@@ -408,11 +414,11 @@ class EventEvaluationCtrl extends Controller
             $answers = QuestionnaireBody::select(
                 'tbl_questionnaire_body.order',
                 'tbl_questionnaire_body.question',
-                'table_training_and_eval_evaluation.answer'
+                'table_event_evaluation.answer'
             )
-                ->leftJoin('table_training_and_eval_evaluation', 'tbl_questionnaire_body.id', '=', 'table_training_and_eval_evaluation.question_body_id')
+                ->leftJoin('table_event_evaluation', 'tbl_questionnaire_body.id', '=', 'table_event_evaluation.question_body_id')
                 ->where('tbl_questionnaire_body.head_uid', '=', $data->questionnaire_id)
-                ->where('table_training_and_eval_evaluation.training_body_id', '=', $value['id'])
+                ->where('table_event_evaluation.event_body_id', '=', $value['id'])
                 ->orderBy('tbl_questionnaire_body.order', 'asc')
                 ->get();
 

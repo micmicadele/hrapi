@@ -50,6 +50,7 @@ use App\Http\Controllers\Tasks\APECtrl;
 use App\Http\Controllers\Tasks\BoxToolsCtrl;
 use App\Http\Controllers\Tasks\CalamityFundCtrl;
 use App\Http\Controllers\Tasks\EmployeeEnrollmentCtrl;
+use App\Http\Controllers\Tasks\Evaluation\EvalMonitoringCtrl;
 use App\Http\Controllers\Tasks\EventEvaluationCtrl;
 use App\Http\Controllers\Tasks\LVOBOTWFHCtrl;
 use App\Http\Controllers\Tasks\ManpowerRequestCtrl;
@@ -155,8 +156,10 @@ Route::group(
 Route::group(
     ['prefix' => 'employee/status'],
     function () {
-        Route::get('/', [EmployeeStatusCtrl::class, 'index']);
-        Route::get('/show/{EmpID}', [EmployeeStatusCtrl::class, 'show']);
+        Route::get('/{month}/{year}', [EmployeeStatusCtrl::class, 'index']);
+        Route::get('/show/{uid}', [EmployeeStatusCtrl::class, 'show']);
+        Route::post('/save', [EmployeeStatusCtrl::class, 'save']);
+        Route::patch('/cancel/{uid}', [EmployeeStatusCtrl::class, 'deleteRow']);
     }
 );
 
@@ -577,6 +580,13 @@ Route::group(
     }
 );
 
+Route::group(
+    ['prefix' => 'tasks/employee-evaluation'],
+    function () {
+        Route::get('/get-all/{year}', [EvalMonitoringCtrl::class, 'index']);
+    }
+);
+
 //training bond
 Route::group(
     ['prefix' => 'tasks/training-bond'],
@@ -831,9 +841,9 @@ Route::group(
 
 
 // qrcode
-// Route::group(
-//     ['prefix' => 'excel'],
-//     function () {
-//         Route::post('/extract-job-class', [UtilityCtrl::class, 'uploadExcelTest']);
-//     }
-// );
+Route::group(
+    ['prefix' => 'excel'],
+    function () {
+        Route::post('/extract-job-class', [UtilityCtrl::class, 'uploadExcelTest']);
+    }
+);

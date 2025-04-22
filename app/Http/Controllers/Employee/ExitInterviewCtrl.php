@@ -94,6 +94,7 @@ class ExitInterviewCtrl extends Controller
         $data = ExitInterview::select('tEmployee_exit.*', DB::raw('RTRIM(tEmployee.wname) as name'), 'division', 'department', 'positn as position', 'dHired')
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tEmployee_exit.Empid')
             ->whereYear('tEmployee_exit.separation', '=', $year)
+            ->where('tEmployee_exit.final', '!=', 99)
             ->orderBy('uid', 'desc')
             ->get();
 
@@ -108,8 +109,12 @@ class ExitInterviewCtrl extends Controller
             ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee_exit.Empid')
             ->where('tEmployee_exit.uid', '=', $headid)
             ->where('tEmployee_exit.Empid', '=', $empid)
-            // ->where('tEmployee_exit.posted', '=', 1) removed - 06-19-2024
+            ->where('tEmployee_exit.posted', '!=', 99)
             ->first();
+
+        if (empty($head)) {
+            return response()->json(['message' => 'Data is either non existing or cancelled, please check and try again!'], 400);
+        }
 
         $entry_data = EmploymentHistory::where('Empid', '=', $empid)
             ->orderBy('uid', 'asc')
@@ -156,6 +161,10 @@ class ExitInterviewCtrl extends Controller
 
         $assessment = ExitInterview::find($request->Empid);
 
+        if (empty($assessment) || $assessment->final == 99) {
+            return response()->json(['message' => 'Data is either non existing or cancelled, please check and try again!'], 400);
+        }
+
         try {
             $assessment->update($request->all());
 
@@ -189,10 +198,10 @@ class ExitInterviewCtrl extends Controller
     {
         $data = ExitInterview::find($id);
         try {
-            if ($data) {
-                $data->delete();
+            if ($data && $data->final != 99) {
+                $data->update(['final' => 99]);
 
-                return response()->json(['message' => 'Exit Interview has been successfully removed.'], 200);
+                return response()->json(['message' => 'Exit Interview has been successfully cancelled.'], 200);
             }
         } catch (QueryException $e) {
             return response()->json(['error' => $e->getMessage()], 500);
@@ -228,8 +237,12 @@ class ExitInterviewCtrl extends Controller
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
             ->where('tEmployee_exit.uid', '=', $headid)
             ->where('tEmployee_exit.Empid', '=', $empid)
-            // ->where('tEmployee_exit.posted', '=', 1)
+            ->where('tEmployee_exit.final', '!=', 99)
             ->first();
+
+        if (empty($head)) {
+            return response()->json(['message' => 'Data is either non existing or cancelled, please check and try again!'], 400);
+        }
 
         $entry_data = EmploymentHistory::where('Empid', '=', $empid)
             ->orderBy('uid', 'asc')
@@ -341,6 +354,7 @@ class ExitInterviewCtrl extends Controller
         try {
             ExitInterview::where('uid', '=', $headid)
                 ->where('Empid', '=', $empid)
+                ->where('final', '!=', 99)
                 ->update(['interview_status' => 3] + ['final' => 1] + ['finaldate' => date('Y-m-d h:i:s')]);
 
             return response()->json(['message' => 'Interview was tagged as done.'], 200);
@@ -370,6 +384,7 @@ class ExitInterviewCtrl extends Controller
                     FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 2, '') AS concatenated_answers"
         )
             ->whereBetween('separation', [$start_date, $end_date])
+            ->where('tEmployee_exit.final', '!=', 99)
             ->first();
 
         $data->start_date = $start_date;
