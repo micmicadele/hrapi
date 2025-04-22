@@ -24,13 +24,13 @@ class EmployeeStatusCtrl extends Controller
     }
 
     protected $rules = [
-        'empid' => ['required',],
+        'Employee' => ['required',],
         'reason' => ['required'],
         'remarks'  => ['required'],
     ];
 
     protected $messages = [
-        'empid.required' => 'Please indicate employee!',
+        'Employee.required' => 'Please indicate employee!',
         'reason.required' => 'Please indicate reason!',
         'remarks.required' => 'Please indicate remarks!',
     ];
@@ -39,13 +39,49 @@ class EmployeeStatusCtrl extends Controller
     {
         $is_valid = true;
 
-        $data = tEmployeeStatus::find($uid);
+        $data = tEmployeeStatus::selectRaw(
+            '
+            cancel,
+            cast(include as date) as include,
+            cast(exclude as date) as exclude
+            '
+        )
+            ->where('uid', '=', $uid)
+            ->first();
 
         if (empty($data) || $data->cancel == 1) {
             $is_valid = false;
         }
 
         $date_to_check = $data?->include ? $data?->include : $data?->exclude;
+
+        $fixedDateString = str_replace([':AM', ':PM'], ['AM', 'PM'], $date_to_check);
+
+
+        $date_periods = (array) [
+            date('Y-m-01', strtotime($fixedDateString)),
+            date('Y-m-t', strtotime($fixedDateString)),
+        ];
+
+        $check_if_attendance_is_processed = TempDTRFinal::whereRaw('trdate between ? and ?', $date_periods)
+            ->first();
+
+        $check_if_payroll_is_posted = DTRFinal::whereRaw('trdate between ? and ?', $date_periods)
+            ->first();
+
+        if (!empty($check_if_attendance_is_processed) || !empty($check_if_payroll_is_posted)) {
+            $is_valid = false;
+        }
+
+        return $is_valid;
+    }
+
+
+    public function checkIfValidSave($data)
+    {
+        $is_valid = true;
+
+        $date_to_check = $data['include'] ? $data['include'] : $data['exclude'];
 
         $date_periods = (array) [
             date('Y-m-01', strtotime($date_to_check)),
@@ -70,8 +106,11 @@ class EmployeeStatusCtrl extends Controller
         $is_existing = false;
 
         $data = tEmployeeStatus::select('uid')
-            ->where('empid', '=', $data->empid)
-            ->where('reason', '=', $data->reason)
+            ->where('empid', '=', $data['Employee'])
+            ->where('reason', '=', $data['reason'])
+            ->where('include', '=', $data['include'])
+            ->where('exclude', '=', $data['exclude'])
+            ->where('separation', '=', $data['separation'])
             ->where('cancel', '=', 0)
             ->first();
 
@@ -159,7 +198,7 @@ class EmployeeStatusCtrl extends Controller
     {
         $history_data = (object) [
             'program_name' => 'HRv2',
-            'action_type' => 'Employment Status Entry for ID # ' . $request->empid,
+            'action_type' => 'Employment Status Entry for ID # ' . $request->Employee,
             'UserID' => $request->UserID,
         ];
 
@@ -175,18 +214,26 @@ class EmployeeStatusCtrl extends Controller
             return response()->json(['message' => 'This employee status has already been encoded'], 400);
         }
 
+        $is_not_savable = $this->checkIfValidSave($request->all());
+
+        if (!$is_not_savable) {
+            return response()->json(['message' => 'Saving cancelled, payroll is either processed or posted'], 400);
+        }
+
         try {
             DB::beginTransaction('sqlsrv');
 
-            $ee = EmployeeInformation::find($request->empid);
+            $ee = EmployeeInformation::find($request->Employee);
 
             if (empty($ee)) {
                 return response()->json(['message' => 'Employee not found!'], 400);
             }
 
             $payroll_cutoff = '';
+            $includeInPayroll = 0;
 
             if ($request->include !== '' && $request->include !== null) {
+                $includeInPayroll = 1;
                 $include = strtotime($request->include);
                 $date = date('d', $include);
 
@@ -210,17 +257,20 @@ class EmployeeStatusCtrl extends Controller
             tEmployeeStatus::updateOrCreate(
                 ['uid' => $request?->uid],
                 $request->all() + [
+                    'payfreq' => trim($ee->PayFreq),
+                    'empid' => $request->Employee,
                     'payrollcutoff' => $payroll_cutoff,
                     'updatedate' => $today,
                     'updateby' => $request->UserID,
+                    'in_payroll' => $includeInPayroll
                 ]
             );
 
             if ($request->reason == 'RESIGNED' || $request->reason == 'RETIRED' || $request->reason == 'END OF CONTRACT') {
 
                 ExitInterview::updateOrCreate(
-                    ['Empid', '=', $request->empid],
-                    ['Empid' => $request->empid, 'posted' => 1, 'postdate' => $today, 'forwardto' => $request->empid, 'separation' => $request->separation]
+                    ['Empid' => $request->Employee],
+                    ['Empid' => $request->Employee, 'posted' => 1, 'postdate' => $today, 'forwardto' => $request->Employee, 'final' => 0, 'separation' => $request->separation]
                 );
 
                 if (!empty($ee)) {
@@ -257,7 +307,6 @@ class EmployeeStatusCtrl extends Controller
         if (!$is_valid) {
             return response()->json(['message' => 'Data is not accessible, payroll is either processed or posted'], 400);
         }
-
         try {
             DB::beginTransaction('sqlsrv');
 

@@ -156,8 +156,8 @@ Route::group(
 Route::group(
     ['prefix' => 'employee/status'],
     function () {
+        Route::get('/show/status/details/{uid}', [EmployeeStatusCtrl::class, 'show']);
         Route::get('/{month}/{year}', [EmployeeStatusCtrl::class, 'index']);
-        Route::get('/show/{uid}', [EmployeeStatusCtrl::class, 'show']);
         Route::post('/save', [EmployeeStatusCtrl::class, 'save']);
         Route::patch('/cancel/{uid}', [EmployeeStatusCtrl::class, 'deleteRow']);
     }

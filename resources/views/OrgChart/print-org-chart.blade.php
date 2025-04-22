@@ -236,7 +236,9 @@
                                                                         "\n",
                                                                     );
                                                                 @endphp
-                                                                {!! nl2br(e($position_lines)) !!}
+                                                                {!! nl2br(e($position_lines)) !!} <span style="color: red;">
+                                                                    ({!! $under['job_classification'] !!})
+                                                                </span>
                                                             </div>
 
                                                         </div>
@@ -289,7 +291,9 @@
                                                                         "\n",
                                                                     );
                                                                 @endphp
-                                                                {!! nl2br(e($position_lines)) !!}
+                                                                {!! nl2br(e($position_lines)) !!} <span style="color: red;">
+                                                                    ({!! $under['job_classification'] !!})
+                                                                </span>
                                                             </div>
 
                                                         </div>

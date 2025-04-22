@@ -25,6 +25,28 @@ class HelpersCtrl extends Controller
      * Display a listing of the resource.
      */
 
+    public function getDays($date_hired)
+    {
+        $end_of_hire_month = date('Y-m-t', strtotime($date_hired));
+
+        $datetime1 = new DateTime($date_hired);
+        $datetime2 = new DateTime($end_of_hire_month);
+        $interval = $datetime1->diff($datetime2);
+        $elapsed = $interval->format('%d');
+
+        return (int) $elapsed;
+    }
+
+    public function getMonths($date_hired, $end_period)
+    {
+        $datetime1 = new DateTime($date_hired);
+        $datetime2 = new DateTime($end_period);
+        $interval = $datetime1->diff($datetime2);
+        $elapsed = $interval->format('%m');
+
+        return (int) $elapsed;
+    }
+
     public function quarterDateRangeHandler($pay_year, $quarter)
     {
         //define post data

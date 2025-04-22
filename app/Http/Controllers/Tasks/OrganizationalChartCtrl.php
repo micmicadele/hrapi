@@ -316,6 +316,7 @@ class OrganizationalChartCtrl extends Controller
                 $under = OrgChartCol::select(
                     DB::raw("RTRIM(CONCAT(Lname, ', ', Fname, ' ', LEFT(Mname,1), '.')) as name"),
                     DB::raw("RTRIM(tEmployee.Positn) as position"),
+                    DB::raw("RTRIM(tEmployee.job_classification) as job_classification"),
                     "img_src",
                 )
                     ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'table_org_chart_cols.employee_id')

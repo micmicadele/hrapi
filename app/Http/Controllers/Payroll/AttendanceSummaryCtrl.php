@@ -633,10 +633,12 @@ class AttendanceSummaryCtrl extends Controller
             $query->whereBetween('tEmployee_status.include', [$start_period, $end_period])
                 ->orWhereBetween('tEmployee_status.exclude', [$start_period, $end_period]);
         })
+            ->where(DB::raw("COALESCE(tEmployee_status.cancel,0)"), '=', 0)
             ->update(['Posted' => 0, 'postdate' => '']);
 
         $employee_info = tEmployeeStatus::select('empid')
             ->where('posted', '=', 0)
+            ->where(DB::raw("COALESCE(tEmployee_status.cancel,0)"), '=', 0)
             ->where(function ($query) use ($start_period, $end_period) {
                 $query->whereBetween('tEmployee_status.include', [$start_period, $end_period])
                     ->orWhereBetween('tEmployee_status.exclude', [$start_period, $end_period]);
@@ -649,6 +651,7 @@ class AttendanceSummaryCtrl extends Controller
             $status = tEmployeeStatus::select(DB::raw("CAST(payrollcutoff as DATETIME) as payrollcutoff"), 'in_payroll')
                 ->where('empid', '=', $emp->empid)
                 ->where('posted', '=', 0)
+                ->where(DB::raw("COALESCE(tEmployee_status.cancel,0)"), '=', 0)
                 ->where(function ($query) use ($start_period, $end_period) {
                     $query->whereBetween('tEmployee_status.include', [$start_period, $end_period])
                         ->orWhereBetween('tEmployee_status.exclude', [$start_period, $end_period]);
@@ -656,11 +659,16 @@ class AttendanceSummaryCtrl extends Controller
                 ->orderBy('uid', 'desc')
                 ->first();
 
+            if (empty($status)) {
+                continue;
+            }
+
             tEmployee::where('empid', '=', $emp->empid)
                 ->update(['PayrollCutoff' => ($status->in_payroll == 1) ? ($status->payrollcutoff) : null, 'payrollinclusion' => $status->in_payroll]);
 
             tEmployeeStatus::where('empid', '=', $emp->empid)
                 ->where('posted', '=', 0)
+                ->where(DB::raw("COALESCE(tEmployee_status.cancel,0)"), '=', 0)
                 ->where(function ($query) use ($start_period, $end_period) {
                     $query->whereBetween('tEmployee_status.include', [$start_period, $end_period])
                         ->orWhereBetween('tEmployee_status.exclude', [$start_period, $end_period]);
