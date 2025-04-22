@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\ExitInterview;
+use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\PayrollExtraction\tEmployeeStatus;
 use Illuminate\Database\QueryException;
@@ -46,10 +47,15 @@ class EmployeeStatusCtrl extends Controller
 
         $date_to_check = $data?->include ? $data?->include : $data?->exclude;
 
-        $check_if_attendance_is_processed = TempDTRFinal::whereRaw('? between trdate', [$date_to_check])
+        $date_periods = (array) [
+            date('Y-m-01', strtotime($date_to_check)),
+            date('Y-m-t', strtotime($date_to_check)),
+        ];
+
+        $check_if_attendance_is_processed = TempDTRFinal::whereRaw('trdate between ? and ?', $date_periods)
             ->first();
 
-        $check_if_payroll_is_posted = TempDTRFinal::whereRaw('? between trdate', [$date_to_check])
+        $check_if_payroll_is_posted = DTRFinal::whereRaw('trdate between ? and ?', $date_periods)
             ->first();
 
         if (!empty($check_if_attendance_is_processed) || !empty($check_if_payroll_is_posted)) {
@@ -78,7 +84,11 @@ class EmployeeStatusCtrl extends Controller
 
     public function index($month, $year)
     {
-        $date_period = $this->helper->dateRangeHandler($year, $month);
+        $date_period = (object) ['start_period' => $year . '-01-01', 'end_period' => $year . '-12-31'];
+
+        if ($month) {
+            $date_period = $this->helper->dateRangeHandler($year, $month);
+        }
 
         $data = tEmployeeStatus::selectRaw(
             "tEmployee_status.uid,
@@ -168,10 +178,40 @@ class EmployeeStatusCtrl extends Controller
         try {
             DB::beginTransaction('sqlsrv');
 
+            $ee = EmployeeInformation::find($request->empid);
+
+            if (empty($ee)) {
+                return response()->json(['message' => 'Employee not found!'], 400);
+            }
+
+            $payroll_cutoff = '';
+
+            if ($request->include !== '' && $request->include !== null) {
+                $include = strtotime($request->include);
+                $date = date('d', $include);
+
+                if (trim($ee->PayFreq) == 'Semi-Monthly') {
+                    $five = date('m/16/Y', strtotime('-1 month', ($include)));
+                }
+
+                if ($date == 5) {
+                    $payroll_cutoff = date('m/16/Y', strtotime($five));
+                } elseif ($date == 20) {
+                    $payroll_cutoff = date('m/1/Y', ($include));
+                } elseif ($date == 15) {
+                    $payroll_cutoff = date('m/1/Y', ($include));
+                } else {
+                    $payroll_cutoff = date('m/16/Y', ($include));
+                }
+            }
+
+            $today = date('Y-m-d H:i:s');
+
             tEmployeeStatus::updateOrCreate(
                 ['uid' => $request?->uid],
                 $request->all() + [
-                    'updatedate' => date('Y-m-d H:i:s'),
+                    'payrollcutoff' => $payroll_cutoff,
+                    'updatedate' => $today,
                     'updateby' => $request->UserID,
                 ]
             );
@@ -180,10 +220,8 @@ class EmployeeStatusCtrl extends Controller
 
                 ExitInterview::updateOrCreate(
                     ['Empid', '=', $request->empid],
-                    ['Empid' => $request->empid, 'posted' => 1, 'postdate' => date('Y-m-d'), 'forwardto' => $request->empid, 'separation' => $request->separation]
+                    ['Empid' => $request->empid, 'posted' => 1, 'postdate' => $today, 'forwardto' => $request->empid, 'separation' => $request->separation]
                 );
-
-                $ee = EmployeeInformation::find($request->empid);
 
                 if (!empty($ee)) {
                     $ee->update(['separatedate' => $request->separation, 'separatereason' => $request->reason]);
@@ -223,14 +261,20 @@ class EmployeeStatusCtrl extends Controller
         try {
             DB::beginTransaction('sqlsrv');
 
-            $data->update(['cancel', '=', 1]);
+            $data->update(['cancel' => 1]);
 
-            ExitInterview::where('Empid', '=', $data->empid)
-                ->where('final', '!=', 99)
-                ->update(['final', '=', 99]);
+            $exit = ExitInterview::where('Empid', '=', $data->empid)
+                ->where('final', '!=', 99);
+
+            if (!empty($exit->first())) {
+                EmployeeInformation::where('EmpID', '=', $data->empid)
+                    ->update(['separatedate' => null, 'separatereason' => null]);
+
+                $exit->update(['final' => 99, 'posted' => 0]);
+            }
 
             DB::commit();
-            return response()->json($data);
+            return response()->json(['message' => 'You have successfully cancelled the employee status!'], 200);
         } catch (QueryException $e) {
             DB::rollback();
 
