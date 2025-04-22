@@ -52,7 +52,7 @@ class OrganizationalChartCtrl extends Controller
 
     public function getJobDescription($employee_id)
     {
-        $ee_info = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Lname), ', ', RTRIM(Fname),' ', RTRIM(LEFT(Mname,1)), '. ') as Wname"), DB::raw('RTRIM(tEmployee.Positn) as Positn'), 'tEmployee.LevelID')
+        $ee_info = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Lname), ', ', RTRIM(Fname),' ', RTRIM(LEFT(Mname,1)), '. ') as Wname"), DB::raw('RTRIM(tEmployee.Positn) as Positn'), 'tEmployee.LevelID', DB::raw("RTRIM(tEmployee.job_classification) as job_classification"))
             ->where('EmpID', '=', $employee_id)
             ->first();
 
@@ -104,6 +104,7 @@ class OrganizationalChartCtrl extends Controller
                 RTRIM(tEmployee.Positn) as Position,
                 table_org_chart_cols.col,
                 table_org_chart_cols.row,
+                RTRIM(tEmployee.job_classification) as job_classification,
                 (SELECT img_src from tEmployee where EmpID = tLBT_Users.Supervisor) as img_visor,
                 tEmployee.img_src"
             )
@@ -245,6 +246,7 @@ class OrganizationalChartCtrl extends Controller
             RTRIM(tEmployee.Positn) as Position,
             tLBT_Users.Supervisor as col,
             tEmployee.LevelID as row,
+            RTRIM(tEmployee.job_classification) as job_classification,
             tEmployee.img_src,
             (SELECT img_src from tEmployee where EmpID = tLBT_Users.Supervisor) as img_visor"
         )
@@ -340,6 +342,7 @@ class OrganizationalChartCtrl extends Controller
             CONCAT(RTRIM(tEmployee.Lname), ', ', RTRIM(tEmployee.Fname), ' ', LEFT(tEmployee.Mname,1), '.' ) as Name,
             RTRIM(tEmployee.Positn) as Position,
             tLBT_Users.Supervisor as col,
+            RTRIM(tEmployee.job_classification) as job_classification,
             tEmployee.LevelID as row,
             tEmployee.img_src"
         )
