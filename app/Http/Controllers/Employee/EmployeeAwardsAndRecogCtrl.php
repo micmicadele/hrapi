@@ -128,7 +128,7 @@ class EmployeeAwardsAndRecogCtrl extends Controller
 
         $requiredHeaders = [
             'empid',
-            'awards',
+            'award',
             'date',
             'remarks',
         ];

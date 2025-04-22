@@ -3,52 +3,285 @@
 namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Employee\ExitInterview;
+use App\Models\PayrollExtraction\DTRFinal;
+use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\PayrollExtraction\tEmployeeStatus;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class EmployeeStatusCtrl extends Controller
 {
-    public function index()
+    private HelpersCtrl $helper;
+
+    public function __construct()
     {
-        $final = array();
-
-        $data = EmployeeInformation::select('EmpID', 'wname', 'division', 'payfreq', 'payco', 'eRem')
-            ->where('empid', '<=', 3000)
-            ->orderBy('EmpID', 'asc')
-            ->get();
-
-        foreach ($data as $value) {
-            $data = (array) [
-                'EmpID' => trim($value['EmpID']),
-                'wname' => trim($value['wname']),
-                'division' => trim($value['division']),
-                'payfreq' => trim($value['payfreq']),
-                'payco' => trim($value['payco']),
-                'eRem' => trim($value['eRem']),
-            ];
-
-            array_push($final, $data);
-        }
-
-        return response()->json($final);
+        $this->helper = new HelpersCtrl();
     }
 
+    protected $rules = [
+        'empid' => ['required',],
+        'reason' => ['required'],
+        'remarks'  => ['required'],
+    ];
 
-    public function show(string $empid)
+    protected $messages = [
+        'empid.required' => 'Please indicate employee!',
+        'reason.required' => 'Please indicate reason!',
+        'remarks.required' => 'Please indicate remarks!',
+    ];
+
+    public function checkIfValid($uid)
     {
-        $data = tEmployeeStatus::select(
-            'remarks',
-            'payrollcutoff',
-            'include',
-            'exclude',
-            'reason',
-            'in_payroll',
+        $is_valid = true;
+
+        $data = tEmployeeStatus::find($uid);
+
+        if (empty($data) || $data->cancel == 1) {
+            $is_valid = false;
+        }
+
+        $date_to_check = $data?->include ? $data?->include : $data?->exclude;
+
+        $date_periods = (array) [
+            date('Y-m-01', strtotime($date_to_check)),
+            date('Y-m-t', strtotime($date_to_check)),
+        ];
+
+        $check_if_attendance_is_processed = TempDTRFinal::whereRaw('trdate between ? and ?', $date_periods)
+            ->first();
+
+        $check_if_payroll_is_posted = DTRFinal::whereRaw('trdate between ? and ?', $date_periods)
+            ->first();
+
+        if (!empty($check_if_attendance_is_processed) || !empty($check_if_payroll_is_posted)) {
+            $is_valid = false;
+        }
+
+        return $is_valid;
+    }
+
+    public function checkIfDuplicate($data)
+    {
+        $is_existing = false;
+
+        $data = tEmployeeStatus::select('uid')
+            ->where('empid', '=', $data->empid)
+            ->where('reason', '=', $data->reason)
+            ->where('cancel', '=', 0)
+            ->first();
+
+        if (!empty($data)) {
+            $is_existing = true;
+        }
+
+        return $is_existing;
+    }
+
+    public function index($month, $year)
+    {
+        $date_period = (object) ['start_period' => $year . '-01-01', 'end_period' => $year . '-12-31'];
+
+        if ($month) {
+            $date_period = $this->helper->dateRangeHandler($year, $month);
+        }
+
+        $data = tEmployeeStatus::selectRaw(
+            "tEmployee_status.uid,
+            RTRIM(tEmployee.EmpID) as EmpID,
+            RTRIM(tEmployee.Wname) as wName,
+            RTRIM(tEmployee.Division) as Division,
+            RTRIM(tEmployee.Department) as Department,
+            RTRIM(tEmployee.Positn) as Position,
+            (tEmployee.dHired) as dateHired,
+            RTRIM(tEmployee_status.remarks) as Remarks,
+            RTRIM(tEmployee_status.reason) as Reason,
+            tEmployee_status.include,
+            tEmployee_status.exclude,
+            tEmployee_status.separation,
+            tEmployee_status.updatedate as dateEncoded,
+            CASE
+            WHEN RTRIM(tEmployee_status.reason) = 'NEW HIRED' THEN 1
+            WHEN RTRIM(tEmployee_status.reason) = 'RETURN TO WORK' THEN 2
+            WHEN RTRIM(tEmployee_status.reason) = 'RESIGNED'
+            OR RTRIM(tEmployee_status.reason) = 'RETIRED'
+            OR RTRIM(tEmployee_status.reason) = 'AWOL'
+            OR RTRIM(tEmployee_status.reason) = 'RETRENCHED'
+            OR RTRIM(tEmployee_status.reason) = 'DESCEASED'
+            OR RTRIM(tEmployee_status.reason) = 'TERMINATED'
+            OR RTRIM(tEmployee_status.reason) = 'END OF CONTRACT'
+            OR RTRIM(tEmployee_status.reason) = 'Habitual/ Excessive Absence'
+            THEN 3
+            WHEN RTRIM(tEmployee_status.reason) = 'SICK LEAVE' THEN 4
+            WHEN RTRIM(tEmployee_status.reason) = 'MATERNITY LEAVE' THEN 5
+            WHEN RTRIM(tEmployee_status.reason) = 'SUSPENSION' THEN 6
+            ELSE 6
+            END AS type,
+            (SELECT TOP(1) CONCAT(RTRIM(Lname), ', ', RTRIM(Fname), ' ', LEFT(Mname,1), '.') from tEmployee where EmpID = tEmployee_status.updateby) as encoder
+            "
         )
-            ->where('empid', '=', $empid)
-            ->orderBy('uid', 'desc')
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tEmployee_status.empid')
+            ->where('tEmployee.EmpID', '<=', 4000)
+            ->where('tEmployee_status.cancel', '=', 0)
+            ->where(function ($query) use ($date_period) {
+                $query->whereBetween('include', [$date_period->start_period, $date_period->end_period])
+                    ->orWhereBetween('exclude', [$date_period->start_period, $date_period->end_period])
+                    ->orWhereBetween('separation', [$date_period->start_period, $date_period->end_period]);
+            })
+            ->orderBy('tEmployee_status.updatedate', 'asc')
             ->get();
 
         return response()->json($data);
+    }
+
+    public function show(string $uid)
+    {
+        $data = tEmployeeStatus::find($uid);
+
+        if (empty($data) || $data->cancel == 1) {
+            return response()->json(['message' => 'No data found!, please try again'], 400);
+        }
+
+        $is_valid = $this->checkIfValid($uid);
+
+        if (!$is_valid) {
+            return response()->json(['message' => 'Data is not accessible, payroll is either processed or posted'], 400);
+        }
+
+        return response()->json($data);
+    }
+
+    public function save(Request $request)
+    {
+        $history_data = (object) [
+            'program_name' => 'HRv2',
+            'action_type' => 'Employment Status Entry for ID # ' . $request->empid,
+            'UserID' => $request->UserID,
+        ];
+
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $is_duplicate = $this->checkIfDuplicate($request->all());
+
+        if ($is_duplicate) {
+            return response()->json(['message' => 'This employee status has already been encoded'], 400);
+        }
+
+        try {
+            DB::beginTransaction('sqlsrv');
+
+            $ee = EmployeeInformation::find($request->empid);
+
+            if (empty($ee)) {
+                return response()->json(['message' => 'Employee not found!'], 400);
+            }
+
+            $payroll_cutoff = '';
+
+            if ($request->include !== '' && $request->include !== null) {
+                $include = strtotime($request->include);
+                $date = date('d', $include);
+
+                if (trim($ee->PayFreq) == 'Semi-Monthly') {
+                    $five = date('m/16/Y', strtotime('-1 month', ($include)));
+                }
+
+                if ($date == 5) {
+                    $payroll_cutoff = date('m/16/Y', strtotime($five));
+                } elseif ($date == 20) {
+                    $payroll_cutoff = date('m/1/Y', ($include));
+                } elseif ($date == 15) {
+                    $payroll_cutoff = date('m/1/Y', ($include));
+                } else {
+                    $payroll_cutoff = date('m/16/Y', ($include));
+                }
+            }
+
+            $today = date('Y-m-d H:i:s');
+
+            tEmployeeStatus::updateOrCreate(
+                ['uid' => $request?->uid],
+                $request->all() + [
+                    'payrollcutoff' => $payroll_cutoff,
+                    'updatedate' => $today,
+                    'updateby' => $request->UserID,
+                ]
+            );
+
+            if ($request->reason == 'RESIGNED' || $request->reason == 'RETIRED' || $request->reason == 'END OF CONTRACT') {
+
+                ExitInterview::updateOrCreate(
+                    ['Empid', '=', $request->empid],
+                    ['Empid' => $request->empid, 'posted' => 1, 'postdate' => $today, 'forwardto' => $request->empid, 'separation' => $request->separation]
+                );
+
+                if (!empty($ee)) {
+                    $ee->update(['separatedate' => $request->separation, 'separatereason' => $request->reason]);
+                }
+            }
+
+            $this->helper->saveTransactionHistory($history_data);
+
+            DB::commit();
+
+            return response()
+                ->json(['message' => "You have successfully saved the employee status!"]);
+        } catch (QueryException $e) {
+            DB::rollback();
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    public function deleteRow($uid)
+    {
+        $data = tEmployeeStatus::find($uid);
+
+        if (empty($data) || $data->cancel == 1) {
+            return response()->json(['message' => 'No data found!, please try again'], 400);
+        }
+
+        $is_valid = $this->checkIfValid($uid);
+
+        if (!$is_valid) {
+            return response()->json(['message' => 'Data is not accessible, payroll is either processed or posted'], 400);
+        }
+
+        try {
+            DB::beginTransaction('sqlsrv');
+
+            $data->update(['cancel' => 1]);
+
+            $exit = ExitInterview::where('Empid', '=', $data->empid)
+                ->where('final', '!=', 99);
+
+            if (!empty($exit->first())) {
+                EmployeeInformation::where('EmpID', '=', $data->empid)
+                    ->update(['separatedate' => null, 'separatereason' => null]);
+
+                $exit->update(['final' => 99, 'posted' => 0]);
+            }
+
+            DB::commit();
+            return response()->json(['message' => 'You have successfully cancelled the employee status!'], 200);
+        } catch (QueryException $e) {
+            DB::rollback();
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+            ]);
+        }
     }
 }
