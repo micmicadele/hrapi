@@ -184,10 +184,20 @@ header('Content-Type: text/html; charset=ISO-8859-1');
             </table>
 
             @if (!empty($second_violation))
-                <div
-                    style="width: 40mm;margin-top:5mm;  border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
-                    <label style='color:#000000'>PREVIOUS</label>
-                </div>
+                @if ((int) mb_strlen($head->description) + (int) mb_strlen($second_violation->description) > 3200)
+                    <div style="page-break-after:always;"></div>
+
+                    <div
+                        style="width: 40mm;margin-top:-20mm;  border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
+                        <label style='color:#000000'>PREVIOUS</label>
+                    </div>
+                @else
+                    <div
+                        style="width: 40mm;margin-top:5mm;  border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
+                        <label style='color:#000000'>PREVIOUS</label>
+                    </div>
+                @endif
+
                 <table width="100%" style="border: 1px dotted black;">
 
                     <tr>
@@ -249,6 +259,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                 </table>
             @endif
         </div>
+
 
         <footer>
             <table class='page_footer' style='width: 100%; font-size:12px; '>

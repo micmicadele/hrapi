@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Timekeeper;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\ApprovedLeave;
 use App\Models\Libraries\ApprovedOB;
 use App\Models\Libraries\ApprovedOvertime;
 use App\Models\Libraries\ApprovedWFH;
+use App\Models\Libraries\Position;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\LVMgt;
@@ -18,6 +20,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use DateInterval;
 use DatePeriod;
 use DateTime;
+use App\Models\Libraries\JobClass;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -693,5 +696,84 @@ class UtilityCtrl extends Controller
         }
 
         return $status;
+    }
+
+    public function uploadExcelTest(Request $request)
+    {
+        $helper = new HelpersCtrl();
+
+        $validator = Validator::make($request->all(), [
+            'file' => 'required|mimes:xlsx,xls,csv',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $data_from_excel = $helper->extractExcel($request)->getData();
+
+        $requiredHeaders = [
+            'name',
+            'position',
+            'job_class',
+        ];
+
+        // Check if data is an array and has at least one row
+        if (!empty($data_from_excel)) {
+            // Assume the first row contains the headers
+            if (is_array($data_from_excel[0])) {
+                // If the first row is an array
+                $headers = array_keys($data_from_excel[0]);
+            } elseif (is_object($data_from_excel[0])) {
+                // If the first row is an object
+                $headers = array_keys(get_object_vars($data_from_excel[0]));
+            } else {
+                // Handle invalid or empty data
+                return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+            }
+
+            // Check if all required headers are present
+            $missingHeaders = array_diff($requiredHeaders, $headers);
+
+            if (!empty($missingHeaders)) {
+                // Handle missing headers
+                return response()->json([
+                    'message' => 'Missing required headers: ' . implode(', ', $missingHeaders),
+                ], 400);
+            }
+
+            foreach ($data_from_excel as $data) {
+
+                $data_array = (array) [
+                    'job_classification' => (is_array($data) && isset($data['job_classification'])) ? $data['job_classification'] : (is_object($data) && isset($data->job_classification) ? $data->job_classification : null),
+                ];
+
+                $Position = (is_array($data) && isset($data['position'])) ? $data['position'] : (is_object($data) && isset($data->position) ? $data->position : null);
+                $EmployeeName = (is_array($data) && isset($data['name'])) ? $data['name'] : (is_object($data) && isset($data->name) ? $data->name : null);
+
+                if ($Position != null) {
+                    if ($data_array['job_classification'] != '' &&  $data_array['job_classification'] != null) {
+                        Position::where(DB::raw('RTRIM(Positn)'), '=', trim($Position))
+                            ->update(['job_classification' => $data_array['job_classification']]);
+
+                        EmployeeInformation::where(DB::raw('RTRIM(Positn)'), '=', trim($Position))
+                            ->whereRaw("CONCAT(RTRIM(Lname), ', ', RTRIM(Mname), ' ', LEFT(Lname,1), '.') = ?", [$EmployeeName])
+                            ->update(['job_classification' => $data_array['job_classification']]);
+
+                        $jobs = JobClass::where(DB::raw('RTRIM(job_classification)'), '=', $data_array['job_classification'])
+                            ->first();
+
+                        if (empty($jobs)) {
+                            JobClass::create(['job_classification' => $data_array['job_classification']]);
+                        }
+                    }
+                }
+            }
+
+            return response()->json(['message' => 'Employee Job Class has been successfully uploaded!']);
+        } else {
+            // Handle empty or invalid data
+            return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+        }
     }
 }

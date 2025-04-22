@@ -127,9 +127,9 @@ class EmployeeAwardsAndRecogCtrl extends Controller
         $data_from_excel = $helper->extractExcel($request)->getData();
 
         $requiredHeaders = [
-            'EmpID',
-            'Awards',
-            'Date',
+            'empid',
+            'award',
+            'date',
             'remarks',
         ];
 

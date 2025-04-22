@@ -362,103 +362,103 @@ class SkipLevelCtrl extends Controller
             DB::raw("SUM(CASE WHEN G3Q5 = 'B' THEN 1 ELSE 0 END) as G3Q5_count_B"),
             DB::raw("SUM(CASE WHEN G3Q5 = 'C' THEN 1 ELSE 0 END) as G3Q5_count_C"),
             // g1
-            DB::raw("SUM(CASE 
-                WHEN G1Q1 = 'A' THEN 3 
-                WHEN G1Q1 = 'B' THEN 2 
-                WHEN G1Q1 = 'C' THEN 1 
-                ELSE 0 
+            DB::raw("SUM(CASE
+                WHEN G1Q1 = 'A' THEN 3
+                WHEN G1Q1 = 'B' THEN 2
+                WHEN G1Q1 = 'C' THEN 1
+                ELSE 0
             END) as G1Q1_sum"),
-            DB::raw("SUM(CASE 
-                WHEN G1Q2 = 'A' THEN 3 
-                WHEN G1Q2 = 'B' THEN 2 
-                WHEN G1Q2 = 'C' THEN 1 
-                ELSE 0 
+            DB::raw("SUM(CASE
+                WHEN G1Q2 = 'A' THEN 3
+                WHEN G1Q2 = 'B' THEN 2
+                WHEN G1Q2 = 'C' THEN 1
+                ELSE 0
             END) as G1Q2_sum"),
-            DB::raw("SUM(CASE 
-                WHEN G1Q3 = 'A' THEN 3 
-                WHEN G1Q3 = 'B' THEN 2 
-                WHEN G1Q3 = 'C' THEN 1 
-                ELSE 0 
+            DB::raw("SUM(CASE
+                WHEN G1Q3 = 'A' THEN 3
+                WHEN G1Q3 = 'B' THEN 2
+                WHEN G1Q3 = 'C' THEN 1
+                ELSE 0
             END) as G1Q3_sum"),
-            DB::raw("SUM(CASE 
-                WHEN G1Q4 = 'A' THEN 3 
-                WHEN G1Q4 = 'B' THEN 2 
-                WHEN G1Q4 = 'C' THEN 1 
-                ELSE 0 
+            DB::raw("SUM(CASE
+                WHEN G1Q4 = 'A' THEN 3
+                WHEN G1Q4 = 'B' THEN 2
+                WHEN G1Q4 = 'C' THEN 1
+                ELSE 0
             END) as G1Q4_sum"),
-            DB::raw("SUM(CASE 
-                WHEN G1Q5 = 'A' THEN 3 
-                WHEN G1Q5 = 'B' THEN 2 
-                WHEN G1Q5 = 'C' THEN 1 
-                ELSE 0 
+            DB::raw("SUM(CASE
+                WHEN G1Q5 = 'A' THEN 3
+                WHEN G1Q5 = 'B' THEN 2
+                WHEN G1Q5 = 'C' THEN 1
+                ELSE 0
             END) as G1Q5_sum"),
-            DB::raw("SUM(CASE 
-                WHEN G1Q6 = 'A' THEN 3 
-                WHEN G1Q6 = 'B' THEN 2 
-                WHEN G1Q6 = 'C' THEN 1 
-                ELSE 0 
+            DB::raw("SUM(CASE
+                WHEN G1Q6 = 'A' THEN 3
+                WHEN G1Q6 = 'B' THEN 2
+                WHEN G1Q6 = 'C' THEN 1
+                ELSE 0
             END) as G1Q6_sum"),
             // g2
-            DB::raw("SUM(CASE 
-                WHEN G2Q1 = 'A' THEN 3 
-                WHEN G2Q1 = 'B' THEN 2 
-                WHEN G2Q1 = 'C' THEN 1 
-                ELSE 0 
+            DB::raw("SUM(CASE
+                WHEN G2Q1 = 'A' THEN 3
+                WHEN G2Q1 = 'B' THEN 2
+                WHEN G2Q1 = 'C' THEN 1
+                ELSE 0
             END) as G2Q1_sum"),
-            DB::raw("SUM(CASE 
-                WHEN G2Q2 = 'A' THEN 3 
-                WHEN G2Q2 = 'B' THEN 2 
-                WHEN G2Q2 = 'C' THEN 1 
-                ELSE 0 
+            DB::raw("SUM(CASE
+                WHEN G2Q2 = 'A' THEN 3
+                WHEN G2Q2 = 'B' THEN 2
+                WHEN G2Q2 = 'C' THEN 1
+                ELSE 0
             END) as G2Q2_sum"),
-            DB::raw("SUM(CASE 
-                WHEN G2Q3 = 'A' THEN 3 
-                WHEN G2Q3 = 'B' THEN 2 
-                WHEN G2Q3 = 'C' THEN 1 
-                ELSE 0 
+            DB::raw("SUM(CASE
+                WHEN G2Q3 = 'A' THEN 3
+                WHEN G2Q3 = 'B' THEN 2
+                WHEN G2Q3 = 'C' THEN 1
+                ELSE 0
             END) as G2Q3_sum"),
-            DB::raw("SUM(CASE 
-                WHEN G2Q4 = 'A' THEN 3 
-                WHEN G2Q4 = 'B' THEN 2 
-                WHEN G2Q4 = 'C' THEN 1 
-                ELSE 0 
+            DB::raw("SUM(CASE
+                WHEN G2Q4 = 'A' THEN 3
+                WHEN G2Q4 = 'B' THEN 2
+                WHEN G2Q4 = 'C' THEN 1
+                ELSE 0
             END) as G2Q4_sum"),
-            DB::raw("SUM(CASE 
-                WHEN G2Q5 = 'A' THEN 3 
-                WHEN G2Q5 = 'B' THEN 2 
-                WHEN G2Q5 = 'C' THEN 1 
-                ELSE 0 
+            DB::raw("SUM(CASE
+                WHEN G2Q5 = 'A' THEN 3
+                WHEN G2Q5 = 'B' THEN 2
+                WHEN G2Q5 = 'C' THEN 1
+                ELSE 0
             END) as G2Q5_sum"),
             // g3
-            DB::raw("SUM(CASE 
-                WHEN G3Q1 = 'A' THEN 3 
-                WHEN G3Q1 = 'B' THEN 2 
-                WHEN G3Q1 = 'C' THEN 1 
-                ELSE 0 
+            DB::raw("SUM(CASE
+                WHEN G3Q1 = 'A' THEN 3
+                WHEN G3Q1 = 'B' THEN 2
+                WHEN G3Q1 = 'C' THEN 1
+                ELSE 0
             END) as G3Q1_sum"),
-            DB::raw("SUM(CASE 
-                WHEN G3Q2 = 'A' THEN 3 
-                WHEN G3Q2 = 'B' THEN 2 
-                WHEN G3Q2 = 'C' THEN 1 
-                ELSE 0 
+            DB::raw("SUM(CASE
+                WHEN G3Q2 = 'A' THEN 3
+                WHEN G3Q2 = 'B' THEN 2
+                WHEN G3Q2 = 'C' THEN 1
+                ELSE 0
             END) as G3Q2_sum"),
-            DB::raw("SUM(CASE 
-                WHEN G3Q3 = 'A' THEN 3 
-                WHEN G3Q3 = 'B' THEN 2 
-                WHEN G3Q3 = 'C' THEN 1 
-                ELSE 0 
+            DB::raw("SUM(CASE
+                WHEN G3Q3 = 'A' THEN 3
+                WHEN G3Q3 = 'B' THEN 2
+                WHEN G3Q3 = 'C' THEN 1
+                ELSE 0
             END) as G3Q3_sum"),
-            DB::raw("SUM(CASE 
-                WHEN G3Q4 = 'A' THEN 3 
-                WHEN G3Q4 = 'B' THEN 2 
-                WHEN G3Q4 = 'C' THEN 1 
-                ELSE 0 
+            DB::raw("SUM(CASE
+                WHEN G3Q4 = 'A' THEN 3
+                WHEN G3Q4 = 'B' THEN 2
+                WHEN G3Q4 = 'C' THEN 1
+                ELSE 0
             END) as G3Q4_sum"),
-            DB::raw("SUM(CASE 
-                WHEN G3Q5 = 'A' THEN 3 
-                WHEN G3Q5 = 'B' THEN 2 
-                WHEN G3Q5 = 'C' THEN 1 
-                ELSE 0 
+            DB::raw("SUM(CASE
+                WHEN G3Q5 = 'A' THEN 3
+                WHEN G3Q5 = 'B' THEN 2
+                WHEN G3Q5 = 'C' THEN 1
+                ELSE 0
             END) as G3Q5_sum")
         )
             ->join('tSkipLevelEvaluation', 'tSkipLevelEvaluation.skip_level_head_id', '=', 'tSkipLevelHead.id')
@@ -499,5 +499,400 @@ class SkipLevelCtrl extends Controller
         } catch (Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
+    }
+
+    public function extractExcelFile($year)
+    {
+        $data = SkipLevelHead::select(
+            'skip_level_head_id',
+            DB::raw('RTRIM(tEmployee.Wname) as Name'),
+            DB::raw('RTRIM(tEmployee.positn) as Position'),
+            DB::raw('RTRIM(tEmployee.Department) as Department'),
+            DB::raw("COUNT(tSkipLevelEvaluation.id) as TOTAL_COUNT"),
+            // g1
+            DB::raw("SUM(CASE
+                WHEN G1Q1 = 'A' THEN 3
+                WHEN G1Q1 = 'B' THEN 2
+                WHEN G1Q1 = 'C' THEN 1
+                ELSE 0
+            END) as G1Q1_sum"),
+            DB::raw("SUM(CASE
+                WHEN G1Q2 = 'A' THEN 3
+                WHEN G1Q2 = 'B' THEN 2
+                WHEN G1Q2 = 'C' THEN 1
+                ELSE 0
+            END) as G1Q2_sum"),
+            DB::raw("SUM(CASE
+                WHEN G1Q3 = 'A' THEN 3
+                WHEN G1Q3 = 'B' THEN 2
+                WHEN G1Q3 = 'C' THEN 1
+                ELSE 0
+            END) as G1Q3_sum"),
+            DB::raw("SUM(CASE
+                WHEN G1Q4 = 'A' THEN 3
+                WHEN G1Q4 = 'B' THEN 2
+                WHEN G1Q4 = 'C' THEN 1
+                ELSE 0
+            END) as G1Q4_sum"),
+            DB::raw("SUM(CASE
+                WHEN G1Q5 = 'A' THEN 3
+                WHEN G1Q5 = 'B' THEN 2
+                WHEN G1Q5 = 'C' THEN 1
+                ELSE 0
+            END) as G1Q5_sum"),
+            DB::raw("SUM(CASE
+                WHEN G1Q6 = 'A' THEN 3
+                WHEN G1Q6 = 'B' THEN 2
+                WHEN G1Q6 = 'C' THEN 1
+                ELSE 0
+            END) as G1Q6_sum"),
+            // g2
+            DB::raw("SUM(CASE
+                WHEN G2Q1 = 'A' THEN 3
+                WHEN G2Q1 = 'B' THEN 2
+                WHEN G2Q1 = 'C' THEN 1
+                ELSE 0
+            END) as G2Q1_sum"),
+            DB::raw("SUM(CASE
+                WHEN G2Q2 = 'A' THEN 3
+                WHEN G2Q2 = 'B' THEN 2
+                WHEN G2Q2 = 'C' THEN 1
+                ELSE 0
+            END) as G2Q2_sum"),
+            DB::raw("SUM(CASE
+                WHEN G2Q3 = 'A' THEN 3
+                WHEN G2Q3 = 'B' THEN 2
+                WHEN G2Q3 = 'C' THEN 1
+                ELSE 0
+            END) as G2Q3_sum"),
+            DB::raw("SUM(CASE
+                WHEN G2Q4 = 'A' THEN 3
+                WHEN G2Q4 = 'B' THEN 2
+                WHEN G2Q4 = 'C' THEN 1
+                ELSE 0
+            END) as G2Q4_sum"),
+            DB::raw("SUM(CASE
+                WHEN G2Q5 = 'A' THEN 3
+                WHEN G2Q5 = 'B' THEN 2
+                WHEN G2Q5 = 'C' THEN 1
+                ELSE 0
+            END) as G2Q5_sum"),
+            // g3
+            DB::raw("SUM(CASE
+                WHEN G3Q1 = 'A' THEN 3
+                WHEN G3Q1 = 'B' THEN 2
+                WHEN G3Q1 = 'C' THEN 1
+                ELSE 0
+            END) as G3Q1_sum"),
+            DB::raw("SUM(CASE
+                WHEN G3Q2 = 'A' THEN 3
+                WHEN G3Q2 = 'B' THEN 2
+                WHEN G3Q2 = 'C' THEN 1
+                ELSE 0
+            END) as G3Q2_sum"),
+            DB::raw("SUM(CASE
+                WHEN G3Q3 = 'A' THEN 3
+                WHEN G3Q3 = 'B' THEN 2
+                WHEN G3Q3 = 'C' THEN 1
+                ELSE 0
+            END) as G3Q3_sum"),
+            DB::raw("SUM(CASE
+                WHEN G3Q4 = 'A' THEN 3
+                WHEN G3Q4 = 'B' THEN 2
+                WHEN G3Q4 = 'C' THEN 1
+                ELSE 0
+            END) as G3Q4_sum"),
+            DB::raw("SUM(CASE
+                WHEN G3Q5 = 'A' THEN 3
+                WHEN G3Q5 = 'B' THEN 2
+                WHEN G3Q5 = 'C' THEN 1
+                ELSE 0
+            END) as G3Q5_sum")
+        )
+            ->join('tSkipLevelEvaluation', 'tSkipLevelEvaluation.skip_level_head_id', '=', 'tSkipLevelHead.id')
+            ->join('tEmployee', 'tEmployee.empid', '=', 'tSkipLevelHead.evaluee')
+            ->where('tSkipLevelHead.year', '=', $year)
+            ->where('tSkipLevelEvaluation.posted', '=', 1)
+            ->groupBy('tEmployee.Wname', 'tSkipLevelHead.updated_at', 'skip_level_head_id', 'tEmployee.positn', 'tSkipLevelHead.period', 'tSkipLevelHead.year', 'tEmployee.Department')
+            ->orderBy('tEmployee.Wname')
+            ->get();
+
+        $final_arr = [];
+        foreach ($data as $evaluee) {
+            $head_id = $evaluee->skip_level_head_id;
+            $first = true;
+
+            $manager_score =
+                ($evaluee->G1Q1_sum / $evaluee->TOTAL_COUNT +
+                    $evaluee->G1Q2_sum / $evaluee->TOTAL_COUNT +
+                    $evaluee->G1Q3_sum / $evaluee->TOTAL_COUNT +
+                    $evaluee->G1Q4_sum / $evaluee->TOTAL_COUNT +
+                    $evaluee->G1Q5_sum / $evaluee->TOTAL_COUNT +
+                    $evaluee->G1Q6_sum / $evaluee->TOTAL_COUNT) /
+                6;
+            $leader_score =
+                ($evaluee->G2Q1_sum / $evaluee->TOTAL_COUNT +
+                    $evaluee->G2Q2_sum / $evaluee->TOTAL_COUNT +
+                    $evaluee->G2Q3_sum / $evaluee->TOTAL_COUNT +
+                    $evaluee->G2Q4_sum / $evaluee->TOTAL_COUNT +
+                    $evaluee->G2Q5_sum / $evaluee->TOTAL_COUNT) /
+                5;
+            $person_score =
+                ($evaluee->G3Q1_sum / $evaluee->TOTAL_COUNT +
+                    $evaluee->G3Q2_sum / $evaluee->TOTAL_COUNT +
+                    $evaluee->G3Q3_sum / $evaluee->TOTAL_COUNT +
+                    $evaluee->G3Q4_sum / $evaluee->TOTAL_COUNT +
+                    $evaluee->G3Q5_sum / $evaluee->TOTAL_COUNT) /
+                5;
+
+            $total = number_format(($person_score + $leader_score + $manager_score) / 3, 2);
+
+            $head_result = $this->getAdjectivedRating($total);
+
+            $array = [
+                'Name' => trim($evaluee->Name),
+                'Position' => trim($evaluee->Position),
+                'Department' => trim($evaluee->Department),
+                'Raters' => '',
+                'Ratings' => '',
+                'Total Ratings' => $head_result->rating,
+                'Adjectived Ratings' => $head_result->adjectived,
+            ];
+
+            $raters = SkipLevelBody::selectRaw(
+                "RTRIM(tEmployee.Wname) as Rater,
+                CASE
+                WHEN G1Q1 = 'A' THEN 3
+                WHEN G1Q1 = 'B' THEN 2
+                WHEN G1Q1 = 'C' THEN 1
+                ELSE 0 END AS G1Q1,
+                CASE
+                WHEN G1Q2 = 'A' THEN 3
+                WHEN G1Q2 = 'B' THEN 2
+                WHEN G1Q2 = 'C' THEN 1
+                ELSE 0 END AS G1Q2,
+                CASE
+                WHEN G1Q3 = 'A' THEN 3
+                WHEN G1Q3 = 'B' THEN 2
+                WHEN G1Q3 = 'C' THEN 1
+                ELSE 0 END AS G1Q3,
+                CASE
+                WHEN G1Q4 = 'A' THEN 3
+                WHEN G1Q4 = 'B' THEN 2
+                WHEN G1Q4= 'C' THEN 1
+                ELSE 0 END AS G1Q4,
+                CASE
+                WHEN G1Q5 = 'A' THEN 3
+                WHEN G1Q5 = 'B' THEN 2
+                WHEN G1Q5 = 'C' THEN 1
+                ELSE 0 END AS G1Q5,
+                CASE
+                WHEN G1Q6 = 'A' THEN 3
+                WHEN G1Q6 = 'B' THEN 2
+                WHEN G1Q6 = 'C' THEN 1
+                ELSE 0 END AS G1Q6,
+                CASE
+                WHEN G2Q1 = 'A' THEN 3
+                WHEN G2Q1 = 'B' THEN 2
+                WHEN G2Q1 = 'C' THEN 1
+                ELSE 0 END AS G2Q1,
+                CASE
+                WHEN G2Q2 = 'A' THEN 3
+                WHEN G2Q2 = 'B' THEN 2
+                WHEN G2Q2 = 'C' THEN 1
+                ELSE 0 END AS G2Q2,
+                CASE
+                WHEN G2Q3 = 'A' THEN 3
+                WHEN G2Q3 = 'B' THEN 2
+                WHEN G2Q3 = 'C' THEN 1
+                ELSE 0 END AS G2Q3,
+                CASE
+                WHEN G2Q4 = 'A' THEN 3
+                WHEN G2Q4 = 'B' THEN 2
+                WHEN G2Q4 = 'C' THEN 1
+                ELSE 0 END AS G2Q4,
+                CASE
+                WHEN G2Q5 = 'A' THEN 3
+                WHEN G2Q5 = 'B' THEN 2
+                WHEN G2Q5 = 'C' THEN 1
+                ELSE 0 END AS G2Q5,
+                CASE
+                WHEN G3Q1 = 'A' THEN 3
+                WHEN G3Q1 = 'B' THEN 2
+                WHEN G3Q1 = 'C' THEN 1
+                ELSE 0 END AS G3Q1,
+                CASE
+                WHEN G3Q2 = 'A' THEN 3
+                WHEN G3Q2 = 'B' THEN 2
+                WHEN G3Q2 = 'C' THEN 1
+                ELSE 0 END AS G3Q2,
+                CASE
+                WHEN G3Q3 = 'A' THEN 3
+                WHEN G3Q3 = 'B' THEN 2
+                WHEN G3Q3 = 'C' THEN 1
+                ELSE 0 END AS G3Q3,
+                CASE
+                WHEN G3Q4 = 'A' THEN 3
+                WHEN G3Q4 = 'B' THEN 2
+                WHEN G3Q4 = 'C' THEN 1
+                ELSE 0 END AS G3Q4,
+                CASE
+                WHEN G3Q5 = 'A' THEN 3
+                WHEN G3Q5 = 'B' THEN 2
+                WHEN G3Q5 = 'C' THEN 1
+                ELSE 0 END AS G3Q5"
+            )
+                ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSkipLevelEvaluation.empid')
+                ->where('tSkipLevelEvaluation.skip_level_head_id', '=', $head_id)
+                ->orderBy('tEmployee.Wname', 'asc')
+                ->get();
+
+            foreach ($raters as $rater) {
+                $rater_manager_score =
+                    ((float) $rater->G1Q1  +
+                        (float) $rater->G1Q2  +
+                        (float) $rater->G1Q3  +
+                        (float) $rater->G1Q4  +
+                        (float) $rater->G1Q5  +
+                        (float) $rater->G1Q6) /
+                    6;
+                $rater_leader_score =
+                    ((float) $rater->G2Q1  +
+                        (float) $rater->G2Q2  +
+                        (float) $rater->G2Q3  +
+                        (float) $rater->G2Q4  +
+                        (float) $rater->G2Q5) /
+                    5;
+                $rater_person_score =
+                    ((float) $rater->G3Q1  +
+                        (float) $rater->G3Q2  +
+                        (float) $rater->G3Q3  +
+                        (float) $rater->G3Q4  +
+                        (float) $rater->G3Q5) /
+                    5;
+
+                $rater_total = number_format(($rater_manager_score + $rater_leader_score + $rater_person_score) / 3, 2);
+                $rater_result = $this->getAdjectivedRating($rater_total);
+
+                if ($first) {
+                    $array['Raters'] = trim($rater->Rater);
+                    $array['Ratings'] = $rater_result->rating;
+
+                    $final_arr[] = $array;
+                    $first = false;
+                    continue;
+                }
+
+                $rater_arr = [
+                    'Name' => '',
+                    'Position' => '',
+                    'Department' => '',
+                    'Raters' => trim($rater->Rater),
+                    'Ratings' => $rater_result->rating,
+                    'Total Ratings' => '',
+                    'Adjectived Ratings' => '',
+                ];
+
+                $final_arr[] = $rater_arr;
+            }
+        }
+
+        return response()->json($final_arr);
+    }
+
+    public function getAdjectivedRating($total)
+    {
+
+        $rating = 0;
+        $adjective_rating = 'No Rating';
+
+        switch (1 == 1) {
+            case $total >= 3:
+                $adjective_rating = 'Excellent';
+                $rating = 100;
+                break;
+            case $total >= 2.9 && $total <= 2.99:
+                $adjective_rating = 'Excellent';
+                $rating = 88.75;
+                break;
+            case $total >= 2.8 && $total <= 2.89:
+                $adjective_rating = 'Excellent';
+                $rating = 97.5;
+                break;
+            case $total >= 2.7 && $total <= 2.79:
+                $adjective_rating = 'Excellent';
+                $rating = 96.25;
+                break;
+            case $total >= 2.6 && $total <= 2.69:
+                $adjective_rating = 'Excellent';
+                $rating = 95;
+                break;
+            case $total >= 2.5 && $total <= 2.59:
+                $adjective_rating = 'Very Satisfactory';
+                $rating = 93.75;
+                break;
+            case $total >= 2.4 && $total <= 2.49:
+                $adjective_rating = 'Very Satisfactory';
+                $rating = 92.5;
+                break;
+            case $total >= 2.3 && $total <= 2.39:
+                $adjective_rating = 'Very Satisfactory';
+                $rating = 91.25;
+                break;
+            case $total >= 2.2 && $total <= 2.29:
+                $adjective_rating = 'Very Satisfactory';
+                $rating = 90.0;
+                break;
+            case $total >= 2.01 && $total <= 2.19:
+                $adjective_rating = 'Very Satisfactory';
+                $rating = 88.75;
+                break;
+            case $total == 2.0:
+                $adjective_rating = 'Satisfactory';
+                $rating = 87.5;
+                break;
+            case $total >= 1.9 && $total <= 1.99:
+                $adjective_rating = 'Satisfactory';
+                $rating = 86.25;
+                break;
+            case $total >= 1.8 && $total <= 1.89:
+                $adjective_rating = 'Satisfactory';
+                $rating = 85;
+                break;
+            case $total >= 1.7 && $total <= 1.79:
+                $adjective_rating = 'Satisfactory';
+                $rating = 83.75;
+                break;
+            case $total >= 1.6 && $total <= 1.69:
+                $adjective_rating = 'Satisfactory';
+                $rating = 82.5;
+                break;
+            case $total >= 1.5 && $total <= 1.59:
+                $adjective_rating = 'Satisfactory';
+                $rating = 81.26;
+                break;
+            case $total >= 1.4 && $total <= 1.49:
+                $adjective_rating = 'Below Average';
+                $rating = 80;
+                break;
+            case $total >= 1.3 && $total <= 1.39:
+                $adjective_rating = 'Below Average';
+                $rating = 78.75;
+                break;
+            case $total >= 1.2 && $total <= 1.29:
+                $adjective_rating = 'Below Average';
+                $rating = 77.5;
+                break;
+            case $total >= 1.01 && $total <= 1.19:
+                $adjective_rating = 'Below Average';
+                $rating = 76.25;
+                break;
+            case $total <= 1:
+                $adjective_rating = 'Below Average';
+                $rating = 75;
+                break;
+        }
+
+        return (object) ['adjectived' => $adjective_rating, 'rating' => $rating];
     }
 }

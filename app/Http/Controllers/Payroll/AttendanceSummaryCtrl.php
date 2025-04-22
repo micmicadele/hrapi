@@ -115,6 +115,7 @@ class AttendanceSummaryCtrl extends Controller
 
         $helper->saveTransactionHistory($history_data);
 
+        DB::beginTransaction();
         //if dtr final has entries then loop through each individual employee
         foreach ($emp_included as $emp) {
             $division = trim($emp->Division);
@@ -147,17 +148,24 @@ class AttendanceSummaryCtrl extends Controller
             //cut off and employee details
             $employee_details = (object) ['empid' => $employee_id, 'time_id' => $time_id, 'wname' => $employee_name, 'pay_freq' => trim($employee_payfreq), 'pyear' => trim($request->pay_year), 'pmonth' => trim($pay_month_name), 'total_days' => $total_days_of_month, 'division' => trim($division), 'month_number' => $request->pay_month, 'date_periods' => $date_periods];
 
+            $is_new_hire = $this->checkIfNewHire($date_periods, $employee_id, $employee_payfreq);
+
             //Review all sum val and adjust according to rd/hol/ob/wfh/abs/sus
-            $this->getOvertimeDetails($employee_id, $date_periods, $request->pay_year, $pay_month_name, $request->division);
-            $final_data = $this->getDTRrecords($employee_id, $date_periods, $sum_val, $employee_details);
+            if (!$is_new_hire) {
+                //added this condition
+                $this->getOvertimeDetails($employee_id, $date_periods, $request->pay_year, $pay_month_name, $request->division);
+            }
+
+            $final_data = $this->getDTRrecords($employee_id, $date_periods, $sum_val, $employee_details, $is_new_hire);
 
             try {
                 //add
-                //DB::beginTransaction();
+
                 AttendanceSummary::create($final_data);
                 //add ot details
 
             } catch (QueryException $ex) {
+                DB::rollBack();
                 return response()->json(['message' => $ex->getMessage()], 400);
                 // Note any method of class PDOException can be called on $ex.
             }
@@ -169,13 +177,13 @@ class AttendanceSummaryCtrl extends Controller
         return response()->json(['message' => 'DTR has been successfully extracted!', 'data' => $processed_summarized_dtr, 'status' => 200], 200);
     }
 
-    public function getDTRrecords($employee_id, object $date_periods, object $sum_val, object $employee_details)
+    public function getDTRrecords($employee_id, object $date_periods, object $sum_val, object $employee_details, bool $is_new_hire)
     {
         $dtr_records = TempDTRFinal::where('empid', '=', $employee_id)
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->orderBy('trdate', 'asc')->get();
 
-        $additional_data = $this->getDaysWorked($dtr_records, $sum_val, $employee_details, $date_periods);
+        $additional_data = $this->getDaysWorked($dtr_records, $sum_val, $employee_details, $date_periods, $is_new_hire);
 
         return $additional_data;
     }
@@ -280,7 +288,7 @@ class AttendanceSummaryCtrl extends Controller
         return ['rd_ot' => $rd_ot, 'special_ot' => $special_ot, 'legal_ot' => $legal_ot, 'rd_less_8_ot' => $rd_less_8_ot, 'legal_less_8_ot' => $legal_less_8_ot, 'special_less_8_ot' => $special_less_8_ot];
     }
 
-    public function getDaysWorked(object $dtr_records, object $sum_val, object $employee_details, object $date_periods)
+    public function getDaysWorked(object $dtr_records, object $sum_val, object $employee_details, object $date_periods, bool $is_new_hire)
     {
         //Variables
         $total_rest_days = 0;
@@ -430,10 +438,10 @@ class AttendanceSummaryCtrl extends Controller
         //add up total days worked
         $total_days_worked = (float) $employee_details->total_days - (float) $discreps;
 
-        if (trim($employee_details->pay_freq) == 'Semi-Monthly') {
+        if (trim($employee_details->pay_freq) == 'Semi-Monthly' && $is_new_hire) {
             $check_if_new_hire = $this->isNewlyHired($employee_details, $total_rest_days, $special_holiday, $legal_holiday);
 
-            if (!empty($check_if_new_hire)) {
+            if (!empty($check_if_new_hire) && $is_new_hire) {
                 //must auto adjust
                 //if included in payroll for
                 return $check_if_new_hire;
@@ -513,15 +521,26 @@ class AttendanceSummaryCtrl extends Controller
     //     $helper->saveTransactionHistory($history_data);
     // }
 
-    public function isNewlyHired(object $employee_details, $total_rest_days, $special_holiday, $legal_holiday)
+    public function checkIfNewHire($date_period, $empid, $employee_payfreq)
     {
-        $start_period = date('Y-m-15', strtotime($employee_details->date_periods->start_period));
+        $is_true = false;
+
+        $start_period = date('Y-m-15', strtotime($date_period->start_period));
         $end_period = date('Y-m-t', strtotime($start_period));
 
         $check_if_new_hire = tEmployee::whereBetween('dHired', [$start_period, $end_period])
-            ->where('empid', '=', $employee_details->empid)
+            ->where('empid', '=', $empid)
             ->first();
 
+        if (!empty($check_if_new_hire) && $employee_payfreq == 'Semi-Monthly') {
+            $is_true = true;
+        }
+
+        return $is_true;
+    }
+
+    public function isNewlyHired(object $employee_details, $total_rest_days, $special_holiday, $legal_holiday)
+    {
         $final_data = array(
             'empid' => trim($employee_details->empid),
             'wname' => trim($employee_details->wname),
@@ -543,7 +562,7 @@ class AttendanceSummaryCtrl extends Controller
             'bereavement_leave' => 0,
             'unrendered_SH' => $special_holiday,
             'rendered_SH' => 0,
-            'unrendered_LH' => $$legal_holiday,
+            'unrendered_LH' => $legal_holiday,
             'rendered_LH' => 0,
             'rest_days' => $total_rest_days,
             'total' => $employee_details->total_days,
@@ -614,10 +633,12 @@ class AttendanceSummaryCtrl extends Controller
             $query->whereBetween('tEmployee_status.include', [$start_period, $end_period])
                 ->orWhereBetween('tEmployee_status.exclude', [$start_period, $end_period]);
         })
+            ->where(DB::raw("COALESCE(tEmployee_status.cancel,0)"), '=', 0)
             ->update(['Posted' => 0, 'postdate' => '']);
 
         $employee_info = tEmployeeStatus::select('empid')
             ->where('posted', '=', 0)
+            ->where(DB::raw("COALESCE(tEmployee_status.cancel,0)"), '=', 0)
             ->where(function ($query) use ($start_period, $end_period) {
                 $query->whereBetween('tEmployee_status.include', [$start_period, $end_period])
                     ->orWhereBetween('tEmployee_status.exclude', [$start_period, $end_period]);
@@ -630,6 +651,7 @@ class AttendanceSummaryCtrl extends Controller
             $status = tEmployeeStatus::select(DB::raw("CAST(payrollcutoff as DATETIME) as payrollcutoff"), 'in_payroll')
                 ->where('empid', '=', $emp->empid)
                 ->where('posted', '=', 0)
+                ->where(DB::raw("COALESCE(tEmployee_status.cancel,0)"), '=', 0)
                 ->where(function ($query) use ($start_period, $end_period) {
                     $query->whereBetween('tEmployee_status.include', [$start_period, $end_period])
                         ->orWhereBetween('tEmployee_status.exclude', [$start_period, $end_period]);
@@ -637,11 +659,16 @@ class AttendanceSummaryCtrl extends Controller
                 ->orderBy('uid', 'desc')
                 ->first();
 
+            if (empty($status)) {
+                continue;
+            }
+
             tEmployee::where('empid', '=', $emp->empid)
                 ->update(['PayrollCutoff' => ($status->in_payroll == 1) ? ($status->payrollcutoff) : null, 'payrollinclusion' => $status->in_payroll]);
 
             tEmployeeStatus::where('empid', '=', $emp->empid)
                 ->where('posted', '=', 0)
+                ->where(DB::raw("COALESCE(tEmployee_status.cancel,0)"), '=', 0)
                 ->where(function ($query) use ($start_period, $end_period) {
                     $query->whereBetween('tEmployee_status.include', [$start_period, $end_period])
                         ->orWhereBetween('tEmployee_status.exclude', [$start_period, $end_period]);

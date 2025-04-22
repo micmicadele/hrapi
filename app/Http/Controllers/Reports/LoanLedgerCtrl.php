@@ -126,7 +126,7 @@ class LoanLedgerCtrl extends Controller
 
     public function store(Request $request)
     {
-        
+
 
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
@@ -166,7 +166,6 @@ class LoanLedgerCtrl extends Controller
 
             DB::commit();
             return response()->json(['message' => 'New Loan with ID# ' . $loan->LoanID . ' has been created!']);
-
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();
@@ -192,7 +191,7 @@ class LoanLedgerCtrl extends Controller
 
     public function update(Request $request, $loan_id)
     {
-        
+
 
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
@@ -237,8 +236,6 @@ class LoanLedgerCtrl extends Controller
             $helper->saveTransactionHistory($history_data);
             DB::commit();
             return response()->json(['message' => 'Updated Loan with ID# ' . $loan_id . ' has been created!']);
-
-       
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();
@@ -264,7 +261,6 @@ class LoanLedgerCtrl extends Controller
             $loan->delete();
             DB::commit();
             return response()->json(['message' => 'Loan has been successfully removed!']);
-      
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();
@@ -310,6 +306,8 @@ class LoanLedgerCtrl extends Controller
 
     public function getLoanTypes()
     {
+        set_time_limit(0);
+
         $loan_type = LoanType::orderBy('LTypeID')
             ->get();
 

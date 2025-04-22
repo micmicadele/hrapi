@@ -92,7 +92,6 @@ class ComputationCtrl extends Controller
     {
         set_time_limit(0);
 
-
         $helper = new HelpersCtrl();
         $data_fetch = new DataFetchCtrl();
         $date_periods = $helper->dateRangeHandler((int) $request->year, (int) $request->month);
@@ -347,6 +346,8 @@ class ComputationCtrl extends Controller
 
                 $total_hours_rendered = $this->getTotalHours($rendered_logs['min_and_max_logs']);
 
+
+
                 $year = $helper->getInfoBetweenDate($date_hired, $tr_date);
 
                 if ((int) $year->y == 0) {
@@ -406,15 +407,15 @@ class ComputationCtrl extends Controller
                 }
 
                 //indicate no credits
-                if ($emergency_leave > 0 && $total_vacation_leave <= 0 && $total_emergency_leave > 5) {
+                if ($emergency_leave > 0 && $total_vacation_leave <= 0 && $total_emergency_leave > 5 && $rendered_logs['no_of_logs'] == 0) {
                     $noEL = 1;
                 }
 
-                if ($emergency_leave > 0 && $total_vacation_leave <= 0) {
+                if ($emergency_leave > 0 && $total_vacation_leave <= 0 && $rendered_logs['no_of_logs'] == 0) {
                     $noEL = 1;
                 }
 
-                if ($total_emergency_leave >= 6 && $emergency_leave > 0) {
+                if ($total_emergency_leave >= 6 && $emergency_leave > 0 && $rendered_logs['no_of_logs'] == 0) {
                     $noEL = 1;
                 }
 
@@ -718,7 +719,7 @@ class ComputationCtrl extends Controller
 
                     // Subtract the total leave
                     $work_from_home -= $total_leave;
-                    $obt -= $total_leave;
+                    if ($rendered_logs['no_of_logs'] > 1) $obt -= $total_leave;
                 }
 
                 // Reset values for WFH
@@ -752,8 +753,40 @@ class ComputationCtrl extends Controller
                     }
                 }
 
+                if ($rendered_logs['no_of_logs'] == $required_logs['no_of_logs']) {
+                    $sick_leave = 0;
+                    $vacation_leave = 0;
+                    $emergency_leave = 0;
+                }
+
+                $slInfo = [];
+                $vlInfo = [];
+                $elInfo = [];
+
+                // check pending leave
+                $pending_el = $data_fetch->getDTRPendingLeave($employee_id, $tr_date, 'EL');
+                $pending_sl = $data_fetch->getDTRPendingLeave($employee_id, $tr_date, 'SL');
+                $pending_vl = $data_fetch->getDTRPendingLeave($employee_id, $tr_date, 'VL');
+
+                if (count($pending_el) <= 0 && count($pending_sl) <= 0 && count($pending_vl) <= 0) {
+                    $slInfo = $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'SICK'); // Newly Added Jp
+                    $elInfo = $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'EMERGENCY'); // Newly Added Jp
+                    $vlInfo = $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'VACATION'); // Newly Added Jp
+                } else {
+                    if (count($pending_el) > 0) {
+                        $noEL = 2;
+                        $elInfo = $pending_el;
+                    } elseif (count($pending_sl) > 0) {
+                        $noSL = 2;
+                        $slInfo = $pending_sl;
+                    } elseif (count($pending_vl) > 0) {
+                        $noVL = 2;
+                        $vlInfo = $pending_vl;
+                    }
+                }
+
                 //boss ramos bawal awop
-                if ($employee_details->EmpID == 59 || $employee_details->EmpID == 1113) {
+                if ($employee_details->EmpID == 59 || $employee_details->EmpID == 1113 || $employee_details->EmpID == 1264) {
                     $absent = 0;
                     $undertime = 0;
                     $late = 0;
@@ -787,13 +820,13 @@ class ComputationCtrl extends Controller
                     "nd" => $this->formatNumbers($night_differential),
                     "absent" => $this->formatNumbers($absent),
                     "sl" => $this->formatNumbers($sick_leave),
-                    "slInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'SICK'), // Newly Added Jp
+                    "slInfo" => $slInfo,
                     "noSL" => $noSL,
                     "el" => $this->formatNumbers($emergency_leave),
-                    "elInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'EMERGENCY'), // Newly Added Jp
+                    "elInfo" => $elInfo,
                     "noEL" => $noEL,
                     "vl" => $this->formatNumbers($vacation_leave),
-                    "vlInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'VACATION'), // Newly Added Jp
+                    "vlInfo" => $vlInfo,
                     "noVL" => $noVL,
                     "bl" => $this->formatNumbers($bereavement_leave),
                     "blInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'BEREAVEMENT'), // Newly Added Jp
@@ -987,6 +1020,25 @@ class ComputationCtrl extends Controller
                 $filed_wfh = $data_fetch->getWFH($employee_details->EmpID, $value['trdate']);
                 $filed_ob = $data_fetch->getBusinessTrip($employee_details->EmpID, $value['trdate'], $employee_details->LevelID);
 
+                // check sl and absent
+                $noSL = 0;
+                $noVL = 0;
+                $noEL = 0;
+
+                $filed_sl = count($data_fetch->getLeave($value['empid'], $value['trdate'], 'SICK')) > 0;
+                $filed_vl = count($data_fetch->getLeave($value['empid'], $value['trdate'], 'VACATION')) > 0;
+                $filed_el = count($data_fetch->getLeave($value['empid'], $value['trdate'], 'EMERGENCY')) > 0;
+
+                if ((int) $value['absent'] > 0) {
+                    if ($filed_sl) {
+                        $noSL = 2;
+                    } elseif ($filed_vl) {
+                        $noVL = 2;
+                    } elseif ($filed_el) {
+                        $noEL = 2;
+                    }
+                }
+
                 $data = (array) [
                     "empid" => $value['empid'],
                     "in1" => $value['in1'],
@@ -1007,13 +1059,13 @@ class ComputationCtrl extends Controller
                     "absent" => $this->formatNumbers($value['absent']),
                     "sl" => $this->formatNumbers($value['sl']),
                     "slInfo" => $data_fetch->getLeave($value['empid'], $value['trdate'], 'SICK'), // Newly Added Jp
-                    "noSL" => 0,
+                    "noSL" => $noSL,
                     "el" => $this->formatNumbers($value['el']),
                     "elInfo" => $data_fetch->getLeave($value['empid'], $value['trdate'], 'EMERGENCY'), // Newly Added Jp
-                    "noEL" => 0,
+                    "noEL" => $noEL,
                     "vl" => $this->formatNumbers($value['vl']),
                     "vlInfo" => $data_fetch->getLeave($value['empid'], $value['trdate'], 'VACATION'), // Newly Added Jp
-                    "noVL" => 0,
+                    "noVL" => $noVL,
                     "bl" => $this->formatNumbers($value['bl']),
                     "blInfo" => $data_fetch->getLeave($value['empid'], $value['trdate'], 'BEREAVEMENT'), // Newly Added Jp
                     "pl" => $this->formatNumbers($value['pl']),
@@ -1186,6 +1238,14 @@ class ComputationCtrl extends Controller
         // return zero if 2 of them is missing // must be restday and holiday
         if ((int) $isAbsent + empty($ob) + (count($overtime) == 0) > 1 && ($isRestDay || $isHoliday)) {
             return 0;
+        }
+
+        // remove duplicate tFrom and tTo
+        // use unique as collection manipulation that targets the duplicate tfrom and tto
+        if (count($overtime) > 1) {
+            $overtime = $overtime->unique(function ($item) {
+                return $item['tFrom'] . $item['tTo'];
+            });
         }
 
         // check first if time logs is within the nd
@@ -1609,6 +1669,7 @@ class ComputationCtrl extends Controller
                 }
             }
         }
+
 
         if ($total > 480) {
             return 480;
@@ -2406,9 +2467,20 @@ class ComputationCtrl extends Controller
         $minRenderedLogs = $rendered_logs['min_and_max_logs']['min'];
         $maxRenderedLogs = $rendered_logs['min_and_max_logs']['max'];
 
+        $log1 = $rendered_logs['renderedLogs']['LOG1'];
+        $log2 = $rendered_logs['renderedLogs']['LOG2'];
+        $log3 = $rendered_logs['renderedLogs']['LOG3'];
+        $log4 = $rendered_logs['renderedLogs']['LOG4'];
+
+        $breaktime1 = 0;
+        $breaktime2 = 0;
+
         if ($required_logs['no_of_logs'] == 4) {
             $requiredMinLog = $required_logs['requiredLogs']['LOG1'];
             $requiredMaxLog = $required_logs['requiredLogs']['LOG4'];
+
+            $breaktime1 = $required_logs['requiredLogs']['LOG2'];
+            $breaktime2 = $required_logs['requiredLogs']['LOG3'];
         }
         if ($required_logs['no_of_logs'] == 2) {
             $requiredMinLog = $required_logs['requiredLogs']['LOG1'];
@@ -2420,6 +2492,14 @@ class ComputationCtrl extends Controller
             if ($isNoLogOut && !$ob) {
                 return 0;
             }
+        }
+
+        // remove duplicate tFrom and tTo
+        // use unique as collection manipulation that targets the duplicate tfrom and tto
+        if (count($overtime) > 1) {
+            $overtime = $overtime->unique(function ($item) {
+                return $item['tFrom'] . $item['tTo'];
+            });
         }
 
         // no ob, and is absent / no rendered logs
@@ -2440,9 +2520,10 @@ class ComputationCtrl extends Controller
                 $ot_date1 = new DateTime($ot->tFrom);
                 $ot_date2 = new DateTime($ot->tTo);
 
-                $check_total_ot += $this->computeFullOT($ot_date1, $ot_date2, null, $required_logs, $isHoliday);
+                $check_total_ot = $this->computeFullOT($ot_date1, $ot_date2, null, $required_logs, $isHoliday);
             }
 
+            // move checker for overtime
             if ($check_total_ot < 60) {
                 return 0;
             }
@@ -2469,7 +2550,6 @@ class ComputationCtrl extends Controller
                 $ot_date2 = new DateTime($ot->tTo);
 
                 if ($ot_date1->format('Y-m-d') == $current_date->format('Y-m-d')) {
-
                     if (!empty($ob)) {
 
                         $date1 = $ot_date1;
@@ -2485,8 +2565,14 @@ class ComputationCtrl extends Controller
                             $date2 = $ot_date2 <= $maxRenderedLogs ? $ot_date2 : $maxRenderedLogs;
 
                             // check if ob is greater or less
-                            if ($isNoLogOut) {
+                            if ($rendered_logs['no_of_logs'] < $required_logs['no_of_logs']) {
+                                // ob vs ot
                                 $date2 = $ot_date2 <= $ob_time2 ? $ot_date2 : $ob_time2;
+
+                                // prio logs
+                                if ($maxRenderedLogs > $requiredMaxLog) {
+                                    $date2 = $maxRenderedLogs <= $ot_date2 ? $maxRenderedLogs : $ot_date2;
+                                }
                             }
                         } else if ($isAbsent) {
                             // use this if no rendered
@@ -2585,20 +2671,64 @@ class ComputationCtrl extends Controller
                             if ($nextDay) $is_night_diff = "ND";
                             $totalOt = $this->computeFullOT($date1, $date2, $is_night_diff, $required_logs, $isHoliday);
                         } else {
-                            // EARLY OT
-                            if ($date1 < $requiredMinLog && $date1 <= $requiredMaxLog) {
-                                $temp_date2 = $requiredMinLog <= $ot_date2 ? $requiredMinLog : $ot_date2;
-                                $is_night_diff = $this->isBetweenNightDiff($date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($temp_date2->format('Y-m-d H:i')) == true ? "ND" : null;
 
-                                $earlyOt = $this->computeFullOT($date1, $temp_date2, $is_night_diff, $required_logs, $isHoliday);
+                            // CHECK REQUIRED LOGS
+                            if ($required_logs['no_of_logs'] == 2 && $rendered_logs > 3) {
+
+                                // get span of log1 and log2 TO CHECK EARLY OT
+                                if ($log1 <= $ot_date1 && $log2 < $ot_date2) {
+                                    // LOG 1
+                                    if ($log1 < $requiredMinLog && $log1 <= $requiredMaxLog) {
+                                        $temp_date2 = $requiredMinLog <= $ot_date2 ? $requiredMinLog : $ot_date2;
+                                        $is_night_diff = $this->isBetweenNightDiff($log1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($temp_date2->format('Y-m-d H:i')) == true ? "ND" : null;
+
+                                        $earlyOt += $this->computeFullOT($log1, $temp_date2, $is_night_diff, $required_logs, $isHoliday);
+                                    }
+                                    // LOG 2
+                                    if ($log2 <= $requiredMinLog && $log2 < $requiredMaxLog) {
+                                        $temp_date1 = $log2 < $requiredMinLog ? $log2 : $requiredMinLog;
+                                        $is_night_diff = $this->isBetweenNightDiff($temp_date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($log2->format('Y-m-d H:i')) == true ? "ND" : null;
+
+                                        $lateOt += $this->computeFullOT($temp_date1, $log2, $is_night_diff, $required_logs, $isHoliday);
+                                    }
+                                }
+
+                                // get span of log3 and log4
+                                if ($log3 > $ot_date1 && $log4 >= $ot_date2) {
+                                    // CHECK LOG 3
+                                    if ($log3 < $requiredMinLog && $log3 <= $requiredMaxLog) {
+                                        $temp_date2 = $requiredMinLog <= $ot_date2 ? $requiredMinLog : $ot_date2;
+                                        $is_night_diff = $this->isBetweenNightDiff($log3->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($temp_date2->format('Y-m-d H:i')) == true ? "ND" : null;
+
+                                        $earlyOt += $this->computeFullOT($log3, $temp_date2, $is_night_diff, $required_logs, $isHoliday);
+                                    }
+                                    // CHECK LOG 4
+                                    if ($log4 >= $requiredMinLog && $log4 >= $requiredMaxLog) {
+                                        $temp_date1 = $requiredMaxLog >= $ot_date1 ? $requiredMaxLog : $ot_date1;
+                                        $is_night_diff = $this->isBetweenNightDiff($temp_date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($log4->format('Y-m-d H:i')) == true ? "ND" : null;
+
+                                        $lateOt += $this->computeFullOT($temp_date1, $log4, $is_night_diff, $required_logs, $isHoliday);
+                                    }
+                                }
                             }
 
-                            // LATE OT
-                            if ($date2 >= $requiredMinLog && $date2 >= $requiredMaxLog) {
-                                $temp_date1 = $requiredMaxLog >= $ot_date1 ? $requiredMaxLog : $ot_date1;
-                                $is_night_diff = $this->isBetweenNightDiff($temp_date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($date2->format('Y-m-d H:i')) == true ? "ND" : null;
+                            // OLD CODE BELOW ------
+                            if ($required_logs['no_of_logs'] > 2) {
+                                // EARLY OT
+                                if ($date1 < $requiredMinLog && $date1 <= $requiredMaxLog) {
+                                    $temp_date2 = $requiredMinLog <= $ot_date2 ? $requiredMinLog : $ot_date2;
+                                    $is_night_diff = $this->isBetweenNightDiff($date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($temp_date2->format('Y-m-d H:i')) == true ? "ND" : null;
 
-                                $lateOt = $this->computeFullOT($temp_date1, $date2, $is_night_diff, $required_logs, $isHoliday);
+                                    $earlyOt = $this->computeFullOT($date1, $temp_date2, $is_night_diff, $required_logs, $isHoliday);
+                                }
+
+                                // LATE OT
+                                if ($date2 >= $requiredMinLog && $date2 >= $requiredMaxLog) {
+                                    $temp_date1 = $requiredMaxLog >= $ot_date1 ? $requiredMaxLog : $ot_date1;
+                                    $is_night_diff = $this->isBetweenNightDiff($temp_date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($date2->format('Y-m-d H:i')) == true ? "ND" : null;
+
+                                    $lateOt = $this->computeFullOT($temp_date1, $date2, $is_night_diff, $required_logs, $isHoliday);
+                                }
                             }
                         }
 
@@ -2622,8 +2752,14 @@ class ComputationCtrl extends Controller
                             $date2 = $ot_date2 <= $maxRenderedLogs ? $ot_date2 : $maxRenderedLogs;
 
                             // check if ob is greater or less
-                            if ($isNoLogOut) {
+                            if ($rendered_logs['no_of_logs'] < $required_logs['no_of_logs']) {
+                                // ob vs ot
                                 $date2 = $ot_date2 <= $ob_time2 ? $ot_date2 : $ob_time2;
+
+                                // prio logs
+                                if ($maxRenderedLogs > $requiredMaxLog) {
+                                    $date2 = $maxRenderedLogs <= $ot_date2 ? $maxRenderedLogs : $ot_date2;
+                                }
                             }
                         } else if ($isAbsent) {
                             // use this if no rendered
@@ -2709,6 +2845,11 @@ class ComputationCtrl extends Controller
                 }
 
                 $total_Ot += $totalOt;
+            }
+
+            // para sure
+            if ($total_Ot < 60) {
+                return 0;
             }
 
             // check if supervisor or higher rank and ot is less than 3 hrs (180mins)
@@ -3197,6 +3338,25 @@ class ComputationCtrl extends Controller
             $ot += ((int) $interval->days * 24) * 60;
         }
 
+        // manipulate datetime_from regard less na sa date to
+        $from_minutes = (int) $datetime_from->format('i');
+        $from_hours = (int) $datetime_from->format('H');
+        $from_rounded = ceil($from_minutes / 15) * 15;
+        if ($from_rounded === 60) {
+            $datetime_from->setTime($from_hours + 1, 0);
+        } else {
+            $datetime_from->setTime($from_hours, $from_rounded);
+        }
+
+        // $to_minutes = (int) $datetime_to->format('i');
+        // $to_hours = (int) $datetime_to->format('H');
+        // $to_rounded = floor($to_minutes / 15) * 15;
+        // if ($to_rounded === 60) {
+        //     $datetime_to->setTime($to_hours + 1, 0);
+        // } else {
+        //     $datetime_to->setTime($to_hours, $to_rounded);
+        // }
+
         // Check if $datetime_from and $datetime_to have the same minutes
         if ((int) $datetime_from->format('i') == (int) $datetime_to->format('i')) {
             // compute ot and undertime minutes
@@ -3287,6 +3447,12 @@ class ComputationCtrl extends Controller
 
         if (!$isAbsent) {
             $isNoLogOut = $rendered_logs['min_and_max_logs']['min']->format('H:i m-d-y') == $rendered_logs['min_and_max_logs']['max']->format('H:i m-d-y');
+
+            // if supervisor or higher rank and dalawang beses nag logs
+            // kase marahil "iniisip nila na required logs nila ay dalawa" -kerbs
+            if ($ee_info->LevelID < 4 && $rendered_logs['no_of_logs'] == 2 && (int) $this->getTotalHours($rendered_logs['min_and_max_logs']) == 0) {
+                $isNoLogOut = true;
+            }
         }
 
         // possible ba na magkaconflict sa no of logs dpende sa levelid? - kerbs

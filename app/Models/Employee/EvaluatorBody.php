@@ -8,8 +8,26 @@ use Illuminate\Database\Eloquent\Model;
 class EvaluatorBody extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+
     protected $table = 'tEvaluatorbody';
+    protected $connection = 'sqlsrv';
+
+    protected $fillable = [
+        'empid',
+        'head',
+        'code',
+        'sub',
+        'attribute',
+        'remarks',
+        'type',
+        'punctual',
+        'accuracy',
+        'startperiod',
+        'endperiod',
+        'ordinal',
+        'evaluatorremarks',
+        'na',
+    ];
 
     public $timestamps = false;
 }

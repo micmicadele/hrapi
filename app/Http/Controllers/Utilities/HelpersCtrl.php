@@ -25,6 +25,28 @@ class HelpersCtrl extends Controller
      * Display a listing of the resource.
      */
 
+    public function getDays($date_hired)
+    {
+        $end_of_hire_month = date('Y-m-t', strtotime($date_hired));
+
+        $datetime1 = new DateTime($date_hired);
+        $datetime2 = new DateTime($end_of_hire_month);
+        $interval = $datetime1->diff($datetime2);
+        $elapsed = $interval->format('%d');
+
+        return (int) $elapsed;
+    }
+
+    public function getMonths($date_hired, $end_period)
+    {
+        $datetime1 = new DateTime($date_hired);
+        $datetime2 = new DateTime($end_period);
+        $interval = $datetime1->diff($datetime2);
+        $elapsed = $interval->format('%m');
+
+        return (int) $elapsed;
+    }
+
     public function quarterDateRangeHandler($pay_year, $quarter)
     {
         //define post data
@@ -108,14 +130,14 @@ class HelpersCtrl extends Controller
 
     public function saveTransactionHistory(object $data)
     {
-
         //save history of action with date and time and program name (add empid in future)
         HistoryTracker::create([
             'program_name' => $data->program_name,
             'action_type' => $data->action_type,
-            'dateandtime' => date('Y-m-d h:i:s'),
+            'dateandtime' => date('Y-m-d H:i:s'),
             'empid' => $data->UserID,
-            // 'employee' => !is_null($data?->employee) ? $data?->employee : null,
+            'employee' => isset($data?->employee) ? $data?->employee : null,
+            'transaction_date' => isset($data?->transaction_date) ? $data?->transaction_date : null,
         ]);
     }
 

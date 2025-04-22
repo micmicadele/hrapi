@@ -511,6 +511,7 @@ class ScheduledLeaveCtrl extends Controller
             'tScheduledLeave.leaveFrom',
             'tScheduledLeave.leaveTo',
             'tScheduledLeave.totalLeave',
+            'tEmployee.img_src',
         )
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tScheduledLeave.empID')
             ->where('tEmployee.eRem', '=', 'Active')

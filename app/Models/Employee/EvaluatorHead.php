@@ -8,9 +8,38 @@ use Illuminate\Database\Eloquent\Model;
 class EvaluatorHead extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
 
     protected $table = 'tEvaluatorhead';
+    protected $connection = 'sqlsrv';
+
+    protected $primaryKey = 'HeadID';
+
+    protected $fillable = [
+        'EmpID',
+        'Position',
+        'Type',
+        'Startperiod',
+        'Endperiod',
+        'ProfAttrib',
+        'WorkAttrib',
+        'PerAttrib',
+        'TotalRate',
+        'Firstevaluate',
+        'Firstevaluatedate',
+        'Secondevaluate',
+        'Secondevaluatedate',
+        'Thirdevaluate',
+        'Thirdevaluatedate',
+        'Final',
+        'ApprLevel',
+        'Posted',
+        'postdate',
+        'Forwardto',
+        'monthyear',
+        'brcode',
+        'lastupdate',
+        'effectivity'
+    ];
 
     public $timestamps = false;
 }
