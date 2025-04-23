@@ -10,7 +10,6 @@ use App\Models\Employee\ExitInterview;
 use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;

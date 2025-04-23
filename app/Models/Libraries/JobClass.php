@@ -16,5 +16,10 @@ class JobClass extends Model
         'job_classification',
     ];
 
+    protected $casts =
+    [
+        'job_classification' => 'string',
+    ];
+
     public $timestamps = false;
 }

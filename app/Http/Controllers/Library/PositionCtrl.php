@@ -37,7 +37,6 @@ class PositionCtrl extends Controller
     public function store(Request $request)
     {
         //Validate Form Data before trying to save
-
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
         if ($validator->fails()) {
