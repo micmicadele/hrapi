@@ -94,7 +94,7 @@ class ExitInterviewCtrl extends Controller
         $data = ExitInterview::select('tEmployee_exit.*', DB::raw('RTRIM(tEmployee.wname) as name'), 'division', 'department', 'positn as position', 'dHired')
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tEmployee_exit.Empid')
             ->whereYear('tEmployee_exit.separation', '=', $year)
-            ->where('tEmployee_exit.final', '!=', 99)
+            ->where(DB::raw('COALESCE(tEmployee_exit.final,0)'), '!=', 99)
             ->orderBy('uid', 'desc')
             ->get();
 
