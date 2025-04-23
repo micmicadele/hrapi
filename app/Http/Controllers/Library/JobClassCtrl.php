@@ -35,7 +35,6 @@ class JobClassCtrl extends Controller
      */
     public function store(Request $request)
     {
-
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
         if ($validator->fails()) {
