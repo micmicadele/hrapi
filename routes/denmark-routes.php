@@ -17,6 +17,7 @@ use App\Http\Controllers\Employee\SuspensionEntryCtrl;
 use App\Http\Controllers\Employee\TemporaryBranchAssignmentCtrl;
 use App\Http\Controllers\Employee\TimeLogsCtrl;
 use App\Http\Controllers\Employee\TrainingBondCtrl;
+use App\Http\Controllers\Library\AccidentTypeCtrl;
 use App\Http\Controllers\Library\DepartmentCtrl;
 use App\Http\Controllers\Library\DivisionCtrl;
 use App\Http\Controllers\Library\LogsEncoderCtrl;
@@ -45,6 +46,7 @@ use App\Http\Controllers\Reports\EmployeeInformationExtractorCtrl;
 use App\Http\Controllers\Reports\LoanLedgerCtrl;
 use App\Http\Controllers\Reports\OvertimeAuthorizationCtrl;
 use App\Http\Controllers\Reports\PayslipCtrl;
+use App\Http\Controllers\Reports\WAIRCtrl;
 use App\Http\Controllers\Tasks\AcknowledgementLetterCtrl;
 use App\Http\Controllers\Tasks\APECtrl;
 use App\Http\Controllers\Tasks\BoxToolsCtrl;
@@ -378,6 +380,16 @@ Route::group(
     function () {
         Route::get('/extract/{params}', [OvertimeAuthorizationCtrl::class, 'extractOvertime']);
         Route::get('/print/{params}', [OvertimeAuthorizationCtrl::class, 'printOvertimeAuthorization']);
+    }
+);
+
+//wair
+Route::group(
+    ['prefix' => 'reports/work-accident-report'],
+    function () {
+        Route::get('/show/{id}', [WAIRCtrl::class, 'show']);
+        Route::get('/{year}', [WAIRCtrl::class, 'index']);
+        Route::delete('/delete/{id}', [WAIRCtrl::class, 'delete']);
     }
 );
 
@@ -734,6 +746,9 @@ Route::resource('libraries/division', DivisionCtrl::class);
 
 //payco
 Route::resource('libraries/paying-company', PayingCompanyCtrl::class);
+
+//payco
+Route::resource('libraries/accident-type', AccidentTypeCtrl::class);
 
 //department
 Route::resource('libraries/department', DepartmentCtrl::class);
