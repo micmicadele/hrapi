@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Library;
 
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Libraries\JobDescription;
 use App\Models\Libraries\Position;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +17,6 @@ class PositionCtrl extends Controller
     /**
      * Display a listing of the resource.
      */
-
     protected $rules = [
         'Positn' => ['required', 'string'],
     ];
@@ -50,6 +51,7 @@ class PositionCtrl extends Controller
         }
 
         try {
+            DB::beginTransaction('sqlsrv');
             $position = Position::create($request->all());
 
             if ($position && ($request?->job_classification != '' || $request?->job_classification != null)) {
@@ -57,11 +59,42 @@ class PositionCtrl extends Controller
                     ->update(['job_classification' => $request->job_classification]);
             }
 
-            DB::commit();
+            if (isset($request->job_description) && count($request->job_description) > 0) {
+                JobDescription::where('position_id', '=', $position->PosID)->delete();
+
+                $counter_main = 1;
+                foreach ($request->job_description as $jd) {
+                    $jd['position_id'] = $position->PosID;
+
+                    if ($jd['desc'] == null || $jd['desc'] == '') {
+                        continue;
+                    }
+
+                    $jd_main = JobDescription::create($jd + ['type' => 1, 'head' => 0, 'order' => $counter_main]);
+
+                    if ($jd_main && count($jd['subDescription']) > 0) {
+                        $counter_sub = 1;
+                        foreach ($jd['subDescription'] as $sub) {
+                            $sub['position_id'] = $position->PosID;
+                            $sub['head'] = $jd_main->id;
+
+                            if ($sub['desc'] == null || $sub['desc'] == '') {
+                                continue;
+                            }
+
+                            JobDescription::create($sub + ['type' => 2, 'order' => $counter_sub]);
+                            $counter_sub++;
+                        }
+                    }
+                    $counter_main++;
+                }
+            }
+
+            DB::commit('sqlsrv');
             return response()->json(['message' => 'You have successfully added a new position!']);
         } catch (QueryException $e) {
             // Something went wrong with the query
-            DB::rollback();
+            DB::rollback('sqlsrv');
             return response()->json([
                 'success' => false,
                 'message' => 'Error: ' . $e->getMessage(),
@@ -77,8 +110,29 @@ class PositionCtrl extends Controller
         try {
             $data = Position::find($id);
 
+            if (empty($data)) {
+                return response()->json(['message' => 'Position not found.'], 400);
+            }
+
+            $job_description = JobDescription::where('position_id', '=', $data->PosID)
+                ->where('type', '=', 1)
+                ->orderBy('position_id')
+                ->orderBy('order')
+                ->get();
+
+            foreach ($job_description as &$jd) {
+                $jd->subDescription = JobDescription::where('position_id', '=', $data->PosID)
+                    ->where('head', '=', $jd->id)
+                    ->where('type', '=', 2)
+                    ->orderBy('position_id')
+                    ->orderBy('order')
+                    ->get();
+            }
+
+            $data->job_description = $job_description;
+
             return response()->json($data);
-        } catch (\Illuminate\Database\QueryException $ex) {
+        } catch (QueryException $ex) {
             return response()->json(['message' => $ex->getMessage()], 400);
             // Note any method of class PDOException can be called on $ex.
         }
@@ -102,6 +156,7 @@ class PositionCtrl extends Controller
         }
 
         try {
+            DB::beginTransaction('sqlsrv');
             $position = Position::find($id);
 
             $position->update($request->all());
@@ -111,12 +166,43 @@ class PositionCtrl extends Controller
                     ->update(['job_classification' => $request->job_classification]);
             }
 
-            DB::commit();
+            if (isset($request->job_description) && count($request->job_description) > 0) {
+                JobDescription::where('position_id', '=', $position->PosID)->delete();
+
+                $counter_main = 1;
+                foreach ($request->job_description as $jd) {
+                    $jd['position_id'] = $position->PosID;
+
+                    if ($jd['desc'] == null || $jd['desc'] == '') {
+                        continue;
+                    }
+
+                    $jd_main = JobDescription::create($jd + ['type' => 1, 'head' => 0, 'order' => $counter_main]);
+
+                    if ($jd_main && count($jd['subDescription']) > 0) {
+                        $counter_sub = 1;
+                        foreach ($jd['subDescription'] as $sub) {
+                            $sub['position_id'] = $position->PosID;
+                            $sub['head'] = $jd_main->id;
+
+                            if ($sub['desc'] == null || $sub['desc'] == '') {
+                                continue;
+                            }
+
+                            JobDescription::create($sub + ['type' => 2, 'order' => $counter_sub]);
+                            $counter_sub++;
+                        }
+                    }
+                    $counter_main++;
+                }
+            }
+
+            DB::commit('sqlsrv');
             return response()
                 ->json(['message' => "You have successfully updated the position!"]);
         } catch (QueryException $e) {
             // Something went wrong with the query
-            DB::rollback();
+            DB::rollback('sqlsrv');
             return response()->json([
                 'success' => false,
                 'message' => 'Error: ' . $e->getMessage()
@@ -135,5 +221,32 @@ class PositionCtrl extends Controller
         }
 
         return false;
+    }
+
+    public function printJobDescription($position_id)
+    {
+        $position = Position::find($position_id);
+
+        if (empty($position)) {
+            return response()->json(['message' => 'Position not found.'], 400);
+        }
+
+        $job_description = JobDescription::where('position_id', '=', $position->PosID)
+            ->where('type', '=', 1)
+            ->orderBy('position_id')
+            ->orderBy('order')
+            ->get();
+
+        foreach ($job_description as &$jd) {
+            $jd->subDescription = JobDescription::where('position_id', '=', $position->PosID)
+                ->where('head', '=', $jd->id)
+                ->where('type', '=', 2)
+                ->orderBy('position_id')
+                ->orderBy('order')
+                ->get();
+        }
+
+        $pdf = Pdf::loadView('EmployeeEvaluation.job_description_print', ['head' => $position, 'jd' => $job_description])->setPaper('letter', 'portrait');
+        return $pdf->stream('jobDescription_' . $position_id . '.pdf');
     }
 }

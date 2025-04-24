@@ -64,6 +64,7 @@ use App\Http\Controllers\Tasks\TimeLogsExtractorCtrl;
 use App\Http\Controllers\Tasks\TrainingAndEvaluation;
 use App\Http\Controllers\Timekeeper\UtilityCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Libraries\Position;
 use Illuminate\Support\Facades\Route;
 
 // Get Menu
@@ -585,6 +586,7 @@ Route::group(
     ['prefix' => 'tasks/employee-evaluation'],
     function () {
         Route::get('/get-all/{year}', [EvalMonitoringCtrl::class, 'index']);
+        Route::get('/print-job-description/{position_id}', [PositionCtrl::class, 'printJobDescription']);
     }
 );
 

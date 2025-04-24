@@ -202,11 +202,28 @@ class LibraryCtrl extends Controller
 
     public function getJobDescription($id)
     {
-        $JD = JobDescription::where('position_id', $id)->get();
+        $position = Position::find($id);
 
-        if ($JD) {
-            return response()->json($JD);
+        if (empty($position)) {
+            return response()->json(['message' => 'Position not found.'], 400);
         }
+
+        $job_description = JobDescription::where('position_id', '=', $position->PosID)
+            ->where('type', '=', 1)
+            ->orderBy('position_id')
+            ->orderBy('order')
+            ->get();
+
+        foreach ($job_description as &$jd) {
+            $jd->subDescription = JobDescription::where('position_id', '=', $position->PosID)
+                ->where('head', '=', $jd->id)
+                ->where('type', '=', 2)
+                ->orderBy('position_id')
+                ->orderBy('order')
+                ->get();
+        }
+
+        return response()->json(['position' => $position, 'jd' => $job_description]);
     }
 
     public function getExecutives()
