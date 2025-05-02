@@ -547,8 +547,22 @@ class ComputationCtrl extends Controller
                 }
 
                 if ($obt > 0) {
-                    $late = 0;
-                    $undertime = 0;
+                    $min_rendered = $rendered_logs['min_and_max_logs']['min'];
+                    $max_rendered = $rendered_logs['min_and_max_logs']['max'];
+                    $min_required = $required_logs['min_and_max_logs']['min'];
+                    $max_required = $required_logs['min_and_max_logs']['max'];
+                    $ob_start = new DateTime($filed_ob->dDepTime);
+                    $ob_end = new DateTime($filed_ob->dArvTime);
+
+                    // dapat icheck kung may late or undertime parin
+                    if ($min_rendered < $min_required && $ob_start < $min_required) {
+                        $late = 0;
+                    }
+
+                    if ($max_rendered > $max_required && $ob_end > $max_required) {
+                        $undertime = 0;
+                    }
+
                     if ($absent >= 0.5 && $obt >= 0.5) {
                         if (!$noSL && !$noVL && !$noEL) {
                             $absent = 0;
@@ -2458,7 +2472,39 @@ class ComputationCtrl extends Controller
 
         // Check if user is absent and there is no log out
         if (!$isAbsent) {
-            $isNoLogOut = ($rendered_logs['no_of_logs'] === 3 && $ee_info->LevelID == 4) || $rendered_logs['min_and_max_logs']['min']->format('H:i m-d-y') == $rendered_logs['min_and_max_logs']['max']->format('H:i m-d-y');
+            $formatted_min_rendered = $rendered_logs['min_and_max_logs']['min']->format('H:i m-d-y');
+            $formatted_max_rendered = $rendered_logs['min_and_max_logs']['max']->format('H:i m-d-y');
+
+            $rendered_no_of_logs = $rendered_logs['no_of_logs'];
+
+            // condition tells us that no. of logs already are 3
+            if ($rendered_no_of_logs == 3) {
+
+                $logs = [
+                    $rendered_logs['renderedLogs']['LOG1'],
+                    $rendered_logs['renderedLogs']['LOG2'],
+                    $rendered_logs['renderedLogs']['LOG3'],
+                    $rendered_logs['renderedLogs']['LOG4'],
+                ];
+
+                $valid_logs = array_filter($logs, function ($log) {
+                    return $log !== null;
+                });
+
+                // check if one of the logs are the same to other one
+                for ($i = 0; $i < count($valid_logs) - 1; $i++) {
+                    $current_log = $logs[$i];
+                    $next_log = $logs[$i + 1];
+
+                    if ($current_log->format('H') == $next_log->format('H')) {
+                        $rendered_no_of_logs = 2;
+                    }
+                }
+            }
+
+            if ($rendered_no_of_logs == 3 && $ee_info->LevelID == 4 ||  $formatted_min_rendered == $formatted_max_rendered) {
+                $isNoLogOut = 1;
+            }
         }
 
         // Initialize variables for required minimum and maximum logs
@@ -2550,8 +2596,8 @@ class ComputationCtrl extends Controller
                 $ot_date2 = new DateTime($ot->tTo);
 
                 if ($ot_date1->format('Y-m-d') == $current_date->format('Y-m-d')) {
-                    if (!empty($ob)) {
 
+                    if (!empty($ob)) {
                         $date1 = $ot_date1;
                         $date2 = $ot_date2;
 
@@ -2672,9 +2718,8 @@ class ComputationCtrl extends Controller
                             $totalOt = $this->computeFullOT($date1, $date2, $is_night_diff, $required_logs, $isHoliday);
                         } else {
 
-                            // CHECK REQUIRED LOGS
-                            if ($required_logs['no_of_logs'] == 2 && $rendered_logs > 3) {
-
+                            // case: required logs is 2, then continued by overtime, then log again...
+                            if ($required_logs['no_of_logs'] == 2 && $rendered_no_of_logs > 3) {
                                 // get span of log1 and log2 TO CHECK EARLY OT
                                 if ($log1 <= $ot_date1 && $log2 < $ot_date2) {
                                     // LOG 1
@@ -2712,8 +2757,8 @@ class ComputationCtrl extends Controller
                                 }
                             }
 
-                            // OLD CODE BELOW ------
-                            if ($required_logs['no_of_logs'] > 2) {
+                            // OLD CODE BELOW HERE
+                            if ($rendered_no_of_logs >= $required_logs['no_of_logs']) {
                                 // EARLY OT
                                 if ($date1 < $requiredMinLog && $date1 <= $requiredMaxLog) {
                                     $temp_date2 = $requiredMinLog <= $ot_date2 ? $requiredMinLog : $ot_date2;
