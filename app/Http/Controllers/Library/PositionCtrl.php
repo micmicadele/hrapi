@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Library;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Employee\EvaluatorBody;
+use App\Models\Employee\EvaluatorHead;
 use App\Models\Libraries\JobDescription;
 use App\Models\Libraries\Position;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -248,5 +251,80 @@ class PositionCtrl extends Controller
 
         $pdf = Pdf::loadView('EmployeeEvaluation.job_description_print', ['head' => $position, 'jd' => $job_description])->setPaper('letter', 'portrait');
         return $pdf->stream('jobDescription_' . $position_id . '.pdf');
+    }
+
+
+    public function loadJD(Request $request)
+    {
+        $helper = new HelpersCtrl();
+
+        $validator = Validator::make($request->all(), [
+            'file' => 'required|mimes:xlsx,xls,csv',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $data_from_excel = $helper->extractExcel($request)->getData();
+
+        $requiredHeaders = [
+            'position_id',
+            'type',
+            'order',
+            'desc'
+        ];
+
+        // Check if data is an array and has at least one row
+        if (!empty($data_from_excel)) {
+            // Assume the first row contains the headers
+            if (is_array($data_from_excel[0])) {
+                // If the first row is an array
+                $headers = array_keys($data_from_excel[0]);
+            } elseif (is_object($data_from_excel[0])) {
+                // If the first row is an object
+                $headers = array_keys(get_object_vars($data_from_excel[0]));
+            } else {
+                // Handle invalid or empty data
+                return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+            }
+
+            // Check if all required headers are present
+            $missingHeaders = array_diff($requiredHeaders, $headers);
+
+            if (!empty($missingHeaders)) {
+                // Handle missing headers
+                return response()->json([
+                    'message' => 'Missing required headers: ' . implode(', ', $missingHeaders),
+                ], 400);
+            }
+
+            foreach ($data_from_excel as $data) {
+
+                $data_to_save = (array) [
+                    'type' => (is_array($data) && isset($data['type'])) ? $data['type'] : (is_object($data) && isset($data->type) ? $data->job_classification : null),
+                    'desc' => (is_array($data) && isset($data['desc'])) ? $data['desc'] : (is_object($data) && isset($data->desc) ? $data->job_classification : null),
+                    'remarks' => 'Loaded from Excel',
+                    'added_by' => 'System Generated ' . date('Y-m-d H:i')
+                ];
+
+                $Position = (is_array($data) && isset($data['position'])) ? $data['position'] : (is_object($data) && isset($data->position) ? $data->position : null);
+
+                if ($Position != null) {
+                    $pos_id = Position::select('PosID')
+                        ->where('Positn', '=', $Position)
+                        ->first();
+
+                    if (empty($pos_id)) {
+                        continue;
+                    }
+                }
+            }
+
+            return response()->json(['message' => 'Employee Job Class has been successfully uploaded!']);
+        } else {
+            // Handle empty or invalid data
+            return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+        }
     }
 }
