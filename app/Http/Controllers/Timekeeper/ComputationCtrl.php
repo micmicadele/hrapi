@@ -546,6 +546,7 @@ class ComputationCtrl extends Controller
                     $bereavement_leave = 0;
                 }
 
+                //added chcker for no of logs
                 if ($obt > 0) {
                     $min_rendered = $rendered_logs['min_and_max_logs']['min'];
                     $max_rendered = $rendered_logs['min_and_max_logs']['max'];
@@ -555,12 +556,14 @@ class ComputationCtrl extends Controller
                     $ob_end = new DateTime($filed_ob->dArvTime);
 
                     // dapat icheck kung may late or undertime parin
-                    if ($min_rendered < $min_required && $ob_start < $min_required) {
-                        $late = 0;
-                    }
+                    if ($rendered_logs['no_of_logs'] > 0) {
+                        if ($min_rendered < $min_required && $ob_start < $min_required) {
+                            $late = 0;
+                        }
 
-                    if ($max_rendered > $max_required && $ob_end > $max_required) {
-                        $undertime = 0;
+                        if ($max_rendered > $max_required && $ob_end > $max_required) {
+                            $undertime = 0;
+                        }
                     }
 
                     if ($absent >= 0.5 && $obt >= 0.5) {
