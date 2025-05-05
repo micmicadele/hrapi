@@ -2775,6 +2775,25 @@ class ComputationCtrl extends Controller
                                     $lateOt = $this->computeFullOT($temp_date1, $date2, $is_night_diff, $required_logs, $isHoliday);
                                 }
                             }
+
+                            //2025-05-05 temp fix for with halfday sl
+                            if ($rendered_no_of_logs < $required_logs['no_of_logs']) {
+                                //referencePoint
+                                if ($date1 < $requiredMinLog && $date1 <= $requiredMaxLog) {
+                                    $temp_date2 = $requiredMinLog <= $ot_date2 ? $requiredMinLog : $ot_date2;
+                                    $is_night_diff = $this->isBetweenNightDiff($date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($temp_date2->format('Y-m-d H:i')) == true ? "ND" : null;
+
+                                    $earlyOt = $this->computeFullOT($date1, $temp_date2, $is_night_diff, $required_logs, $isHoliday);
+                                }
+
+                                // LATE OT
+                                if ($date2 >= $requiredMinLog && $date2 >= $requiredMaxLog) {
+                                    $temp_date1 = $requiredMaxLog <= $maxRenderedLogs ? $requiredMaxLog : $ot_date1;
+                                    $is_night_diff = $this->isBetweenNightDiff($temp_date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($date2->format('Y-m-d H:i')) == true ? "ND" : null;
+
+                                    $lateOt = $this->computeFullOT($temp_date1, $date2, $is_night_diff, $required_logs, $isHoliday);
+                                }
+                            }
                         }
 
                         $totalOt += $earlyOt + $lateOt;

@@ -123,27 +123,29 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                 </table>
         </header>
 
-        <div id="table-container" style="position: relative; top:34mm; bottom:0mm; width:200mm; ">
+        <div id="table-container" style="position: relative; top:37mm; bottom:0mm; width:200mm; ">
 
             <div
                 style="width: 40mm; border:1px solid black; text-align:center; background-color:#e0dede; font-size:14px; font-weight:bold;">
                 <label style='color:#000000'>DETAILS</label>
             </div>
-            <table width="100%" style="border: 1px dotted black;">
+            <table width="100%" style="border: 1px dotted black; ">
 
                 <tr>
                     <td width='40mm' height='15' style="text-align:left; font-size:13px; font-weight:bold;">
                         Violation</th>
                     <td width='15mm' height='15' style="text-align:center; font-size:13px;">:</td>
-                    <td width='145mm' height='15' style="text-align:justify; font-size:13px; font-weight:bold;">
+                    <td width='145mm' height='15'
+                        style="text-align:justify; font-size:13px; font-weight:bold; padding-right: 3mm;">
                         {{ $head->violationtype }}
                     </td>
                 </tr>
                 <tr>
                     <td width='40mm' height='15' style="text-align:left; font-size:13px; font-weight:bold;">Date
                         Filed</th>
-                    <td width='15' height='15' style="text-align:center; font-size:13px; ">:</td>
-                    <td width='145mm' height='15' style="text-align:justify; font-size:13px;font-weight:bold; ">
+                    <td width='15mm' height='15' style="text-align:center; font-size:13px; ">:</td>
+                    <td width='145mm' height='15'
+                        style="text-align:justify; font-size:13px;font-weight:bold; padding-right: 3mm;">
                         {{ $head->datefiled }}
                     </td>
                 </tr>
@@ -151,7 +153,8 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                     <td width='40mm' height='15' style="text-align:left; font-size:13px; font-weight:bold;">
                         Particulars</th>
                     <td width='15mm' height='15' style="text-align:center; font-size:13px; ">:</td>
-                    <td width='145mm' height='15' style="text-align:justify; font-size:13px;font-weight:bold;">
+                    <td width='145mm' height='15'
+                        style="text-align:justify; font-size:13px;font-weight:bold; padding-right: 3mm;">
                         {{ $head->detail }} <br />
                         &nbsp;&nbsp;{{ str_replace('â€•', "'", str_replace('â€“', '-', str_replace('â€œ', "'", str_replace('â€™', "'", $head->description)))) }}
 
@@ -161,7 +164,8 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                     <td width='40mm' height='15' style="text-align:left; font-size:13px; font-weight:bold;">Penalty
                         </th>
                     <td width='15mm' height='15' style="text-align:center; font-size:13px; ">:</td>
-                    <td width='145mm' height='15' style="text-align:justify; font-size:13px;font-weight:bold; ">
+                    <td width='145mm' height='15'
+                        style="text-align:justify; font-size:13px;font-weight:bold; padding-right: 3mm;">
                         {{ $head->penalty }}
                     </td>
                 </tr>
@@ -169,7 +173,8 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                     <td width='40mm' height='15' style="text-align:left; font-size:13px; font-weight:bold;">Date(s)
                         of Suspension</th>
                     <td width='15mm' height='15' style="text-align:center; font-size:13px; ">:</td>
-                    <td width='145mm' height='15' style="text-align:justify; font-size:13px;font-weight:bold; ">
+                    <td width='145mm' height='15'
+                        style="text-align:justify; font-size:13px;font-weight:bold; padding-right: 3mm;">
                         {{ $head->susdates }}
                     </td>
                 </tr>
@@ -177,7 +182,8 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                     <td width='40mm' height='15' style="text-align:left; font-size:13px; font-weight:bold;">Remarks
                         </th>
                     <td width='15mm' height='15' style="text-align:center; font-size:13px; ">:</td>
-                    <td width='145mm' height='15' style="text-align:justify; font-size:13px; font-weight:bold;">
+                    <td width='145mm' height='15'
+                        style="text-align:justify; font-size:13px; font-weight:bold; padding-right: 3mm;">
                         {{ $head->remarks }}
                     </td>
                 </tr>
@@ -205,7 +211,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                             Violation</th>
                         <td width='15mm' height='15' style="text-align:center; font-size:13px;">:</td>
                         <td width='145mm' height='15'
-                            style="text-align:justify; font-size:13px; font-weight:bold;">
+                            style="text-align:justify; font-size:13px; font-weight:bold; padding-right: 3mm;">
                             {{ $second_violation->violationtype }}
                         </td>
                     </tr>
@@ -214,7 +220,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                             Date Filed</th>
                         <td width='15' height='15' style="text-align:center; font-size:13px; ">:</td>
                         <td width='145mm' height='15'
-                            style="text-align:justify; font-size:13px;font-weight:bold; ">
+                            style="text-align:justify; font-size:13px;font-weight:bold; padding-right: 3mm;">
                             {{ $second_violation->datefiled }}
                         </td>
                     </tr>
@@ -223,7 +229,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                             Particulars</th>
                         <td width='15mm' height='15' style="text-align:center; font-size:13px; ">:</td>
                         <td width='145mm' height='15'
-                            style="text-align:justify; font-size:13px;font-weight:bold;">
+                            style="text-align:justify; font-size:13px;font-weight:bold; padding-right: 3mm;">
                             {{ $second_violation->detail }} <br />
                             &nbsp;&nbsp;{{ str_replace('â€•', "'", str_replace('â€“', '-', str_replace('â€œ', "'", str_replace('â€™', "'", $second_violation->description)))) }}
 
@@ -234,7 +240,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                             Penalty</th>
                         <td width='15mm' height='15' style="text-align:center; font-size:13px; ">:</td>
                         <td width='145mm' height='15'
-                            style="text-align:justify; font-size:13px;font-weight:bold; ">
+                            style="text-align:justify; font-size:13px;font-weight:bold; padding-right: 3mm;">
                             {{ $second_violation->penalty }}
                         </td>
                     </tr>
@@ -243,7 +249,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                             Date(s) of Suspension</th>
                         <td width='15mm' height='15' style="text-align:center; font-size:13px; ">:</td>
                         <td width='145mm' height='15'
-                            style="text-align:justify; font-size:13px;font-weight:bold; ">
+                            style="text-align:justify; font-size:13px;font-weight:bold; padding-right: 3mm;">
                             {{ $second_violation->susdates }}
                         </td>
                     </tr>
@@ -252,7 +258,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                             Remarks</th>
                         <td width='15mm' height='15' style="text-align:center; font-size:13px; ">:</td>
                         <td width='145mm' height='15'
-                            style="text-align:justify; font-size:13px; font-weight:bold;">
+                            style="text-align:justify; font-size:13px; font-weight:bold; padding-right: 3mm;">
                             {{ $second_violation->remarks }}
                         </td>
                     </tr>
