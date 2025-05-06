@@ -548,21 +548,23 @@ class ComputationCtrl extends Controller
 
                 //added chcker for no of logs
                 if ($obt > 0) {
-                    $min_rendered = $rendered_logs['min_and_max_logs']['min'];
-                    $max_rendered = $rendered_logs['min_and_max_logs']['max'];
-                    $min_required = $required_logs['min_and_max_logs']['min'];
-                    $max_required = $required_logs['min_and_max_logs']['max'];
-                    $ob_start = new DateTime($filed_ob->dDepTime);
-                    $ob_end = new DateTime($filed_ob->dArvTime);
+                    if ($rendered_logs['no_of_logs'] > 0 && $required_logs['no_of_logs']) {
+                        $min_rendered = $rendered_logs['min_and_max_logs']['min'];
+                        $max_rendered = $rendered_logs['min_and_max_logs']['max'];
+                        $min_required = $required_logs['min_and_max_logs']['min'];
+                        $max_required = $required_logs['min_and_max_logs']['max'];
+                        $ob_start = new DateTime($filed_ob->dDepTime);
+                        $ob_end = new DateTime($filed_ob->dArvTime);
 
-                    // dapat icheck kung may late or undertime parin
-                    if ($rendered_logs['no_of_logs'] > 0) {
-                        if ($min_rendered < $min_required && $ob_start < $min_required) {
-                            $late = 0;
-                        }
+                        // dapat icheck kung may late or undertime parin
+                        if ($rendered_logs['no_of_logs'] > 0) {
+                            if ($min_rendered < $min_required && $ob_start < $min_required) {
+                                $late = 0;
+                            }
 
-                        if ($max_rendered > $max_required && $ob_end > $max_required) {
-                            $undertime = 0;
+                            if ($max_rendered > $max_required && $ob_end > $max_required) {
+                                $undertime = 0;
+                            }
                         }
                     }
 
