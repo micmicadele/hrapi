@@ -26,7 +26,6 @@ header('Content-Type: text/html; charset=ISO-8859-1');
 
         footer {
             position: fixed;
-            bottom: -10px;
             left: 0px;
             right: 0px;
             height: 130px;
@@ -267,8 +266,10 @@ header('Content-Type: text/html; charset=ISO-8859-1');
         </div>
 
 
-        <footer>
-            <table class='page_footer' style='width: 100%; font-size:12px; '>
+        <footer
+            style="{{ str_contains($head->penalty, 'SUSPENSION') ? 'position: fixed; bottom: 20px;' : 'bottom:-10px' }}">
+            <table class="page_footer" style="width: 100%; font-size:12px;">
+
                 @if (str_contains($head->penalty, 'SUSPENSION'))
                     <tr>
                         <td colspan=4>
