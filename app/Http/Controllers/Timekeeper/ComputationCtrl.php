@@ -772,7 +772,7 @@ class ComputationCtrl extends Controller
                     }
                 }
 
-                if ($rendered_logs['no_of_logs'] == $required_logs['no_of_logs']) {
+                if ($rendered_logs['no_of_logs'] == $required_logs['no_of_logs'] && $total_hours_rendered >= 8) {
                     $sick_leave = 0;
                     $vacation_leave = 0;
                     $emergency_leave = 0;
