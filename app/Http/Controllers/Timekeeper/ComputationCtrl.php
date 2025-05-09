@@ -360,7 +360,7 @@ class ComputationCtrl extends Controller
                 }
 
                 //OBT SL VL EL
-                $obt = $data_fetch->computeBusinessTrip($employee_details, $filed_ob, $rendered_logs);
+                $obt = $data_fetch->computeBusinessTrip($employee_details, $filed_ob, $rendered_logs, $tr_date);
                 $sick_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'SICK'), $total_sick_leave, $obt);
 
                 $vacation_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'VACATION'), $total_vacation_leave, $obt);
@@ -2610,7 +2610,6 @@ class ComputationCtrl extends Controller
                         $ob_time2 = new DateTime($ob->dArvTime);
 
                         // kapag may ot ob rendered?
-                        // ot vs
                         if (!$isAbsent) {
                             $date1 = $ot_date1 > $minRenderedLogs ? $ot_date1 : $minRenderedLogs;
                             $date2 = $ot_date2 <= $maxRenderedLogs ? $ot_date2 : $maxRenderedLogs;
@@ -2681,7 +2680,6 @@ class ComputationCtrl extends Controller
                                     if ($rendered_logs['no_of_logs'] > $required_logs['no_of_logs']) {
                                         $earlyOt = $this->getOTIntervals($log1, $log2, $ot_date1, $ot_date2, $required_logs, $isHoliday);
                                         $lateOt = $this->getOTIntervals($log3, $log4, $ot_date1, $ot_date2, $required_logs, $isHoliday);
-                                        return [$earlyOt, $lateOt];
                                     }
                                 } else {
                                     // OLD CODE
@@ -3805,6 +3803,7 @@ class ComputationCtrl extends Controller
         return in_array((int) $time, $regular_log_time);
     }
 
+    // get overtime intervals compare to logs
     public function getOTIntervals(DateTime $start, DateTime $end, DateTime $ot_date1, DateTime $ot_date2, $required_logs, $holiday)
     {
 
