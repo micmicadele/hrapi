@@ -198,7 +198,7 @@ class DailyLogsRecordCtrl extends Controller
                 }
 
                 //OBT SL VL EL
-                $obt = $data_fetch->computeBusinessTrip($employee_details, $filed_ob, $rendered_logs);
+                $obt = $data_fetch->computeBusinessTrip($employee_details, $filed_ob, $rendered_logs, $tr_date);
                 $sick_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'SICK'), $total_sick_leave, $obt);
 
                 $vacation_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'VACATION'), $total_vacation_leave, $obt);

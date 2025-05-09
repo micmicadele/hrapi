@@ -862,7 +862,7 @@ class DataFetchCtrl extends Controller
         }
     }
 
-    public function computeBusinessTrip(object $ee_info, $ob, $dtr_details)
+    public function computeBusinessTrip(object $ee_info, $ob, $dtr_details, $tr_date)
     {
         $computation = new ComputationCtrl();
 
@@ -880,7 +880,24 @@ class DataFetchCtrl extends Controller
         $d2 = ($ee_info->LevelID <= 2) ? new DateTime($ob_details?->ExecArvDate) : new DateTime($ob_details?->dArvTime);
 
         if ($d2 > $d1) {
+            // ex. day 1 whole day d1: apr 10
+            // day 2 whole day, here is the issue
+            // day 3, 2hrs lang d2: apr 12
+
             if ($d2->format('m-d-y') != $d1->format('m-d-y')) {
+
+                // scenario: will check if ee filed multiple ob days
+                // this will check if the dArv is the last day of ob
+                if ($tr_date == $d2->format('Y-m-d')) {
+                    $nextday_of_d2 = $d2->setTime(0, 0);
+                    $nextday_interval = $nextday_of_d2->diff($d2);
+
+                    // if the last day hour interval is less than 4, set ob to zero
+                    if ($nextday_interval->format('%h') < 4 && $nextday_interval->format('%d') >= 1) {
+                        return 0;
+                    }
+                }
+
                 return 1;
             }
 
