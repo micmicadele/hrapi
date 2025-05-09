@@ -893,7 +893,7 @@ class DataFetchCtrl extends Controller
                     $nextday_interval = $nextday_of_d2->diff($d2);
 
                     // if the last day hour interval is less than 4, set ob to zero
-                    if ($nextday_interval->format('%h') < 4 && $nextday_interval->format('%d') <= 1) {
+                    if ($nextday_interval->format('%h') < 4 && $nextday_interval->format('%d') >= 1) {
                         return 0;
                     }
                 }
