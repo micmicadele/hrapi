@@ -252,7 +252,7 @@ class ComputationCtrl extends Controller
             'employee' => $employee_id,
         ];
 
-        $helper->saveTransactionHistory($history_data);
+        // $helper->saveTransactionHistory($history_data);
 
         try {
 
@@ -387,6 +387,8 @@ class ComputationCtrl extends Controller
                 if ($emergency_leave >= 0.5) {
                     $total_emergency_leave += 1;
                 }
+
+
 
                 // reset sl and vl if less than .5 (not usable)
                 if ($total_sick_leave < 0.5) {
@@ -544,6 +546,10 @@ class ComputationCtrl extends Controller
                     $emergency_leave = 0;
                     $pm_ternity_leave = 0;
                     $bereavement_leave = 0;
+                    // dtr shows filed leaves even tho its holi -krbs
+                    $noSL = 0;
+                    $noVL = 0;
+                    $noEL = 0;
                 }
 
                 //added chcker for no of logs
@@ -714,6 +720,8 @@ class ComputationCtrl extends Controller
                         }
                     }
                 } elseif ($total_hours_rendered >= 8) {
+                    $suspension = 0;
+
                     if ($vacation_leave || $emergency_leave || $sick_leave) {
                         if ($undertime || $late) {
                             $sick_leave = $sick_leave;
@@ -2724,6 +2732,7 @@ class ComputationCtrl extends Controller
                             $date1 = $ot_date1 > $minRenderedLogs ? $ot_date1 : $minRenderedLogs;
                             $date2 = $ot_date2 <= $maxRenderedLogs ? $ot_date2 : $maxRenderedLogs;
                         }
+
                         if ($isRestDay || $isHoliday) {
                             $is_night_diff = $this->isBetweenNightDiff($date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($date2->format('Y-m-d H:i')) == true ? "ND" : null;
                             // check if next day out
@@ -2864,9 +2873,12 @@ class ComputationCtrl extends Controller
 
                         if ($isRestDay || $isHoliday) {
                             $is_night_diff = $this->isBetweenNightDiff($date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($date2->format('Y-m-d H:i')) == true ? "ND" : null;
-
-                            $totalOt += $this->computeFullOT($date1, $date2, $is_night_diff, $required_logs, $isHoliday);
+                            // check if next day out
+                            if ($nextDay) $is_night_diff = "ND";
+                            $totalOt = $this->computeFullOT($date1, $date2, $is_night_diff, $required_logs, $isHoliday);
                         } else {
+
+
                             // EARLY OT
                             if ($date1 < $requiredMinLog && $date1 <= $requiredMaxLog) {
                                 $temp_date2 = $requiredMinLog <= $ot_date2 ? $requiredMinLog : $ot_date2;
@@ -2880,11 +2892,11 @@ class ComputationCtrl extends Controller
                                 $temp_date1 = $requiredMaxLog >= $ot_date1 ? $requiredMaxLog : $ot_date1;
                                 $is_night_diff = $this->isBetweenNightDiff($temp_date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($date2->format('Y-m-d H:i')) == true ? "ND" : null;
 
-                                $lateOt = $this->computeFullOT($temp_date1, $date2, $is_night_diff, $required_logs, $isHoliday);
+                                $lateOt = $this->computeFullOT($ot_date1, $date2, $is_night_diff, $required_logs, $isHoliday);
                             }
-                        }
 
-                        $totalOt += $earlyOt + $lateOt;
+                            $totalOt += $earlyOt + $lateOt;
+                        }
                     }
                 }
 
@@ -3382,23 +3394,17 @@ class ComputationCtrl extends Controller
             $ot += ((int) $interval->days * 24) * 60;
         }
 
-        // manipulate datetime_from regard less na sa date to
-        $from_minutes = (int) $datetime_from->format('i');
-        $from_hours = (int) $datetime_from->format('H');
+        // manipulate datetime_from, this will round up to the nearest 15min mark
+        // if ((int) $interval->i > 15) {
+        $from_minutes = (int) $datetime_from->format('i'); // 20m
+        $from_hours = (int) $datetime_from->format('H'); // 17h
         $from_rounded = ceil($from_minutes / 15) * 15;
+
         if ($from_rounded === 60) {
             $datetime_from->setTime($from_hours + 1, 0);
         } else {
             $datetime_from->setTime($from_hours, $from_rounded);
         }
-
-        // $to_minutes = (int) $datetime_to->format('i');
-        // $to_hours = (int) $datetime_to->format('H');
-        // $to_rounded = floor($to_minutes / 15) * 15;
-        // if ($to_rounded === 60) {
-        //     $datetime_to->setTime($to_hours + 1, 0);
-        // } else {
-        //     $datetime_to->setTime($to_hours, $to_rounded);
         // }
 
         // Check if $datetime_from and $datetime_to have the same minutes
