@@ -252,7 +252,7 @@ class ComputationCtrl extends Controller
             'employee' => $employee_id,
         ];
 
-        // $helper->saveTransactionHistory($history_data);
+        $helper->saveTransactionHistory($history_data);
 
         try {
 
@@ -2632,6 +2632,20 @@ class ComputationCtrl extends Controller
                                     $date2 = $maxRenderedLogs <= $ot_date2 ? $maxRenderedLogs : $ot_date2;
                                 }
                             }
+
+
+                            // $maxRenderedLogs < $requiredMaxLog why?
+                            // matik naman na may ob na, ngayon dapat siguraduhin na walang logout si ee
+                            // and dapat ang ob ay lagpas sa required logs
+                            if ($maxRenderedLogs && $requiredMaxLog && $maxRenderedLogs < $requiredMaxLog && ($ob_time1 > $maxRenderedLogs && $ob_time1 > $requiredMaxLog)) {
+                                // ob vs ot
+                                $date2 = $ot_date2 <= $ob_time2 ? $ot_date2 : $ob_time2;
+
+                                // prio logs
+                                if ($maxRenderedLogs > $requiredMaxLog) {
+                                    $date2 = $maxRenderedLogs <= $ot_date2 ? $maxRenderedLogs : $ot_date2;
+                                }
+                            }
                         } else if ($isAbsent) {
                             // use this if no rendered
                             $date1 = $ob_time1 >= $ot_date1 ? $ob_time1 : $ot_date1;
@@ -3395,17 +3409,17 @@ class ComputationCtrl extends Controller
         }
 
         // manipulate datetime_from, this will round up to the nearest 15min mark
-        // if ((int) $interval->i > 15) {
-        $from_minutes = (int) $datetime_from->format('i'); // 20m
-        $from_hours = (int) $datetime_from->format('H'); // 17h
-        $from_rounded = ceil($from_minutes / 15) * 15;
+        if ((int) $interval->i > 15) {
+            $from_minutes = (int) $datetime_from->format('i'); // 20m
+            $from_hours = (int) $datetime_from->format('H'); // 17h
+            $from_rounded = ceil($from_minutes / 15) * 15;
 
-        if ($from_rounded === 60) {
-            $datetime_from->setTime($from_hours + 1, 0);
-        } else {
-            $datetime_from->setTime($from_hours, $from_rounded);
+            if ($from_rounded === 60) {
+                $datetime_from->setTime($from_hours + 1, 0);
+            } else {
+                $datetime_from->setTime($from_hours, $from_rounded);
+            }
         }
-        // }
 
         // Check if $datetime_from and $datetime_to have the same minutes
         if ((int) $datetime_from->format('i') == (int) $datetime_to->format('i')) {
@@ -3421,13 +3435,14 @@ class ComputationCtrl extends Controller
             $ot += (int) $data_fetch->computeOTUndertime($datetime_to->format('i'));
         }
 
-        // this is for restday or holiday
+        // this is for restday or holiday or night diff
         if (($time_id_details['no_of_logs'] == 0 || $holiday) && is_null($type)) {
             // Less 1 hour break if rendered hours is greater than 4
             if ($interval->format('%h') >= 5 && $type !== "ND") {
                 $ot -= 60;
             }
 
+            // added if ot interval day is more than zero
             if ((int) $interval->days > 0) {
                 $ot -= (int) $interval->days * 60;
             }
