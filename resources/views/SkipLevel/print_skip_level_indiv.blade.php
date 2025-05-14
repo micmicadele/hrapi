@@ -327,7 +327,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black; ">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            1. Considrate of employees personal concerns/situations.
+                            1. Considerate of employees personal concerns/situations.
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;" align="center">
                             {{ $head->G3Q1 }}
@@ -357,7 +357,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black; ">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            4. Likeable, mingles with us emplooyes.
+                            4. Likeable, mingles with us employees.
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;" align="center">
                             {{ $head->G3Q4 }}
