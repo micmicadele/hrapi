@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Library;
 
 use App\Http\Controllers\Controller;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\JobClass;
+use App\Models\Libraries\Position;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -54,6 +56,12 @@ class JobClassCtrl extends Controller
                 ['uid' => $request?->uid],
                 $request->all(),
             );
+
+            EmployeeInformation::where('job_classification', '=', $request->job_classification)
+                ->update(['job_classification' => $request->job_classification]);
+
+            Position::where('job_classification', '=', $request->job_classification)
+                ->update(['job_classification' => $request->job_classification]);
 
             DB::commit();
             return response()->json(['message' => 'Success!, data has been saved']);

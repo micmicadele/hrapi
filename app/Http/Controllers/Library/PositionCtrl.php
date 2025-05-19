@@ -333,7 +333,6 @@ class PositionCtrl extends Controller
         set_time_limit(0);
         try {
 
-
             $positions = Position::select(DB::raw("RTRIM(Positn) as Position, PosID"))
                 ->orderBy('Position', 'asc')
                 ->get();

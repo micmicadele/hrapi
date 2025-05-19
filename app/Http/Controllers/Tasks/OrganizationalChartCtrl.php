@@ -258,7 +258,8 @@ class OrganizationalChartCtrl extends Controller
             $employee_data->where('tEmployee.Department', '=', $department);
         }
 
-        $employees = $employee_data->orderBy('tEmployee.Wname', 'asc')
+        $employees = $employee_data->orderBy('tEmployee.job_classification', 'asc')
+            ->orderBy('tEmployee.Wname', 'asc')
             ->get();
 
         if (count($employees) == 0 || count($row_data) == 0) {
