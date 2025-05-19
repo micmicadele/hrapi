@@ -353,6 +353,7 @@ class PositionCtrl extends Controller
                 //body eval
                 $jd_from_eval = EvaluatorBody::select('uid', 'head', 'code', 'sub', 'attribute', 'remarks')
                     ->where('code', '=', 1)
+                    ->where('headuid', '=', $eval_head->HeadID)
                     ->orderBy('uid', 'asc')
                     ->get();
 
@@ -371,6 +372,7 @@ class PositionCtrl extends Controller
 
                     $jd_from_eval_sub = EvaluatorBody::select('uid', 'head', 'code', 'sub', 'attribute', 'remarks')
                         ->where('code', '!=', 1)
+                        ->where('headuid', '=', $eval_head->HeadID)
                         ->where('head', '=', $jd->uid)
                         ->orderBy('uid', 'asc')
                         ->get();
