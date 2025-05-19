@@ -339,6 +339,14 @@ class PositionCtrl extends Controller
                 ->get();
 
             foreach ($positions as $position) {
+                //check if jd is already there
+                $check_jd = JobDescription::select('head')
+                    ->where('position_id', '=', $position->PosID)
+                    ->first();
+
+                if (!empty($check_jd)) {
+                    continue;
+                }
 
                 //first set
                 $eval_head = EvaluatorHead::select('HeadID')
