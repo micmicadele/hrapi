@@ -327,4 +327,70 @@ class PositionCtrl extends Controller
             return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
         }
     }
+
+    public function loadAllExistingJD()
+    {
+        $positions = Position::select(DB::raw("RTRIM(Positn) as Position, PosID"))
+            ->orderBy('Position', 'asc')
+            ->get();
+
+        foreach ($positions as $position) {
+
+            //first set
+            $eval_head = EvaluatorHead::select('HeadID')
+                ->where('Position', '=', $position->Position)
+                ->orderBy('HeadID', 'desc')
+                ->first();
+
+            if (empty($eval_head)) {
+                continue;
+            }
+
+            //body eval
+            $jd_from_eval = EvaluatorBody::select('uid', 'head', 'code', 'sub', 'attribute', 'remarks')
+                ->where('code', '=', 1)
+                ->orderBy('uid', 'asc')
+                ->get();
+
+            $main_row = 1;
+            foreach ($jd_from_eval as $jd) {
+                $data_to_insert = (array) [
+                    'position_id' => $position->PosID,
+                    'head' => '',
+                    'type' => '1',
+                    'order' => $main_row,
+                    'desc' => $jd->attribute,
+                    'remarks' => $jd->remarks,
+                ];
+
+                $jd_main = JobDescription::create($data_to_insert);
+
+                $jd_from_eval_sub = EvaluatorBody::select('uid', 'head', 'code', 'sub', 'attribute', 'remarks')
+                    ->where('code', '=', 0)
+                    ->where('head', '=', $jd->uid)
+                    ->orderBy('uid', 'asc')
+                    ->get();
+
+                $sub_row = 'A';
+                foreach ($jd_from_eval_sub as $jd_sub) {
+
+                    $data_to_insert_sub = (array) [
+                        'position_id' => $position->PosID,
+                        'head' => $jd_main->id,
+                        'type' => '2',
+                        'order' => $sub_row,
+                        'desc' => $jd_sub->attribute,
+                        'remarks' => $jd_sub->remarks,
+                    ];
+                    $jd_main = JobDescription::create($data_to_insert_sub);
+
+                    $sub_row++;
+                }
+
+                $main_row++;
+            }
+        }
+
+        return response()->json(['message' => 'All Done']);
+    }
 }

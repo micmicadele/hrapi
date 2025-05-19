@@ -3,22 +3,18 @@
 namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Other\LibraryCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EmployeeSuspensions;
 use App\Models\Employee\EmployeeViolations;
 use App\Models\Libraries\ExecutivePositions;
-use App\Models\Libraries\LeaveHist;
 use App\Models\Libraries\ViolationPenalty;
 use App\Models\Libraries\ViolationSubTypes;
 use App\Models\Libraries\ViolationTypes;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\LVMgt;
-use App\Models\PayrollExtraction\PayMaster;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use Barryvdh\DomPDF\Facade\Pdf;
-use DateTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -688,5 +684,28 @@ class DisciplinaryActionCtrl extends Controller
         }
 
         return $final;
+    }
+
+    public function fetchEmployeeDAList($empid, $date_from, $date_to, $cancelled = 0)
+    {
+        set_time_limit(0);
+
+        $helper = new HelpersCtrl();
+
+        $da = EmployeeViolations::selectRaw("RTRIM(violationtype) as violationtype, RTRIM(description) as description, CAST(vdate as date) as offense_date,penalty, susdates")
+            ->where('empid', '=', $empid)
+            ->whereBetween('vdate', [$date_from, $date_to])
+            ->where(DB::raw("COALESCE(cancel,0)"), '=', $cancelled)
+            ->orderBy('vdate', 'asc')
+            ->get();
+
+        if (count($da) == 0) {
+            return response()->json(['message' => 'No Violations found!'], 400);
+        }
+
+        $head = $helper->getEmployeeDetails($empid);
+
+        $pdf = Pdf::loadView('DisciplinaryAction.print_summary_of_da', ['head' => $head, 'data' => $da])->setPaper('portrait', 'landscape');
+        return $pdf->stream("DISCIPLINARY_ACTION_REPORT_SUMMARY_" . $empid  . ".pdf");
     }
 }

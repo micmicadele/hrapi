@@ -176,6 +176,9 @@ class HelpersCtrl extends Controller
             DB::raw(
                 'RTRIM(Division) as Division'
             ),
+            DB::raw(
+                'RTRIM(Department) as Department'
+            ),
             'LevelID',
         )
             ->where('EmpID', $EmpID)
