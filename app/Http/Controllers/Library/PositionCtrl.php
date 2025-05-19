@@ -330,6 +330,7 @@ class PositionCtrl extends Controller
 
     public function loadAllExistingJD()
     {
+        set_time_limit(0);
         $positions = Position::select(DB::raw("RTRIM(Positn) as Position, PosID"))
             ->orderBy('Position', 'asc')
             ->get();
@@ -366,7 +367,7 @@ class PositionCtrl extends Controller
                 $jd_main = JobDescription::create($data_to_insert);
 
                 $jd_from_eval_sub = EvaluatorBody::select('uid', 'head', 'code', 'sub', 'attribute', 'remarks')
-                    ->where('code', '=', 0)
+                    ->where('code', '!=', 1)
                     ->where('head', '=', $jd->uid)
                     ->orderBy('uid', 'asc')
                     ->get();
