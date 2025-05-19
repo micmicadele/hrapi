@@ -388,7 +388,7 @@ class PositionCtrl extends Controller
                             'desc' => $jd_sub->attribute,
                             'remarks' => $jd_sub->remarks,
                         ];
-                        $jd_main = JobDescription::create($data_to_insert_sub);
+                        $jd_sub = JobDescription::create($data_to_insert_sub);
 
                         $sub_row++;
                     }
