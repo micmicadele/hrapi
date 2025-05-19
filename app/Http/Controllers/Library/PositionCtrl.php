@@ -375,7 +375,7 @@ class PositionCtrl extends Controller
                         ->orderBy('uid', 'asc')
                         ->get();
 
-                    $sub_row = 'A';
+                    $sub_row = 1;
                     foreach ($jd_from_eval_sub as $jd_sub) {
 
                         $data_to_insert_sub = (array) [
