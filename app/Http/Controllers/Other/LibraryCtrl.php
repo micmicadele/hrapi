@@ -244,7 +244,6 @@ class LibraryCtrl extends Controller
     public function getManagersAndUp()
     {
         $execs = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID', DB::raw('RTRIM(Positn) as Positn'), DB::raw('RTRIM(Division) as Division'))
-            ->where('eRem', '=', 'Active')
             ->where('levelid', '<=', 2)
             ->where('EmpID', '<', 4000)
             ->orderBy('wname')
