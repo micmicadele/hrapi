@@ -38,13 +38,13 @@ class LeaveLedgerCtrl extends Controller
         'required' => 'Please indicate values',
     ];
 
-    public function index($year)
+    public function index(Request $request)
     {
         set_time_limit(0);
 
-        $table = $year < date('Y') ? 'hr_tbl_leavehist_hist' : 'hr_tbl_leavehist';
+        $table = $request->year < date('Y') ? 'hr_tbl_leavehist_hist' : 'hr_tbl_leavehist';
 
-        $data = tEmployee::select(
+        $query = tEmployee::select(
             'tEmployee.EmpID',
             DB::raw('RTRIM(tEmployee.wname) as wname'),
             DB::raw('RTRIM(tEmployee.division) as division'),
@@ -54,13 +54,18 @@ class LeaveLedgerCtrl extends Controller
             DB::raw("SUM(COALESCE($table.slearned, 0)) as Earned_SL"),
         )
             ->leftJoin($table, $table . '.empid', '=', 'tEmployee.EmpID')
-            ->where($table . '.nyear', '=', $year)
-            ->groupBy('tEmployee.EmpID', 'tEmployee.wname', 'tEmployee.division', 'tEmployee.department', 'tEmployee.PayFreq')
+            ->where($table . '.nyear', '=', $request->year);
+
+        if ($request->division != '') {
+            $query->where('tEmployee.Division', '=', $request->division);
+        }
+
+        $data = $query->groupBy('tEmployee.EmpID', 'tEmployee.wname', 'tEmployee.division', 'tEmployee.department', 'tEmployee.PayFreq')
             ->orderBy('tEmployee.wname', 'asc')
             ->get();
 
         foreach ($data as &$value) {
-            $used_leave = $this->getUserLeave($year, $value['EmpID']);
+            $used_leave = $this->getUserLeave($request->year, $value['EmpID']);
 
             $earned_vl  = $value['Earned_VL'] ? $value['Earned_VL'] : 0;
             $earned_sl = $value['Earned_SL'] ? $value['Earned_SL'] : 0;
@@ -71,7 +76,7 @@ class LeaveLedgerCtrl extends Controller
             $value['Remaining_VL'] = floatval($earned_vl) - (floatval($used_leave->sum_vl));
             $value['Remaining_SL'] = floatval($earned_sl) - (floatval($used_leave->sum_sl));
 
-            $value['used_leave'] = $this->getDetailed($value['EmpID'], $year);
+            $value['used_leave'] = $this->getDetailed($value['EmpID'], $request->year);
         }
 
         return response()->json($data);
@@ -89,12 +94,11 @@ class LeaveLedgerCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $data = LeaveHist::select('LvType', DB::raw('CAST(dFrom as date) as dFrom'), DB::raw('CAST(dTo as date) as dTo'), 'NumDays', 'Description')
+        $data = LeaveHist::select('LeaveType', DB::raw('CAST(StartDate as date) as StartDate'), DB::raw('CAST(EndDate as date) as EndDate'), 'NoOfDays', 'Reason', DB::raw("CASE WHEN COALESCE(is_deleted,0) = 1 THEN 'Cancelled' WHEN FinalStatus = 0 THEN 'Pending' WHEN FinalStatus = 1 THEN 'Approved' ELSE 'Disapproved' END as  Status"))
             ->where('EmpID', '=', $request->EmpID)
-            ->whereYear('dFrom', '=', $request->year)
-            ->whereMonth('dFrom', '=', $request->month)
-            ->where('is_deleted', '=', 0)
-            ->orderBy('dFrom', 'desc')
+            ->whereYear('StartDate', '=', $request->year)
+            ->whereMonth('StartDate', '=', $request->month)
+            ->orderBy('StartDate', 'asc')
             ->get();
 
         return response()->json($data);
@@ -103,7 +107,7 @@ class LeaveLedgerCtrl extends Controller
     public function getUserLeave($year, $empid)
     {
         $summary_of_leave = AttendanceSummary::selectRaw(
-            'SUM(COALESCE(vacation_leave, 0)) as sum_vl, SUM(COALESCE(sick_leave, 0)) as sum_sl'
+            'SUM(COALESCE(vacation_leave, 0) + COALESCE(emergency_leave, 0)) as sum_vl, SUM(COALESCE(sick_leave, 0)) as sum_sl'
         )
             ->where('empid', '=', $empid)
             ->where('pyear', '=', $year)
@@ -117,30 +121,99 @@ class LeaveLedgerCtrl extends Controller
 
     public function getDetailed($empid, $year)
     {
-        $data = (array) [
-            'January' => ['VL' => 0, 'SL' => 0],
-            'February' => ['VL' => 0, 'SL' => 0],
-            'March' => ['VL' => 0, 'SL' => 0],
-            'April' => ['VL' => 0, 'SL' => 0],
-            'May' => ['VL' => 0, 'SL' => 0],
-            'June' => ['VL' => 0, 'SL' => 0],
-            'July' => ['VL' => 0, 'SL' => 0],
-            'August' => ['VL' => 0, 'SL' => 0],
-            'September' => ['VL' => 0, 'SL' => 0],
-            'October' => ['VL' => 0, 'SL' => 0],
-            'November' => ['VL' => 0, 'SL' => 0],
-            'December' => ['VL' => 0, 'SL' => 0],
+        $data = [
+            [
+                'empid' => $empid,
+                'Month' => 'February',
+                'val' => '1',
+                'VL' => 0,
+                'SL' => 0,
+            ],
+            [
+                'empid' => $empid,
+                'Month' => 'March',
+                'val' => '2',
+                'VL' => 0,
+                'SL' => 0,
+            ],
+            [
+                'empid' => $empid,
+                'Month' => 'April',
+                'val' => '3',
+                'VL' => 0,
+                'SL' => 0,
+            ],
+            [
+                'empid' => $empid,
+                'Month' => 'May',
+                'val' => '4',
+                'VL' => 0,
+                'SL' => 0,
+            ],
+            [
+                'empid' => $empid,
+                'Month' => 'June',
+                'val' => '5',
+                'VL' => 0,
+                'SL' => 0,
+            ],
+            [
+                'empid' => $empid,
+                'Month' => 'July',
+                'val' => '6',
+                'VL' => 0,
+                'SL' => 0,
+            ],
+            [
+                'empid' => $empid,
+                'Month' => 'August',
+                'val' => '7',
+                'VL' => 0,
+                'SL' => 0,
+            ],
+            [
+                'empid' => $empid,
+                'Month' => 'September',
+                'val' => '8',
+                'VL' => 0,
+                'SL' => 0,
+            ],
+            [
+                'empid' => $empid,
+                'Month' => 'October',
+                'val' => '9',
+                'VL' => 0,
+                'SL' => 0,
+            ],
+            [
+                'empid' => $empid,
+                'Month' => 'November',
+                'val' => '10',
+                'VL' => 0,
+                'SL' => 0,
+            ],
+            [
+                'empid' => $empid,
+                'Month' => 'December',
+                'val' => '11',
+                'VL' => 0,
+                'SL' => 0,
+            ],
+            [
+                'empid' => $empid,
+                'Month' => 'January',
+                'val' => '12',
+                'VL' => 0,
+                'SL' => 0,
+            ],
         ];
 
-        foreach ($data as $key => &$val) {
+        foreach ($data as &$val) {
             $total_leave = AttendanceSummary::selectRaw(
-                '
-                SUM(COALESCE(vacation_leave, 0)) as sum_vl,
-                SUM(COALESCE(sick_leave, 0)) as sum_sl
-                '
+                'SUM(COALESCE(vacation_leave, 0)) as sum_vl, SUM(COALESCE(sick_leave, 0)) as sum_sl'
             )
-                ->where('pmonth', '=', $key)
-                ->where('pyear', '=', $year)
+                ->where('pmonth', '=', $val['Month'])
+                ->where('pyear', '=', $val['val'] == 12 ? ($year + 1) : $year)
                 ->where('empid', '=', $empid)
                 ->first();
 

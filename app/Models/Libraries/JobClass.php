@@ -11,9 +11,14 @@ class JobClass extends Model
     protected $connection = 'sqlsrv';
 
     protected $table = 'lbJobClass';
-    protected $primaryKey = "job_classification";
+    protected $primaryKey = "uid";
     protected $fillable = [
         'job_classification',
+    ];
+
+    protected $casts =
+    [
+        'job_classification' => 'string',
     ];
 
     public $timestamps = false;

@@ -10,7 +10,6 @@ use App\Models\Employee\ExitInterview;
 use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -94,7 +93,7 @@ class ExitInterviewCtrl extends Controller
         $data = ExitInterview::select('tEmployee_exit.*', DB::raw('RTRIM(tEmployee.wname) as name'), 'division', 'department', 'positn as position', 'dHired')
             ->join('tEmployee', 'tEmployee.EmpID', '=', 'tEmployee_exit.Empid')
             ->whereYear('tEmployee_exit.separation', '=', $year)
-            ->where('tEmployee_exit.final', '!=', 99)
+            ->where(DB::raw('COALESCE(tEmployee_exit.final,0)'), '!=', 99)
             ->orderBy('uid', 'desc')
             ->get();
 

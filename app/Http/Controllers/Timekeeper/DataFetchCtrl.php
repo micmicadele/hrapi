@@ -848,10 +848,11 @@ class DataFetchCtrl extends Controller
 
             // may half day and may leave
             // may 8am 12pm 1pm then nag-leave after. (el / sl)
-            $num_of_logs = $time_id_details['no_of_logs'] >= 3;
-            $half_day_dtr = $computation->getTotalHours($dtr_details['min_and_max_logs']) <= 6;
+            $num_of_logs = $time_id_details['no_of_logs'] >= 2;
+            $half_day_dtr = $computation->getTotalHours($dtr_details['min_and_max_logs']) <= 6
+                && $computation->getTotalHours($dtr_details['min_and_max_logs']) > 0;
 
-            if ($half_day_dtr || $num_of_logs || (float) $ob == 0.5) {
+            if (($half_day_dtr && $num_of_logs) || (float) $ob == 0.5) {
                 return 0.5;
             } else {
                 return 1;
@@ -861,7 +862,7 @@ class DataFetchCtrl extends Controller
         }
     }
 
-    public function computeBusinessTrip(object $ee_info, $ob, $dtr_details)
+    public function computeBusinessTrip(object $ee_info, $ob, $dtr_details, $tr_date)
     {
         $computation = new ComputationCtrl();
 
@@ -879,7 +880,24 @@ class DataFetchCtrl extends Controller
         $d2 = ($ee_info->LevelID <= 2) ? new DateTime($ob_details?->ExecArvDate) : new DateTime($ob_details?->dArvTime);
 
         if ($d2 > $d1) {
+            // ex. day 1 whole day d1: apr 10
+            // day 2 whole day, here is the issue
+            // day 3, 2hrs lang d2: apr 12
+
             if ($d2->format('m-d-y') != $d1->format('m-d-y')) {
+
+                // scenario: will check if ee filed multiple ob days
+                // this will check if the dArv is the last day of ob
+                if ($tr_date == $d2->format('Y-m-d')) {
+                    $nextday_of_d2 = $d2->setTime(0, 0);
+                    $nextday_interval = $nextday_of_d2->diff($d2);
+
+                    // if the last day hour interval is less than 4, set ob to zero
+                    if ($nextday_interval->format('%h') < 4) {
+                        return 0;
+                    }
+                }
+
                 return 1;
             }
 
