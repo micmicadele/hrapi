@@ -861,7 +861,12 @@
                             <td align="center"
                                 style="border: 1px solid black; font-size: 11px!important; font-weight:bold; padding:2px"
                                 width="15%">
-                                {{ $rating }}%
+
+                                @if ($total == 0)
+                                    No Result
+                                @else
+                                    {{ $rating }}%
+                                @endif
                             </td>
 
                         </tr>
@@ -874,7 +879,12 @@
                             <td align="center"
                                 style="border: 1px solid black; font-size: 11px!important; font-weight:bold; padding:2px"
                                 width="25%">
-                                {{ $adjective_rating }}
+                                @if ($total == 0)
+                                    No Result
+                                @else
+                                    {{ $adjective_rating }}
+                                @endif
+
                             </td>
 
                         </tr>
