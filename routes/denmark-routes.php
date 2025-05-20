@@ -230,10 +230,11 @@ Route::group(
 Route::group(
     ['prefix' => 'employee/disciplinary-action'],
     function () {
-        Route::get('/{year}', [DisciplinaryActionCtrl::class, 'index']);
+        Route::get('/details/summary/{empid}/{date_from}/{date_to}/{cancelled}', [DisciplinaryActionCtrl::class, 'fetchEmployeeDAList']);
+        Route::get('/summary-report/{EmpID}/{start_date}/{end_date}', [DisciplinaryActionCtrl::class, 'summaryOfViolations']);
         Route::get('/details/{vid}/{vdate}/{empid}', [DisciplinaryActionCtrl::class, 'getPreviousViolations']);
         Route::get('/print/{id}/{UserID}', [DisciplinaryActionCtrl::class, 'printViolation']);
-        Route::get('/summary-report/{EmpID}/{start_date}/{end_date}', [DisciplinaryActionCtrl::class, 'summaryOfViolations']);
+        Route::get('/{year}', [DisciplinaryActionCtrl::class, 'index']);
         Route::post('/extract', [DisciplinaryActionCtrl::class, 'extractForDA']);
         Route::patch('/update/{id}', [DisciplinaryActionCtrl::class, 'update']);
     }
@@ -737,6 +738,7 @@ Route::resource('libraries/trainors', TrainingDirectoryCtrl::class);
 
 //position
 Route::resource('libraries/position', PositionCtrl::class);
+Route::post('libraries/position/load-jd', [PositionCtrl::class, 'loadAllExistingJD']);
 
 //position
 Route::resource('libraries/job-class', JobClassCtrl::class);
