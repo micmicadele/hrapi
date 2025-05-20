@@ -61,7 +61,6 @@ class SkipLevelCtrl extends Controller
         'G3Q3' => ['required'],
         'G3Q4' => ['required'],
         'G3Q5' => ['required'],
-
     ];
 
     protected $posting_messages = [
@@ -204,8 +203,6 @@ class SkipLevelCtrl extends Controller
 
     public function update(Request $request, string $headid)
     {
-
-
         if ($request->is_posting == true) {
             $validator = Validator::make($request->all(), $this->posting_rules, $this->posting_messages);
         } else {
@@ -465,6 +462,24 @@ class SkipLevelCtrl extends Controller
             ->join('tEmployee', 'tEmployee.empid', '=', 'tSkipLevelHead.evaluee')
             ->where('tSkipLevelHead.id', '=', $id)
             ->where('tSkipLevelEvaluation.posted', '=', 1)
+            ->where(function ($query) {
+                $query->whereNotNull('G1Q1')
+                    ->whereNotNull('G1Q2')
+                    ->whereNotNull('G1Q3')
+                    ->whereNotNull('G1Q4')
+                    ->whereNotNull('G1Q5')
+                    ->whereNotNull('G1Q6')
+                    ->whereNotNull('G2Q1')
+                    ->whereNotNull('G2Q2')
+                    ->whereNotNull('G2Q3')
+                    ->whereNotNull('G2Q4')
+                    ->whereNotNull('G2Q5')
+                    ->whereNotNull('G3Q1')
+                    ->whereNotNull('G3Q2')
+                    ->whereNotNull('G3Q3')
+                    ->whereNotNull('G3Q4')
+                    ->whereNotNull('G3Q5');
+            })
             ->groupBy('tEmployee.wname', 'tSkipLevelHead.updated_at', 'tEmployee.positn', 'tSkipLevelHead.period', 'tSkipLevelHead.year')
             ->first();
 
@@ -472,7 +487,29 @@ class SkipLevelCtrl extends Controller
             return response()->json(['message' => 'No data found, skip level is either posted or not existing.'], 400);
         }
 
-        $pdf = Pdf::loadView('SkipLevel.print_skip_level_all', ['head' => $data])->setPaper('legal', 'portrait');
+        $comments = SkipLevelBody::select(
+            'G1Q1Comment',
+            'G1Q2Comment',
+            'G1Q3Comment',
+            'G1Q4Comment',
+            'G1Q5Comment',
+            'G1Q6Comment',
+            'G2Q1Comment',
+            'G2Q2Comment',
+            'G2Q3Comment',
+            'G2Q4Comment',
+            'G2Q5Comment',
+            'G3Q1Comment',
+            'G3Q2Comment',
+            'G3Q3Comment',
+            'G3Q4Comment',
+            'G3Q5Comment'
+        )
+            ->where('tSkipLevelEvaluation.skip_level_head_id', '=', $id)
+            ->get();
+
+
+        $pdf = Pdf::loadView('SkipLevel.print_skip_level_all', ['head' => $data, 'comments' => $comments])->setPaper('legal', 'portrait');
         return $pdf->stream('skip_level_overall_results_' . trim($data->evaluee_name) . ".pdf"); // ->download
     }
 
@@ -613,6 +650,24 @@ class SkipLevelCtrl extends Controller
             ->join('tEmployee', 'tEmployee.empid', '=', 'tSkipLevelHead.evaluee')
             ->where('tSkipLevelHead.year', '=', $year)
             ->where('tSkipLevelEvaluation.posted', '=', 1)
+            ->where(function ($query) {
+                $query->whereNotNull('G1Q1')
+                    ->whereNotNull('G1Q2')
+                    ->whereNotNull('G1Q3')
+                    ->whereNotNull('G1Q4')
+                    ->whereNotNull('G1Q5')
+                    ->whereNotNull('G1Q6')
+                    ->whereNotNull('G2Q1')
+                    ->whereNotNull('G2Q2')
+                    ->whereNotNull('G2Q3')
+                    ->whereNotNull('G2Q4')
+                    ->whereNotNull('G2Q5')
+                    ->whereNotNull('G3Q1')
+                    ->whereNotNull('G3Q2')
+                    ->whereNotNull('G3Q3')
+                    ->whereNotNull('G3Q4')
+                    ->whereNotNull('G3Q5');
+            })
             ->groupBy('tEmployee.Wname', 'tSkipLevelHead.updated_at', 'skip_level_head_id', 'tEmployee.positn', 'tSkipLevelHead.period', 'tSkipLevelHead.year', 'tEmployee.Department')
             ->orderBy('tEmployee.Wname')
             ->get();
