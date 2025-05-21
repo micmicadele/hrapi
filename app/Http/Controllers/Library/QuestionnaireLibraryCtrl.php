@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Library;
 use App\Http\Controllers\Controller;
 use App\Models\Libraries\QuestionnaireBody;
 use App\Models\Libraries\QuestionnaireHead;
+use App\Models\Tasks\Event\EventHead;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,7 @@ class QuestionnaireLibraryCtrl extends Controller
         ],
         'body' => [
             'question' => ['required'],
-            'type' => ['required']
+
         ],
     ];
 
@@ -28,7 +29,7 @@ class QuestionnaireLibraryCtrl extends Controller
         'name.required' => 'Please indicate name of questionnaire!',
         'report_type.required' => 'Please indicate report type!',
         'question.required' => 'Please complete question details!',
-        'type.required' => 'Please indicate question type!',
+
     ];
 
     public function index()
@@ -38,7 +39,6 @@ class QuestionnaireLibraryCtrl extends Controller
 
         return response()->json($data);
     }
-
 
     public function getActiveQuestionnaires()
     {
@@ -55,6 +55,13 @@ class QuestionnaireLibraryCtrl extends Controller
 
         if (empty($data)) {
             return response()->json(['message' => 'No data found, please try again!'], 400);
+        }
+
+        $event_exists = EventHead::where('questionnaire_id', '=', $data->head_uid)
+            ->first();
+
+        if (!empty($event_exists)) {
+            return response()->json(['message' => 'Questionnaire is already being used in an event, unable to edit.'], 400);
         }
 
         $body = QuestionnaireBody::selectRaw("*, cast(0 as bit) as is_removable")
@@ -92,15 +99,26 @@ class QuestionnaireLibraryCtrl extends Controller
         try {
             $head = QuestionnaireHead::create($request->head);
 
-            if (!empty($head)) {
-                foreach ($request->body as $val) {
-                    QuestionnaireBody::create([
-                        'head_uid' => $head->head_uid,
-                    ] +
-                        $val);
-                }
-            } else {
+            if (empty($head)) {
                 return response()->json(['message' => 'Something went wrong, please try again!'], 400);
+            }
+
+            foreach ($request->body as $val) {
+                $questionBody = QuestionnaireBody::create([
+                    'head_uid' => $head->head_uid,
+                    'category' => $val['qType'],
+                ] +
+                    $val);
+
+                if ($val['qType'] == 2 && count($val['sub_questions']) > 0) {
+                    foreach ($val['sub_questions'] as $sub_question) {
+                        QuestionnaireBody::create([
+                            'head_uid' => $head->head_uid,
+                            'category' => 3,
+                            'categoryReference' => $questionBody->id,
+                        ] + $sub_question);
+                    }
+                }
             }
 
             DB::commit();
@@ -139,19 +157,40 @@ class QuestionnaireLibraryCtrl extends Controller
             return response()->json(['message' => 'Questionnaire has already been profiled.'], 400);
         }
 
+        $event_exists = EventHead::where('questionnaire_id', '=', $id)
+            ->first();
+
+        if (!empty($event_exists)) {
+            return response()->json(['message' => 'Questionnaire is already being used in an event, unable to edit.'], 400);
+        }
+
         try {
             $head = QuestionnaireHead::updateOrCreate(['head_uid' => $id], $request->head);
 
-            if (!empty($head)) {
-
-                foreach ($request->body as $val) {
-                    QuestionnaireBody::updateOrCreate(['id' => $val['id']], [
-                        'head_uid' => $head->head_uid,
-                    ] +
-                        $val);
-                }
-            } else {
+            if (empty($head)) {
                 return response()->json(['message' => 'Something went wrong, please try again!'], 400);
+            }
+
+            // remove all before re inserting
+            QuestionnaireBody::where('head_uid', '=', $head->head_uid)
+                ->delete();
+
+            foreach ($request->body as $val) {
+                $questionBody = QuestionnaireBody::create([
+                    'head_uid' => $head->head_uid,
+                    'category' => $val['qType'],
+                ] +
+                    $val);
+
+                if ($val['qType'] == 2 && count($val['sub_questions']) > 0) {
+                    foreach ($val['sub_questions'] as $sub_question) {
+                        QuestionnaireBody::create([
+                            'head_uid' => $head->head_uid,
+                            'category' => 3,
+                            'categoryReference' => $questionBody->id,
+                        ] + $sub_question);
+                    }
+                }
             }
 
             DB::commit();

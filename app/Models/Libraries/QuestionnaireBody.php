@@ -16,6 +16,8 @@ class QuestionnaireBody extends Model
         'type',
         'question',
         'options',
+        'category',
+        'categoryReference',
     ];
 
     public $timestamps = true;

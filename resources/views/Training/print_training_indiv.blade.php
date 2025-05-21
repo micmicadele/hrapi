@@ -132,16 +132,44 @@
                     </tr>
 
                     {{-- group 1 --}}
+                    @php
+                        $row_count = 1;
+                    @endphp
                     @foreach ($body as $key => $questions)
-                        <tr style="font-size: 13px!important;   border: 1px solid black; ">
+                        @if ($questions['category'] == 2)
+                            <tr style="font-size: 13px!important;   border: 1px solid black; ">
 
-                            <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                                <b>{{ $key + 1 }}.</b> {{ $questions->question }}
-                            </td>
-                            <td style="border: 1px solid black;">
-                                {{ $questions->answer }}
-                            </td>
-                        </tr>
+                                <td style="border: 1px solid black; text-align:left!important; padding-left:2px;"
+                                    colspan="2">
+                                    <b>{{ $row_count++ }}.</b> {{ $questions['question'] }}
+                                </td>
+
+                            </tr>
+                            @php
+                                $sub_row_count = 'A';
+                            @endphp
+                            @foreach ($questions['sub_questions'] as $sub_questions)
+                                <tr style="font-size: 13px!important;   border: 1px solid black; ">
+                                    <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
+                                        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                                        <b>{{ $sub_row_count++ }}.</b> {{ $sub_questions['question'] }}
+                                    </td>
+                                    <td style="border: 1px solid black;">
+                                        {{ $sub_questions['answer'] }}
+                                    </td>
+                                </tr>
+                            @endforeach
+                        @else
+                            <tr style="font-size: 13px!important;   border: 1px solid black; ">
+
+                                <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
+                                    <b>{{ $row_count++ }}.</b> {{ $questions['question'] }}
+                                </td>
+                                <td style="border: 1px solid black;">
+                                    {{ $questions['answer'] }}
+                                </td>
+                            </tr>
+                        @endif
                     @endforeach
 
                     {{-- comments --}}

@@ -14,6 +14,8 @@ return new class extends Migration
         Schema::create('tbl_questionnaire_body', function (Blueprint $table) {
             $table->id();
             $table->string('head_uid');
+            $table->integer('category')->default(1);
+            $table->string('categoryReference')->nullable();
             $table->integer('order')->default(0);
             $table->string('type')->nullable();
             $table->string('question');
