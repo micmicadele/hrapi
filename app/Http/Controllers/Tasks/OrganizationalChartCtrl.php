@@ -326,6 +326,8 @@ class OrganizationalChartCtrl extends Controller
                     ->where('head_uid', '=', $uid)
                     ->where('row', '=', $Level)
                     ->where('col', '=', $employees_under->Supervisor)
+                    ->orderBy('tEmployee.job_classification', 'desc')
+                    ->orderBy('tEmployee.wname', 'asc')
                     ->get();
 
                 $employees_under->under = $under;
