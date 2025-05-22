@@ -282,12 +282,15 @@ class TrainingAndEvaluation extends Controller
             ->join('tEmployee', 'tEmployee.empid', '=', 'table_training_and_eval_body.empid')
             ->where('table_training_and_eval_head.event_id', '=', $event_id)
             ->where('table_training_and_eval_body.empid', '=', $empid)
-            ->where('table_training_and_eval_body.status', '=', 0)
             ->first();
 
         if (empty($data)) {
             return response(['message' => 'Training not found!'], 400);
         }
+
+        // if ($data->status == 1) {
+        //     return response(['message' => 'Training is already posted!'], 400);
+        // }
 
         $data->question = QuestionnaireBody::select(
             'tbl_questionnaire_body.question',

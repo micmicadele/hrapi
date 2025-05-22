@@ -469,57 +469,91 @@ class EventEvaluationCtrl extends Controller
             return response()->json(['message' => 'No Data.'], 400);
         }
 
-        $all_attendees = EventBody::select('table_event_body.id', 'table_event_body.comments', DB::raw("CONCAT(RTRIM(tEmployee.Fname), ' ', LEFT(tEmployee.Mname,1),'. ', RTRIM(tEmployee.Lname)) as Whole_name"), DB::raw('RTRIM(tEmployee.Positn) as Position'))
+        $all_attendees = EventHead::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), 'tEmployee.Division', 'table_event_head.event_name', 'table_event_head.event_date_time', 'table_event_head.event_date_time_end', 'table_event_head.location', 'table_event_head.questionnaire_id',  DB::raw('RTRIM(tEmployee.positn) as position'), 'table_event_body.*')
+            ->join('table_event_body', 'table_event_body.event_id', '=', 'table_event_head.event_id')
             ->join('tEmployee', 'tEmployee.empid', '=', 'table_event_body.empid')
-            ->where('table_event_body.event_id', '=', $data->event_id)
-            ->orderBy('tEmployee.Wname', 'asc')
+            ->where('table_event_head.event_id', '=', $event_id)
+            ->where('table_event_body.status', '=', 1)
             ->get();
 
+        $results = [];
+
         foreach ($all_attendees as &$value) {
-            $main_answers = QuestionnaireBody::select(
-                'tbl_questionnaire_body.order',
+            $data_to_insert = [
+                'Name' => $value->Wname,
+                'Division' => $value->Division,
+                'Position' => $value->position,
+                'additionalComments' => $value->comments,
+            ];
+
+            $questions = QuestionnaireBody::select(
                 'tbl_questionnaire_body.question',
-                'table_event_evaluation.answer',
-                'tbl_questionnaire_body.id',
+                'tbl_questionnaire_body.type',
+                'tbl_questionnaire_body.options',
+                'tbl_questionnaire_body.order',
                 'tbl_questionnaire_body.category',
                 'tbl_questionnaire_body.categoryReference',
+                DB::raw('tbl_questionnaire_body.id as question_body_id'),
+                DB::raw("'' as answer"),
+                DB::raw("'" . $value->id . "' as event_body_id"),
+                DB::raw("tbl_questionnaire_body.head_uid as question_head_id")
             )
-                ->leftJoin('table_event_evaluation', 'tbl_questionnaire_body.id', '=', 'table_event_evaluation.question_body_id')
-                ->where('tbl_questionnaire_body.head_uid', '=', $data->questionnaire_id)
-                ->where('table_event_evaluation.event_body_id', '=', $value['id'])
-                ->where('tbl_questionnaire_body.category', '!=', 3)
-                ->orderBy('tbl_questionnaire_body.order', 'asc')
-                ->get();
+                ->where('tbl_questionnaire_body.head_uid', '=', $value->questionnaire_id)
+                ->orderBy('order', 'asc')
+                ->get()
+                ->toArray();
 
-            foreach ($main_answers as $answer) {
-                if ($answer->category == 1) {
-                    $value[$answer->question] = $answer->answer;
-                } else {
-                    $sub_answers = QuestionnaireBody::select(
-                        'tbl_questionnaire_body.order',
-                        'tbl_questionnaire_body.question',
-                        'table_event_evaluation.answer',
-                        'tbl_questionnaire_body.id',
-                        'tbl_questionnaire_body.category',
-                        'tbl_questionnaire_body.categoryReference',
-                    )
-                        ->leftJoin('table_event_evaluation', 'tbl_questionnaire_body.id', '=', 'table_event_evaluation.question_body_id')
-                        ->where('tbl_questionnaire_body.head_uid', '=', $data->questionnaire_id)
-                        ->where('table_event_evaluation.event_body_id', '=', $value['id'])
-                        ->where('tbl_questionnaire_body.category', '=', 3)
-                        ->where('tbl_questionnaire_body.categoryReference', '=', $answer->id)
-                        ->orderBy('tbl_questionnaire_body.order', 'asc')
-                        ->get();
+            $all = $questions;
 
-                    $sub_row = 'A';
-                    foreach ($sub_answers as $sub_answer) {
-                        $value[$answer->question . ' - ' . $sub_row++ . ' ' . $sub_answer->question] = $sub_answer->answer;
+            $new_body = [];
+
+            $new_body  = array_map(function ($item) {
+                $item['qType'] = $item['category'];
+                return $item;
+            }, array_filter($questions, function ($item) {
+                return $item['category'] === 1 || $item['category'] === 2;
+            }));
+
+            foreach ($new_body  as &$main) {
+                foreach ($all as $sub) {
+                    if ($sub['category'] == 3 && $sub['categoryReference'] == $main['question_body_id']) {
+                        if (!isset($main['sub_questions'])) {
+                            $main['sub_questions'] = [];
+                        }
+                        $main['sub_questions'][] = $sub;
                     }
                 }
+                unset($main); // Unset reference to avoid side effects
             }
+
+            foreach ($new_body as &$value) {
+                //
+                if ($value['qType'] == 2) {
+                    foreach ($value['sub_questions'] as &$sub_question) {
+                        $answer = EventAnswers::select('table_event_evaluation.answer')
+                            ->where('table_event_evaluation.question_body_id', '=', $sub_question['question_body_id'])
+                            ->where('table_event_evaluation.question_head_id', '=', $sub_question['question_head_id'])
+                            ->where('table_event_evaluation.event_body_id', '=', $value['event_body_id'])
+                            ->first();
+
+                        $data_to_insert[$value['question'] . ' - ' . $sub_question['question']] = $answer->answer ?? '';
+                    }
+                    continue;
+                }
+
+                $answer = EventAnswers::select('table_event_evaluation.answer')
+                    ->where('table_event_evaluation.question_body_id', '=', $value['question_body_id'])
+                    ->where('table_event_evaluation.question_head_id', '=', $value['question_head_id'])
+                    ->where('table_event_evaluation.event_body_id', '=', $value['event_body_id'])
+                    ->first();
+
+                $data_to_insert[$value['question']] = $answer->answer ?? '';
+            }
+
+            $results[] = $data_to_insert;
         }
 
-        return response()->json(['head' => $data, 'body' => $all_attendees]);
+        return response()->json(['head' => $data, 'body' => $results]);
 
         // $pdf = Pdf::loadView('Training.print_training_overall', ['head' => $data])->setPaper('legal', 'portrait');
         // return $pdf->stream('training_feedback_results_overall_with_eventid_' . $event_id . '.pdf'); // ->download

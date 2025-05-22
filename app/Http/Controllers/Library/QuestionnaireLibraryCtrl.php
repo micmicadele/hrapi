@@ -57,17 +57,17 @@ class QuestionnaireLibraryCtrl extends Controller
             return response()->json(['message' => 'No data found, please try again!'], 400);
         }
 
-        $event_exists = EventHead::where('questionnaire_id', '=', $data->head_uid)
-            ->first();
-
-        if (!empty($event_exists)) {
-            return response()->json(['message' => 'Questionnaire is already being used in an event, unable to edit.'], 400);
-        }
-
         $body = QuestionnaireBody::selectRaw("*, cast(0 as bit) as is_removable")
             ->where('head_uid', '=', $data->head_uid)
             ->orderBy('order', 'asc')
             ->get();
+
+        $event_exists = EventHead::where('questionnaire_id', '=', $data->head_uid)
+            ->first();
+
+        if (!empty($event_exists)) {
+            return response()->json(['head' => $data, 'body' => $body, 'message' => 'Questionnaire is already being used in an event, unable to edit.'], 400);
+        }
 
         return response()->json(['head' => $data, 'body' => $body]);
     }
