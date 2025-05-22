@@ -478,12 +478,12 @@ class EventEvaluationCtrl extends Controller
 
         $results = [];
 
-        foreach ($all_attendees as &$value) {
+        foreach ($all_attendees as &$attendee) {
             $data_to_insert = [
-                'Name' => $value->Wname,
-                'Division' => $value->Division,
-                'Position' => $value->position,
-                'additionalComments' => $value->comments,
+                'Name' => $attendee->Wname,
+                'Division' => $attendee->Division,
+                'Position' => $attendee->position,
+                'additionalComments' => $attendee->comments ?? '',
             ];
 
             $questions = QuestionnaireBody::select(
@@ -495,10 +495,10 @@ class EventEvaluationCtrl extends Controller
                 'tbl_questionnaire_body.categoryReference',
                 DB::raw('tbl_questionnaire_body.id as question_body_id'),
                 DB::raw("'' as answer"),
-                DB::raw("'" . $value->id . "' as event_body_id"),
+                DB::raw("'" . $attendee->id . "' as event_body_id"),
                 DB::raw("tbl_questionnaire_body.head_uid as question_head_id")
             )
-                ->where('tbl_questionnaire_body.head_uid', '=', $value->questionnaire_id)
+                ->where('tbl_questionnaire_body.head_uid', '=', $attendee->questionnaire_id)
                 ->orderBy('order', 'asc')
                 ->get()
                 ->toArray();
