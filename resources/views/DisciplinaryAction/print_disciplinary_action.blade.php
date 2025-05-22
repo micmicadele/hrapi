@@ -189,7 +189,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
             </table>
 
             @if (!empty($second_violation))
-                @if ((int) mb_strlen($head->description) + (int) mb_strlen($second_violation->description) > 3000)
+                @if ((int) mb_strlen($head->description) + (int) mb_strlen($second_violation->description) > 2700)
                     <div style="page-break-after:always;"></div>
 
                     <div

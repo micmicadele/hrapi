@@ -524,7 +524,7 @@ class ManagersAttendanceCtrl extends Controller
             $pay_year = $val->year;
             $month_int = date("m", strtotime($pay_month_name));
 
-            $date_periods = $helpers->dateRangeHandler($pay_year, $month_int);
+            $date_periods = $helpers->dateRangeHandler($pay_year, $month_int - 1);
 
             $total_days_of_month = date('t', strtotime($date_periods->start_period));
 
