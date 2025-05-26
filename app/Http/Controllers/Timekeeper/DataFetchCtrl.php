@@ -889,8 +889,9 @@ class DataFetchCtrl extends Controller
                 // scenario: will check if ee filed multiple ob days
                 // this will check if the dArv is the last day of ob
                 if ($tr_date == $d2->format('Y-m-d')) {
-                    $nextday_of_d2 = $d2->setTime(0, 0);
-                    $nextday_interval = $nextday_of_d2->diff($d2);
+                    $new_Arv = clone $d2;
+                    $new_Arv = $new_Arv->setTime(0, 0);
+                    $nextday_interval = $new_Arv->diff($d2);
 
                     // if the last day hour interval is less than 4, set ob to zero
                     if ($nextday_interval->format('%h') < 4) {
