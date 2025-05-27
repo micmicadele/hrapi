@@ -51,6 +51,20 @@ header('Content-Type: text/html; charset=ISO-8859-1');
         $logo = 'eg_logo.png';
     }
 
+    function formatDescriptionForBlade($description)
+    {
+        $replacements = [
+            'â€•' => "'",
+            'â€“' => '-',
+            'â€œ' => "'",
+            'â€™' => "'",
+            "\r\n" => '<br/>',
+            "\n" => '<br/>',
+            "\r" => '<br/>',
+        ];
+
+        return str_replace(array_keys($replacements), array_values($replacements), trim($description));
+    }
 @endphp
 
 <body>
@@ -150,8 +164,8 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                 $first_chunk = '';
                 $second_chunk = '';
 
-                if ((int) mb_strlen($head->description) > 4500) {
-                    $chunks = str_split($head->description, 4500);
+                if ((int) mb_strlen($head->description) > 4070) {
+                    $chunks = str_split($head->description, 4070);
 
                     foreach ($chunks as $index => $chunk) {
                         if ($index == 0) {
@@ -163,25 +177,27 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                 }
 
             @endphp
-            @if ((int) mb_strlen($head->description) > 4500)
+            @if ((int) mb_strlen($head->description) > 4070)
                 <tr>
-                    <td width='200' colspan="3" height='15'
+                    <td width='200mm' colspan="3" height='15'
                         style="text-align:justify; font-size:13px;font-weight:bold; padding-right: 3mm; margin-top:3mm; margin-bottom:3mm;">
                         <span style="font-weight: bolder; font-size:16px!important;">PARTICULARS</span> <br />
                         {{ $head->detail }}
                         @if ($head->detail)
                             <br />
                         @endif
-                        &nbsp;&nbsp;{{ str_replace('â€•', "'", str_replace('â€“', '-', str_replace('â€œ', "'", str_replace('â€™', "'", $first_chunk)))) }}
+                        <p style="padding-left:2mm; word-wrap: break-word;">
+                            &nbsp;&nbsp;{!! formatDescriptionForBlade($first_chunk) !!}
+                        </p>
 
                     </td>
                 </tr>
 
 
         </table>
-        <footer>
+        <footer style="bottom:-10px">
             <table class="page_footer" style="width: 100%; font-size:12px;">
-                <tr>
+                <tr style="border-top:1px solid black;">
                     <td colspan="2" style='text-align: left; width: 50%; font-size:9px;'><b>Run
                             date:<?php
                             echo date('j-F Y h:i a'); ?></b></td>
@@ -199,31 +215,28 @@ header('Content-Type: text/html; charset=ISO-8859-1');
     <div id="table-container" style="position: relative; top:35mm; bottom:0mm; width:200mm;">
         <table width="100%" style="border: 1px dotted black;">
             <tr>
-                <td width='200' colspan="3" height='15'
+                <td width='200mm' colspan="3" height='15'
                     style="text-align:justify; font-size:13px;font-weight:bold; padding-right: 3mm; margin-top:3mm; margin-bottom:3mm;">
                     <span style="font-weight: bolder; font-size:16px!important;">PARTICULARS</span> <br />
-                    {{ $head->detail }}
-                    @if ($head->detail)
-                        <br />
-                    @endif
-                    <p style="padding-left:2mm;">
-                        &nbsp;&nbsp;{{ str_replace('â€•', "'", str_replace('â€“', '-', str_replace('â€œ', "'", str_replace('â€™', "'", $second_chunk)))) }}
+
+                    <p style="padding-left:2mm; word-wrap: break-word;">
+                        &nbsp;&nbsp;{!! formatDescriptionForBlade($second_chunk) !!}
                     </p>
                 </td>
             </tr>
         @else
             <tr>
-                <td width='200' colspan="3" height='15'
+                <td width='200mm' colspan="3" height='15'
                     style="text-align:justify; font-size:13px;font-weight:bold; padding-right: 3mm; margin-top:3mm; margin-bottom:3mm;">
                     <span style="font-weight: bolder; font-size:16px!important;">PARTICULARS</span> <br />
                     {{ $head->detail }}
                     @if ($head->detail)
                         <br />
                     @endif
-                    <p style="padding-left:2mm;">
-                        &nbsp;&nbsp;{{ str_replace('â€•', "'", str_replace('â€“', '-', str_replace('â€œ', "'", str_replace('â€™', "'", trim($head->description))))) }}
+                    <p style="padding-left:2mm; word-wrap: break-word;">
+                        {!! formatDescriptionForBlade($head->description) !!}
                     </p>
-                </td>
+
             </tr>
             @endif
             <tr>
@@ -259,9 +272,9 @@ header('Content-Type: text/html; charset=ISO-8859-1');
 
         @if (!empty($second_violation))
             @if (
-                (int) mb_strlen((int) mb_strlen($head->description) > 4500 ? $second_chunk : $head->description) +
+                (int) mb_strlen((int) mb_strlen($head->description) > 4070 ? $second_chunk : $head->description) +
                     (int) mb_strlen($second_violation->description) >
-                    3000)
+                    4000)
                 <div style="page-break-after:always;"></div>
 
                 <div
@@ -296,15 +309,15 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                     </td>
                 </tr>
                 <tr>
-                    <td width='200' colspan="3" height='15'
+                    <td width='200mm' colspan="3" height='15'
                         style="text-align:justify; font-size:13px;font-weight:bold; padding-right: 3mm; margin-top:3mm; margin-bottom:3mm;">
                         <span style="font-weight: bolder; font-size:16px!important;">PARTICULARS</span> <br />
                         {{ $second_violation->detail }}
                         @if ($second_violation->detail)
                             <br />
                         @endif
-                        <p style="padding-left:2mm;">
-                            &nbsp;&nbsp;{{ str_replace('â€•', "'", str_replace('â€“', '-', str_replace('â€œ', "'", str_replace('â€™', "'", $second_violation->description)))) }}
+                        <p style="padding-left:2mm; word-wrap: break-word;">
+                            &nbsp;&nbsp;{!! formatDescriptionForBlade($second_violation->description) !!}
                         </p>
                     </td>
                 </tr>
@@ -340,8 +353,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
     </div>
 
 
-    <footer
-        style="{{ str_contains($head->penalty, 'SUSPENSION') ? 'position: fixed; bottom: 20px;' : 'bottom:-10px' }}">
+    <footer style="{!! str_contains($head->penalty, 'SUSPENSION') ? 'position: fixed; bottom: 20px;' : 'bottom:-10px' !!}">
         <table class="page_footer" style="width: 100%; font-size:12px;">
 
             @if (str_contains($head->penalty, 'SUSPENSION'))
