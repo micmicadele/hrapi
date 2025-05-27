@@ -12,6 +12,8 @@ use App\Models\Libraries\LBUsers;
 use App\Models\Libraries\PayingCompany;
 use App\Models\Libraries\Position;
 use App\Models\Libraries\TimeSchedLibrary;
+use App\Models\Libraries\ViolationPenalty;
+use App\Models\Libraries\ViolationTypes;
 use App\Models\Other\Menu;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\tEmployee;
@@ -48,6 +50,20 @@ class LibraryCtrl extends Controller
             ->get();
 
         return response()->json($branches);
+    }
+
+    public function getViolationTypes()
+    {
+        $data = ViolationTypes::get();
+
+        return response()->json($data);
+    }
+
+    public function getDAPenalties()
+    {
+        $data = ViolationPenalty::get();
+
+        return response()->json($data);
     }
 
     public function getDepartments()

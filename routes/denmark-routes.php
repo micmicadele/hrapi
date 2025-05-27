@@ -234,7 +234,9 @@ Route::group(
         Route::get('/summary-report/{EmpID}/{start_date}/{end_date}', [DisciplinaryActionCtrl::class, 'summaryOfViolations']);
         Route::get('/details/{vid}/{vdate}/{empid}', [DisciplinaryActionCtrl::class, 'getPreviousViolations']);
         Route::get('/print/{id}/{UserID}', [DisciplinaryActionCtrl::class, 'printViolation']);
+        Route::get('/fetch/{EmpID}', [DisciplinaryActionCtrl::class, 'getEmployeeViolations']);
         Route::get('/{year}', [DisciplinaryActionCtrl::class, 'index']);
+        Route::post('/save-da', [DisciplinaryActionCtrl::class, 'store']);
         Route::post('/extract', [DisciplinaryActionCtrl::class, 'extractForDA']);
         Route::patch('/update/{id}', [DisciplinaryActionCtrl::class, 'update']);
     }
@@ -792,6 +794,9 @@ Route::group(
 Route::group(
     ['prefix' => 'utility/libraries'],
     function () {
+
+        //notif db
+        Route::get('/notifications/dashboard/{empid}/{type}', [NotificationsCtrl::class, 'index']);
         //training and eval
         Route::post('/get-branch-employees', [LibraryCtrl::class, 'getEmployeesOfMultiBranch']);
         Route::post('/extract-excel-file', [HelpersCtrl::class, 'extractExcel']);
@@ -840,10 +845,11 @@ Route::group(
         Route::get('/trainors', [TrainingDirectoryCtrl::class, 'index']);
         //notif
         Route::get('/notifications/{empid}', [NotificationsCtrl::class, 'index']);
-        //notif db
-        Route::get('/notifications/dashboard/{empid}/{type}', [NotificationsCtrl::class, 'index']);
         //mark notif as read
         Route::get('/notifications/read/{empid}', [NotificationsCtrl::class, 'seenNotif']);
+        //disciplinary action
+        Route::get('/da-violations', [LibraryCtrl::class, 'getViolationTypes']);
+        Route::get('/da-penalties', [LibraryCtrl::class, 'getDAPenalties']);
 
         // Route::post('/image-src/save', [HelpersCtrl::class, 'saveImages']);
     }
