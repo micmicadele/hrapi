@@ -164,8 +164,8 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                 $first_chunk = '';
                 $second_chunk = '';
 
-                if ((int) mb_strlen($head->description) > 4070) {
-                    $chunks = str_split($head->description, 4070);
+                if ((int) mb_strlen($head->description) > 4050) {
+                    $chunks = str_split($head->description, 4050);
 
                     foreach ($chunks as $index => $chunk) {
                         if ($index == 0) {
@@ -177,7 +177,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                 }
 
             @endphp
-            @if ((int) mb_strlen($head->description) > 4070)
+            @if ((int) mb_strlen($head->description) > 4050)
                 <tr>
                     <td width='200mm' colspan="3" height='15'
                         style="text-align:justify; font-size:13px;font-weight:bold; padding-right: 3mm; margin-top:3mm; margin-bottom:3mm;">
@@ -186,7 +186,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                         @if ($head->detail)
                             <br />
                         @endif
-                        <p style="padding-left:2mm; word-wrap: break-word;">
+                        <p style="padding-left:2mm; word-wrap:normal;">
                             &nbsp;&nbsp;{!! formatDescriptionForBlade($first_chunk) !!}
                         </p>
 
@@ -219,7 +219,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                     style="text-align:justify; font-size:13px;font-weight:bold; padding-right: 3mm; margin-top:3mm; margin-bottom:3mm;">
                     <span style="font-weight: bolder; font-size:16px!important;">PARTICULARS</span> <br />
 
-                    <p style="padding-left:2mm; word-wrap: break-word;">
+                    <p style="padding-left:2mm; word-wrap: normal;">
                         &nbsp;&nbsp;{!! formatDescriptionForBlade($second_chunk) !!}
                     </p>
                 </td>
@@ -233,7 +233,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                     @if ($head->detail)
                         <br />
                     @endif
-                    <p style="padding-left:2mm; word-wrap: break-word;">
+                    <p style="padding-left:2mm; word-wrap: normal;">
                         {!! formatDescriptionForBlade($head->description) !!}
                     </p>
 
@@ -272,7 +272,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
 
         @if (!empty($second_violation))
             @if (
-                (int) mb_strlen((int) mb_strlen($head->description) > 4070 ? $second_chunk : $head->description) +
+                (int) mb_strlen((int) mb_strlen($head->description) > 4050 ? $second_chunk : $head->description) +
                     (int) mb_strlen($second_violation->description) >
                     4000)
                 <div style="page-break-after:always;"></div>
@@ -316,7 +316,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                         @if ($second_violation->detail)
                             <br />
                         @endif
-                        <p style="padding-left:2mm; word-wrap: break-word;">
+                        <p style="padding-left:2mm; word-wrap: normal;">
                             &nbsp;&nbsp;{!! formatDescriptionForBlade($second_violation->description) !!}
                         </p>
                     </td>
