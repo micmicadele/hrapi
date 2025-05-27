@@ -164,8 +164,8 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                 $first_chunk = '';
                 $second_chunk = '';
 
-                if ((int) mb_strlen($head->description) > 3800) {
-                    $chunks = str_split($head->description, 3800);
+                if ((int) mb_strlen($head->description) > 3600) {
+                    $chunks = str_split($head->description, 3600);
 
                     foreach ($chunks as $index => $chunk) {
                         if ($index == 0) {
@@ -177,7 +177,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                 }
 
             @endphp
-            @if ((int) mb_strlen($head->description) > 3800)
+            @if ((int) mb_strlen($head->description) > 3600)
                 <tr>
                     <td width='200mm' colspan="3" height='15'
                         style="text-align:justify; font-size:13px;font-weight:bold; padding-right: 3mm; margin-top:3mm; margin-bottom:3mm;">
@@ -272,7 +272,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
 
         @if (!empty($second_violation))
             @if (
-                (int) mb_strlen((int) mb_strlen($head->description) > 3800 ? $second_chunk : $head->description) +
+                (int) mb_strlen((int) mb_strlen($head->description) > 3600 ? $second_chunk : $head->description) +
                     (int) mb_strlen($second_violation->description) >
                     4000)
                 <div style="page-break-after:always;"></div>
