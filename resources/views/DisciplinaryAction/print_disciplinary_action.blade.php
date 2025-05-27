@@ -148,17 +148,66 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                         {{ $head->datefiled }}
                     </td>
                 </tr>
-                <tr>
-                    <td width='40mm' height='15' style="text-align:left; font-size:13px; font-weight:bold;">
-                        Particulars</th>
-                    <td width='15mm' height='15' style="text-align:center; font-size:13px; ">:</td>
-                    <td width='145mm' height='15'
-                        style="text-align:justify; font-size:13px;font-weight:bold; padding-right: 3mm;">
-                        {{ $head->detail }} <br />
-                        &nbsp;&nbsp;{{ str_replace('â€•', "'", str_replace('â€“', '-', str_replace('â€œ', "'", str_replace('â€™', "'", $head->description)))) }}
+                @php
+                    $first_chunk = '';
+                    $second_chunk = '';
 
-                    </td>
-                </tr>
+                    if ((int) mb_strlen($head->description) > 2500) {
+                        $chunks = str_split($head->description, 2500);
+
+                        foreach ($chunks as $index => $chunk) {
+                            if ($index == 0) {
+                                $first_chunk = $chunk;
+                            } else {
+                                $second_chunk = $chunk;
+                            }
+                        }
+                    }
+
+                @endphp
+                @if ((int) mb_strlen($head->description) > 2500)
+                    <tr>
+                        <td width='40mm' height='15' style="text-align:left; font-size:13px; font-weight:bold;">
+                            Particulars</th>
+                        <td width='15mm' height='15' style="text-align:center; font-size:13px; ">:</td>
+                        <td width='145mm' height='15'
+                            style="text-align:justify; font-size:13px;font-weight:bold; padding-right: 3mm;">
+                            {{ $head->detail }} <br />
+                            &nbsp;&nbsp;{{ str_replace('â€•', "'", str_replace('â€“', '-', str_replace('â€œ', "'", str_replace('â€™', "'", $first_chunk)))) }}
+
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td colspan="3">
+                            <div style="page-break-after:always;"></div>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td width='40mm' height='15' style="text-align:left; font-size:13px; font-weight:bold;">
+                            Particulars</th>
+                        <td width='15mm' height='15' style="text-align:center; font-size:13px; ">:</td>
+                        <td width='145mm' height='15'
+                            style="text-align:justify; font-size:13px;font-weight:bold; padding-right: 3mm;">
+                            {{ $head->detail }} <br />
+                            &nbsp;&nbsp;{{ str_replace('â€•', "'", str_replace('â€“', '-', str_replace('â€œ', "'", str_replace('â€™', "'", $second_chunk)))) }}
+
+                        </td>
+                    </tr>
+                @else
+                    <tr>
+                        <td width='40mm' height='15' style="text-align:left; font-size:13px; font-weight:bold;">
+                            Particulars</th>
+                        <td width='15mm' height='15' style="text-align:center; font-size:13px; ">:</td>
+                        <td width='145mm' height='15'
+                            style="text-align:justify; font-size:13px;font-weight:bold; padding-right: 3mm;">
+                            {{ $head->detail }} <br />
+                            &nbsp;&nbsp;{{ str_replace('â€•', "'", str_replace('â€“', '-', str_replace('â€œ', "'", str_replace('â€™', "'", trim($head->description))))) }}
+
+                        </td>
+                    </tr>
+                @endif
                 <tr>
                     <td width='40mm' height='15' style="text-align:left; font-size:13px; font-weight:bold;">Penalty
                         </th>
@@ -169,7 +218,8 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                     </td>
                 </tr>
                 <tr>
-                    <td width='40mm' height='15' style="text-align:left; font-size:13px; font-weight:bold;">Date(s)
+                    <td width='40mm' height='15' style="text-align:left; font-size:13px; font-weight:bold;">
+                        Date(s)
                         of Suspension</th>
                     <td width='15mm' height='15' style="text-align:center; font-size:13px; ">:</td>
                     <td width='145mm' height='15'
@@ -178,7 +228,8 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                     </td>
                 </tr>
                 <tr>
-                    <td width='40mm' height='15' style="text-align:left; font-size:13px; font-weight:bold;">Remarks
+                    <td width='40mm' height='15' style="text-align:left; font-size:13px; font-weight:bold;">
+                        Remarks
                         </th>
                     <td width='15mm' height='15' style="text-align:center; font-size:13px; ">:</td>
                     <td width='145mm' height='15'
@@ -189,7 +240,10 @@ header('Content-Type: text/html; charset=ISO-8859-1');
             </table>
 
             @if (!empty($second_violation))
-                @if ((int) mb_strlen($head->description) + (int) mb_strlen($second_violation->description) > 2500)
+                @if (
+                    (int) mb_strlen((int) mb_strlen($head->description) > 2500 ? $second_chunk : $head->description) +
+                        (int) mb_strlen($second_violation->description) >
+                        2500)
                     <div style="page-break-after:always;"></div>
 
                     <div
