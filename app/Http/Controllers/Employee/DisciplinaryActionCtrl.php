@@ -79,51 +79,31 @@ class DisciplinaryActionCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
+        //check if violation is served to prevent update
+        $violation = EmployeeViolations::where('UniqueId', $request->UniqueId)
+            ->whereNotNull('memoserved')
+            ->first();
+
+        if (!empty($violation)) {
+            return response()->json(['message' => 'This Disciplinary Action has already been served! Data was not saved.'], 400);
+        }
+
         $is_duplicate = $this->checkIfDuplicate((object) $request->all(), $request?->UniqueId);
 
         if ($is_duplicate) {
-            return response()->json(['message' => 'This Disciplinary action is already filed.'], 400);
+            return response()->json(['message' => 'This Disciplinary action is already filed. Data was not saved!'], 400);
         }
 
         try {
             DB::connection('sqlsrv')->beginTransaction();
 
             $request['empid'] = $request->Employee;
-            $request['datefiled'] = date('Y-m-d');
+            $request['datefiled'] = date('Y-m-d H:i');
 
-            $violations = EmployeeViolations::updateOrCreate(
+            EmployeeViolations::updateOrCreate(
                 ['UniqueId' => $request->UniqueId],
                 $request->all()
             );
-
-            // if ($violations) {
-            //     if ($request->susdates !== '') {
-            //         $sus_date = explode(',', $request->susdates);
-
-            //         foreach ($sus_date as $date) {
-            //             $date_of_sus = date('Y-m-d', strtotime($date));
-
-            //             $is_already_filed = EmployeeSuspensions::select('headuid')
-            //                 ->whereDate('dFrom', $date_of_sus)
-            //                 ->whereDate('dTo', $date_of_sus)
-            //                 ->where('done', 0)
-            //                 ->where('empid', '=', $request->empid)
-            //                 ->where('headuid', $violations->UniqueId)
-            //                 ->get();
-
-            //             if (count($is_already_filed) == 0) {
-            //                 EmployeeSuspensions::create([
-            //                     'empid' => $request->empid,
-            //                     'dFom' => $date_of_sus,
-            //                     'dTo' => $date_of_sus,
-            //                     'done' => 0,
-            //                     'headuid' => $violations->UniqueId,
-            //                 ]);
-            //             }
-            //         }
-            //     }
-            // }
-
 
             $history_data = (object) [
                 'program_name' => 'HRv2 Disciplinary Action',
@@ -150,9 +130,17 @@ class DisciplinaryActionCtrl extends Controller
      */
     public function show(string $id)
     {
-        $violations = EmployeeViolations::find($id);
+        try {
+            $violations = EmployeeViolations::find($id);
 
-        return response()->json($violations);
+            if (empty($violations)) {
+                return response()->json(['message' => 'Violation not found!'], 404);
+            }
+
+            return response()->json($violations);
+        } catch (\Exception $e) {
+            return response()->json(['message' => $e->getMessage()], 400);
+        }
     }
 
     /**
@@ -161,15 +149,28 @@ class DisciplinaryActionCtrl extends Controller
     public function update(Request $request, string $id)
     {
         try {
-            DB::transaction(function () use ($request, $id) {
+            DB::connection('sqlsrv')->beginTransaction();
 
-                $violations = EmployeeViolations::find($id);
+            $violations = EmployeeViolations::find($id);
 
-                $violations->update(['cancel' => $request->cancel, 'cancelby' => $request->UserID]);
-            });
+            if (empty($violations)) {
+                return response()->json(['message' => 'Violation not found!'], 404);
+            }
 
+            if ($violations->cancel == 1) {
+                return response()->json(['message' => 'This Disciplinary Action has already been cancelled!'], 400);
+            }
+
+            if ($violations->memoserved !== null && $violations->memoserved !== '') {
+                return response()->json(['message' => 'This Disciplinary Action has already been served!'], 400);
+            }
+
+            $violations->update(['cancel' => $request->cancel, 'cancelby' => $request->UserID]);
+
+            DB::connection('sqlsrv')->commit();
             return response()->json(['message' => "Disciplinary Action has been cancelled!"]);
         } catch (\Exception $e) {
+            DB::connection('sqlsrv')->rollBack();
             return response()->json(['message' => $e->getMessage()], 400);
         }
     }
@@ -354,6 +355,11 @@ class DisciplinaryActionCtrl extends Controller
             'received' => $helper->getEmployeeDetails($head->empid),
         ];
 
+        if ($head->memoserved === null || $head->memoserved === '') {
+            EmployeeViolations::where('UniqueId', $id)
+                ->update(['memoserved' => date('Y-m-d H:i:s')]);
+        }
+
         $pdf = Pdf::loadView('DisciplinaryAction.print_disciplinary_action', ['head' => $head, 'second_violation' => $second_violation, 'signatories' => $signatories])->setPaper('legal', 'portrait');
         return $pdf->stream("DISCIPLINARY_ACTION_REPORT_" . $UserID . "_" . $id . ".pdf");
     }
@@ -432,7 +438,6 @@ class DisciplinaryActionCtrl extends Controller
 
     public function getTardiness($details)
     {
-
         $select_cols = $details?->table . "trdate,
                 COALESCE(" . $details?->table . ".late, 0) as late,
                 COALESCE(" . $details?->table . ".sus, 0) as sus,

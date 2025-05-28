@@ -234,6 +234,7 @@ Route::group(
         Route::get('/summary-report/{EmpID}/{start_date}/{end_date}', [DisciplinaryActionCtrl::class, 'summaryOfViolations']);
         Route::get('/details/{vid}/{vdate}/{empid}', [DisciplinaryActionCtrl::class, 'getPreviousViolations']);
         Route::get('/print/{id}/{UserID}', [DisciplinaryActionCtrl::class, 'printViolation']);
+        Route::get('/show-da/{id}', [DisciplinaryActionCtrl::class, 'show']);
         Route::get('/fetch/{EmpID}', [DisciplinaryActionCtrl::class, 'getEmployeeViolations']);
         Route::get('/{year}', [DisciplinaryActionCtrl::class, 'index']);
         Route::post('/save-da', [DisciplinaryActionCtrl::class, 'store']);
