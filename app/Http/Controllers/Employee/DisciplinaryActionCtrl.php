@@ -182,9 +182,9 @@ class DisciplinaryActionCtrl extends Controller
             ->whereDate('vdate', '=', $violation->vdate)
             ->where('vid', '=', $violation->vid)
             ->where('UniqueId', '!=', $id)
-            ->get();
+            ->first();
 
-        if (count($is_existing) > 0) {
+        if (!empty($is_existing)) {
             return true;
         }
 

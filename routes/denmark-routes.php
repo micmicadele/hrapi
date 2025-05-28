@@ -391,6 +391,8 @@ Route::group(
 Route::group(
     ['prefix' => 'reports/work-accident-report'],
     function () {
+        Route::get('/print-wair-employees/{id}', [WAIRCtrl::class, 'printWAIREmployees']);
+        Route::get('/print-wair-a/{id}', [WAIRCtrl::class, 'printWAIR']);
         Route::get('/show/{id}', [WAIRCtrl::class, 'show']);
         Route::get('/{year}', [WAIRCtrl::class, 'index']);
         Route::delete('/delete/{id}', [WAIRCtrl::class, 'delete']);
