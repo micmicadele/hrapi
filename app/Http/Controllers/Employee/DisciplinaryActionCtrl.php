@@ -94,6 +94,7 @@ class DisciplinaryActionCtrl extends Controller
             return response()->json(['message' => 'This Disciplinary action is already filed. Data was not saved!'], 400);
         }
 
+
         try {
             DB::connection('sqlsrv')->beginTransaction();
 

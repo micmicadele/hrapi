@@ -100,7 +100,6 @@ class WAIRCtrl extends Controller
 
         $pdf = Pdf::loadView('WAIR.wair-form', ['data' => $data])->setPaper('legal', 'portrait');
         return $pdf->stream("WAIR_FORM_A_" . date('mdY') . ".pdf"); // ->download
-
     }
 
     public function printWAIREmployees($id)
@@ -122,6 +121,5 @@ class WAIRCtrl extends Controller
 
         $pdf = Pdf::loadView('WAIR.wair-employees', ['data' => $data])->setPaper('legal', 'landscape');
         return $pdf->stream("WAIR_FORM_EMPLOYEES_" . date('mdY') . ".pdf"); // ->download
-
     }
 }
