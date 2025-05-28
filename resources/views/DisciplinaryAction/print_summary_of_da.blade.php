@@ -194,7 +194,7 @@
                             $row_count += $to_add;
                         @endphp
                         <td width="40%">
-                            {{ $item->description }} {{ $row_count }}
+                            {{ $item->description }}
                         </td>
                         <td width="10%" style="text-align: center;">
                             {{ $item->penalty }}
@@ -213,7 +213,7 @@
                         </tr>
                         <tr>
                             <th width="10%">
-                                Offense Date {{ $row_count }}
+                                Offense Date
                             </th>
                             <th width="20%">
                                 Violation
