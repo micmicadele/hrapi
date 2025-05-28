@@ -2749,8 +2749,11 @@ class ComputationCtrl extends Controller
 
                         if ($isRestDay || $isHoliday) {
                             $is_night_diff = $this->isBetweenNightDiff($date1->format('Y-m-d H:i')) == true || $this->isBetweenNightDiff($date2->format('Y-m-d H:i')) == true ? "ND" : null;
+
+                            // remove this because computation of overtime by schedule nextday out is not necessary here
+                            // need lang lowest time_from and highest time_to
                             // check if next day out
-                            if ($nextDay) $is_night_diff = "ND";
+                            // if ($nextDay) $is_night_diff = "ND";
                             $totalOt = $this->computeFullOT($date1, $date2, $is_night_diff, $required_logs, $isHoliday);
                         } else {
 
@@ -3799,7 +3802,10 @@ class ComputationCtrl extends Controller
         $time = $date->format('H:i');
         $hour = $date->format('H');
 
-        if ($time >= "22:15" && $date->format('H') == "22") {
+        // lowest dapat
+        // scenario; 'di consider as night diff
+        // 1. from: 1pm --- to: 22:05
+        if ($time <= "22:15" && $date->format('H') == "22") {
             return false;
         }
 
