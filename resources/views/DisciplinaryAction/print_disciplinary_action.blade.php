@@ -160,75 +160,11 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                     {{ $head->datefiled }}
                 </td>
             </tr>
-            @php
-                $first_chunk = '';
-                $second_chunk = '';
-
-                if ((int) mb_strlen($head->description) > 3600) {
-                    $chunks = str_split($head->description, 3600);
-
-                    foreach ($chunks as $index => $chunk) {
-                        if ($index == 0) {
-                            $first_chunk = $chunk;
-                        } else {
-                            $second_chunk = $chunk;
-                        }
-                    }
-                }
-
-            @endphp
-            @if ((int) mb_strlen($head->description) > 3600)
-                <tr>
-                    <td width='200mm' colspan="3" height='15'
-                        style="text-align:justify; font-size:13px;font-weight:bold; padding-right: 3mm; margin-top:3mm; margin-bottom:3mm;">
-                        <span style="font-weight: bolder; font-size:16px!important;">PARTICULARS</span> <br />
-                        {{ $head->detail }}
-                        @if ($head->detail)
-                            <br />
-                        @endif
-                        <p style="padding-left:2mm; word-wrap:normal;">
-                            &nbsp;&nbsp;{!! formatDescriptionForBlade($first_chunk) !!}
-                        </p>
-
-                    </td>
-                </tr>
-
-
-        </table>
-        <footer style="bottom:-10px">
-            <table class="page_footer" style="width: 100%; font-size:12px;">
-                <tr style="border-top:1px solid black;">
-                    <td colspan="2" style='text-align: left; width: 50%; font-size:9px;'><b>Run
-                            date:<?php
-                            echo date('j-F Y h:i a'); ?></b></td>
-                    <td colspan="2" style='text-align: right; width: 25%; font-size:9px;'><strong
-                            class="page-number"></strong></td>
-                </tr>
-            </table>
-        </footer>
-    </div>
-
-
-
-    <div style="page-break-after:always;"></div>
-
-    <div id="table-container" style="position: relative; top:35mm; bottom:0mm; width:200mm;">
-        <table width="100%" style="border: 1px dotted black;">
+     
             <tr>
                 <td width='200mm' colspan="3" height='15'
-                    style="text-align:justify; font-size:13px;font-weight:bold; padding-right: 3mm; margin-top:3mm; margin-bottom:3mm;">
-                    <span style="font-weight: bolder; font-size:16px!important;">PARTICULARS</span> <br />
-
-                    <p style="padding-left:2mm; word-wrap: normal;">
-                        &nbsp;&nbsp;{!! formatDescriptionForBlade($second_chunk) !!}
-                    </p>
-                </td>
-            </tr>
-        @else
-            <tr>
-                <td width='200mm' colspan="3" height='15'
-                    style="text-align:justify; font-size:13px;font-weight:bold; padding-right: 3mm; margin-top:3mm; margin-bottom:3mm;">
-                    <span style="font-weight: bolder; font-size:16px!important;">PARTICULARS</span> <br />
+                    style="text-align:justify; font-size:12px;font-weight:bold; padding-right: 3mm; margin-top:3mm; margin-bottom:3mm;">
+                    <span style="font-weight: bolder; font-size:14px!important;">PARTICULARS</span> <br />
                     {{ $head->detail }}
                     @if ($head->detail)
                         <br />
@@ -236,9 +172,9 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                     <p style="padding-left:2mm; word-wrap: normal;">
                         {!! formatDescriptionForBlade($head->description) !!}
                     </p>
-
+              
             </tr>
-            @endif
+        
             <tr>
                 <td width='40mm' height='15' style="text-align:left; font-size:13px; font-weight:bold;">Penalty
                     </th>
@@ -272,7 +208,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
 
         @if (!empty($second_violation))
             @if (
-                (int) mb_strlen((int) mb_strlen($head->description) > 3600 ? $second_chunk : $head->description) +
+                (int) mb_strlen( $head->description) +
                     (int) mb_strlen($second_violation->description) >
                     4000)
                 <div style="page-break-after:always;"></div>

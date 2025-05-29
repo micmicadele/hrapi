@@ -177,7 +177,23 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                         {!! formatDescriptionForBlade($head->description) !!}
                     </p>
             </tr>
-
+            @php 
+            $broken_page_from_first = false;
+            @endphp
+            @if(mb_strlen($head->description) >= 4000)
+            
+            @php 
+            $broken_page_from_first = true;
+            @endphp
+                </table></div>
+                <div style="page-break-after: always;"></div>
+                <div id="table-container" style="position: relative; top:37mm; bottom:0mm; width:200mm;">
+        <div
+            style="width: 70mm; border:1px solid black; text-align:center; background-color:#e0dede; font-size:14px; font-weight:bold;">
+            <label style='color:#000000'>DETAILS OF OFFENSE</label>
+        </div>
+        <table width="100%" style="border: 1px dotted black;">
+            @endif
             <tr>
                 <td width='40mm' height='15' style="text-align:left; font-size:13px; font-weight:bold;">
                     Violation </td>
@@ -221,7 +237,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
         </table>
 
         @if (!empty($second_violation))
-            @if ((int) mb_strlen($head->description) + (int) mb_strlen($second_violation->description) > 4000)
+            @if ((int) mb_strlen($head->description) + (int) mb_strlen($second_violation->description) >= ($broken_page_from_first == false ? 4000 : 8000))
                 <div style="page-break-after:always;"></div>
 
                 <div
