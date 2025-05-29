@@ -94,7 +94,6 @@ class DisciplinaryActionCtrl extends Controller
             return response()->json(['message' => 'This Disciplinary action is already filed. Data was not saved!'], 400);
         }
 
-
         try {
             DB::connection('sqlsrv')->beginTransaction();
 
@@ -359,10 +358,12 @@ class DisciplinaryActionCtrl extends Controller
         if ($head->memoserved === null || $head->memoserved === '') {
             EmployeeViolations::where('UniqueId', $id)
                 ->update(['memoserved' => date('Y-m-d H:i:s')]);
+
+            $head->memoserved = date('Y-m-d H:i:s');
         }
 
-        $pdf = Pdf::loadView('DisciplinaryAction.print_disciplinary_action', ['head' => $head, 'second_violation' => $second_violation, 'signatories' => $signatories])->setPaper('legal', 'portrait');
-        return $pdf->stream("DISCIPLINARY_ACTION_REPORT_" . $UserID . "_" . $id . ".pdf");
+        $pdf = Pdf::loadView('DisciplinaryAction.print_disciplinary_action_new', ['head' => $head, 'second_violation' => $second_violation, 'signatories' => $signatories])->setPaper('legal', 'portrait');
+        return $pdf->stream("DISCIPLINARY_ACTION_REPORT_" . $head->empid . "_" . $id . ".pdf");
     }
 
     public function getCompanyApprover($company, $empid)
