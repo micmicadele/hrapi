@@ -59,7 +59,7 @@
             <table width="100%" style='font-size:9px; position:relative; margin-left: 24px;'>
                 <tr>
                     <td style="font-weight:bold;">
-                        {{ $head->Sex == 'Male' ? 'GINOONG' : 'BINIBINING' }}
+                        {{ $head->Sex == 'Male' ? 'G.' : 'Bb.' }}
                         {{ $head->Fname . ' ' . $head->Mname . ' ' . $head->Lname }}
                     </td>
                     <td style="padding-top: 0; text-align:right; font-weight:bold; ">
@@ -67,100 +67,65 @@
                     </td>
                 </tr>
                 <tr>
-                    <td>
-                        {{ $head->Positn }} <br />
+                    <td> {{ date('F d, Y', strtotime($head->encoded_date)) }}<br />
+                        <b>{{ $head->Positn }}</b> <br />
                         {{ $head->Division }}
                     </td>
                 </tr>
             </table>
 
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
-                {{ $head->Sex == 'Male' ? 'Ginoong' : 'Binibining' }}
+                {{ $head->Sex == 'Male' ? 'Mahal na G./Gng.' : 'Mahal na Bb.' }}
                 {{ mb_convert_case(mb_strtolower($head->Lname, 'UTF-8'), MB_CASE_TITLE, 'UTF-8') . ', ' }}
             </p>
 
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
-                Ito ay tungkol sa pagtanggap namin sa iyong {{ $head->separatereason }} sa tungkulin bilang <b>
-                    {{ $head->Positn }}</b>
-                ng {{ $head->Division }}, epektibo ang ika-huling araw sa iyong trabaho sa
-                <b> {{ date('F d, Y', strtotime($head->separatedate)) }}.</b> Ito ay sasailalim sa paglilinaw ng iyong
-                mga pananagutan sa kumpanya.
+                Pinababatid na ang kumpanya ay natanggap ang inyong liham ng pagbibitiw na may petsang <b>
+                    {{ date('F d, Y', strtotime($head->separatedate)) }}</b>, na isinumite sa HRMD noong
+                <b>{{ date('F d, Y', strtotime($head->encoded_date)) }} </b>. Ang kumpanya ay tinatanggap ang inyong
+                pagbibitiw bilang <b style="text-decoration:underline;"> {{ $head->Positn }}</b> epektibo sa pagtatapos
+                ng oras ng opisina sa <b>
+                    {{ date('F d, Y', strtotime($head->separatedate)) }}</b>.
+
             </p>
 
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
-                Maaari lamang na ibalik ang mga sumusunod sa HR Department:
+                Sa pangyayaring ito, mangyaring isauli ang mga sumusunod na bagay sa HR Department sa inyong huling
+                araw:
             </p>
             {{-- di ko alam kung kung static din ito --}}
-            <ol type="1" style="text-align: justify; margin-left: 28px; width:182mm;">
-                <li>Company I.D.</li>
-                <li>HMO I.D. (if any)</li>
-                <li>Company Uniform (if any)</li>
-            </ol>
+            <ul style="text-align: justify; margin-left: 28px; width:182mm;">
+                <li>I.D ng Kumpanya</li>
+                <li>I.D ng HMO (kung mayron)</li>
+                <li>Uniporme ng Kumpanya (kung mayron)</li>
+            </ul>
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
-                Mangyaring mapaalalahanan na ikaw ay nararapat paring pumasok sa trabaho sa huling <b>
-                    {{ $head->notice }} araw </b>
-                bago ang bisa ng iyong {{ $head->separatereason }} sa trabaho. Anumang hiling na mahabang pagliban ay
-                hindi papayagan
-                maliban na lamang kung mayroong pahintulot ng <i> management </i>. <b>Ang hindi pag-ulat sa trabaho ay
-                    magbigbigay-karapatan sa kumpanya na magbawas ng kabuuang halaga hanggang kalahati ng iyong suweldo
-                    mula
-                    sa iyong matatanggap na <i> final pay </i> at mga angkop na katulad ng anyo ng parusa.</b> Ang
-                kumpanya ay
-                maaring gumawa ng aksyon kung mayroon mang pinsalang maiwan o matuklasan na labag sa kapakanan ng ating
-                kumpanya.
+                Ang lahat ng inyong mga pananagutan, kasama ang mga rekord, gamit sa opisina, at kagamitan na nasa
+                ilalim ng inyong pangangalaga, ay kailangang mailipat gamit ang IPMS. Ang mga hindi natapos na gawain ay
+                kailangan ilipat sa pamamahala ng taong itatalaga ng iyong superyor. Upang maiwasan ang mga pagkaantala,
+                mangyaring maglagay ng inyong pirma sa nakalaang espasyo sa ibaba. Maaari kayong makipag-ugnayan sa
+                anumang kaugnay na mga usapin sa HR Department.
             </p>
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
-                <b>
-                    Kasunod nito, ang lahat ng iyong pananagutan at pangangalaga tulad ng mga dokumento at gamit
-                    pang-opisina ay maaari lamang na ilipat / iendorso gamit ang <i> IPMS sa tulong ng supervisor </i>,
-                    habang ang mga hindi pa natatapos na gawain ay dapat ihabilin at tanggapin ng kung sino man ang
-                    maatasan na magpatuloy nito.
-                </b>
-                Upang maiwasan ang pagkaka-antala, mangyaring pumirma sa itaas ng pangalan na makikita sa ilalim na
-                bahagi nitong sulat. Maaring magtanong sa Personnel department kung mayroon mang mga katanungan ukol sa
-                mga nasaad.
-            </p>
-            <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
-                Ang iyong
-                <b>
-                    <i>Certificate of Employment, Certificate of Contribution and copy of your loans</i>
-                </b>
-                (kung mayroon man) ay ibibigay kasabay ng iyong final pay. Paalala lamang na ang lahat ng iyong
-                <i>government contributions at loan remittances</i> ay ibabawas mula sa iyong huling <i>payroll</i>.
-                Tatanggalin din naming ang iyong <i>payroll account</i> sa loob ng 30 araw pagkapos matanggap ang iyong
-                final pay, marapat na ubusin an gang laman nito sa mabilis ng panahon.
+                Pagkatapos ng inyong paghihiwalay mula sa kumpanya,maaari ninyong gawing indibidwal na permanenteng
+                polisiya ang inyong group life insurance sa ilalim ng mga sumusunod na kondisyon:
             </p>
 
-            {{-- check if prob or regular --}}
-            @if ($head->eStatus == 'Regular')
-                <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
-                    Kaugnay pa nito, sa iyong {{ $head->separatereason }}, ikaw ay may pribilehiyong iconvert ang iyong
-                    group life
-                    insurance na maging individual permanent policy sa mga sumusunod ng kundisyon;
-                </p>
-                <ol type="a" style="text-align: justify; margin-left: 28px; width:182mm;">
-                    <li>
-                        Written applications for the policy and payment of the first premium thereon, must be made
-                        within thirty-one (31) days from the date of your separation from Fortune Life.
-                    </li>
-                    <li>
-                        The individual policy shall be in any of the policy plans then customarily issued by the Company
-                        except term preferred risk plans and without supplementary benefits.
-                    </li>
-                    <li>
-                        The individual policy shall be effective at the end of the thirty-one (31) days period after
-                        your separation.
-                    </li>
-                    <li>
-                        The amount of insurance shall be equal to or less than the amount of your insurance under the
-                        group plan, and
-                    </li>
-                    <li>
-                        The premium rate shall be based upon the Company’s rate applicable to both the class of risk to
-                        which you belong and your attained age.
-                    </li>
-                </ol>
-            @endif
+            <ul type="a" style="text-align: justify; margin-left: 28px; width:182mm;">
+                <li>Kailangang magsumite ng aplikasyon at bayaran ang unang premium sa loob ng tatlumpu’t isang (31)
+                    araw mula sa petsa ng inyong paghihiwalay mula sa Fortune Life o sa Kompanya.</li>
+                <li>Ang indibidwal na polisiya ay ibibigay ayon sa mga karaniwang plano na inaalok ng kumpanya, maliban
+                    sa term at preferred risk plans, at walang karagdagang benepisyo.</li>
+                <li>Ang indibidwal na polisiya ay magiging epektibo matapos ang tatlumpu’t isang (31) araw mula sa araw
+                    ng iyong pagtatapos sa kompanya.</li>
+                <li>Ang halaga ng insurance ay magiging kapareho o mas mababa sa halaga ng inyong insurance sa ilalim ng
+                    group plan.</li>
+                <li>
+                    Ang premium rate ay nakabatay sa rate ng kumpanya na naaayon sa klase ng panganib at ang inyong
+                    edad.
+                </li>
+            </ul>
+
 
             @php
                 $meeting_date = date('F d, Y', strtotime($head->interviewdate));
@@ -168,71 +133,59 @@
                 $meeting_meridiem = date('a', strtotime($head->interviewdate));
             @endphp
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
-                Bilang wakas, ikaw ay iniimbitahan sa isang
-                <b>
-                    <i>
-                        {{ empty($head->interview_status) || $head->interview_status == 0
-                            ? 'face-to-face exit interview kay Ms. ' . ucwords(strtolower('MARIA SOLEDAD LUNA - REYES')) . ' sa kanyang opisina'
-                            : 'online exit interview via zoom kay Ms. ' .
-                                ucwords(strtolower('MARIA SOLEDAD LUNA - REYES')) .
-                                ' sa kanyang opisina, sa pamamagitan ng zoom,' .
-                                ', Meeting ID: ' .
-                                $head->meetingid .
-                                ', Passcode: ' .
-                                $head->passcode }}
-                    </i>
-                </b>
 
-                <b>
-                    sa
-                    {{ $meeting_date . ' ' . $meeting_time . ($meeting_meridiem == 'am' ? ' ng umaga' : ' ng hapon') }}.
-                </b>
-                <i>Kailangan</i> magsagot ng <i>exit interview form sa e-Portal</i> na makikita sa iyong
-                <i>notification</i> at pirmahan ang <i>clearance form</i> bago ang araw ng nasabing <i>interview</i>.
-                Pinapaalalahanan din na ayusin ang <b><i>transfer of accountability</i></b> sa tulong ng iyong
-                <i>supervisor</i>. Ang hindi pag gawa nito ay maaring magpa bagal ng proseso ng iyong <i>clearance</i>.
+                Huling paalala, kayo po ay iniimbitahan sa isang
+                {{ empty($head->interview_status) || $head->interview_status == 0
+                    ? 'face-to-face exit interview kasama si Ms. ' .
+                        ucwords(strtolower('MARIA SOLEDAD LUNA - REYES')) .
+                        ', Acting Employee Engagement Officer'
+                    : 'online exit interview sa pamamagitan ng Zoom kasama si Ms. ' .
+                        ucwords(strtolower('MARIA SOLEDAD LUNA - REYES')) .
+                        ', Acting Employee Engagement Officer' }},
+                sa
+                {{ date('F d, Y', strtotime($meeting_date)) }}, alas
+                {{ $meeting_time . ($meeting_meridiem == 'am' ? ' ng umaga' : ' ng hapon') }}
+                (Meeting ID: {{ $head->meetingid }}, Passcode: {{ $head->passcode }}). Mangyaring punan ang exit
+                interview form na makikita
+                ninyo sa inyong e-portal notification. Maaari rin kayong mag-sign ng inter-office clearance form bago o
+                sa araw ng interview. Siguraduhing kumpletuhin ang inyong transfer of accountability bago ang inyong
+                huling araw, dahil ang hindi pagsunod ay magdudulot ng pagkaantala sa proseso ng inyong huling sahod.
             </p>
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
-                Maaari kang mag follow up ng status ng clearance kay Mary Mae Pajado - Compensation & Benefits Staff sa
-                pamamagitan ng pag
-                tawag/text sa HR department phones: Globe: 0917-542-7102, Smart: 0908-886-4507 or sa kanyang email
-                <u>mmpajado@eternalgardens.ph</u>
-                <b> mula Lunes- Huwebes (8:00 a.m - 6:00p.m) and Friday (8:00 a.m - 5:00 p.m.) lamang.</b>
+                Para sa follow-up hinggil sa inyong clearance, maaaring makipag-ugnayan kay Mary Mae Pajado,
+                Compensation & Benefits Staff, gamit ang mga HR department phones: Globe: 0917-542-7102, Smart:
+                0908-886-4507, o sa pamamagitan ng pag-email sa mmpajado@eternalgardens.ph mula Lunes hanggang Huwebes
+                (8:00 a.m. - 6:00 p.m.) at Biyernes (8:00 a.m. - 5:00 p.m.).
             </p>
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm; font-weight:bold; ">
                 <i>
-                    Please be advised that final pay shall be released only after all accountabilities have been fully
-                    paid. Be reminded that the company shall prioritize the deduction of your accountability from the
-                    company, outstanding balance of your loans from KTF and other work-related liabilities, and finally
-                    your balance from SSS or Pag-IBIG loans. In case your receivables from the company are not
-                    sufficient to cover your SSS or Pag-ibig loans, the said balance shall be paid by you or by your
-                    subsequent employer. It is herein understood that the company shall not be liable from any
-                    accountabilities arising from your nonpayment of SSS or Pag-IBIG loans or the implementation of the
-                    preference of deductions.
+                    Ang huling sahod ay ibibigay lamang pagkatapos ng pag-aayos ng lahat ng pananagutan. Ang kumpanya ay
+                    magbibigay-prioridad sa pag-audit ng mga hindi nabayarang pananagutan tulad ng inyong balance mula
+                    sa KTF loans, mga work-related liabilities tulad ng hindi natapos na suspensyon, at mga loan mula sa
+                    SSS o Pag-IBIG. Kung ang inyong mga receivables mula sa kumpanya ay hindi sapat upang bayaran ang
+                    inyong mga SSS o Pag-IBIG loans, ang natitirang balanse ay magiging responsibilidad ninyo o ng
+                    inyong susunod na employer. Ang kumpanya ay hindi mananagot para sa anumang hindi nabayarang SSS o
+                    Pag-IBIG loans o sa pagpapatupad ng mga patakaran sa pagkaltas.
                 </i>
             </p>
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
-                Sa pagkuha naman ng iyong final pay (kung mayroon man), kapag ito ay handa na, mahigpit na
-                kinakailangang dalhin ang iyong
-                <b><i> SSS ID, TIN ID </i></b> o anumang valid ID. Kung sakaling hindi mo ito makukuha ng personal,
-                mangyari lamang na magdala ng
-                <b>
-                    Special Power of Attorney,
-                </b>
-                iyong valid ID at valid ID ng iyong itatalagang kumuha.
+                Para sa pagkuha ng inyong huling sahod, kinakailangang magdala ng inyong SSS ID, TIN ID, o anumang valid
+                ID. Kung hindi ninyo personal na makukuha ang inyong huling sahod, kinakailangan ng Special Power of
+                Attorney, kopya ng inyong valid ID, at valid ID ng taong awtorisadong kumuha ng inyong sahod sa inyong
+                pangala
             </p>
             <p
                 style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm; font-weight:bold; font-size:10px;">
                 <i>
-                    “MONETARY CLAIMS CAN BE CLAIMED ONLY WITHIN THREE (3) YEARS FROM SEPARATION OTHERWISE THE SAME SHALL
-                    BE FORFEITED IN FAVOR OF THE COMPANY”
+                    “ANG MGA MONETARY CLAIMS AY MAARING I-CLAIM LAMANG SA LOOB NG TATLONG (3) TAON MULA SA PETSA NG
+                    PAGHIWALAY, KUNG HINDI AY MAWAWALAN ITO NG KARAPATAN AT MAPUPUNTA SA KUMPANYA.”
                 </i>
             </p>
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
-                Hangad naming ang iyong tagumpay sa iyong mga hinaharap na pagsikapan.
+                Nais naming iparating ang aming pinakamainam na hangarin sa inyong mga susunod na hakbang.
             </p>
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
-                Sumasaiyo,
+                Lubos na gumagalang,
             </p>
 
             {{-- signatory --}}
@@ -252,7 +205,7 @@
                 <span>
                     ____________________________________<br />
                     <b>{{ $head->Fname . ' ' . $head->Mname . ' ' . $head->Lname }}</b><br />
-                    Signature over Printed Name<br />
+                    Pirma sa ibabaw ng Pangalan<br />
                     cc: Human Resources Dept<br />
                     &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Dept. Head
                 </span>

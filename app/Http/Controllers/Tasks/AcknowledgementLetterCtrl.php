@@ -26,7 +26,7 @@ class AcknowledgementLetterCtrl extends Controller
 
     public function printAL($empid, $interview_status, $interview_date, $meeting_id, $meeting_passcode, $language, $notice)
     {
-
+        set_time_limit(0);
         $employee_info = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Lname),', ', RTRIM(Fname), ' ', RTRIM(Mname)) as Wname"), 'Sex', 'Lname', 'Mname', 'Fname', 'Positn', 'Division', 'eStatus', 'Company')
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
             ->where('EmpID', '=', $empid)
@@ -42,9 +42,9 @@ class AcknowledgementLetterCtrl extends Controller
             return response()->json(['message' => 'No payroll status with separation date encoded.'], 400);
         }
 
-        $employee_info->separatedate = $separation_date->separation;
-        $employee_info->encoded_date = $separation_date->updatedate;
-        $employee_info->separatereason = str_contains(strtolower(trim($separation_date->reason)), 'retire') ? ($language == 'english' ? 'retirement' : 'pagreretiro') : ($language == 'english' ? 'resignation' : 'pagbitiw');
+        $employee_info->separatedate = $separation_date?->separation;
+        $employee_info->encoded_date = $separation_date?->updatedate;
+        $employee_info->separatereason = str_contains(strtolower(trim($separation_date?->reason)), 'retire') ? ($language == 'english' ? 'retirement' : 'pagreretiro') : ($language == 'english' ? 'resignation' : 'pagbitiw');
         $employee_info->interview_status = $interview_status;
         $employee_info->interviewdate = $interview_date;
         $employee_info->meetingid = $meeting_id;
