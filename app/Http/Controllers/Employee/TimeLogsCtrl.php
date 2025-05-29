@@ -56,7 +56,7 @@ class TimeLogsCtrl extends Controller
             $month = trim($val->month);
             $year = $val->year;
 
-            $month_int = date("m", strtotime($month));
+            $month_int = date("m", strtotime($year . '-' . $month . '-01'));
 
             $date_periods = $helper->dateRangeHandler($year, $month_int - 1);
 
@@ -88,7 +88,7 @@ class TimeLogsCtrl extends Controller
         $helper = new HelpersCtrl();
         $ee = new DataFetchCtrl();
 
-        $month_int = date("m", strtotime($month));
+        $month_int = date("m", strtotime($year . '-' . $month . '-01'));
 
         $date_periods = $helper->dateRangeHandler($year, $month_int - 1);
 
@@ -144,11 +144,11 @@ class TimeLogsCtrl extends Controller
 
             $month = trim($val->month_order);
             $year = $val->year;
-         
-            $month_name = date("F", strtotime($year. '-'. ((int) $month-1).'-01'));
+
+            $month_name = date("F", strtotime($year . '-' . ((int) $month - 1) . '-01'));
 
             $date_periods = $helper->dateRangeHandler($year, (int) $month - 1);
-          
+
             $data = $this->finalizedDtr($employee_id, $date_periods);
 
             $head = $ee->getEmployeeInformation($employee_id)->getData();

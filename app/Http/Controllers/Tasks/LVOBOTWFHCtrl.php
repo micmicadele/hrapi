@@ -130,6 +130,7 @@ class LVOBOTWFHCtrl extends Controller
         $histModel = $tables[$request->type]->hist;
 
         try {
+            DB::beginTransaction();
 
             $hist_data = $histModel::find($request->RecordNo);
 
@@ -189,8 +190,11 @@ class LVOBOTWFHCtrl extends Controller
 
             $helper->saveTransactionHistory($history_data);
 
+            DB::commit();
+
             return response()->json(['message' => 'Filed application has been removed.'], 200);
         } catch (QueryException $e) {
+            DB::rollBack();
             return response()->json(['error' => $e->getMessage()], 400);
         }
     }
