@@ -362,7 +362,7 @@ class DisciplinaryActionCtrl extends Controller
             $head->memoserved = date('Y-m-d H:i:s');
         }
 
-        $pdf = Pdf::loadView('DisciplinaryAction.print_disciplinary_action_new', ['head' => $head, 'second_violation' => $second_violation, 'signatories' => $signatories])->setPaper('legal', 'portrait');
+        $pdf = Pdf::loadView('DisciplinaryAction.print_disciplinary_action', ['head' => $head, 'second_violation' => $second_violation, 'signatories' => $signatories])->setPaper('legal', 'portrait');
         return $pdf->stream("DISCIPLINARY_ACTION_REPORT_" . $head->empid . "_" . $id . ".pdf");
     }
 
