@@ -161,7 +161,6 @@ class ManagersAttendanceCtrl extends Controller
         // issue: this code below return month as 01 because of strtotime -kerbs
         // $month = date("m", strtotime($pay_month_name));
 
-        $month =  date("n", strtotime($pay_month_name));
         $pay_year = $year;
 
         $date_periods = $helpers->dateRangeHandler($year, intval($month));
@@ -437,7 +436,7 @@ class ManagersAttendanceCtrl extends Controller
             //date handling
             $pay_month_name = $val->month;
             $pay_year = $val->year;
-            $month_int = date("m", strtotime($pay_month_name));
+            $month_int = date("m", strtotime($pay_month_name . ' 01, ' . $pay_year));
 
             $date_periods = $helpers->dateRangeHandler($pay_year, $month_int);
 
@@ -522,7 +521,7 @@ class ManagersAttendanceCtrl extends Controller
             //date handling
             $pay_month_name = $val->month;
             $pay_year = $val->year;
-            $month_int = date("m", strtotime($pay_month_name));
+            $month_int = date("m", strtotime($pay_month_name . ' 01, ' . $pay_year));
 
             $date_periods = $helpers->dateRangeHandler($pay_year, $month_int - 1);
 
@@ -902,7 +901,7 @@ class ManagersAttendanceCtrl extends Controller
             $total_array['total_days_of_month'] -= $discreps;
 
             //others
-            $total_array['total_rendered_hours'] +=  round((float) $rendered_hours, 2);
+            $total_array['total_rendered_hours'] +=  round((float) $rendered_hours, 2) + round((float) $excess_hours, 2);
             $total_array['required_rendered_hours'] +=  round((float)$required_hours, 2);
             $total_array['lost_hours'] +=  round((float) $lost_hours, 2);
             $total_array['excess_hours'] += round((float) $excess_hours, 2);
