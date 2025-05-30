@@ -100,6 +100,16 @@ class DisciplinaryActionCtrl extends Controller
             $request['empid'] = $request->Employee;
             $request['datefiled'] = date('Y-m-d H:i');
 
+            if ((int) $request['vid'] !== 0) {
+                $viol_type = ViolationTypes::find($request['vid']);
+
+                if (empty($viol_type)) {
+                    $request['violationtype'] = '';
+                }
+
+                $request['violationtype'] = trim($viol_type->vtype);
+            }
+
             EmployeeViolations::updateOrCreate(
                 ['UniqueId' => $request->UniqueId],
                 $request->all()
