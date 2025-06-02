@@ -93,6 +93,7 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                 'LT' => (object) ['minday' => 0, 'freq' => 0],
                 'UT' => (object) ['minday' => 0, 'freq' => 0],
                 'VL' => (object) ['minday' => 0, 'freq' => 0],
+                'EL' => (object) ['minday' => 0, 'freq' => 0],
                 'SL' => (object) ['minday' => 0, 'freq' => 0],
                 'OB' => (object) ['minday' => 0, 'freq' => 0],
                 'OT1' => (object) ['minday' => 0, 'freq' => 0],
@@ -168,23 +169,23 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                     <table cellspacing='0' cellpadding='0' style='border:1px solid #7e7e7e; font-size:11px;'
                         width="100%">
                         <tr>
-                            <th width="14mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            <th width="13mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                                 align='center' bgcolor='E3E3E3'>
                                 <b>DAY</b>
                             </th>
-                            <th width="14mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            <th width="13mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                                 align='center' bgcolor='E3E3E3'>
                                 <b>IN</b>
                             </th>
-                            <th width="14mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            <th width="13mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                                 align='center' bgcolor='E3E3E3'>
                                 <b>OUT</b>
                             </th>
-                            <th width="14mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            <th width="13mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                                 align='center' bgcolor='E3E3E3'>
                                 <b>IN</b>
                             </th>
-                            <th width="14mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            <th width="13mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                                 align='center' bgcolor='E3E3E3'>
                                 <b>OUT</b>
                             </th>
@@ -230,6 +231,10 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                             </th>
                             <th width="5mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                                 align='center' bgcolor='E3E3E3'>
+                                <b>EL</b>
+                            </th>
+                            <th width="5mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                                align='center' bgcolor='E3E3E3'>
                                 <b>BL</b>
                             </th>
                             <th width="5mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
@@ -267,8 +272,11 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                                 $summ_of_data['UT']->minday += (float) $row['ut'];
                                 $summ_of_data['UT']->freq += (int) $row['ut'] >= 0.5 ? 1 : 0;
                                 //VL
-                                $summ_of_data['VL']->minday += (float) $row['vl'] + (float) $row['el'];
-                                $summ_of_data['VL']->freq += (int) $row['vl'] + ((int) $row['el']) >= 0.5 ? 1 : 0;
+                                $summ_of_data['VL']->minday += (float) $row['vl'];
+                                $summ_of_data['VL']->freq += (int) $row['vl'];
+                                //EL
+                                $summ_of_data['EL']->minday += (float) $row['el'];
+                                $summ_of_data['EL']->freq += ((int) $row['el']) >= 0.5 ? 1 : 0;
                                 //SL
                                 $summ_of_data['SL']->minday += (float) $row['sl'];
                                 $summ_of_data['SL']->freq += (int) $row['sl'] >= 0.5 ? 1 : 0;
@@ -311,23 +319,23 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                             @endphp
 
                             <tr style="border:1px solid #A7A7A7; font-weight:bolder">
-                                <td width="14mm" align="left"
+                                <td width="13mm" align="left"
                                     style="padding-top:1mm; padding-left:1mm; font-size:9px; border:1px solid #A7A7A7">
                                     {{ date('m/d-D', strtotime($row['trdate'])) }}
                                 </td>
-                                <td width="14mm" align="center"
+                                <td width="13mm" align="center"
                                     style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7">
                                     {{ $row['in1'] ? date('h:i A', strtotime($row['in1'])) : '-- : --' }}
                                 </td>
-                                <td width="14mm" align="center"
+                                <td width="13mm" align="center"
                                     style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
                                     {{ $row['out1'] ? date('h:i A', strtotime($row['out1'])) : '-- : --' }}
                                 </td>
-                                <td width="14mm" align="center"
+                                <td width="13mm" align="center"
                                     style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
                                     {{ $row['in2'] ? date('h:i A', strtotime($row['in2'])) : '-- : --' }}
                                 </td>
-                                <td width="14mm" align="center"
+                                <td width="13mm" align="center"
                                     style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
                                     {{ $row['out2'] ? date('h:i A', strtotime($row['out2'])) : '-- : --' }}
                                 </td>
@@ -369,7 +377,11 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                                 </td>
                                 <td width="5mm" align="center"
                                     style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
-                                    {{ (float) $row['vl'] >= 0.5 || (float) $row['el'] >= 0.5 ? (float) $row['vl'] + (float) $row['el'] : '-' }}
+                                    {{ (float) $row['vl'] >= 0.5 ? (float) $row['vl'] : '-' }}
+                                </td>
+                                <td width="5mm" align="center"
+                                    style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
+                                    {{ (float) $row['el'] >= 0.5 ? (float) $row['el'] : '-' }}
                                 </td>
                                 <td width="5mm" align="center"
                                     style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
@@ -469,6 +481,15 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                                         </th>
                                     </tr>
 
+                                    <tr>
+                                        <th style="width: 55mm; text-align: left; padding: 1mm;">Emergency Leave</th>
+                                        <th style="width: 25MM; text-align: left; padding: 1mm;">
+                                            {{ $summ_of_data['EL']->minday }}
+                                        </th>
+                                        <th style="width: 20mm; text-align: left; padding: 1mm;">
+                                            {{ $summ_of_data['EL']->freq }}
+                                        </th>
+                                    </tr>
                                     <tr>
                                         <th style="width: 55mm; text-align: left; padding: 1mm;">Sick Leave</th>
                                         <th style="width: 25MM; text-align: left; padding: 1mm;">
