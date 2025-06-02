@@ -273,10 +273,10 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                                 $summ_of_data['UT']->freq += (int) $row['ut'] >= 0.5 ? 1 : 0;
                                 //VL
                                 $summ_of_data['VL']->minday += (float) $row['vl'];
-                                $summ_of_data['VL']->freq += (int) $row['vl'];
+                                $summ_of_data['VL']->freq += (int) $row['vl'] >= 0.5 ? 1 : 0;
                                 //EL
                                 $summ_of_data['EL']->minday += (float) $row['el'];
-                                $summ_of_data['EL']->freq += ((int) $row['el']) >= 0.5 ? 1 : 0;
+                                $summ_of_data['EL']->freq += (int) $row['el'] >= 0.5 ? 1 : 0;
                                 //SL
                                 $summ_of_data['SL']->minday += (float) $row['sl'];
                                 $summ_of_data['SL']->freq += (int) $row['sl'] >= 0.5 ? 1 : 0;
