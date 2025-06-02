@@ -77,6 +77,7 @@ Route::group(
                 Route::get('/extract-summary/{pay_month}/{pay_year}', [ManagersAttendanceCtrl::class, 'extractExcelData']);
                 Route::get('/get-cutoff/{empd}', [ManagersAttendanceCtrl::class, 'getCutOff']);
                 Route::get('/access/{EmpID}', [ManagersAttendanceCtrl::class, 'getManagersAttendanceEncoder']);
+                Route::post('/re-calculate', [ManagersAttendanceCtrl::class, 'reExtractManagersAttendance']);
                 Route::post('/calculate', [ManagersAttendanceCtrl::class, 'finalizationOfManagersAttendance']);
                 Route::post('/save-logs', [ManagersAttendanceCtrl::class, 'saveManagersLogs']);
             }

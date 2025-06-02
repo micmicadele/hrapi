@@ -208,6 +208,85 @@ class ManagersAttendanceCtrl extends Controller
         }
     }
 
+    public function reExtractManagersAttendance()
+    {
+        set_time_limit(0);
+
+        $helpers = new HelpersCtrl();
+        $data_fetch = new DataFetchCtrl();
+        $final_array = array();
+
+        $fetch_summaries = ManagerAttendanceSummary::select('uid', 'empid', 'pay_month', 'pay_year')
+            ->get();
+
+        DB::connection('sqlsrv')->beginTransaction();
+        try {
+            foreach ($fetch_summaries as $attendance) {
+                //date handling
+                $pay_month_name = $attendance->pay_month;
+                $month = date("m", strtotime('-1 month ' . $pay_month_name . ' 01, ' . $attendance->pay_year));
+                $year = date("Y", strtotime('-1 month ' . $pay_month_name . ' 01, ' . $attendance->pay_year));
+                $pay_year = (intval($month) + 1 <= 12) ? $year : intval($year) + 1;
+
+                $date_periods = $helpers->dateRangeHandler($year, intval($month));
+
+                $total_days_of_month = date('t', strtotime($date_periods->start_period));
+
+                //fetch finalized data from tk to extract attendance summary
+                $emp = DTRFinal::select('DtrFinal.empid', 'tEmployee.Wname', 'tEmployee.PayFreq', 'tEmployee.Division', 'tEmployee.TimeID', 'tEmployee.LevelID')
+                    ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'DtrFinal.empid')
+                    ->whereBetween('DtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
+                    ->where('DtrFinal.empid', '=', $attendance->empid)
+                    ->first();
+
+                //empty DTR Final
+                if (empty($emp)) {
+                    //hr is not finished in finalizing dtr (optional)
+                    return response()->json(['message' => 'There are no finalized time logs yet!'], 400);
+                }
+
+                //if dtr final has entries then loop through each individual employee
+                if (!empty($emp)) {
+
+                    $employee_division = trim($emp->Division);
+                    $employee_id = trim($emp->empid);
+                    $emp_payfreq = trim($emp->PayFreq);
+                    $emp_wname = trim($emp->Wname);
+
+                    //cut off and employee details
+                    $employee_details = (object) ['EmpID' => $employee_id, 'Wname' => $emp_wname, 'PayFreq' => $emp_payfreq, 'Division' => $employee_division, 'TimeID' => $emp->TimeID, 'LevelID' => $emp->LevelID, 'total_days_of_month' => $total_days_of_month,  'month_number' => $month];
+
+                    $final_data = $this->getDTRrecords($employee_id, $date_periods, $employee_details);
+
+
+                    $date_details = (object) [
+                        'period' => $date_periods->start_period,
+                        'pay_year' => $pay_year,
+                        'pay_month' => $pay_month_name,
+                        'total_days_of_month' => $total_days_of_month,
+                    ];
+
+                    $this->computeManagersData($final_data, $employee_details, $date_details, $final_array, $total_array);
+
+                    // added this for excess and lost hours -kerbs
+                    $difference = $total_array['required_rendered_hours'] - $total_array['total_rendered_hours'];
+
+                    $total_array['lost_hours'] = $difference > 0 ? $difference : 0;
+                    $total_array['excess_hours'] = $difference < 0 ? $difference * -1 : 0;
+
+                    ManagerAttendanceSummary::updateOrCreate(['uid' => $attendance->uid], $total_array);
+                }
+            }
+
+            DB::connection('sqlsrv')->commit();
+            return response()->json(['message' => 'Managers Attendance has been successfully re-extracted!'], 200);
+        } catch (\Illuminate\Database\QueryException $ex) {
+            DB::connection('sqlsrv')->rollBack();
+            return response()->json(['message' => $ex->getMessage()], 400);
+            // Note any method of class PDOException can be called on $ex.
+        }
+    }
+
     public function finalizationOfManagersAttendance(Request $request)
     {
         set_time_limit(0);

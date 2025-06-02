@@ -11,6 +11,8 @@ class ManagerAttendanceSummary extends Model
     protected $connection = 'sqlsrv';
 
     protected $table = 'tSummOfManagersAttendance';
+    protected $primaryKey = 'uid';
+
     protected $fillable =
     [
         'empid',
