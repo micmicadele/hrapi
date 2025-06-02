@@ -264,25 +264,25 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                             @php
                                 //awop
                                 $summ_of_data['AWOP']->minday += (float) $row['absent'];
-                                $summ_of_data['AWOP']->freq += (int) $row['absent'] >= 0.5 ? 1 : 0;
+                                $summ_of_data['AWOP']->freq += (float) $row['absent'] >= 0.5 ? 1 : 0;
                                 //LT
                                 $summ_of_data['LT']->minday += (float) $row['late'];
-                                $summ_of_data['LT']->freq += (int) $row['late'] >= 0.5 ? 1 : 0;
+                                $summ_of_data['LT']->freq += (float) $row['late'] >= 0.5 ? 1 : 0;
                                 //UT
                                 $summ_of_data['UT']->minday += (float) $row['ut'];
-                                $summ_of_data['UT']->freq += (int) $row['ut'] >= 0.5 ? 1 : 0;
+                                $summ_of_data['UT']->freq += (float) $row['ut'] >= 0.5 ? 1 : 0;
                                 //VL
                                 $summ_of_data['VL']->minday += (float) $row['vl'];
-                                $summ_of_data['VL']->freq += (int) $row['vl'] >= 0.5 ? 1 : 0;
+                                $summ_of_data['VL']->freq += (float) $row['vl'] >= 0.5 ? 1 : 0;
                                 //EL
                                 $summ_of_data['EL']->minday += (float) $row['el'];
-                                $summ_of_data['EL']->freq += (int) $row['el'] >= 0.5 ? 1 : 0;
+                                $summ_of_data['EL']->freq += (float) $row['el'] >= 0.5 ? 1 : 0;
                                 //SL
                                 $summ_of_data['SL']->minday += (float) $row['sl'];
-                                $summ_of_data['SL']->freq += (int) $row['sl'] >= 0.5 ? 1 : 0;
+                                $summ_of_data['SL']->freq += (float) $row['sl'] >= 0.5 ? 1 : 0;
                                 //OB
                                 $summ_of_data['OB']->minday += (float) $row['ob'];
-                                $summ_of_data['OB']->freq += (int) $row['ob'] >= 0.5 ? 1 : 0;
+                                $summ_of_data['OB']->freq += (float) $row['ob'] >= 0.5 ? 1 : 0;
                                 //OT1
                                 $summ_of_data['OT1']->minday += (int) $row['otcode'] == 1 ? (int) $row['ot'] : 0;
                                 $summ_of_data['OT1']->freq += (int) $row['otcode'] == 1 ? 1 : 0;
@@ -309,7 +309,7 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                                 $summ_of_data['OT8']->freq += (int) $row['otcode'] == 8 ? 1 : 0;
                                 //ND
                                 $summ_of_data['ND']->minday += (int) $row['nd'];
-                                $summ_of_data['ND']->freq += (int) $row['nd'] >= 0.5 ? 1 : 0;
+                                $summ_of_data['ND']->freq += (float) $row['nd'] >= 0.5 ? 1 : 0;
 
                                 $to_add =
                                     ($row['in1'] && (float) $row['ob'] == 0 ? 1 : 0) +
