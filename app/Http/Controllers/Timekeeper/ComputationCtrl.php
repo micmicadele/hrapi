@@ -388,8 +388,6 @@ class ComputationCtrl extends Controller
                     $total_emergency_leave += 1;
                 }
 
-
-
                 // reset sl and vl if less than .5 (not usable)
                 if ($total_sick_leave < 0.5) {
                     $total_sick_leave = 0;
@@ -467,8 +465,6 @@ class ComputationCtrl extends Controller
                         $work_from_home -= $vacation_leave;
                     }
                 }
-
-
 
                 if ($total_vacation_leave <= 0 || $emergency_leave > 0) {
                     $vacation_leave = 0;
@@ -632,7 +628,6 @@ class ComputationCtrl extends Controller
                     }
                 }
 
-
                 if ($early_dismissal?->isDismissed) {
                     if ($rendered_logs['no_of_logs'] === 0 && (!$vacation_leave || !$sick_leave)) {
                         $absent = 0.5;
@@ -696,13 +691,13 @@ class ComputationCtrl extends Controller
                 // added condition, if rendered logs or ob is existing si ee, tas may leave na .5. this is not a awop-kerbs
                 if ($rendered_logs['no_of_logs'] > 0 || !empty($filed_ob)) {
                     foreach ($lv_types as $leave_type => $leave) {
-                        if ($$leave_type === 1 || $$leave_type == 0.5) {
+                        if ($leave_type === 1 || $leave_type == 0.5) {
                             $absent = 0;
                             $undertime = 0;
                             $late = 0;
                         }
 
-                        if ($$leave_type == 0.5 && $absent == 0.5) {
+                        if ($leave_type == 0.5 && $absent == 0.5) {
                             $absent -= 0.5;
                         }
                     }
@@ -712,11 +707,15 @@ class ComputationCtrl extends Controller
                 if ($total_hours_rendered < 8 && $total_hours_rendered >= 5) {
                     if ($vacation_leave || $emergency_leave || $sick_leave) {
                         if ($undertime || $late) {
-                            $sick_leave = $sick_leave;
-                            $vacation_leave = $vacation_leave;
-                            $emergency_leave = $emergency_leave;
-                            $undertime = 0;
-                            $late = 0;
+
+                            if ($undertime <= 120 && $late <= 120) {
+                                $sick_leave = 0;
+                                $vacation_leave = 0;
+                                $emergency_leave = 0;
+                            } else {
+                                $undertime = 0;
+                                $late = 0;
+                            }
                         }
                     }
                 } elseif ($total_hours_rendered >= 8) {
@@ -724,11 +723,14 @@ class ComputationCtrl extends Controller
 
                     if ($vacation_leave || $emergency_leave || $sick_leave) {
                         if ($undertime || $late) {
-                            $sick_leave = $sick_leave;
-                            $vacation_leave = $vacation_leave;
-                            $emergency_leave = $emergency_leave;
-                            $undertime = 0;
-                            $late = 0;
+                            if ($undertime <= 120 && $late <= 120) {
+                                $sick_leave = 0;
+                                $vacation_leave = 0;
+                                $emergency_leave = 0;
+                            } else {
+                                $undertime = 0;
+                                $late = 0;
+                            }
                         } else {
                             // not just check ob / ot but also check if total rendered is equal or more than 8 hours
                             if (!empty($filed_ob) || (count($filed_ot) == 0 && (float) $total_hours_rendered >= 8)) {
