@@ -219,6 +219,8 @@ class ManagersAttendanceCtrl extends Controller
         $fetch_summaries = ManagerAttendanceSummary::select('uid', 'empid', 'pay_month', 'pay_year')
             ->get();
 
+        DB::connection('sqlsrv')->beginTransaction();
+
         foreach ($fetch_summaries as $attendance) {
             //date handling
             $pay_month_name = $attendance->pay_month;
@@ -273,16 +275,16 @@ class ManagersAttendanceCtrl extends Controller
                     $total_array['excess_hours'] = $difference < 0 ? $difference * -1 : 0;
 
                     ManagerAttendanceSummary::updateOrCreate(['uid' => $attendance->uid], $total_array);
-
-                    DB::commit();
-
-                    return response()->json(['raw' => $final_array, 'summary' => $total_array]);
                 } catch (\Illuminate\Database\QueryException $ex) {
+                    DB::connection('sqlsrv')->rollBack();
                     return response()->json(['message' => $ex->getMessage()], 400);
                     // Note any method of class PDOException can be called on $ex.
                 }
             }
         }
+
+        DB::connection('sqlsrv')->commit();
+        return response()->json(['message' => 'Managers Attendance has been successfully re-extracted!'], 200);
     }
 
     public function finalizationOfManagersAttendance(Request $request)
