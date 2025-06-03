@@ -654,7 +654,15 @@ class ComputationCtrl extends Controller
                         $undertime = 0;
                         $absent = 0;
                         $late = 0;
-                    } elseif ($flexi_time->requiredMins > $flexi_time->renderedMins && empty($work_suspension)) {
+                    } elseif (
+                        $flexi_time->requiredMins > $flexi_time->renderedMins &&
+                        ($total_vacation_leave <= 0 || $total_sick_leave <= 0 || $total_emergency_leave > 5) &&
+                        $vacation_leave <= 0 &&
+                        $sick_leave <= 0 &&
+                        $emergency_leave <= 0 &&
+                        empty($work_suspension)
+                    ) {
+
                         $requiredMins = $flexi_time->requiredMins;
                         $halfRequiredMins = $requiredMins - 120;
                         $renderedMins = $flexi_time->renderedMins;
