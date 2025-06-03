@@ -252,6 +252,16 @@ class EmployeeStatusCtrl extends Controller
                 }
             }
 
+            if ($request->reason == 'RETURN TO WORK') {
+                $data_to_update = ['separatedate' => null, 'separatereason' => null, 'eRem' => $ee->eRem];
+
+                if ($ee->eRem == 'Inactive') {
+                    $data_to_update['eRem'] = 'Active';
+                }
+
+                $ee->update($data_to_update);
+            }
+
             $today = date('Y-m-d H:i:s');
 
             tEmployeeStatus::updateOrCreate(
@@ -266,7 +276,7 @@ class EmployeeStatusCtrl extends Controller
                 ]
             );
 
-            if ($request->reason == 'RESIGNED' || $request->reason == 'RETIRED' || $request->reason == 'END OF CONTRACT') {
+            if ($request->reason == 'RESIGNED' || $request->reason == 'RETIRED' || $request->reason == 'END OF CONTRACT' || $request->reason == 'RETRENCHED') {
 
                 ExitInterview::updateOrCreate(
                     ['Empid' => $request->Employee],
