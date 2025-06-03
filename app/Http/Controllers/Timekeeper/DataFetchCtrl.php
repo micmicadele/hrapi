@@ -826,7 +826,7 @@ class DataFetchCtrl extends Controller
         }
     }
 
-    public function computeLeave($time_id_details, $dtr_details, $leave, $credit, $ob)
+    public function computeLeave($time_id_details, $dtr_details, $leave, $credit, $ob, $ot)
     {
 
         $computation = new ComputationCtrl();
@@ -852,7 +852,7 @@ class DataFetchCtrl extends Controller
             $half_day_dtr = $computation->getTotalHours($dtr_details['min_and_max_logs']) <= 6
                 && $computation->getTotalHours($dtr_details['min_and_max_logs']) > 0;
 
-            if (($half_day_dtr && $num_of_logs) || (float) $ob == 0.5) {
+            if (($half_day_dtr && $num_of_logs) || (float) $ob == 0.5 || count($ot) > 0) {
                 return 0.5;
             } else {
                 return 1;
