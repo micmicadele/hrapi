@@ -170,6 +170,7 @@ class HelpersCtrl extends Controller
         $data = tEmployee::select(
             'EmpID',
             DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),
+            DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',RTRIM(Mname)) as FullName"),
             DB::raw(
                 'RTRIM(Positn) as Positn'
             ),

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\ExecutivePositions;
 use App\Models\PayrollExtraction\tEmployeeStatus;
@@ -24,9 +25,20 @@ class AcknowledgementLetterCtrl extends Controller
         return response()->json($employee_info);
     }
 
-    public function printAL($empid, $interview_status, $interview_date, $meeting_id, $meeting_passcode, $language, $notice)
+    public function printAL($empid, $interview_status, $interview_date, $meeting_id, $meeting_passcode, $language, $notice, $resignation_date, $UserID)
     {
         set_time_limit(0);
+        $helper = new HelpersCtrl();
+        $history_data = (object) [
+            'program_name' => 'HRv2 Acknoledgement Letter',
+            'action_type' => 'Printing of AL for - ' . $empid . ' - ' . $interview_status . ' - ' . $interview_date . ' - ' . $meeting_id . ' - ' . $meeting_passcode . ' - ' . $language . ' - ' . $notice . ' - ' . $resignation_date,
+            'UserID' => $UserID,
+            'employee' => $empid,
+        ];
+
+        $helper->saveTransactionHistory($history_data);
+
+
         $employee_info = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Lname),', ', RTRIM(Fname), ' ', RTRIM(Mname)) as Wname"), 'Sex', 'Lname', 'Mname', 'Fname', 'Positn', 'Division', 'eStatus', 'Company')
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
             ->where('EmpID', '=', $empid)
@@ -39,11 +51,16 @@ class AcknowledgementLetterCtrl extends Controller
             ->first();
 
         if (empty($separation_date)) {
-            return response()->json(['message' => 'No payroll status with separation date encoded.'], 400);
+            $separation_date = (object) [
+                'separation' => $resignation_date,
+                'reason' => $language == 'english' ? 'resignation' : 'pagbitiw',
+                'updatedate' => date('Y-m-d')
+            ];
         }
 
         $employee_info->separatedate = $separation_date?->separation;
-        $employee_info->encoded_date = $separation_date?->updatedate;
+        $employee_info->encoded_date = date('Y-m-d');
+        $employee_info->resignation_date = $resignation_date ? $resignation_date : date('Y-m-d');
         $employee_info->separatereason = str_contains(strtolower(trim($separation_date?->reason)), 'retire') ? ($language == 'english' ? 'retirement' : 'pagreretiro') : ($language == 'english' ? 'resignation' : 'pagbitiw');
         $employee_info->interview_status = $interview_status;
         $employee_info->interviewdate = $interview_date;
@@ -62,7 +79,9 @@ class AcknowledgementLetterCtrl extends Controller
             ->orderBy('EmpID', 'asc')
             ->first();
 
-        $pdf = Pdf::loadView('ExitInterview.print_ei_' . $language, ['head' => $employee_info, 'hr_manager' => $hr_manager ? $hr_manager : (object) ['Wname' => '', 'position' => ''], 'president' => $president ? $president : (object) ['Wname' => '', 'position' => '']])->setPaper('legal', 'portrait');
+
+
+        $pdf = Pdf::loadView('ExitInterview.print_ei_' . $language, ['head' => $employee_info, 'hr_manager' => $hr_manager ? $hr_manager : (object) ['Wname' => '', 'position' => ''], 'president' => $president ? $president : (object) ['Wname' => 'NUMERIANO B. RODRIN', 'position' => 'PRESIDENT & COO']])->setPaper('legal', 'portrait');
         return $pdf->stream("Acknowledgement_Letter_" . $employee_info->Fname . "_" . $empid . ".pdf"); // ->download
     }
 

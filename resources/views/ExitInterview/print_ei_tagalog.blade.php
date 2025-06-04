@@ -81,7 +81,7 @@
 
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
                 Pinababatid na ang kumpanya ay natanggap ang inyong liham ng pagbibitiw na may petsang <b>
-                    {{ date('F d, Y', strtotime($head->separatedate)) }}</b>, na isinumite sa HRMD noong
+                    {{ date('F d, Y', strtotime($head->resignation_date)) }}</b>, na isinumite sa HRMD noong
                 <b>{{ date('F d, Y', strtotime($head->encoded_date)) }} </b>. Ang kumpanya ay tinatanggap ang inyong
                 pagbibitiw bilang <b style="text-decoration:underline;"> {{ $head->Positn }}</b> epektibo sa pagtatapos
                 ng oras ng opisina sa <b>
