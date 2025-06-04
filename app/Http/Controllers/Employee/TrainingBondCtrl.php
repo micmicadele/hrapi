@@ -204,6 +204,7 @@ class TrainingBondCtrl extends Controller
             ->where('SemTitle', '=', $data->SemTitle)
             ->where('Amount', '=', $data->Amount)
             ->where('deleted', '=', 0)
+            ->where('EmpID', '=', $data->EmpID)
             ->where('uid', '!=', $id)
             ->first();
 
@@ -268,6 +269,6 @@ class TrainingBondCtrl extends Controller
             ->where('EmpID', $empid)
             ->first();
 
-        return (array) ['Positn' => $approver?->position ? $approver->position : '', 'Wname' => $approver?->name ? $approver->name : ''];
+        return (array) ['Positn' => $approver?->position ? $approver->position : 'PRESIDENT & COO', 'Wname' => $approver?->name ? $approver->name : 'NUMERIANO B. RODRIN'];
     }
 }
