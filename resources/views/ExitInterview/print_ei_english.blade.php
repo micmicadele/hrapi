@@ -81,7 +81,7 @@
 
             <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
                 This acknowledges receipt of your {{ $head->separatereason }} letter dated
-                {{ date('F d, Y', strtotime($head->separatedate)) }} which was submitted to HRMD on
+                {{ date('F d, Y', strtotime($head->resignation_date)) }} which was submitted to HRMD on
                 {{ date('F d, Y', strtotime($head->encoded_date)) }}.
                 The company hereby accepts your resignation as {{ trim($head->Positn) }} effective the closing of
                 office hours on

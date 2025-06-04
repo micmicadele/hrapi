@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Libraries\ExecutivePositions;
 use App\Models\Tasks\TrainingAndEval;
 use App\Models\Tasks\TrainingBond;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -203,6 +204,7 @@ class TrainingBondCtrl extends Controller
             ->where('SemTitle', '=', $data->SemTitle)
             ->where('Amount', '=', $data->Amount)
             ->where('deleted', '=', 0)
+            ->where('EmpID', '=', $data->EmpID)
             ->where('uid', '!=', $id)
             ->first();
 
@@ -244,8 +246,10 @@ class TrainingBondCtrl extends Controller
             'tSemAttend.*',
             DB::raw('convert(varchar, CAST(tSemAttend.StartBond as date), 23) as BondStart'),
             DB::raw('convert(varchar, CAST(tSemAttend.EndBond as date), 23) as BondEnd'),
+            'lbBranch.Company',
         )
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSemAttend.EmpID')
+            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
             ->where('tSemAttend.uid', $uid)
             ->first();
 
@@ -253,7 +257,18 @@ class TrainingBondCtrl extends Controller
             return response()->json(['message' => 'Training bond does not exist, please double check and try again!'], 400);
         }
 
+        $details->signatory = $this->getCompanyApprover($details->Company, $details->EmpID);
+
         $pdf = Pdf::loadView('TrainingBond.print_training_bond_contract', ['details' => $details])->setPaper('legal', 'portrait');
         return $pdf->stream("TRAINING_BOND_CONTRACT_" . $details->EmpID . ".pdf");
+    }
+
+    public function getCompanyApprover($company, $empid)
+    {
+        $approver = ExecutivePositions::where('company', $company)
+            ->where('EmpID', $empid)
+            ->first();
+
+        return (array) ['Positn' => $approver?->position ? $approver->position : 'PRESIDENT & COO', 'Wname' => $approver?->name ? $approver->name : 'NUMERIANO B. RODRIN'];
     }
 }

@@ -177,17 +177,17 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                         {!! formatDescriptionForBlade($head->description) !!}
                     </p>
             </tr>
-            @php 
-            $broken_page_from_first = false;
+            @php
+                $broken_page_from_first = false;
             @endphp
-            @if(mb_strlen($head->description) >= 4000)
-            
-            @php 
-            $broken_page_from_first = true;
-            @endphp
-                </table></div>
-                <div style="page-break-after: always;"></div>
-                <div id="table-container" style="position: relative; top:37mm; bottom:0mm; width:200mm;">
+            @if (mb_strlen($head->description) >= 4000)
+                @php
+                    $broken_page_from_first = true;
+                @endphp
+        </table>
+    </div>
+    <div style="page-break-after: always;"></div>
+    <div id="table-container" style="position: relative; top:37mm; bottom:0mm; width:200mm;">
         <div
             style="width: 70mm; border:1px solid black; text-align:center; background-color:#e0dede; font-size:14px; font-weight:bold;">
             <label style='color:#000000'>DETAILS OF OFFENSE</label>
@@ -237,7 +237,9 @@ header('Content-Type: text/html; charset=ISO-8859-1');
         </table>
 
         @if (!empty($second_violation))
-            @if ((int) mb_strlen($head->description) + (int) mb_strlen($second_violation->description) >= ($broken_page_from_first == false ? 4000 : 8000))
+            @if (
+                (int) mb_strlen($head->description) + (int) mb_strlen($second_violation->description) >=
+                    ($broken_page_from_first == false ? 4000 : 8000))
                 <div style="page-break-after:always;"></div>
 
                 <div
@@ -399,10 +401,12 @@ header('Content-Type: text/html; charset=ISO-8859-1');
             </tr>
 
             <tr>
-                <td colspan="2" style='text-align: left; width: 50%; font-size:9px;'><b>Run
+                <td colspan="3" style='text-align: left; width: 75%; font-size:9px;'><b>HRv2 | Run
                         date:<?php
-                        echo date('j-F Y h:i a'); ?></b></td>
-                <td colspan="2" style='text-align: right; width: 25%; font-size:9px;'><strong
+                        echo date('j-F Y h:i a'); ?> | Disciplinary Action Form
+                        {{ $head->memoserved ? '| Served - ' . date('F d, Y', strtotime($head->memoserved)) : '' }}</b>
+                </td>
+                <td colspan="1" style='text-align: right; width: 25%; font-size:9px;'><strong
                         class="page-number"></strong></td>
             </tr>
         </table>

@@ -3,16 +3,19 @@
 namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Timekeeper\UtilityCtrl;
+use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\CertificateOfEmployment;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
 use App\Models\PayrollExtraction\tEmployee;
+use App\Models\PayrollExtraction\ZXBSAmt;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Barryvdh\DomPDF\Facade\Pdf;
-
+use Carbon\Carbon;
 
 class COECtrl extends Controller
 {
@@ -206,39 +209,48 @@ class COECtrl extends Controller
 
     public function printCoe($id)
     {
+        $helper = new HelpersCtrl();
+
         $coe = CertificateOfEmployment::find($id);
 
-        if (!empty($coe)) {
-            $employee = tEmployee::select(DB::raw('tEmployee.sex,tEmployee.separatedate,tEmployee.positn,tEmployee.fname,tEmployee.lname,tEmployee.mname,tEmployee.suffix,tEmployee.dhired,tEmployee.payFreq,tEmployee.CStatus,lbbranch.brloc as busname'))->join('lbbranch', 'tEmployee.division', '=', 'lbbranch.brloc')->where('tEmployee.EmpID', $coe->empId)->first();
-
-            $salary = DB::table('zxBsAmt')->where('EmpID', $coe->empId)->first();
-
-            $prefixName = '';
-
-            if (trim($employee->CStatus) === 'Married' && trim($employee->sex) === 'Female') {
-                $prefixName = 'Mrs.';
-            } elseif (trim($employee->sex) === 'Male') {
-                $prefixName = 'Mr.';
-            } else {
-                $prefixName = 'Ms.';
-            }
-
-            $hrmd = EmployeeInformation::select(DB::raw("RTRIM(Wname) as hrmd"), "Positn")
-                ->where('EmpID', '=', 350)
-                ->first();
-
-            $employee->salary = $salary->BSAmt;
-            $employee->prefixName = $prefixName;
-
-            $employee->hrmd_pos = $hrmd->Positn;
-            $employee->hrmd = $hrmd->hrmd;
-
-            $response =  [
-                'coe' => $coe,
-                'employee' => $employee
-            ];
-
-            return response()->json($response, 200);
+        if (empty($coe)) {
+            return response()->json(['message' => 'Certificate of Employment not found'], 404);
         }
+
+        $employee = tEmployee::selectRaw('tEmployee.sex,tEmployee.separatedate,tEmployee.positn,tEmployee.fname,tEmployee.lname,tEmployee.mname,tEmployee.suffix,tEmployee.dhired,tEmployee.payFreq,tEmployee.CStatus,tEmployee.division as busname')
+            ->where('tEmployee.EmpID', $coe->empId)
+            ->first();
+
+        if (empty($employee)) {
+            return response()->json(['message' => 'Employee not found'], 404);
+        }
+
+        $salary = ZXBSAmt::where('EmpID', $coe->empId)->first();
+
+        $prefixName = 'Ms.';
+
+        if (trim($employee->CStatus) === 'Married' && trim($employee->sex) === 'Female') {
+            $prefixName = 'Mrs.';
+        } elseif (trim($employee->sex) === 'Male') {
+            $prefixName = 'Mr.';
+        }
+
+        $hrmd = $helper->getEmployeeDetails(350);
+
+        $employee->salary = $salary->BSAmt ? $salary->BSAmt : 0;
+        $employee->prefixName = $prefixName;
+
+        $employee->hrmd_pos = $hrmd->Positn ? $hrmd->Positn : '';
+        $employee->hrmd = $hrmd->FullName ? $hrmd->FullName : '';
+
+        $currentDate = Carbon::now();
+
+        $pdf = Pdf::loadView('COE.print_coe', [
+            'coe' => $coe,
+            'employee' => $employee,
+            'currentDate' => $currentDate,
+        ])->setPaper('letter', 'portrait');
+
+        return $pdf->stream("CERTIFICATE_OF_EMPLOYMENT_ID_" . $coe->empId . "_" . $id . ".pdf");
     }
 }

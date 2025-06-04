@@ -443,7 +443,7 @@ Route::resource('tasks/applicants', ApplicantCtrl::class);
 Route::group(
     ['prefix' => 'tasks/acknowledgement-letter'],
     function () {
-        Route::get('/print/{empid}/{interview_status}/{interview_date}/{meeting_id}/{meeting_passcode}/{language}/{notice}', [AcknowledgementLetterCtrl::class, 'printAL']);
+        Route::get('/print/{empid}/{interview_status}/{interview_date}/{meeting_id}/{meeting_passcode}/{language}/{notice}/{resignation_date}/{UserID}', [AcknowledgementLetterCtrl::class, 'printAL']);
         Route::get('/employees/resigned', [AcknowledgementLetterCtrl::class, 'getResignedEmployees']);
         Route::get('/generate-clearance-forms/{empid}', [AcknowledgementLetterCtrl::class, 'printClearanceForms']);
         Route::get('/generate-summary-of-accountability-forms/{empid}/{type}', [AcknowledgementLetterCtrl::class, 'printAccountabilityForms']);

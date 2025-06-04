@@ -48,19 +48,21 @@
             <p> <span style="margin-left:20mm; font-weight:bolder">Eternal Gardens Memorial Park Corporation</span>, a
                 corporation created by virtue of
                 existing laws, herein represented by its <b> President & COO, NUMERIANO B. RODRIN</b>, with full
-                authority to do so, hereinafter referred to as the EGMPC.</p>
+                authority to do so, hereinafter referred to as the {{ $details->Company }}.</p>
 
 
             <p style="text-align: center;">-WITNESSETH-</p>
 
 
-            <p> <span style="margin-left:20mm;">WHEREAS,</span> it is the policy of the <b>EGMPC</b> to provide its
+            <p> <span style="margin-left:20mm;">WHEREAS,</span> it is the policy of the <b>{{ $details->Company }}</b>
+                to provide its
                 employee with continuing and
                 progressive training opportunities in order that they may effectively carry out their roles in the
                 service of the company.</p>
 
 
-            <p> <span style="margin-left:20mm;">In accordance with this policy,</span> the EGMPC has sponsored the
+            <p> <span style="margin-left:20mm;">In accordance with this policy,</span> the {{ $details->Company }} has
+                sponsored the
                 GRANTEE,<b style="text-decoration: underline;"> {{ $details->WholeName }}</b>, to attend the <b
                     style="text-decoration: underline;">{{ trim($details->SemTitle) }}</b> on <b
                     style="text-decoration: underline;">{{ date('F d, Y', strtotime($details->SemDateFrom)) }}</b>.</p>
@@ -78,7 +80,8 @@
 
             <!-- duties -->
 
-            <p> <span style="margin-left:20mm;">I.</span> <span style="margin-left: 10mm;">Duties of the EGMPC </span>
+            <p> <span style="margin-left:20mm;">I.</span> <span style="margin-left: 10mm;">Duties of the
+                    {{ $details->Company }} </span>
             </p>
             <p style="margin-left: 30mm;">1. To provide all emoluments due the GRANTEE for the duration of the training,
                 in
@@ -92,25 +95,27 @@
                 </span></p>
             <p style="margin-left: 30mm;">1. To comply with the standards requirements of the course.</p>
 
-            <p style="margin-left: 30mm;">2. To serve and remain under the employment of the EGMPC from <span
+            <p style="margin-left: 30mm;">2. To serve and remain under the employment of the {{ $details->Company }}
+                from <span
                     style="text-decoration: underline; font-weight:bold">{{ date('F d, Y', strtotime($details->BondStart)) }}
                     to {{ date('F d, Y', strtotime($details->BondEnd)) }}.</span></p>
 
             <p style="margin-left: 30mm;">3. In case of resignation, termination, voluntary retirement or any form of
                 severance
                 of employment relationship prior to the completion of the return service requirement,
-                or non-completion of the training for any reason, reimburse to the EGMPC the
+                or non-completion of the training for any reason, reimburse to the {{ $details->Company }} the
                 training/incidental/notary fees amounting to <span
                     style="text-decoration: underline; font-weight:bold">P
-                    {{ number_format((float) $details->Amount, 2) }}</span> provided by EGMPC to the
+                    {{ number_format((float) $details->Amount, 2) }}</span> provided by {{ $details->Company }} to the
                 GRANTEE pursuant to this training agreement including legal interest at 12% per
                 annum.</p>
 
-            <p style="margin-left: 30mm;">In this regard, the Grantee authorizes EGMPC to automatically withhold, deduct
+            <p style="margin-left: 30mm;">In this regard, the Grantee authorizes {{ $details->Company }} to
+                automatically withhold, deduct
                 and
-                apply all receivables of the Grantee from EGMPC whenever applicable to the extent
+                apply all receivables of the Grantee from {{ $details->Company }} whenever applicable to the extent
                 that training and incidental fees spent in the training and interest have been fully
-                reimbursed to EGMPC. </p>
+                reimbursed to {{ $details->Company }}. </p>
         </div>
 
 
@@ -118,17 +123,20 @@
             style="  word-spacing: normal; text-align:justify; position:absolute; width:200mm; height:12mm; left:0mm; top:10mm; padding-bottom:5px; font-size:medium;">
             <p style="margin-left: 30mm;">Upon resignation, termination, voluntary retirement or severance of employment
                 of
-                the Grantee from EGMPC, the Grantee agrees not to obtain employment from any
-                direct or indirect competitor of EGMPC or any of its sister company or to involve
+                the Grantee from {{ $details->Company }}, the Grantee agrees not to obtain employment from any
+                direct or indirect competitor of {{ $details->Company }} or any of its sister company or to involve
                 herself in any business undertaking which would directly or indirectly compete with
-                EGMPC or any of its sister companies within a period of one (1) year from the date
+                {{ $details->Company }} or any of its sister companies within a period of one (1) year from the date
                 of the severance of employment relationship.</p>
 
-            <p style="margin-left: 30mm;">4. The grantee during the duration of his employment with EGMPC shall not use
+            <p style="margin-left: 30mm;">4. The grantee during the duration of his employment with
+                {{ $details->Company }} shall not use
                 or
-                apply his acquired knowledge, skill, training and license in any capacity in the form of
-                service to any other entity or person except for the furtherance of the business of
-                EGMPC and its sister companies.</p>
+                apply
+                his acquired knowledge, skill, training and license in any capacity in the form of service to
+                any other entity or person except for the furtherance of the business of {{ $details->Company }} and
+                its
+                sister companies, unless prior written consent is obtained from {{ $details->Company }}.</p>
 
             <p style="margin-left: 30mm;">5. To comply with all the requirements provided for under the aforementioned
                 guidelines.</p>
@@ -143,9 +151,9 @@
                 <tr style="background-color: #FFF">
                     <td>
                         <p>
-                            <b>NUMERIANO B. RODRIN</b>
+                            <b>{{ $details->signatory['Wname'] }}</b>
                             <br />
-                            President & COO
+                            {{ $details->signatory['Positn'] }}
                         </p>
                     </td>
                     <td>
@@ -195,7 +203,7 @@
                 style='font-size:small; text-align:left; font-size:15px; position:relative; margin-left:20mm;'>
                 <tr style="background-color: #FFF;">
                     <td>
-                        <b>NUMERIANO B. RODRIN</b>
+                        <b>{{ $details->signatory['Wname'] }}</b>
                     </td>
                     <td>
                         SSS No
