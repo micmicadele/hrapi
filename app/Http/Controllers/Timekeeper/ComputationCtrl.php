@@ -417,6 +417,7 @@ class ComputationCtrl extends Controller
                 }
 
                 if ($emergency_leave > 0 && ($total_emergency_leave > 5 || $total_vacation_leave <= 0)) {
+                    $noEL = 1;
                     $emergency_leave = 0;
                 } elseif ($emergency_leave == 0.5 && ($total_emergency_leave < 5 || $total_vacation_leave >= 0.5)) {
                     $emergency_leave = 0.5;
@@ -480,7 +481,6 @@ class ComputationCtrl extends Controller
                         $placeholder_for_total_VL -= $vacation_leave + $emergency_leave;
                     }
                 }
-
                 //check if with overtime
                 if ($overtime > 120 && $absent >= 0.5) {
                     $absent = 0;
