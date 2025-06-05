@@ -106,26 +106,31 @@
                 mangyaring maglagay ng inyong pirma sa nakalaang espasyo sa ibaba. Maaari kayong makipag-ugnayan sa
                 anumang kaugnay na mga usapin sa HR Department.
             </p>
-            <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
-                Pagkatapos ng inyong paghihiwalay mula sa kumpanya,maaari ninyong gawing indibidwal na permanenteng
-                polisiya ang inyong group life insurance sa ilalim ng mga sumusunod na kondisyon:
-            </p>
 
-            <ul type="a" style="text-align: justify; margin-left: 28px; width:182mm;">
-                <li>Kailangang magsumite ng aplikasyon at bayaran ang unang premium sa loob ng tatlumpu’t isang (31)
-                    araw mula sa petsa ng inyong paghihiwalay mula sa Fortune Life o sa Kompanya.</li>
-                <li>Ang indibidwal na polisiya ay ibibigay ayon sa mga karaniwang plano na inaalok ng kumpanya, maliban
-                    sa term at preferred risk plans, at walang karagdagang benepisyo.</li>
-                <li>Ang indibidwal na polisiya ay magiging epektibo matapos ang tatlumpu’t isang (31) araw mula sa araw
-                    ng iyong pagtatapos sa kompanya.</li>
-                <li>Ang halaga ng insurance ay magiging kapareho o mas mababa sa halaga ng inyong insurance sa ilalim ng
-                    group plan.</li>
-                <li>
-                    Ang premium rate ay nakabatay sa rate ng kumpanya na naaayon sa klase ng panganib at ang inyong
-                    edad.
-                </li>
-            </ul>
+            @if ($head->eStatus == 'Regular')
+                <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
+                    Pagkatapos ng inyong paghihiwalay mula sa kumpanya,maaari ninyong gawing indibidwal na permanenteng
+                    polisiya ang inyong group life insurance sa ilalim ng mga sumusunod na kondisyon:
+                </p>
 
+                <ul type="a" style="text-align: justify; margin-left: 28px; width:182mm;">
+                    <li>Kailangang magsumite ng aplikasyon at bayaran ang unang premium sa loob ng tatlumpu’t isang (31)
+                        araw mula sa petsa ng inyong paghihiwalay mula sa Fortune Life o sa Kompanya.</li>
+                    <li>Ang indibidwal na polisiya ay ibibigay ayon sa mga karaniwang plano na inaalok ng kumpanya,
+                        maliban
+                        sa term at preferred risk plans, at walang karagdagang benepisyo.</li>
+                    <li>Ang indibidwal na polisiya ay magiging epektibo matapos ang tatlumpu’t isang (31) araw mula sa
+                        araw
+                        ng iyong pagtatapos sa kompanya.</li>
+                    <li>Ang halaga ng insurance ay magiging kapareho o mas mababa sa halaga ng inyong insurance sa
+                        ilalim ng
+                        group plan.</li>
+                    <li>
+                        Ang premium rate ay nakabatay sa rate ng kumpanya na naaayon sa klase ng panganib at ang inyong
+                        edad.
+                    </li>
+                </ul>
+            @endif
 
             @php
                 $meeting_date = date('F d, Y', strtotime($head->interviewdate));

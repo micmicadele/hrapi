@@ -4,11 +4,8 @@ namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Other\LibraryCtrl;
-use App\Http\Controllers\Timekeeper\UtilityCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Libraries\OTHist;
-use App\Models\Other\Notification;
-use App\Models\Tasks\EmployeeEnrollment;
 use App\Models\Tasks\Skeletal\SkeletalApprover;
 use App\Models\Tasks\Skeletal\SkeletalSchedBody;
 use App\Models\Tasks\Skeletal\SkeletalSchedule;
@@ -207,6 +204,7 @@ class SkeletalScheduleCtrl extends Controller
         foreach ($body as $ee) {
             $ot_details = OTHist::select('starttime', 'endtime')
                 ->whereDate('otdate', '=', $head->Holdate)
+                ->where('empid', '=', $ee->Empid)
                 ->first();
 
             $ee->ot_details = $ot_details;

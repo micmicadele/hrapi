@@ -221,7 +221,7 @@ class EmployeeStatusCtrl extends Controller
         }
 
         try {
-            DB::beginTransaction('sqlsrv');
+            DB::beginTransaction();
 
             $ee = EmployeeInformation::find($request->Employee);
 
@@ -318,7 +318,7 @@ class EmployeeStatusCtrl extends Controller
             return response()->json(['message' => 'Data is not accessible, payroll is either processed or posted'], 400);
         }
         try {
-            DB::beginTransaction('sqlsrv');
+            DB::beginTransaction();
 
             $data->update(['cancel' => 1]);
 
