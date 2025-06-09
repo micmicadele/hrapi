@@ -199,6 +199,7 @@ class SkeletalScheduleCtrl extends Controller
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSkeletalbody.Empid')
             ->leftJoin('lbTimeSched', 'lbTimeSched.timeid', '=', 'tEmployee.TimeID')
             ->where('Head', $headuid)
+            ->where('tSkeletalbody.BrCode', $head->BrCode)
             ->get();
 
         foreach ($body as $ee) {
@@ -209,14 +210,16 @@ class SkeletalScheduleCtrl extends Controller
 
             $ee->ot_details = $ot_details;
 
-            if (!empty($ot_details)) {
-                SkeletalSchedBody::where('Head', '=', $headuid)
-                    ->where('Empid', '=', $ee->Empid)
-                    ->update([
-                        'startot' => $ot_details->starttime,
-                        'endot' => $ot_details->endtime,
-                    ]);
+            if (empty($ot_details)) {
+                continue;
             }
+
+            SkeletalSchedBody::where('Head', '=', $headuid)
+                ->where('Empid', '=', $ee->Empid)
+                ->update([
+                    'startot' => $ot_details->starttime,
+                    'endot' => $ot_details->endtime,
+                ]);
         }
 
         $signatories = (object) [
