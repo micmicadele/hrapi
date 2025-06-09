@@ -426,6 +426,7 @@ class DataFetchCtrl extends Controller
             ->whereDate('dFrom', '<', $date->format('Y-m-d'))
             ->whereYear('dTo', '=', $year)
             ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
+            ->distinct()
             ->get();
 
         if (count($leave) > 0) {
