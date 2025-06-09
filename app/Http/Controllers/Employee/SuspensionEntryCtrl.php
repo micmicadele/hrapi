@@ -192,7 +192,7 @@ class SuspensionEntryCtrl extends Controller
             ->whereRaw("(tViolation.penalty like '%WDS%' or tViolation.penalty like '%CDS%' or tViolation.penalty like '%Suspension%' or tViolation.penalty like '%Sus%')", [])
             ->where('tViolation.cancel', '=', '0')
             ->where('tViolation.done', '=', 0)
-            ->where('tEmployee.eRem', '=', 'Active')
+            // ->where('tEmployee.eRem', '=', 'Active')
             ->whereRaw("(CAST(SUBSTRING(penalty, 1, PATINDEX('%[^0-9]%', tViolation.penalty + ' ') - 1) AS INT) - CAST( (select count(tSuspension.uid) from tSuspension where tSuspension.headuid = tViolation.UniqueId and tSuspension.done = 1) as INT)) > ?", [0])
             ->distinct('tEmployee.EmpID')
             ->distinct('tEmployee.Wname')
