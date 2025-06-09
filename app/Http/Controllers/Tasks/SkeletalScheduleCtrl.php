@@ -198,7 +198,7 @@ class SkeletalScheduleCtrl extends Controller
         $body = SkeletalSchedBody::select('tSkeletalbody.*', 'tEmployee.Department', DB::raw('RTRIM(lbTimeSched.descript) as descript'))
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSkeletalbody.Empid')
             ->leftJoin('lbTimeSched', 'lbTimeSched.timeid', '=', 'tEmployee.TimeID')
-            ->where('Head', $headuid)
+            ->where('Head', $head->headuid)
             ->where('tSkeletalbody.BrCode', $head->BrCode)
             ->get();
 
@@ -214,7 +214,7 @@ class SkeletalScheduleCtrl extends Controller
                 continue;
             }
 
-            SkeletalSchedBody::where('Head', '=', $headuid)
+            SkeletalSchedBody::where('Head', '=', $head->headuid)
                 ->where('Empid', '=', $ee->Empid)
                 ->update([
                     'startot' => $ot_details->starttime,
