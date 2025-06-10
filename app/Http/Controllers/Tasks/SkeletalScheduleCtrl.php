@@ -156,7 +156,7 @@ class SkeletalScheduleCtrl extends Controller
                     'Approver' => $request->Notedid,
                     'Trdate' =>  date('Y-m-d'),
                     'Branch' => trim($branch_details->BrLoc),
-                    'HeadId' => $sched?->headuid,
+                    'HeadId' => $sched?->uid,
                     'ApprLevel' => 0,
                 ]
             );
@@ -166,7 +166,7 @@ class SkeletalScheduleCtrl extends Controller
 
                 $ee_data = (array) [
                     'BrCode' => $request->BrCode,
-                    'Head' => $sched?->headuid,
+                    'Head' => $sched?->uid,
                     'Name' => $ee['Wname'],
                     'Position' => $ee['Positn'],
                     'Holdate' => $request->Holdate,
