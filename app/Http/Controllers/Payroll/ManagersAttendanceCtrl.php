@@ -929,24 +929,24 @@ class ManagersAttendanceCtrl extends Controller
                 }
             }
 
-            $lost_hours = ((int)$required_hours > (int) $rendered_hours) ? (int)$required_hours - (int)$rendered_hours : 0;
+            $lost_hours = ((float)$required_hours > (float) $rendered_hours) ? (float)$required_hours - (float)$rendered_hours : 0;
 
             if ($rendered_hours > 0) {
-                if ((int)$rendered_hours < (int)($required_hours)) {
-                    if ((int) $lost_hours > 60) {
+                if ((float)$rendered_hours < (float)($required_hours)) {
+                    if ((float) $lost_hours >= 60) {
 
                         $total_lost = $required_hours - $rendered_hours;
                         $total_lost = (float) $total_lost / 60;
                         $totalhr = explode('.', $total_lost)[0];
                         $totalmin = explode('.', $total_lost)[1] ?? 0;
 
-                        if ((int) $totalmin > 0) {
-                            $lost_hours = ((int) $totalhr * 60) + (floatval("0." . (string) $totalmin) * 60);
+                        if ((float) $totalmin > 0) {
+                            $lost_hours = ((float) $totalhr * 60) + (floatval("0." . (string) $totalmin) * 60);
                         } else {
-                            $lost_hours = (int) $totalhr * 60;
+                            $lost_hours = (float) $totalhr * 60;
                         }
                     } else {
-                        $lost_hours = (int) $lost_hours;
+                        $lost_hours = (float) $lost_hours;
                     }
                 }
             }

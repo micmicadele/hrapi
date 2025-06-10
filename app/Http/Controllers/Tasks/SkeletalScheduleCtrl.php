@@ -127,61 +127,62 @@ class SkeletalScheduleCtrl extends Controller
             return response()->json(['message' => 'This Skeletal Schedule is already profiled.'], 400);
         }
 
+        DB::connection('sqlsrv')->beginTransaction();
 
         try {
-            DB::transaction(function () use ($request) {
 
-                $get_max_num = SkeletalSchedule::max('uid');
+            $get_max_num = SkeletalSchedule::max('uid');
 
-                $sched = SkeletalSchedule::create(
-                    $request->only($this->data_to_save) +
-                        [
-                            'uid' => $get_max_num + 1,
-                            'Prepdate' => date('Y-m-d'),
-                            'Forwardto' => $request->Notedid,
-                        ]
-                );
+            $sched = SkeletalSchedule::create(
+                $request->only($this->data_to_save) +
+                    [
+                        'uid' => $get_max_num + 1,
+                        'Prepdate' => date('Y-m-d'),
+                        'Forwardto' => $request->Notedid,
+                    ]
+            );
 
-                if ($sched) {
-                    $libraries = new LibraryCtrl();
-                    //save approver
-                    $branch_details = $libraries->getBranch($request->BrCode);
+            if (empty($sched)) {
+                return response()->json(['message' => 'Failed to save Skeletal Schedule details.'], 400);
+            }
 
-                    SkeletalApprover::create(
-                        [
-                            'brcode' => $request->BrCode,
-                            'Approver' => $request->Notedid,
-                            'Trdate' =>  date('Y-m-d'),
-                            'Branch' => trim($branch_details->BrLoc),
-                            'HeadId' => $request?->headuid,
-                            'ApprLevel' => 0,
-                        ]
-                    );
+            $libraries = new LibraryCtrl();
+            //save approver
+            $branch_details = $libraries->getBranch($request->BrCode);
 
-                    //save ee
-                    foreach ($request->selectedEmployees as $ee) {
+            SkeletalApprover::create(
+                [
+                    'brcode' => $request->BrCode,
+                    'Approver' => $request->Notedid,
+                    'Trdate' =>  date('Y-m-d'),
+                    'Branch' => trim($branch_details->BrLoc),
+                    'HeadId' => $sched?->headuid,
+                    'ApprLevel' => 0,
+                ]
+            );
 
-                        $ee_data = (array) [
-                            'BrCode' => $request->BrCode,
-                            'Head' => $request?->headuid,
-                            'Name' => $ee['Wname'],
-                            'Position' => $ee['Positn'],
-                            'Holdate' => $request->Holdate,
-                            'Empid' => $ee['EmpID'],
-                        ];
+            //save ee
+            foreach ($request->selectedEmployees as $ee) {
 
-                        SkeletalSchedBody::create($ee_data);
-                    }
-                }
-            });
+                $ee_data = (array) [
+                    'BrCode' => $request->BrCode,
+                    'Head' => $sched?->headuid,
+                    'Name' => $ee['Wname'],
+                    'Position' => $ee['Positn'],
+                    'Holdate' => $request->Holdate,
+                    'Empid' => $ee['EmpID'],
+                ];
+
+                SkeletalSchedBody::create($ee_data);
+            }
 
 
-            DB::commit();
+            DB::connection('sqlsrv')->commit();
             $helper->saveTransactionHistory($history_data);
 
             return response()->json(['message' => "Skeletal Schedule details has been saved!"]);
         } catch (\Exception $e) {
-            DB::rollBack();
+            DB::connection('sqlsrv')->rollBack();
             return response()->json(['message' => $e->getMessage()], 400);
         }
     }
