@@ -4,21 +4,12 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
     $hours = floor($totalMinutes / 60);
     $minutes = $totalMinutes % 60;
 
-    if ($is_summary) {
-        // show only hour - hr's request, minutes if only minutes-kerbs
-        if ($hours > 0) {
-            return "$hours" . 'h';
-        } elseif ($hours == 0 && $minutes > 0) {
-            return "$minutes" . 'm';
-        }
-    } else {
-        if ($hours > 0 && $minutes > 0) {
-            return "$hours" . 'h ' . "$minutes" . 'm';
-        } elseif ($hours > 0 && $minutes == 0) {
-            return "$hours" . 'h';
-        } elseif ($hours == 0 && $minutes > 0) {
-            return "$minutes" . 'm';
-        }
+    if ($hours > 0 && $minutes > 0) {
+        return "$hours" . 'h ' . "$minutes" . 'm';
+    } elseif ($hours > 0 && $minutes == 0) {
+        return "$hours" . 'h';
+    } elseif ($hours == 0 && $minutes > 0) {
+        return "$minutes" . 'm';
     }
 }
 ?>

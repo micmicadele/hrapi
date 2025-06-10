@@ -268,11 +268,7 @@ class ManagersAttendanceCtrl extends Controller
 
                     $this->computeManagersData($final_data, $employee_details, $date_details, $final_array, $total_array);
 
-                    // added this for excess and lost hours -kerbs
-                    $difference = $total_array['required_rendered_hours'] - $total_array['total_rendered_hours'];
 
-                    $total_array['lost_hours'] = $difference > 0 ? $difference : 0;
-                    $total_array['excess_hours'] = $difference < 0 ? $difference * -1 : 0;
 
                     ManagerAttendanceSummary::updateOrCreate(['uid' => $attendance->uid], $total_array);
                 }
@@ -352,10 +348,6 @@ class ManagersAttendanceCtrl extends Controller
                 $this->computeManagersData($final_data, $employee_details, $date_details, $final_array, $total_array);
 
                 // added this for excess and lost hours -kerbs
-                $difference = $total_array['required_rendered_hours'] - $total_array['total_rendered_hours'];
-
-                $total_array['lost_hours'] = $difference > 0 ? $difference : 0;
-                $total_array['excess_hours'] = $difference < 0 ? $difference * -1 : 0;
 
                 ManagerAttendanceSummary::create($total_array);
 
@@ -904,7 +896,6 @@ class ManagersAttendanceCtrl extends Controller
                 $required_hours = 480;
             }
 
-
             if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5 || $value['ml'] == 0.5 || $value['pl'] == 0.5 || $value['bl'] == 0.5) {
                 if ($employee_details->Division == 'Eternal Gardens - Head Office') {
                     if (date('N', strtotime($value['trdate'])) == 5) {
@@ -980,10 +971,10 @@ class ManagersAttendanceCtrl extends Controller
             $total_array['total_days_of_month'] -= $discreps;
 
             //others
-            $total_array['total_rendered_hours'] +=  round((float) $rendered_hours, 4) + round((float) $excess_hours, 4);
-            $total_array['required_rendered_hours'] +=  round((float)$required_hours, 4);
-            $total_array['lost_hours'] +=  round((float) $lost_hours, 4);
-            $total_array['excess_hours'] += round((float) $excess_hours, 4);
+            $total_array['total_rendered_hours'] +=  ((float) $rendered_hours + (float) $excess_hours) - (float) $lost_hours;
+            $total_array['required_rendered_hours'] +=  (float)$required_hours;
+            $total_array['lost_hours'] +=  (float) $lost_hours;
+            $total_array['excess_hours'] += (float) $excess_hours;
             $total_array['el'] +=  (float) $value['el'];
             $total_array['vl'] +=  (float) $value['vl'];
             $total_array['sl'] +=  (float) $value['sl'];
@@ -1018,11 +1009,10 @@ class ManagersAttendanceCtrl extends Controller
 
             array_push($final_array, $data);
         }
-
         // added this for excess and lost hours -kerbs
-        $difference = $total_array['required_rendered_hours'] - $total_array['total_rendered_hours'];
+        $difference = $total_array['total_rendered_hours'] - $total_array['required_rendered_hours'];
 
-        $total_array['lost_hours'] = $difference > 0 ? $difference : 0;
-        $total_array['excess_hours'] = $difference < 0 ? $difference * -1 : 0;
+        $total_array['excess_hours'] = ($difference > 0 ? $difference : 0);
+        $total_array['lost_hours'] = $difference < 0 ? $difference * -1 : 0;
     }
 }
