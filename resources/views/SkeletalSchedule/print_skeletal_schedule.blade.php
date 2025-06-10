@@ -92,7 +92,7 @@
                                         <b>:</b>
                                     </td>
                                     <td width="50mm" style="text-align:left;">
-                                        {{ date('m/d/Y', strtotime($head->Holdate)) }}
+                                        {{ date('m/d/Y', strtotime(str_replace([':AM', ':PM'], ['AM', 'PM'], $head->Holdate))) }}
                                     </td>
                                 </tr>
                                 <tr>
@@ -300,10 +300,9 @@
             <div style="position: absolute; left: 0px; right: 0px; height: 30px;">
                 <table class='page_footer' style='width: 100%; font-size:12px;'>
                     <tr>
-                        <td colspan="1" style='text-align: left; width: 33%; font-size:9px;'><b>Run
+                        <td colspan="2" style='text-align: left; width: 66%; font-size:9px;'><b>Run
                                 date:<?php
                                 echo date('j-F Y h:i a'); ?></b></td>
-                        <td colspan="1" style='text-align: left; width: 33%; font-size:9px;'>&nbsp;</td>
                         <td colspan="1" style='text-align: right; width: 33%; font-size:9px;'><strong
                                 class="page-number"></strong></td>
                     </tr>

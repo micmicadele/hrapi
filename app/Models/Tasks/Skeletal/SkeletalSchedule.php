@@ -13,6 +13,7 @@ class SkeletalSchedule extends Model
     protected $table = 'tSkeletalhead';
     protected $primaryKey = "uid";
     protected $fillable = [
+        'uid',
         "BrCode",
         "headuid",
         "Holiday",

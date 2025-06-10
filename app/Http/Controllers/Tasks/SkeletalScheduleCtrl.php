@@ -59,17 +59,15 @@ class SkeletalScheduleCtrl extends Controller
         $ee_data = $helpers->getEmployeeDetails($UserID);
         $branch = $libraries->getBranchByDivName($ee_data->Division);
 
-        $params = (array)
-        [
-            '001' => [],
-            'Branch' => ['BrCode', '=', $branch->BrCode]
-        ];
-
-        $schedules = SkeletalSchedule::select('lbBranch.BrLoc', 'tSkeletalHead.*')
+        $query = SkeletalSchedule::select('lbBranch.BrLoc', 'tSkeletalHead.*')
             ->leftJoin('lbBranch', 'lbBranch.BrCode', '=', 'tSkeletalHead.BrCode')
-            ->whereYear('Holdate', $year)
-            ->where($params[$branch->BrCode != '001' ? 'Branch' : '001'])
-            ->orderBy('Prepdate', 'desc')
+            ->whereYear('Holdate', $year);
+
+        if ($branch->BrCode != '001') {
+            $query = $query->where('tSkeletalHead.BrCode', '=', $branch->BrCode);
+        }
+
+        $schedules = $query->orderBy('Prepdate', 'desc')
             ->get();
 
         return response()->json($schedules);
@@ -129,11 +127,16 @@ class SkeletalScheduleCtrl extends Controller
             return response()->json(['message' => 'This Skeletal Schedule is already profiled.'], 400);
         }
 
+
         try {
             DB::transaction(function () use ($request) {
+
+                $get_max_num = SkeletalSchedule::max('uid');
+
                 $sched = SkeletalSchedule::create(
                     $request->only($this->data_to_save) +
                         [
+                            'uid' => $get_max_num + 1,
                             'Prepdate' => date('Y-m-d'),
                             'Forwardto' => $request->Notedid,
                         ]

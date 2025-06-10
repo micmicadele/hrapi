@@ -980,10 +980,10 @@ class ManagersAttendanceCtrl extends Controller
             $total_array['total_days_of_month'] -= $discreps;
 
             //others
-            $total_array['total_rendered_hours'] +=  round((float) $rendered_hours, 2) + round((float) $excess_hours, 2);
-            $total_array['required_rendered_hours'] +=  round((float)$required_hours, 2);
-            $total_array['lost_hours'] +=  round((float) $lost_hours, 2);
-            $total_array['excess_hours'] += round((float) $excess_hours, 2);
+            $total_array['total_rendered_hours'] +=  round((float) $rendered_hours, 4) + round((float) $excess_hours, 4);
+            $total_array['required_rendered_hours'] +=  round((float)$required_hours, 4);
+            $total_array['lost_hours'] +=  round((float) $lost_hours, 4);
+            $total_array['excess_hours'] += round((float) $excess_hours, 4);
             $total_array['el'] +=  (float) $value['el'];
             $total_array['vl'] +=  (float) $value['vl'];
             $total_array['sl'] +=  (float) $value['sl'];
