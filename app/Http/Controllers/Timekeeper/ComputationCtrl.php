@@ -2817,9 +2817,13 @@ class ComputationCtrl extends Controller
                                 // check the breaks of middle logs to see of the ot is separated from required logs
                                 $logs = ['min' => $log2, 'max' => $log3];
 
-                                if ($this->getTotalHours($logs) > 1) {
-                                    $earlyOt = $this->getOTIntervals($log1, $log2, $ot_date1, $ot_date2, $required_logs, $isHoliday);
-                                    $lateOt = $this->getOTIntervals($log3, $log4, $ot_date1, $ot_date2, $required_logs, $isHoliday);
+                                // also check if log1 != log2 is same hour && log3 != log4
+                                // case ni boss abi lopez, naninigurado ng logs
+                                if ($log1->format('H') != $log2->format('H') && $log3->format('H') != $log4->format('H')) {
+                                    if ($this->getTotalHours($logs) > 1) {
+                                        $earlyOt = $this->getOTIntervals($log1, $log2, $ot_date1, $ot_date2, $required_logs, $isHoliday);
+                                        $lateOt = $this->getOTIntervals($log3, $log4, $ot_date1, $ot_date2, $required_logs, $isHoliday);
+                                    }
                                 }
                             }
 
