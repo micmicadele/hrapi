@@ -32,7 +32,6 @@ class SkeletalScheduleCtrl extends Controller
 
     protected $data_to_save = [
         'BrCode',
-        'headuid',
         'Approveid',
         'Posted',
         'Prepby',
