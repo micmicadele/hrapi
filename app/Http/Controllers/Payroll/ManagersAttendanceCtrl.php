@@ -204,7 +204,6 @@ class ManagersAttendanceCtrl extends Controller
 
             $pdf = Pdf::loadView('TimeKeeper.print_managers_attendance', ['raw' => $final_array, 'summary' => $total_array])->setPaper('a4', 'landscape');
             return $pdf->stream('managers_attendance-.' . $EmpID . '-' . $pay_month_name . '-' . $pay_year . ".pdf"); // ->download
-
         }
     }
 
@@ -970,21 +969,21 @@ class ManagersAttendanceCtrl extends Controller
 
             $total_array['total_days_of_month'] -= $discreps;
 
-            //others
+            //others  - (float) $lost_hours
             $total_array['total_rendered_hours'] +=  ((float) $rendered_hours + (float) $excess_hours) - (float) $lost_hours;
-            $total_array['required_rendered_hours'] +=  (float)$required_hours;
+            $total_array['required_rendered_hours'] +=  (float) $required_hours;
             $total_array['lost_hours'] +=  (float) $lost_hours;
             $total_array['excess_hours'] += (float) $excess_hours;
-            $total_array['el'] +=  (float) $value['el'];
-            $total_array['vl'] +=  (float) $value['vl'];
-            $total_array['sl'] +=  (float) $value['sl'];
-            $total_array['ml'] +=  (float) $value['ml'];
-            $total_array['pl'] +=  (float) $value['pl'];
-            $total_array['bl'] +=  (float) $value['bl'];
+            $total_array['el'] += (float) $value['el'];
+            $total_array['vl'] += (float) $value['vl'];
+            $total_array['sl'] += (float) $value['sl'];
+            $total_array['ml'] += (float) $value['ml'];
+            $total_array['pl'] += (float) $value['pl'];
+            $total_array['bl'] += (float) $value['bl'];
             $total_array['ob'] += (float) $value['ob'];
-            $total_array['wfh'] +=  (float) $value['wfh'];
-            $total_array['hol'] +=  (float) $value['hol'];
-            $total_array['rd'] +=  ($required_logs['no_of_logs'] === 0 ? 1 : 0);
+            $total_array['wfh'] += (float) $value['wfh'];
+            $total_array['hol'] += (float) $value['hol'];
+            $total_array['rd'] += ($required_logs['no_of_logs'] === 0 ? 1 : 0);
 
             $data = (array) [
                 'trdate' => $value['trdate'],
