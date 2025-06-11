@@ -389,7 +389,7 @@ class LibraryCtrl extends Controller
             $branch_loc = explode('-', $branch_details->BrLoc);
 
             $query->where(function ($query) use ($branch_loc) {
-                $query->where('Division', 'like', '%' . isset($branch_loc[1]) ? $branch_loc[1] : $branch_loc[0] . '%');
+                $query->where('Division', 'like', '%' . ($branch_loc[1] ?? $branch_loc[0]) . '%');
             });
         }
 
