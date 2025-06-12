@@ -4,21 +4,12 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
     $hours = floor($totalMinutes / 60);
     $minutes = $totalMinutes % 60;
 
-    if ($is_summary) {
-        // show only hour - hr's request, minutes if only minutes-kerbs
-        if ($hours > 0) {
-            return "$hours" . 'h';
-        } elseif ($hours == 0 && $minutes > 0) {
-            return "$minutes" . 'm';
-        }
-    } else {
-        if ($hours > 0 && $minutes > 0) {
-            return "$hours" . 'h ' . "$minutes" . 'm';
-        } elseif ($hours > 0 && $minutes == 0) {
-            return "$hours" . 'h';
-        } elseif ($hours == 0 && $minutes > 0) {
-            return "$minutes" . 'm';
-        }
+    if ($hours > 0 && $minutes > 0) {
+        return "$hours" . 'h ' . "$minutes" . 'm';
+    } elseif ($hours > 0 && $minutes == 0) {
+        return "$hours" . 'h';
+    } elseif ($hours == 0 && $minutes > 0) {
+        return "$minutes" . 'm';
     }
 }
 ?>
@@ -104,6 +95,8 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                             <th style="padding: 8px;">EL</th>
                             <th style="padding: 8px;">SL</th>
                             <th style="padding: 8px;">VL</th>
+                            <th style="padding: 8px;">PML</th>
+                            <th style="padding: 8px;">BL</th>
                             <th style="padding: 8px;">HOL</th>
                             <th style="padding: 8px;">RD</th>
                         </tr>
@@ -118,6 +111,8 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                             <td>{{ $summary['el'] }}</td>
                             <td>{{ $summary['sl'] }}</td>
                             <td>{{ $summary['vl'] }}</td>
+                            <td>{{ $summary['ml'] + $summary['pl'] }}</td>
+                            <td>{{ $summary['bl'] }}</td>
                             <td>{{ $summary['hol'] }}</td>
                             <td>{{ $summary['rd'] }}</td>
                         </tr>
@@ -159,17 +154,25 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                             align='center' bgcolor='E3E3E3'>
                             <b>EXCESS</b>
                         </th>
-                        <th width="14mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        <th width="8.4mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                             align='center' bgcolor='E3E3E3'>
                             <b>EL</b>
                         </th>
-                        <th width="14mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        <th width="8.4mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                             align='center' bgcolor='E3E3E3'>
                             <b>VL</b>
                         </th>
-                        <th width="14mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        <th width="8.4mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                             align='center' bgcolor='E3E3E3'>
                             <b>SL</b>
+                        </th>
+                        <th width="8.4mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            align='center' bgcolor='E3E3E3'>
+                            <b>PML</b>
+                        </th>
+                        <th width="8.4mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            align='center' bgcolor='E3E3E3'>
+                            <b>BL</b>
                         </th>
                         <th width="14mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                             align='center' bgcolor='E3E3E3'>
@@ -235,14 +238,20 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                         <td width="30mm" align="center" style="padding-top:1mm; font-size:9px; ">
                             {{ $row['excess_hours'] == 0 ? '-' : toHoursAndMinutes($row['excess_hours'], 0) }}
                         </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:9px; ">
+                        <td width="8.4mm" align="center" style="padding-top:1mm; font-size:9px; ">
                             {{ $row['el'] == 0 ? '-' : $row['el'] }}
                         </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:9px; ">
+                        <td width="8.4mm" align="center" style="padding-top:1mm; font-size:9px; ">
                             {{ $row['vl'] == 0 ? '-' : $row['vl'] }}
                         </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:9px; ">
+                        <td width="8.4mm" align="center" style="padding-top:1mm; font-size:9px; ">
                             {{ $row['sl'] == 0 ? '-' : $row['sl'] }}
+                        </td>
+                        <td width="8.4mm" align="center" style="padding-top:1mm; font-size:9px; ">
+                            {{ (float) $row['ml'] + (float) $row['pl'] == 0 ? '-' : (float) $row['ml'] + (float) $row['pl'] }}
+                        </td>
+                        <td width="8.4mm" align="center" style="padding-top:1mm; font-size:9px; ">
+                            {{ $row['bl'] == 0 ? '-' : $row['bl'] }}
                         </td>
                         <td width="14mm" align="center" style="padding-top:1mm; font-size:9px; ">
                             {{ $row['ob'] == 0 ? '-' : $row['ob'] }}

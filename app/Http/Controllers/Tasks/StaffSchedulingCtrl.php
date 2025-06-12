@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tasks;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Libraries\BranchLibrary;
 use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\TDTRBranch;
@@ -35,13 +36,45 @@ class StaffSchedulingCtrl extends Controller
         'period_to.required' => 'Please indicate end period!',
     ];
 
-    public function index()
+    public function index($UserID, $is_hr)
     {
-        $staff_schedules = StaffScheduling::select('*')
-            ->orderBy('period_to', 'desc')
+        $User_Info = EmployeeInformation::select('Division')->where('EmpID', '=', $UserID)->first();
+
+        $staff_schedules = StaffScheduling::select('*');
+
+        if ($is_hr == 0) {
+            $location = last(explode(' - ', $User_Info?->Division ?? ''));
+
+            $staff_schedules->where('division', 'LIKE', '%' . $location . '%');
+        }
+
+        $data = $staff_schedules->orderBy('period_to', 'desc')
             ->get();
 
-        return response()->json($staff_schedules);
+        return response()->json($data);
+    }
+
+    public function getBranchAccess($UserID, $is_hr)
+    {
+        $User_Info = EmployeeInformation::select('Division', 'LevelID')->where('EmpID', '=', $UserID)->first();
+
+        $branches = BranchLibrary::selectRaw('BrLoc as brloc');
+
+        if ($is_hr == 0) {
+            if (intval($User_Info?->LevelID) <= 2) {
+
+                $location = last(explode(' - ', $User_Info?->Division ?? ''));
+
+                $branches->where('BrLoc', 'LIKE', '%' . $location . '%');
+            } else {
+                $branches->where('BrLoc', '=', $User_Info?->Division);
+            }
+        }
+
+        $data = $branches->orderBy('BrLoc', 'asc')
+            ->get();
+
+        return response()->json($data);
     }
 
     public function store(Request $request)
@@ -50,7 +83,7 @@ class StaffSchedulingCtrl extends Controller
             'program_name' => 'HRv2 Staff Scheduling',
             'action_type' => 'Add Staff Schedule ',
             'UserID' => $request?->UserID,
-            'transaction_date' => date('Y-m-d'),
+            'transaction_date' => date('Y-m-d h:i:s'),
         ];
 
         $helper = new HelpersCtrl();
@@ -65,17 +98,22 @@ class StaffSchedulingCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
+        if ($request->period_from > $request->period_to) {
+            return response()->json(['message' => 'Invalid date range, please double check and try again!'], 400);
+        }
+
         $is_duplicate = $this->checkIfDuplicate($request);
 
-        if ($is_duplicate) {
-            return response()->json(['message' => 'Schedule for the selected date period has already been set, please double check ang try again!'], 400);
+        if ($is_duplicate['dup']) {
+            return response()->json(['message' => 'Schedule for the selected date period has already been set, please double check ang try again!', 'data' => $is_duplicate['data']], 400);
         }
 
         try {
+            $location = last(explode(' - ', $request->Branches));
 
             $manager = EmployeeInformation::select('EmpID')
                 ->where('LevelID', '=', 2)
-                ->where('Division', '=', $request->Branches)
+                ->where('Division', 'LIKE', '%' . $location . '%')
                 ->where('eRem', '=', 'Active')
                 ->where('Positn', 'like', '%MANAGER%')
                 ->orderBy('EmpID', 'asc')
@@ -83,7 +121,7 @@ class StaffSchedulingCtrl extends Controller
 
             $head = StaffScheduling::create(
                 [
-                    'approver' => empty($manager) ? 350 : $manager->EmpID,
+                    'approver' => empty($manager) || str_contains($request->Branches, 'Head Office') || $request->is_hr == 1 ? 350 : $manager->EmpID,
                     'title' => 'Staff schedule for ' . $request->Branches . ' periods ' . $request->period_from . ' to ' . $request->period_to,
                     'division' => $request->Branches,
                 ] +
@@ -109,7 +147,7 @@ class StaffSchedulingCtrl extends Controller
 
                 //notify
                 Notification::create([
-                    'EmpID' => empty($manager) ? 350 : $manager->EmpID,
+                    'EmpID' => empty($manager) || str_contains($request->Branches, 'Head Office') || $request->is_hr == 1 ? 350 : $manager->EmpID,
                     'transaction_id' => $head->schedule_id,
                     'transaction_type' => '12',
                     'remarks' => 'Staff schedule for approval!',
@@ -131,21 +169,30 @@ class StaffSchedulingCtrl extends Controller
 
     public function checkIfDuplicate($data, $sched_id = null)
     {
+        $body = [];
         $is_duplicate = false;
 
-        $query = StaffScheduling::where('title', '=', 'Staff schedule for ' . $data->Branches . ' periods ' . $data->period_from . ' to ' . $data->period_to)
-            ->where('division', '=', $data->Branches)
-            ->whereDate('period_from', '=', date('Y-m-d', strtotime($data->period_from)))
-            ->whereDate('period_to', '=', date('Y-m-d', strtotime($data->period_to)))
+        $query = StaffScheduling::where('division', '=', $data->Branches)
+            ->whereBetween('period_from', [date('Y-m-d', strtotime($data->period_from)), date('Y-m-d', strtotime($data->period_to))])
+            ->whereBetween('period_to', [date('Y-m-d', strtotime($data->period_from)), date('Y-m-d', strtotime($data->period_to))])
             ->where('schedule_id', '!=', $sched_id)
             ->whereIn('status', [0, 1, 2])
             ->first();
 
         if (!empty($query)) {
-            $is_duplicate = true;
+
+            $body = StaffSchedulingBody::select(DB::raw("CONCAT(RTRIM(tEmployee.Lname), ', ',RTRIM(tEmployee.Fname), ' ',LEFT(tEmployee.Mname,1), '.') as Wname", 'tEmployee.EmpID as EmpID'))
+                ->leftJoin('tEmployee', 'tEmployee.EmpID', 'tbl_staff_scheduling_body.EmpID')
+                ->where('tbl_staff_scheduling_body.head_id', '=', $query->schedule_id)
+                ->whereIn('tbl_staff_scheduling_body.EmpID', array_column($data->staff, 'empid'))
+                ->get();
+
+            if (count($body) > 0) {
+                $is_duplicate = true;
+            }
         }
 
-        return $is_duplicate;
+        return ['dup' => $is_duplicate, 'data' => $body];
     }
 
     public function update(Request $request, $id)
@@ -169,16 +216,22 @@ class StaffSchedulingCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
+        if ($request->period_from > $request->period_to) {
+            return response()->json(['message' => 'Invalid date range, please double check and try again!'], 400);
+        }
+
         $is_duplicate = $this->checkIfDuplicate($request, $id);
 
-        if ($is_duplicate) {
-            return response()->json(['message' => 'Schedule for the selected date period has already been set, please double check ang try again!'], 400);
+        if ($is_duplicate['dup']) {
+            return response()->json(['message' => 'Schedule for the selected date period has already been set, please double check ang try again!', 'data' => $is_duplicate['data']], 400);
         }
+
+        $location = last(explode(' - ', $request->Branches ?? ''));
 
         try {
             $manager = EmployeeInformation::select('EmpID')
                 ->where('LevelID', '=', 2)
-                ->where('Division', '=', $request->Branches)
+                ->where('Division', 'LIKE', '%' . $location . '%')
                 ->where('eRem', '=', 'Active')
                 ->where('Positn', 'like', '%MANAGER%')
                 ->orderBy('EmpID', 'asc')
@@ -187,7 +240,7 @@ class StaffSchedulingCtrl extends Controller
             $head = StaffScheduling::updateOrCreate(
                 ['schedule_id' => $id],
                 [
-                    'approver' => empty($manager) ? 350 : $manager->EmpID,
+                    'approver' => empty($manager) || str_contains($request->Branches, 'Head Office') || $request->is_hr == 1 ? 350 : $manager->EmpID,
                     'title' => 'Staff schedule for ' . $request->Branches . ' periods ' . $request->period_from . ' to ' . $request->period_to,
                     'division' => $request->Branches,
                 ] +
@@ -198,7 +251,6 @@ class StaffSchedulingCtrl extends Controller
             );
 
             if ($head) {
-
                 StaffSchedulingBody::where('head_id', '=', $head->schedule_id)
                     ->delete();
 
@@ -218,13 +270,13 @@ class StaffSchedulingCtrl extends Controller
                 Notification::where('transaction_id', '=', $head->schedule_id)
                     ->where('transaction_type', '=', '12')
                     ->update([
-                        'EmpID' => empty($manager) ? 350 : $manager->EmpID,
+                        'EmpID' => empty($manager) || str_contains($request->Branches, 'Head Office') || $request->is_hr == 1 ? 350 : $manager->EmpID,
                         'status' => 0,
                     ]);
 
-                DB::commit();
 
                 $helper->saveTransactionHistory($history_data);
+                DB::commit();
                 return response()->json(['message' => "Staff Schedule details has been saved!"]);
             }
 
@@ -251,14 +303,10 @@ class StaffSchedulingCtrl extends Controller
                 DB::raw('tbl_staff_scheduling_body.EmpID as empid'),
                 DB::raw('tbl_staff_scheduling_body.is_next_day as is_next_day_out'),
                 DB::raw("CONCAT(RTRIM(tEmployee.Lname), ', ',RTRIM(tEmployee.Fname), ' ',LEFT(tEmployee.Mname,1), '.') as wname"),
-                DB::raw("CASE
-    WHEN tEmployee.Division != 'Eternal Gardens - Head Office' THEN 1
-    ELSE 2
-END AS no_of_rd_days
-")
+                DB::raw("CASE WHEN tEmployee.Division != 'Eternal Gardens - Head Office' THEN 1 ELSE 2 END AS no_of_rd_days ")
             )
+                ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tbl_staff_scheduling_body.EmpID')
                 ->where('tbl_staff_scheduling_body.head_id', $id)
-                ->leftJoin('tEmployee', 'tEmployee.EmpID', 'tbl_staff_scheduling_body.EmpID')
                 ->orderBy('tbl_staff_scheduling_body.EmpID')
                 ->get();
 
@@ -333,9 +381,9 @@ END AS no_of_rd_days
 
         foreach ($employees as $employee) {
 
-            $noOfLogs = ($employee->LevelID == 3 ? 2 : 4);
+            $noOfLogs = ($employee->LevelID == 3 || str_contains($employee->Division, 'Eternal Chapels') ? 2 : 4);
             $shiftDuration = ($employee->Division == 'Eternal Gardens - Head Office' ? 10 : 9); // Total shift duration (e.g., 9 hours)
-            $no_of_rd = ($employee->Division == 'Eternal Gardens - Head Office' ? 2 : 1);
+            $no_of_rd = (str_contains($employee->Division, 'Head Office') ? 2 : 1);
             $is_next_day = false;
 
             if ($noOfLogs == 2) {
@@ -398,7 +446,8 @@ END AS no_of_rd_days
 
         $included_emps = $employees->map(function ($employee) {
             return $employee->EmpID;
-        })->toArray();
+        })
+            ->toArray();
 
         return response()->json(['sched' => $schedule, 'Employees' => $included_emps]);
     }
@@ -434,9 +483,12 @@ END AS no_of_rd_days
                     'action' => 'required',
                 ]);
 
+                $location = last(explode(' - ', $value['division']));
+
+
                 $manager = EmployeeInformation::select('EmpID')
                     ->where('LevelID', '=', 2)
-                    ->where('Division', '=', $value['division'])
+                    ->where('Division', 'LIKE', '%' . $location . '%')
                     ->where('eRem', '=', 'Active')
                     ->where('Positn', 'like', '%MANAGER%')
                     ->orderBy('EmpID', 'asc')
@@ -522,6 +574,8 @@ END AS no_of_rd_days
                     $description .= $sched->is_next_day == '1' ? '(Next Day Out) ' : '';
 
                     $time_is_set = false;
+                    $double_check_next_day = false;
+                    $next_day_is_checked = false;
                     // Loop through all days to build the schedule
                     foreach ($dayMapping as $dayNum => $daySuffix) {
                         if (in_array($dayNum, $restDays)) {
@@ -536,6 +590,21 @@ END AS no_of_rd_days
                             if ($time_is_set == false) {
                                 $description .= ($sched->in1) . ' - ' . ($sched->out2 == '-' ? $sched->out1 :  $sched->out2) . ' ';
                                 $time_is_set = true;
+
+
+                                //check if schedule is next day
+                                if ($next_day_is_checked == false) {
+                                    $in = explode(":", $sched->in1);
+                                    $out = explode(":", $sched->out2 == '-' ? $sched->out1 :  $sched->out2);
+
+                                    $double_check_next_day = (int)$out[0] < (int)$in[0] ||
+                                        ((int)$out[0] == (int)$in[0] && (int)$out[1] < (int)$in[1]);
+
+                                    if ($double_check_next_day) {
+                                        $next_day_is_checked = true;
+                                        $sched->is_next_day = 1;
+                                    }
+                                }
                             }
                             // Working day: set time columns based on $sched
                             $newSchedule['timein' . $daySuffix . '1'] = ($sched->in1 == '-') ? null : date('Y-m-01') . ' ' . $sched->in1 . ':00';
@@ -543,6 +612,10 @@ END AS no_of_rd_days
                             $newSchedule['timein' . $daySuffix . '2'] = ($sched->in2 == '-') ? null : date('Y-m-01') . ' ' . $sched->in2 . ':00';
                             $newSchedule['timeout' . $daySuffix . '2'] = ($sched->out2 == '-') ? null : date('Y-m-01') . ' ' . $sched->out2 . ':00';
                         }
+                    }
+
+                    if (!str_contains($description, 'Next Day Out') && $next_day_is_checked) {
+                        $description = '(Next Day Out) ' . $description;
                     }
 
                     // Check if the schedule already exists
@@ -617,11 +690,12 @@ END AS no_of_rd_days
                                 'empid' => $sched->EmpID,
                                 'trdate' => $tr_date,
                                 'timeid' => $time_id_set,
+                                'Remarks' => 'TIME ID was Auto set by HRv2 Staff Scheduling with ID: ' . $head->schedule_id,
                             ];
 
                             TDTRBranch::create($data);
                         } else {
-                                $log->update(['timeid' => $time_id_set]);
+                            $log->update(['timeid' => $time_id_set, 'Remarks' => $check_log->Remarks . ' - TIME ID was Auto set by HRv2 Staff Scheduling with ID: ' . $head->schedule_id]);
                         }
                     }
                     //end setting

@@ -44,25 +44,26 @@
         }
 
         .chip {
-            display: inline-block;
             padding: 0 12px;
-            height: 30px;
             font-size: 12px;
-            line-height: 22px;
+            line-height: 12px;
             border-radius: 16px;
             background-color: #03b6fc;
             color: black;
             text-align: center;
             white-space: nowrap;
+
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: auto;
+            height: auto;
         }
 
         /* ADDED TWO CHIPS DEPENDS ON HOW MANY MEMBERS UNDER THE THE PERSON */
         /* FOR MEDIUM ARRAY DATA */
         .chip1 {
-            display: inline-block;
             padding: 0 12px;
-            height: 25px;
-            width: 90%;
             font-size: 10px;
             line-height: 12px;
             border-radius: 16px;
@@ -70,13 +71,19 @@
             color: black;
             text-align: center;
             white-space: nowrap;
+            align-items: center;
+            justify-content: center;
+
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: auto;
+            height: auto;
         }
 
         /* FOR LARGE ARRAY DATA */
         .chip2 {
-            display: inline-block;
             padding: 0 12px;
-            height: 35px;
             width: 90%;
             font-size: 7px;
             line-height: 12px;
@@ -85,6 +92,12 @@
             color: black;
             text-align: center;
             white-space: nowrap;
+
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: auto;
+            height: auto;
         }
     </style>
 </head>
@@ -178,10 +191,10 @@
                             <!-- Team Members  -->
                             <tr>
                                 @foreach ($chunk as $visor)
-                                    @if (count($visor['under']) < 5)
-                                        <td style="padding: 5px; text-align: center;"
-                                            colspan="{{ count($chunk) == 1 ? '2' : '1' }}">
-                                            @foreach ($visor['under'] as $under)
+                                    {{-- @if (count($visor['under']) < 5)
+                                        @foreach ($visor['under'] as $under)
+                                            <td style="padding: 5px; text-align: center;"
+                                                colspan="{{ count($chunk) == 1 ? '2' : '1' }}">
                                                 <div style="margin-bottom: 5px;">
                                                     <img src="{{ $under['img_src'] ?? 'placeholder.png' }}"
                                                         alt="Team Member Image" height="75" width="75"
@@ -193,9 +206,10 @@
                                                         {{ $under['position'] }}
                                                     </div>
                                                 </div>
-                                            @endforeach
-                                        </td>
-                                    @elseif (count($visor['under']) < 10)
+                                            </td>
+                                        @endforeach
+                                    @else --}}
+                                    @if (count($visor['under']) < 10)
                                         @php $under_counter = 0; @endphp
                                         <td style="padding: 5px; vertical-align: top;"
                                             colspan="{{ count($chunk) == 1 ? '2' : '1' }}">
@@ -220,15 +234,11 @@
                                                                 $length = strlen($under['position']);
                                                             @endphp
 
-                                                            <div class="{{ $length > 35 ? 'chip2' : ($length > 25 ? 'chip1' : 'chip') }}"
+                                                            <div class="chip"
                                                                 style="font-size: 0.5em; color: white; padding:4px;">
                                                                 @php
                                                                     $max_length =
-                                                                        $length > 35
-                                                                            ? 25
-                                                                            : ($length > 25
-                                                                                ? 25
-                                                                                : strlen($under['position']));
+                                                                        $length > 35 ? 25 : ($length > 25 ? 25 : 100);
 
                                                                     $position_lines = wordwrap(
                                                                         $under['position'],
@@ -237,6 +247,12 @@
                                                                     );
                                                                 @endphp
                                                                 {!! nl2br(e($position_lines)) !!}
+                                                                @if ($under['job_classification'])
+                                                                    <br />
+                                                                    <span style="color: red;">
+                                                                        ({!! $under['job_classification'] !!})
+                                                                    </span>
+                                                                @endif
                                                             </div>
 
                                                         </div>
@@ -254,8 +270,7 @@
                                         </td>
                                     @else
                                         @php $under_counter = 0; @endphp
-                                        <td style="vertical-align: top;"
-                                            colspan="{{ count($chunk) == 1 ? '2' : '1' }}">
+                                        <td style="vertical-align: top;" colspan="{{ count($chunk) == 1 ? '2' : '1' }}">
                                             <table width="100%" height="100%">
                                                 @php $under_counter = 0; @endphp
                                                 @foreach ($visor['under'] as $under)
@@ -280,8 +295,7 @@
                                                             <div class="{{ $length > 22 ? 'chip2' : 'chip1' }}"
                                                                 style="font-size: 0.5em; color: white; padding:4px;">
                                                                 @php
-                                                                    $max_length =
-                                                                        $length > 22 ? 22 : strlen($under['position']);
+                                                                    $max_length = $length > 22 ? 22 : 100;
 
                                                                     $position_lines = wordwrap(
                                                                         $under['position'],
@@ -289,7 +303,9 @@
                                                                         "\n",
                                                                     );
                                                                 @endphp
-                                                                {!! nl2br(e($position_lines)) !!}
+                                                                {!! nl2br(e($position_lines)) !!} <span style="color: red;">
+                                                                    ({!! $under['job_classification'] !!})
+                                                                </span>
                                                             </div>
 
                                                         </div>

@@ -176,7 +176,8 @@
                             <tr>
                                 <td width="33%" style="font-size: 12px;">{{ $header[$head->language]->hire }}</td>
                                 <td width="2%" style="font-size: 12px;">:</td>
-                                <td width="65%" style="font-size: 12px;">{{ $head->dHired }}</td>
+                                <td width="65%" style="font-size: 12px;">
+                                    {{ $head->dHired ? date('F d, Y', strtotime($head->dHired)) : '' }}</td>
                             </tr>
                             <tr>
                                 <td width="33%" style="font-size: 12px;">{{ $header[$head->language]->year }}</td>
@@ -186,7 +187,8 @@
                             <tr>
                                 <td width="33%" style="font-size: 12px;">{{ $header[$head->language]->sal1 }}</td>
                                 <td width="2%" style="font-size: 12px;">:</td>
-                                <td width="65%" style="font-size: 12px;">{{ $head->entry_salary != '' ?  number_format($head->entry_salary, 2) : '' }}
+                                <td width="65%" style="font-size: 12px;">
+                                    {{ $head->entry_salary != '' ? number_format($head->entry_salary, 2) : '' }}
                                 </td>
                             </tr>
                             <tr>
@@ -228,12 +230,15 @@
                                 <td width="33%" style="font-size: 12px;">{{ $header[$head->language]->separate }}
                                 </td>
                                 <td width="2%" style="font-size: 12px;">:</td>
-                                <td width="65%" style="font-size: 12px;">{{ $head->separatedate }}</td>
+                                <td width="65%" style="font-size: 12px;">
+                                    {{ $head->separatedate ? date('F d, Y', strtotime($head->separatedate)) : '' }}
+                                </td>
                             </tr>
                             <tr>
                                 <td width="33%" style="font-size: 12px;">{{ $header[$head->language]->sal2 }}</td>
                                 <td width="2%" style="font-size: 12px;">:</td>
-                                <td width="65%" style="font-size: 12px;">{{ $head->bsamt != '' ? number_format($head->bsamt, 2) : '' }}</td>
+                                <td width="65%" style="font-size: 12px;">
+                                    {{ $head->bsamt != '' ? number_format($head->bsamt, 2) : '' }}</td>
                             </tr>
                             <tr>
                                 <td width="33%" style="font-size: 12px;">{{ $header[$head->language]->manager }}

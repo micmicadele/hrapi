@@ -12,6 +12,8 @@ use App\Models\Libraries\LBUsers;
 use App\Models\Libraries\PayingCompany;
 use App\Models\Libraries\Position;
 use App\Models\Libraries\TimeSchedLibrary;
+use App\Models\Libraries\ViolationPenalty;
+use App\Models\Libraries\ViolationTypes;
 use App\Models\Other\Menu;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\tEmployee;
@@ -48,6 +50,20 @@ class LibraryCtrl extends Controller
             ->get();
 
         return response()->json($branches);
+    }
+
+    public function getViolationTypes()
+    {
+        $data = ViolationTypes::get();
+
+        return response()->json($data);
+    }
+
+    public function getDAPenalties()
+    {
+        $data = ViolationPenalty::get();
+
+        return response()->json($data);
     }
 
     public function getDepartments()
@@ -202,11 +218,28 @@ class LibraryCtrl extends Controller
 
     public function getJobDescription($id)
     {
-        $JD = JobDescription::where('position_id', $id)->get();
+        $position = Position::find($id);
 
-        if ($JD) {
-            return response()->json($JD);
+        if (empty($position)) {
+            return response()->json(['message' => 'Position not found.'], 400);
         }
+
+        $job_description = JobDescription::where('position_id', '=', $position->PosID)
+            ->where('type', '=', 1)
+            ->orderBy('position_id')
+            ->orderBy('order')
+            ->get();
+
+        foreach ($job_description as &$jd) {
+            $jd->subDescription = JobDescription::where('position_id', '=', $position->PosID)
+                ->where('head', '=', $jd->id)
+                ->where('type', '=', 2)
+                ->orderBy('position_id')
+                ->orderBy('order')
+                ->get();
+        }
+
+        return response()->json(['position' => $position, 'jd' => $job_description]);
     }
 
     public function getExecutives()
@@ -226,8 +259,7 @@ class LibraryCtrl extends Controller
 
     public function getManagersAndUp()
     {
-        $execs = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID', DB::raw('RTRIM(Positn) as Positn'), DB::raw('RTRIM(Division) as Division'))
-            ->where('eRem', '=', 'Active')
+        $execs = tEmployee::select(DB::raw("CASE WHEN eRem = 'Active' THEN RTRIM(wname) ELSE CONCAT(RTRIM(wname), ' - ', 'Inactive') END as wname"), 'EmpID', DB::raw('RTRIM(Positn) as Positn'), DB::raw('RTRIM(Division) as Division'))
             ->where('levelid', '<=', 2)
             ->where('EmpID', '<', 4000)
             ->orderBy('wname')
@@ -342,22 +374,28 @@ class LibraryCtrl extends Controller
                 $query->where('positn', 'like', '%MANAGER%')
                     ->orWhere('positn', 'like', '%Supervisor%')
                     ->orWhere('positn', 'like', '%OFFICER - IN - CHARGE%');
-            })
-            ->orderBy('Wname');
+            });
 
         if ($Department == 'Central Engineering') {
             $query->where('department', $Department)
                 ->where('positn', 'like', '%MANAGER%');
         } elseif ($branch_details->BrCode == '000') {
             $query->where(function ($query) {
-                $query->where('Division', 'like', '%Eternal Gardens - Cagayan De Oro%')
-                    ->orWhere('Division', 'like', '%Eternal Park Group - Opol%');
+                $query->where('Division', 'like', '%Cagayan De Oro%')
+                    ->orWhere('Division', 'like', '%Opol%');
             });
         } else {
-            $query->where('Division', '=', $branch_details->BrLoc);
+
+            $branch_loc = explode('-', $branch_details->BrLoc);
+
+            $query->where(function ($query) use ($branch_loc) {
+                $query->where('Division', 'like', '%' . ($branch_loc[1] ?? $branch_loc[0]) . '%');
+            });
         }
 
-        $signatories = $query->get();
+        $signatories = $query
+            ->orderBy('Wname')
+            ->get();
 
         return ($signatories);
     }

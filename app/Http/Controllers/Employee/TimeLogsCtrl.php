@@ -56,7 +56,7 @@ class TimeLogsCtrl extends Controller
             $month = trim($val->month);
             $year = $val->year;
 
-            $month_int = date("m", strtotime($month));
+            $month_int = date("m", strtotime($year . '-' . $month . '-01'));
 
             $date_periods = $helper->dateRangeHandler($year, $month_int - 1);
 
@@ -88,7 +88,7 @@ class TimeLogsCtrl extends Controller
         $helper = new HelpersCtrl();
         $ee = new DataFetchCtrl();
 
-        $month_int = date("m", strtotime($month));
+        $month_int = date("m", strtotime($year . '-' . $month . '-01'));
 
         $date_periods = $helper->dateRangeHandler($year, $month_int - 1);
 
@@ -142,18 +142,18 @@ class TimeLogsCtrl extends Controller
 
         foreach ($all_summary as $val) {
 
-            $month = trim($val->month);
+            $month = trim($val->month_order);
             $year = $val->year;
 
-            $month_int = date("m", strtotime($month));
+            $month_name = date("F", strtotime($year . '-' . ((int) $month - 1) . '-01'));
 
-            $date_periods = $helper->dateRangeHandler($year, $month_int - 1);
+            $date_periods = $helper->dateRangeHandler($year, (int) $month - 1);
 
             $data = $this->finalizedDtr($employee_id, $date_periods);
 
             $head = $ee->getEmployeeInformation($employee_id)->getData();
 
-            $head->month = $month;
+            $head->month = $month_name;
             $head->start_period = $date_periods->start_period;
             $head->end_period = $date_periods->end_period;
             //compute manager's attendance if == 1 and 2

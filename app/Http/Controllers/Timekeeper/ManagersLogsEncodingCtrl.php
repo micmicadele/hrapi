@@ -42,7 +42,6 @@ class ManagersLogsEncodingCtrl extends Controller
         }
 
         $query = EmployeeInformation::selectRaw('RTRIM(Wname) as Wname, EmpID')
-            ->where('eRem', 'Active')
             ->where('LevelID', '<=', 2);
 
         if ($is_hr == 1) {

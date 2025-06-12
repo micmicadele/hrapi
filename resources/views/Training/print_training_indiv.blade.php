@@ -66,7 +66,7 @@
                 <tr>
                     <td style='text-align: left; width: 50%; font-size:9px;'><b>Run
                             date:<?php
-                                    echo date('j-F Y h:i a'); ?></b>
+                            echo date('j-F Y h:i a'); ?></b>
                     </td>
                     <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"></strong>
                     </td>
@@ -110,7 +110,7 @@
                                 <li>Training Date/Time -
                                     {{ date('F d, Y H:i a', strtotime($head->event_date_time)) . ' to ' . date('F d, Y H:i a', strtotime($head->event_date_time_end)) }}
                                 </li>
-                                <li>Speaker/Host - {{ $head->speaker }}.</li>
+
                             </ul>
                         </td>
                     </tr>
@@ -132,23 +132,51 @@
                     </tr>
 
                     {{-- group 1 --}}
+                    @php
+                        $row_count = 1;
+                    @endphp
                     @foreach ($body as $key => $questions)
+                        @if ($questions['category'] == 2)
+                            <tr style="font-size: 13px!important;   border: 1px solid black; ">
 
-                    <tr style="font-size: 13px!important;   border: 1px solid black; ">
+                                <td style="border: 1px solid black; text-align:left!important; padding-left:2px;"
+                                    colspan="2">
+                                    <b>{{ $row_count++ }}.</b> {{ $questions['question'] }}
+                                </td>
 
-                        <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            <b>{{ $key+1 }}.</b> {{ $questions->question }}
-                        </td>
-                        <td style="border: 1px solid black;">
-                            {{ $questions->answer }}
-                        </td>
-                    </tr>
+                            </tr>
+                            @php
+                                $sub_row_count = 'A';
+                            @endphp
+                            @foreach ($questions['sub_questions'] as $sub_questions)
+                                <tr style="font-size: 13px!important;   border: 1px solid black; ">
+                                    <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
+                                        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                                        <b>{{ $sub_row_count++ }}.</b> {{ $sub_questions['question'] }}
+                                    </td>
+                                    <td style="border: 1px solid black;">
+                                        {{ $sub_questions['answer'] }}
+                                    </td>
+                                </tr>
+                            @endforeach
+                        @else
+                            <tr style="font-size: 13px!important;   border: 1px solid black; ">
+
+                                <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
+                                    <b>{{ $row_count++ }}.</b> {{ $questions['question'] }}
+                                </td>
+                                <td style="border: 1px solid black;">
+                                    {{ $questions['answer'] }}
+                                </td>
+                            </tr>
+                        @endif
                     @endforeach
 
                     {{-- comments --}}
                     <tr>
 
-                        <td style="text-align:left!important; border: 1px solid black; font-size: 15px!important; font-weight:bold; padding:2px " colspan="2">
+                        <td style="text-align:left!important; border: 1px solid black; font-size: 15px!important; font-weight:bold; padding:2px "
+                            colspan="2">
                             Additional Comments and Feedback:
                         </td>
 

@@ -32,7 +32,7 @@ class MenuCreatorCtrl extends Controller
             return response()->json(['codes' => $array, 'branches' => $menu->division ? explode(',', $menu->division) : null, 'pay_freq' => $menu->payfreq ? explode(',', $menu->payfreq) : null, 'access_level' => $menu->access_level ? $menu->access_level : 0]);
         }
 
-        return response()->json([]);
+        return response()->json(['codes' => [], 'branches' => null, 'pay_freq' => null, 'access_level' => 0]);
     }
 
     /**

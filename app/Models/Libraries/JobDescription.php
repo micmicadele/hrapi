@@ -8,13 +8,18 @@ use Illuminate\Database\Eloquent\Model;
 class JobDescription extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+
+    protected $connection = 'sqlsrv';
     protected $table = 'lb_jobDescription';
     protected $primaryKey = "id";
+
     protected $fillable = [
         'position_id',
         'head',
-        'body',
+        'type',
+        'order',
+        'desc',
+        'remarks',
         'added_by'
     ];
 

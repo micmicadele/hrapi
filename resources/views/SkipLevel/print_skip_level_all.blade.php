@@ -487,6 +487,7 @@
                     </tr>
                 </table>
             </footer>
+
             <div>
                 <div style="text-align: center">
                     <h5 class="header">SKIP LEVEL ASSESSMENT</h5>
@@ -529,7 +530,7 @@
                         <tr style="font-size: 12px!important;   border: 1px solid black; ">
 
                             <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                                1. Considrate of employees personal concerns/situations.
+                                1. Considerate of employees personal concerns/situations.
                             </td>
                             <td style="border: 1px solid black; font-weight:bold;" align="center">
                                 <table width="100%" style="text-align: center !important;">
@@ -613,7 +614,7 @@
                         <tr style="font-size: 12px!important;   border: 1px solid black; ">
 
                             <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                                4. Likeable, mingles with us emplooyes.
+                                4. Likeable, mingles with us employees.
                             </td>
                             <td style="border: 1px solid black; font-weight:bold;" align="center">
                                 <table width="100%" style="text-align: center !important;">
@@ -770,7 +771,7 @@
                                     break;
                                 case $total >= 2.9 && $total <= 2.99:
                                     $adjective_rating = 'Excellent';
-                                    $rating = 88.75;
+                                    $rating = 98.75;
                                     break;
                                 case $total >= 2.8 && $total <= 2.89:
                                     $adjective_rating = 'Excellent';
@@ -860,7 +861,12 @@
                             <td align="center"
                                 style="border: 1px solid black; font-size: 11px!important; font-weight:bold; padding:2px"
                                 width="15%">
-                                {{ $rating }}%
+
+                                @if ($total == 0)
+                                    No Result
+                                @else
+                                    {{ $rating }}%
+                                @endif
                             </td>
 
                         </tr>
@@ -873,13 +879,221 @@
                             <td align="center"
                                 style="border: 1px solid black; font-size: 11px!important; font-weight:bold; padding:2px"
                                 width="25%">
-                                {{ $adjective_rating }}
+                                @if ($total == 0)
+                                    No Result
+                                @else
+                                    {{ $adjective_rating }}
+                                @endif
+
+                            </td>
+
+                        </tr>
+                    </table>
+
+                </div>
+
+            </div>
+
+
+            <div style="page-break-after: always;"></div>
+            <header>
+                <div
+                    style='text-align:center; position:absolute; width:200mm; height:12mm; left:0mm; top:0mm; padding-bottom:5px;'>
+                    <img style="margin: 5px;" src="eg_group_new.png" height="50" />
+
+                </div>
+
+            </header>
+
+            <footer>
+                <table class='page_footer' style='width: 100%; border-top: solid 1px #000;'>
+                    <tr>
+                        <td style='text-align: left; width: 50%; font-size:9px;'><b>HRv2 | Run
+                                date:<?php
+                                echo date('j-F Y h:i a'); ?> | Skip Level Assessment Result</b>
+                        </td>
+                        <td style='text-align: right; width: 50%; font-size:9px;'><strong
+                                class="page-number"></strong>
+                        </td>
+                    </tr>
+                    </tr>
+                </table>
+            </footer>
+
+            <div>
+                <div style="text-align: center">
+                    <h5 class="header">SKIP LEVEL ASSESSMENT</h5>
+                    <p class="sub-header text-subtitle2">{{ $head->period }} of {{ $head->year }}</p>
+                </div>
+
+
+                <div id="table-container"
+                    style="position: relative; top:1mm; bottom:0mm; width:200mm; font-size:9px; ">
+                    <table width="100%"
+                        style='text-align:center; font-size:9px; position:relative; margin-left: 24px;'>
+                        <tr>
+                            <td>
+                                <span style="font-size: x-small; font-weight:bold">
+                                    EVALUATEE: {{ $head->evaluee_name }}
+                                </span>
+                                <p>{{ $head->positn }}</p>
                             </td>
 
                         </tr>
                     </table>
                 </div>
-            </div>
+                <div id="table-container"
+                    style="position: relative; top:3mm; bottom:0mm; width:200mm; font-size:9px; ">
+
+                    {{-- comments --}}
+                    <table width="100%" cellspacing=0
+                        style='text-align:left; font-size:9px; position:relative; margin-left: 12px;  border: 1px solid black;'>
+                        <tr align="center">
+                            <td colspan="2"
+                                style="border: 1px solid black; font-size: 11px!important; font-weight:bold; padding:2px ">
+                                <b>COMMENTS</b>
+                            </td>
+                        </tr>
+
+                        {{-- group 1 --}}
+                        @php
+                            $sections = [
+                                [
+                                    'title' => 'As a Manager', // No header for the first section
+                                    'subtitle' => 'A - Does this very well. B - Being done. C - Needs more of this.',
+                                    'questions' => [
+                                        [
+                                            'text' => 'Communicates clearly what I should do and what is expected.',
+                                            'commentField' => 'G1Q1Comment',
+                                        ],
+                                        [
+                                            'text' => 'Does not over delegate or under delegate.',
+                                            'commentField' => 'G1Q2Comment', // No comments for this question
+                                        ],
+                                        [
+                                            'text' => 'Meets us regularly and runs meetings productively.',
+                                            'commentField' => 'G1Q3Comment',
+                                        ],
+                                        [
+                                            'text' => 'Asks of our opinion and concerns on our job.',
+                                            'commentField' => 'G1Q4Comment',
+                                        ],
+                                        [
+                                            'text' =>
+                                                'Rewards good performance and points out bad performance as it is.',
+                                            'commentField' => 'G1Q5Comment',
+                                        ],
+                                        [
+                                            'text' => 'Decisive in making decisions.',
+                                            'commentField' => 'G1Q6Comment',
+                                        ],
+                                    ],
+                                    'comments' => $comments,
+                                ],
+                                [
+                                    'title' => 'As a Leader',
+                                    'subtitle' => 'A - Does this very well. B - Being done. C - Needs more of this.',
+                                    'questions' => [
+                                        [
+                                            'text' => 'His/her style or method motivates me to perform well.',
+                                            'commentField' => 'G2Q1Comment',
+                                        ],
+                                        [
+                                            'text' => 'Checks every now and then on how I am doing as a person.',
+                                            'commentField' => 'G2Q2Comment',
+                                        ],
+                                        [
+                                            'text' => 'Ensures good relationships among team members.',
+                                            'commentField' => 'G2Q3Comment',
+                                        ],
+                                        [
+                                            'text' => 'Shares personal growth experience or strategies for our growth.',
+                                            'commentField' => 'G2Q4Comment',
+                                        ],
+                                        [
+                                            'text' => 'An example of a hard-working employee.',
+                                            'commentField' => 'G2Q5Comment',
+                                        ],
+                                    ],
+                                    'comments' => $comments,
+                                ],
+                                [
+                                    'title' => 'As a Person',
+                                    'subtitle' => 'A - Does this very well. B - Being done. C - Needs more of this.',
+                                    'questions' => [
+                                        [
+                                            'text' => 'Considerate of employees’ personal concerns/situations.',
+                                            'commentField' => 'G3Q1Comment',
+                                        ],
+                                        [
+                                            'text' => 'Fair in dealing with each employee.',
+                                            'commentField' => 'G3Q2Comment',
+                                        ],
+                                        [
+                                            'text' => 'Can be approached for personal concerns.',
+                                            'commentField' => 'G3Q3Comment',
+                                        ],
+                                        [
+                                            'text' => 'Likeable, mingles with us employees.',
+                                            'commentField' => 'G3Q4Comment',
+                                        ],
+                                        ['text' => 'Treats us with respect.', 'commentField' => 'G3Q5Comment'],
+                                    ],
+                                    'comments' => $comments,
+                                ],
+                            ];
+                        @endphp
+
+                        @foreach ($sections as $section)
+                            {{-- Section Title --}}
+                            @if ($section['title'])
+                                <tr style="background-color: #0096FF; color: white; font-weight: bold;">
+                                    <td colspan="2" style="padding-left: 5px;">
+                                        <span>{{ $section['title'] }}</span>
+                                        @if (isset($section['subtitle']))
+                                            <p style="font-size: x-small; margin: 0;">{{ $section['subtitle'] }}
+                                            </p>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endif
+
+                            {{-- Section Questions --}}
+                            @foreach ($section['questions'] as $index => $question)
+                                <tr style="font-size: 12px!important; border: 1px solid black;">
+                                    <td
+                                        style="border: 1px solid black; text-align: left!important; padding-left: 2px;">
+                                        {{ $index + 1 }}. {{ $question['text'] }}
+                                    </td>
+                                    <td style="border: 1px solid black; font-weight: bold; text-align: center;">
+                                        @if (isset($question['commentField']) && $question['commentField'] && isset($section['comments']))
+                                            @php
+                                                // Filter comments that are NOT empty or null for this question
+                                                $filteredComments = collect($section['comments'])
+                                                    ->pluck($question['commentField'])
+                                                    ->filter(function ($value) {
+                                                        return !is_null($value) && trim($value) !== '';
+                                                    });
+                                            @endphp
+
+                                            @if ($filteredComments->isEmpty())
+                                                <span style="font-style:italic; font-size:11px;">No Comments</span>
+                                            @else
+                                                <ul>
+                                                    @foreach ($filteredComments as $comment)
+                                                        <li>{{ $comment }}</li>
+                                                    @endforeach
+                                                </ul>
+                                            @endif
+                                        @else
+                                            <span style="font-style:italic; font-size:11px;">No Comments</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        @endforeach
+                    </table>
+                </div>
     </page>
 
 </body>

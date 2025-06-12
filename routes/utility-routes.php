@@ -65,7 +65,7 @@ Route::group(
                 Route::get('/getTotalEL/{employee_id}/{start_date}', [DataFetchCtrl::class, 'getTotalEL']);
                 Route::post('/check-unextracted-dtr', [ComputationCtrl::class, 'checkUnextracted']);
                 Route::post('/finalize-dtr', [ComputationCtrl::class, 'finalizeData']);
-                Route::post('/sort-logs', [UtilityCtrl::class, 'sortLogs']);
+                Route::post('/arrange-dtr/{employee_id}/{start_period}/{end_period}', [UtilityCtrl::class, 'arrangeLogs']);
             }
         );
 
@@ -77,6 +77,7 @@ Route::group(
                 Route::get('/extract-summary/{pay_month}/{pay_year}', [ManagersAttendanceCtrl::class, 'extractExcelData']);
                 Route::get('/get-cutoff/{empd}', [ManagersAttendanceCtrl::class, 'getCutOff']);
                 Route::get('/access/{EmpID}', [ManagersAttendanceCtrl::class, 'getManagersAttendanceEncoder']);
+                Route::post('/re-calculate', [ManagersAttendanceCtrl::class, 'reExtractManagersAttendance']);
                 Route::post('/calculate', [ManagersAttendanceCtrl::class, 'finalizationOfManagersAttendance']);
                 Route::post('/save-logs', [ManagersAttendanceCtrl::class, 'saveManagersLogs']);
             }

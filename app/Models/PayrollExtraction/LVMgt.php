@@ -11,8 +11,8 @@ class LVMgt extends Model
     protected $connection = 'sqlsrv';
 
     protected $table = 'tLvMgt';
-
     protected $primaryKey = 'LeaveID';
+
     protected $fillable =
     [
         'EmpID',

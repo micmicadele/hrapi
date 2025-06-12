@@ -27,14 +27,7 @@ class OvertimeAuthorizationCtrl extends Controller
 
         $head = $library->getBranch($BrCode);
 
-        $data = OTHist::select(DB::raw('RTRIM(tLBT_OtHist.purpose) as purpose'), 'tLBT_OtHist.starttime', 'tLBT_OtHist.FinalStatus', 'tLBT_OtHist.endtime', DB::raw("CONCAT(RTRIM(tEmployee.Lname), ', ', RTRIM(tEmployee.Fname), ' ', LEFT(tEmployee.Mname,1)) as Wname"), DB::raw('RTRIM(tEmployee.Department) as Department'))
-            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tLBT_OtHist.EmpId')
-            ->where('tEmployee.Division', '=', $head->BrLoc)
-            ->where('tEmployee.eRem', '=', 'Active')
-            ->whereBetween('tLBT_OtHist.OtDate', [$request->start, $request->end])
-            ->orderBy('tLBT_OtHist.OtDate')
-            ->orderBy('tEmployee.Wname')
-            ->get();
+        $data = $this->getOvertimeDetails($head->BrLoc, $request->start, $request->end);
 
         if (count($data) == 0) {
             return response()->json(['message' => 'No Filed Overtime for this date period'], 400);
@@ -76,7 +69,17 @@ class OvertimeAuthorizationCtrl extends Controller
 
         $head = $library->getBranch($BrCode);
 
-        $data = OTHist::select(DB::raw('RTRIM(tLBT_OtHist.purpose) as purpose'), 'tLBT_OtHist.starttime', 'tLBT_OtHist.endtime', DB::raw("CONCAT(RTRIM(tEmployee.Lname), ', ', RTRIM(tEmployee.Fname), ' ', LEFT(tEmployee.Mname,1)) as Wname"), DB::raw('RTRIM(tEmployee.Department) as Department'), DB::raw("CASE 
+        $data = $this->getOvertimeDetails($head->BrLoc, $request->start, $request->end);
+
+        if (count($data) == 0) {
+            return response()->json(['message' => 'No Filed Overtime for this date period'], 400);
+        }
+
+        return response()->json($data);
+    }
+
+    public function getOvertimeDetails($BrLoc, $start_date, $end_date) {
+        return  OTHist::select(DB::raw('RTRIM(tLBT_OtHist.purpose) as purpose'), 'tLBT_OtHist.starttime', 'tLBT_OtHist.endtime', DB::raw("CONCAT(RTRIM(tEmployee.Lname), ', ', RTRIM(tEmployee.Fname), ' ', LEFT(tEmployee.Mname,1)) as Wname"), DB::raw('RTRIM(tEmployee.Department) as Department'), DB::raw("CASE 
     WHEN forwardto = '0' THEN 'Not Forwarded'
     ELSE (
         SELECT RTRIM(tEmployee.Lname) + ', ' + RTRIM(tEmployee.Fname) + ' ' + LEFT(tEmployee.Mname, 1)
@@ -85,17 +88,11 @@ class OvertimeAuthorizationCtrl extends Controller
     )
 END AS approver"), 'FinalStatus')
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tLBT_OtHist.EmpId')
-            ->where('tEmployee.Division', '=', $head->BrLoc)
+            ->where('tEmployee.Division', '=', $BrLoc)
             ->where('tEmployee.eRem', '=', 'Active')
-            ->whereBetween('tLBT_OtHist.OtDate', [$request->start, $request->end])
+            ->whereBetween('tLBT_OtHist.OtDate', [$start_date, $end_date])
             ->orderBy('tLBT_OtHist.OtDate')
             ->orderBy('tEmployee.Wname')
             ->get();
-
-        if (count($data) == 0) {
-            return response()->json(['message' => 'No Filed Overtime for this date period'], 400);
-        }
-
-        return response()->json($data);
     }
 }

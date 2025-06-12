@@ -12,7 +12,9 @@ class UTHist extends Model
 
     protected $table = 'tLBT_UtHist';
 
-    protected $primarKey = 'RecordNo';
+ 
+    protected $primaryKey = 'RecordNo';
+
 
     protected $fillable = [
         'DateFiled',

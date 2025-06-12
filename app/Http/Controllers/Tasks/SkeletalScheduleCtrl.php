@@ -4,11 +4,8 @@ namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Other\LibraryCtrl;
-use App\Http\Controllers\Timekeeper\UtilityCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Libraries\OTHist;
-use App\Models\Other\Notification;
-use App\Models\Tasks\EmployeeEnrollment;
 use App\Models\Tasks\Skeletal\SkeletalApprover;
 use App\Models\Tasks\Skeletal\SkeletalSchedBody;
 use App\Models\Tasks\Skeletal\SkeletalSchedule;
@@ -35,7 +32,6 @@ class SkeletalScheduleCtrl extends Controller
 
     protected $data_to_save = [
         'BrCode',
-        'headuid',
         'Approveid',
         'Posted',
         'Prepby',
@@ -63,17 +59,15 @@ class SkeletalScheduleCtrl extends Controller
         $ee_data = $helpers->getEmployeeDetails($UserID);
         $branch = $libraries->getBranchByDivName($ee_data->Division);
 
-        $params = (array)
-        [
-            '001' => [],
-            'Branch' => ['BrCode', '=', $branch->BrCode]
-        ];
-
-        $schedules = SkeletalSchedule::select('lbBranch.BrLoc', 'tSkeletalHead.*')
+        $query = SkeletalSchedule::select('lbBranch.BrLoc', 'tSkeletalHead.*')
             ->leftJoin('lbBranch', 'lbBranch.BrCode', '=', 'tSkeletalHead.BrCode')
-            ->whereYear('Holdate', $year)
-            ->where($params[$branch->BrCode != '001' ? 'Branch' : '001'])
-            ->orderBy('Prepdate', 'desc')
+            ->whereYear('Holdate', $year);
+
+        if ($branch->BrCode != '001') {
+            $query = $query->where('tSkeletalHead.BrCode', '=', $branch->BrCode);
+        }
+
+        $schedules = $query->orderBy('Prepdate', 'desc')
             ->get();
 
         return response()->json($schedules);
@@ -133,56 +127,62 @@ class SkeletalScheduleCtrl extends Controller
             return response()->json(['message' => 'This Skeletal Schedule is already profiled.'], 400);
         }
 
+        DB::connection('sqlsrv')->beginTransaction();
+
         try {
-            DB::transaction(function () use ($request) {
-                $sched = SkeletalSchedule::create(
-                    $request->only($this->data_to_save) +
-                        [
-                            'Prepdate' => date('Y-m-d'),
-                            'Forwardto' => $request->Notedid,
-                        ]
-                );
 
-                if ($sched) {
-                    $libraries = new LibraryCtrl();
-                    //save approver
-                    $branch_details = $libraries->getBranch($request->BrCode);
+            $get_max_num = SkeletalSchedule::max('uid');
 
-                    SkeletalApprover::create(
-                        [
-                            'brcode' => $request->BrCode,
-                            'Approver' => $request->Notedid,
-                            'Trdate' =>  date('Y-m-d'),
-                            'Branch' => trim($branch_details->BrLoc),
-                            'HeadId' => $request?->headuid,
-                            'ApprLevel' => 0,
-                        ]
-                    );
+            $sched = SkeletalSchedule::create(
+                $request->only($this->data_to_save) +
+                    [
+                        'uid' => $get_max_num + 1,
+                        'Prepdate' => date('Y-m-d'),
+                        'Forwardto' => $request->Notedid,
+                    ]
+            );
 
-                    //save ee
-                    foreach ($request->selectedEmployees as $ee) {
+            if (empty($sched)) {
+                return response()->json(['message' => 'Failed to save Skeletal Schedule details.'], 400);
+            }
 
-                        $ee_data = (array) [
-                            'BrCode' => $request->BrCode,
-                            'Head' => $request?->headuid,
-                            'Name' => $ee['Wname'],
-                            'Position' => $ee['Positn'],
-                            'Holdate' => $request->Holdate,
-                            'Empid' => $ee['EmpID'],
-                        ];
+            $libraries = new LibraryCtrl();
+            //save approver
+            $branch_details = $libraries->getBranch($request->BrCode);
 
-                        SkeletalSchedBody::create($ee_data);
-                    }
-                }
-            });
+            SkeletalApprover::create(
+                [
+                    'brcode' => $request->BrCode,
+                    'Approver' => $request->Notedid,
+                    'Trdate' =>  date('Y-m-d'),
+                    'Branch' => trim($branch_details->BrLoc),
+                    'HeadId' => $sched?->uid,
+                    'ApprLevel' => 0,
+                ]
+            );
+
+            //save ee
+            foreach ($request->selectedEmployees as $ee) {
+
+                $ee_data = (array) [
+                    'BrCode' => $request->BrCode,
+                    'Head' => $sched?->uid,
+                    'Name' => $ee['Wname'],
+                    'Position' => $ee['Positn'],
+                    'Holdate' => $request->Holdate,
+                    'Empid' => $ee['EmpID'],
+                ];
+
+                SkeletalSchedBody::create($ee_data);
+            }
 
 
-            DB::commit();
+            DB::connection('sqlsrv')->commit();
             $helper->saveTransactionHistory($history_data);
 
             return response()->json(['message' => "Skeletal Schedule details has been saved!"]);
         } catch (\Exception $e) {
-            DB::rollBack();
+            DB::connection('sqlsrv')->rollBack();
             return response()->json(['message' => $e->getMessage()], 400);
         }
     }
@@ -201,24 +201,28 @@ class SkeletalScheduleCtrl extends Controller
         $body = SkeletalSchedBody::select('tSkeletalbody.*', 'tEmployee.Department', DB::raw('RTRIM(lbTimeSched.descript) as descript'))
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSkeletalbody.Empid')
             ->leftJoin('lbTimeSched', 'lbTimeSched.timeid', '=', 'tEmployee.TimeID')
-            ->where('Head', $headuid)
+            ->where('Head', $head->headuid)
+            ->where('tSkeletalbody.BrCode', $head->BrCode)
             ->get();
 
         foreach ($body as $ee) {
             $ot_details = OTHist::select('starttime', 'endtime')
                 ->whereDate('otdate', '=', $head->Holdate)
+                ->where('empid', '=', $ee->Empid)
                 ->first();
 
             $ee->ot_details = $ot_details;
 
-            if (!empty($ot_details)) {
-                SkeletalSchedBody::where('Head', '=', $headuid)
-                    ->where('Empid', '=', $ee->Empid)
-                    ->update([
-                        'startot' => $ot_details->starttime,
-                        'endot' => $ot_details->endtime,
-                    ]);
+            if (empty($ot_details)) {
+                continue;
             }
+
+            SkeletalSchedBody::where('Head', '=', $head->headuid)
+                ->where('Empid', '=', $ee->Empid)
+                ->update([
+                    'startot' => $ot_details->starttime,
+                    'endot' => $ot_details->endtime,
+                ]);
         }
 
         $signatories = (object) [

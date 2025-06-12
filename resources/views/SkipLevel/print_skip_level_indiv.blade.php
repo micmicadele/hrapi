@@ -195,7 +195,9 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black; ">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            1. Communicates clearly what i should do and what is expected.
+                            1. Communicates clearly what i should do and what is expected. <br />
+                            <span
+                                style="font-size:8px;!imporant font-weight:bold;">{{ $head->G1Q1Comment ? '(' . $head->G1Q1Comment . ')' : '' }}</span>
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;" align="center">
                             {{ $head->G1Q1 }}
@@ -205,7 +207,8 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black; ">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            2. Does not over delegate or under delegate.
+                            2. Does not over delegate or under delegate. <br /><span
+                                style="font-size:8px;!imporant font-weight:bold;">{{ $head->G1Q2Comment ? '(' . $head->G1Q2Comment . ')' : '' }}</span>
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;" align="center">
                             {{ $head->G1Q2 }}
@@ -215,7 +218,8 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black; ">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            3. Meets us regularly and runs meetings productively.
+                            3. Meets us regularly and runs meetings productively. <br /><span
+                                style="font-size:8px;!imporant font-weight:bold;">{{ $head->G1Q3Comment ? '(' . $head->G1Q3Comment . ')' : '' }}</span>
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;" align="center">
                             {{ $head->G1Q3 }}
@@ -224,7 +228,8 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black; ">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            4. Asks of our opinion and concerns on our job.
+                            4. Asks of our opinion and concerns on our job. <br /><span
+                                style="font-size:8px;!imporant font-weight:bold;">{{ $head->G1Q4Comment ? '(' . $head->G1Q4Comment . ')' : '' }}</span>
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;" align="center">
                             {{ $head->G1Q4 }}
@@ -234,7 +239,8 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black; ">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            5. Rewards good performance and points out bad performance as it is.
+                            5. Rewards good performance and points out bad performance as it is. <br /><span
+                                style="font-size:8px;!imporant font-weight:bold;">{{ $head->G1Q5Comment ? '(' . $head->G1Q5Comment . ')' : '' }}</span>
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;" align="center">
                             {{ $head->G1Q5 }}
@@ -244,7 +250,8 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black; ">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            6. Decisive in making decisions.
+                            6. Decisive in making decisions. <br /><span
+                                style="font-size:8px;!imporant font-weight:bold;">{{ $head->G1Q6omment ? '(' . $head->G1Q6Comment . ')' : '' }}</span>
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;" align="center">
                             {{ $head->G1Q6 }}
@@ -266,7 +273,8 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black; ">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            1. His/hr style or method motivates me to perform well.
+                            1. His/hr style or method motivates me to perform well. <br /><span
+                                style="font-size:8px;!imporant font-weight:bold;">{{ $head->G2Q1Comment ? '(' . $head->G2Q1Comment . ')' : '' }}</span>
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;" align="center">
                             {{ $head->G2Q1 }}
@@ -276,7 +284,8 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black; ">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            2. Check every now and then on how i am doing as a person.
+                            2. Check every now and then on how i am doing as a person. <br /><span
+                                style="font-size:8px;!imporant font-weight:bold;">{{ $head->G2Q2Comment ? '(' . $head->G2Q2Comment . ')' : '' }}</span>
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;" align="center">
                             {{ $head->G2Q2 }}
@@ -287,7 +296,10 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black; ">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            3. Ensures good relationship among team members.</td>
+                            3. Ensures good relationship among team members.<br />
+                            <span
+                                style="font-size:8px;!imporant font-weight:bold;">{{ $head->G2Q3Comment ? '(' . $head->G2Q3Comment . ')' : '' }}</span>
+                        </td>
                         <td style="border: 1px solid black; font-weight:bold;" align="center">
                             {{ $head->G2Q3 }}
                         </td>
@@ -297,7 +309,10 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black; ">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            4. Shares personal growth experience or strategies for our growth.</td>
+                            4. Shares personal growth experience or strategies for our growth.<br />
+                            <span
+                                style="font-size:8px;!imporant font-weight:bold;">{{ $head->G2Q4Comment ? '(' . $head->G2Q4Comment . ')' : '' }}</span>
+                        </td>
                         <td style="border: 1px solid black; font-weight:bold;" align="center">
                             {{ $head->G2Q4 }}
                         </td>
@@ -307,7 +322,10 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black; ">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            5. An example of a hard working employee.</td>
+                            5. An example of a hard working employee.<br />
+                            <span
+                                style="font-size:8px;!imporant font-weight:bold;">{{ $head->G2Q5Comment ? '(' . $head->G2Q5Comment . ')' : '' }}</span>
+                        </td>
                         <td style="border: 1px solid black; font-weight:bold;" align="center">
                             {{ $head->G2Q5 }}
                         </td>
@@ -327,7 +345,8 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black; ">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            1. Considrate of employees personal concerns/situations.
+                            1. Considerate of employees personal concerns/situations. <br /><span
+                                style="font-size:8px;!imporant font-weight:bold;">{{ $head->G3Q1Comment ? '(' . $head->G3Q1Comment . ')' : '' }}</span>
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;" align="center">
                             {{ $head->G3Q1 }}
@@ -337,7 +356,8 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black; ">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            2. Fair in dealing with each employee.
+                            2. Fair in dealing with each employee. <br /><span
+                                style="font-size:8px;!imporant font-weight:bold;">{{ $head->G3Q2Comment ? '(' . $head->G3Q2Comment . ')' : '' }}</span>
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;" align="center">
                             {{ $head->G3Q2 }}
@@ -347,7 +367,8 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black; ">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            3. Can be approached for personal concerns.
+                            3. Can be approached for personal concerns. <br /><span
+                                style="font-size:8px;!imporant font-weight:bold;">{{ $head->G3Q3Comment ? '(' . $head->G3Q3Comment . ')' : '' }}</span>
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;" align="center">
                             {{ $head->G3Q3 }}
@@ -357,7 +378,8 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black; ">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            4. Likeable, mingles with us emplooyes.
+                            4. Likeable, mingles with us employees. <br /><span
+                                style="font-size:8px;!imporant font-weight:bold;">{{ $head->G3Q4Comment ? '(' . $head->G3Q4Comment . ')' : '' }}</span>
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;" align="center">
                             {{ $head->G3Q4 }}
@@ -367,7 +389,8 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black; ">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            5. Treats us with respect.
+                            5. Treats us with respect. <br /><span
+                                style="font-size:8px;!imporant font-weight:bold;">{{ $head->G3Q5Comment ? '(' . $head->G3Q5Comment . ')' : '' }}</span>
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;" align="center">
                             {{ $head->G3Q5 }}
@@ -386,35 +409,42 @@
                     </tr>
                     @php
 
-                        $score = (array) [
-                            'A' => 3,
-                            'B' => 2,
-                            'C' => 1,
-                        ];
+                        $manager_score = 0;
+                        $leader_score = 0;
+                        $person_score = 0;
+                        $total = 0;
 
-                        $manager_score =
-                            ($score[$head->G1Q1] +
-                                $score[$head->G1Q2] +
-                                $score[$head->G1Q3] +
-                                $score[$head->G1Q4] +
-                                $score[$head->G1Q5] +
-                                $score[$head->G1Q6]) /
-                            6;
-                        $leader_score =
-                            ($score[$head->G2Q1] +
-                                $score[$head->G2Q2] +
-                                $score[$head->G2Q3] +
-                                $score[$head->G2Q4] +
-                                $score[$head->G2Q5]) /
-                            5;
-                        $person_score =
-                            ($score[$head->G3Q1] +
-                                $score[$head->G3Q2] +
-                                $score[$head->G3Q3] +
-                                $score[$head->G3Q4] +
-                                $score[$head->G3Q5]) /
-                            5;
-                        $total = number_format(($person_score + $leader_score + $manager_score) / 3, 2);
+                        if (isset($head->G1Q1)) {
+                            $score = (array) [
+                                'A' => 3,
+                                'B' => 2,
+                                'C' => 1,
+                            ];
+
+                            $manager_score =
+                                ($score[$head->G1Q1] +
+                                    $score[$head->G1Q2] +
+                                    $score[$head->G1Q3] +
+                                    $score[$head->G1Q4] +
+                                    $score[$head->G1Q5] +
+                                    $score[$head->G1Q6]) /
+                                6;
+                            $leader_score =
+                                ($score[$head->G2Q1] +
+                                    $score[$head->G2Q2] +
+                                    $score[$head->G2Q3] +
+                                    $score[$head->G2Q4] +
+                                    $score[$head->G2Q5]) /
+                                5;
+                            $person_score =
+                                ($score[$head->G3Q1] +
+                                    $score[$head->G3Q2] +
+                                    $score[$head->G3Q3] +
+                                    $score[$head->G3Q4] +
+                                    $score[$head->G3Q5]) /
+                                5;
+                            $total = number_format(($person_score + $leader_score + $manager_score) / 3, 2);
+                        }
                     @endphp
                     <tr>
                         <td align="left"
@@ -473,7 +503,6 @@
                     </tr>
 
                     @php
-
                         $rating = 0;
                         $adjective_rating = 'No Rating';
 
@@ -484,7 +513,7 @@
                                 break;
                             case $total >= 2.9 && $total <= 2.99:
                                 $adjective_rating = 'Excellent';
-                                $rating = 88.75;
+                                $rating = 98.75;
                                 break;
                             case $total >= 2.8 && $total <= 2.89:
                                 $adjective_rating = 'Excellent';
@@ -574,7 +603,12 @@
                         <td align="center"
                             style="border: 1px solid black; font-size:  9px!!important; font-weight:bold; padding:2px"
                             width="15%">
-                            {{ $rating }}%
+                            @if ($total == 0)
+                                No Result
+                            @else
+                                {{ $rating }}%
+                            @endif
+
                         </td>
 
                     </tr>
@@ -587,7 +621,11 @@
                         <td align="center"
                             style="border: 1px solid black; font-size:  9px!!important; font-weight:bold; padding:2px"
                             width="25%">
-                            {{ $adjective_rating }}
+                            @if ($total == 0)
+                                No Result
+                            @else
+                                {{ $adjective_rating }}
+                            @endif
                         </td>
 
                     </tr>

@@ -132,7 +132,7 @@
             </div>
 
             <div
-                style='color:#222222; padding-left:5px; text-align:left; position:absolute; width:215mm; left:0mm; top:75mm; border:solid 0px; font-size:14px;'>
+                style='color:#222222; padding-left:5px; text-align:left; position:absolute; width:200mm; left:0mm; top:75mm; border:solid 0px; font-size:14px;'>
                 <table width="100%">
                     <tr>
                         <td width='50%'>
@@ -185,33 +185,33 @@
                         <td width='50%'>
                             <table>
                                 <tr>
-                                    <td width='50mm' style="text-align:left; font-size:12px; ">
+                                    <td width='45mm' style="text-align:left; font-size:12px; ">
                                         Term
                                     </td>
                                     <td width='5mm' style="text-align:left; font-size:12px; ">
                                         :</td>
-                                    <td width='55mm' style="text-align:left; font-size:12px; ">
+                                    <td width='50mm' style="text-align:left; font-size:12px; ">
                                         {{ $head->Terms . ' Month' . ($head->Terms > 1 ? 's' : '') }}
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td width='50mm' style="text-align:left; font-size:12px; ">
+                                    <td width='45mm' style="text-align:left; font-size:12px; ">
                                         Monthly Installment Amount
                                     </td>
                                     <td width='5mm' style="text-align:left; font-size:12px; ">
                                         :</td>
-                                    <td width='55mm' style="text-align:left; font-size:12px; ">
+                                    <td width='50mm' style="text-align:left; font-size:12px; ">
                                         {{ number_format($head->LoanDue, 2) }}
                                     </td>
                                 </tr>
 
                                 <tr>
-                                    <td width='50mm' style="text-align:left; font-size:12px; ">
+                                    <td width='45mm' style="text-align:left; font-size:12px; ">
                                         Reference
                                     </td>
                                     <td width='5mm' style="text-align:left; font-size:12px; ">
                                         :</td>
-                                    <td width='55mm' style="text-align:left; font-size:12px; ">
+                                    <td width='50mm' style="text-align:left; font-size:12px; ">
                                         {{ $head->RefNo }}
                                     </td>
                                 </tr>
