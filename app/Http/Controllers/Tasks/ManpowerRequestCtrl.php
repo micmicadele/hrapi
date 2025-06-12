@@ -35,15 +35,17 @@ class ManpowerRequestCtrl extends Controller
         'noofpersonnel.required' => 'Please indicate required number of personnel!',
         'requestby.required' => 'Please indicate requestor!',
     ];
+
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
-        $ManpowerRequests = ManpowerRequest::select(DB::raw('COUNT(tApplicant.mrfID) as applicants'), DB::raw("STUFF((SELECT ', ' + RTRIM(firstName) + ' ' + RTRIM(lastName) FROM tApplicant where tApplicant.mrfid = tmrf.rsno FOR XML PATH('') ), 1, 2, '') AS applicant_names"), 'tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno')
+        $ManpowerRequests = ManpowerRequest::select(DB::raw('COUNT(tApplicant.mrfID) as applicants'), DB::raw("STUFF((SELECT ', ' + RTRIM(firstName) + ' ' + RTRIM(lastName) FROM tApplicant where tApplicant.mrfid = tmrf.rsno FOR XML PATH('') ), 1, 2, '') AS applicant_names"), 'tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno', 'tMrf.rsdate')
             ->leftJoin('tApplicant', 'tApplicant.mrfID', '=', 'tMrf.rsno')
-            ->groupBy('tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno')
-            ->orderBy('rsno', 'desc')->where('active', 1)
+            ->groupBy('tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno', 'tMrf.rsdate')
+            ->where('active', 1)
+            ->orderBy('rsno', 'desc')
             ->get();
 
         return response()->json($ManpowerRequests, 200);
@@ -82,7 +84,9 @@ class ManpowerRequestCtrl extends Controller
             } else {
                 $rsnumber = str_pad(1, 8, '0', STR_PAD_LEFT);
             }
+
             $brcode = BranchLibrary::select('BrCode')->where('BrLoc', '=', $request->branch)->first();
+
             $request->request->add(['rsno' => $rsnumber]);
             $created = ManpowerRequest::create($request->all() + ['rsdate' => date('Y-m-d')] + ['brcode' => $brcode->BrCode]);
 
@@ -230,7 +234,7 @@ class ManpowerRequestCtrl extends Controller
                     'EmpID' => $hr_personnel?->empid ? $hr_personnel?->empid : 350,
                     'transaction_id' => $id,
                     'transaction_type' => '3',
-                    'remarks' => 'Updated Manpower Request!',
+                    'remarks' => 'Updated Manpower Request with MRF ID ' . $mrfID . '!',
                     'status' => 0,
                 ]);
             }
@@ -256,10 +260,18 @@ class ManpowerRequestCtrl extends Controller
 
         $ManpowerRequest = ManpowerRequest::where('rsno', $rsNo)->first();
 
+        if (empty($ManpowerRequest)) {
+            return response()->json(['message' => 'MRF does not exist'], 400);
+        }
+
+        if ($ManpowerRequest->status === 5) {
+            return response()->json(['message' => 'MRF cannot be removed, still pending for approval.'], 400);
+        }
+
         $ManpowerRequest->update(['active' => 0]);
 
         $response = [
-            'message' => 'Manpower Request no: ' . $id . ' has been successfully removed',
+            'message' => 'Manpower Request no: ' . $id . ' has been successfully tagged as inactive.',
             'status' => 201,
         ];
 
@@ -372,6 +384,7 @@ class ManpowerRequestCtrl extends Controller
 
         $manpower = ManpowerRequest::select('tmrf.*')
             ->where('status', '=', $data->status)
+            ->where('active', '=', 1)
             ->get();
 
         if (!empty($manpower)) {
@@ -408,6 +421,7 @@ class ManpowerRequestCtrl extends Controller
 
         $manpower = ManpowerRequest::select('tmrf.*')
             ->where('status', '!=', 4)
+            ->where('active', '=', 1)
             ->where(function ($query) use ($data) {
                 $query->where('branch', 'LIKE', '%' . $data->company . '%')
                     ->orWhere('branch', '=', $data->branch);
@@ -449,6 +463,7 @@ class ManpowerRequestCtrl extends Controller
         $manpower = ManpowerRequest::select('tmrf.*')
             ->where('branch', 'LIKE', '%' . $data->company . '%')
             ->where('status', '!=', 4)
+            ->where('active', '=', 1)
             ->get();
 
         if (!empty($manpower)) {
@@ -485,6 +500,7 @@ class ManpowerRequestCtrl extends Controller
         $manpower = ManpowerRequest::select('tmrf.*')
             ->where('position', '=', $data->position)
             ->where('status', '!=', 4)
+            ->where('active', '=', 1)
             ->orderBy('branch')
             ->get();
 
@@ -522,6 +538,7 @@ class ManpowerRequestCtrl extends Controller
             ->where('company', 'LIKE', '%' . $data->company . '%')
             ->where('position', '=', $data->position)
             ->where('status', '!=', 4)
+            ->where('active', '=', 1)
             ->get();
 
         if (!empty($manpower)) {
@@ -557,6 +574,7 @@ class ManpowerRequestCtrl extends Controller
         $manpower = ManpowerRequest::select('tmrf.*')
             ->where('branch', '=', $data->branch)
             ->where('status', '!=', 4)
+            ->where('active', '=', 1)
             ->get();
 
         if (!empty($manpower)) {
@@ -591,6 +609,15 @@ class ManpowerRequestCtrl extends Controller
 
         $mrf = ManpowerRequest::find($mrfID);
         try {
+
+            if (empty($mrf)) {
+                return response()->json(['message' => 'MRF does not exist'], 400);
+            }
+
+            if ($mrf->active == 0) {
+                return response()->json(['message' => 'MRF is inactive'], 400);
+            }
+
             $mrf->update(['status' => 0]);
             DB::commit();
             return response()->json(['message' => 'Manpower Request has been approved!'], 200);

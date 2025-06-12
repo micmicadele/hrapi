@@ -34,6 +34,7 @@ class ApplicantMonitoring extends Model
         'modifiedDate',
         'salary',
         'remarks',
+        'applicantSource',
     ];
 
     public $timestamps = false;

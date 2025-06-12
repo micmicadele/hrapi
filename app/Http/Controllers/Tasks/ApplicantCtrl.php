@@ -67,7 +67,14 @@ class ApplicantCtrl extends Controller
                 }
             }
 
-            ApplicantMonitoring::create($request->all() + ['modifiedDate' => date('Y-m-d')]);
+            $applicant = ApplicantMonitoring::create($request->all() + ['modifiedDate' => date('Y-m-d')]);
+
+            if ($request->preEmpDate && $request->preEmpDateTo) {
+                ApplicantMonitoring::where('id', '!=', $applicant->id)
+                    ->where('mrfID', $applicant->mrfID)
+                    ->update(['applicationStatus' => 'For Pool']);
+            }
+
             return response()->json(['message' => 'New Applicant has been added successfully']);
         } catch (Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
@@ -162,6 +169,13 @@ class ApplicantCtrl extends Controller
                 ->update(['status' => $request->status]);
 
             $applicant->update($request->all() + ['modifiedDate' => date('Y-m-d')]);
+
+
+            if ($request->preEmpDate && $request->preEmpDateTo) {
+                ApplicantMonitoring::where('id', '!=', $id)
+                    ->where('mrfID', $applicant->mrfID)
+                    ->update(['applicationStatus' => 'For Pool']);
+            }
 
             return response()->json(['message' => 'Applicant has been updated successfully'], 200);
         } catch (Exception $e) {
