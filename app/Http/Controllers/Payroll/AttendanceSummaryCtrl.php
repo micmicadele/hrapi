@@ -439,7 +439,7 @@ class AttendanceSummaryCtrl extends Controller
         $total_days_worked = (float) $employee_details->total_days - (float) $discreps;
 
         if (trim($employee_details->pay_freq) == 'Semi-Monthly' && $is_new_hire) {
-            $new_hire_attendance = $this->isNewlyHired($employee_details, $total_rest_days, $special_holiday, $legal_holiday);
+            $new_hire_attendance = $this->isNewlyHired($employee_details);
 
             return $new_hire_attendance;
         }
