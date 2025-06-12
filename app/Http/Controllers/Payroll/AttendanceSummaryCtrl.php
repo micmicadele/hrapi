@@ -472,16 +472,16 @@ class AttendanceSummaryCtrl extends Controller
     public function isNewlyHired(object $employee_details, $total_rest_days)
     {
         $start_period = date('Y-m-15', strtotime($employee_details->date_periods->start_period));
-        $end_period = date('Y-m-t', strtotime($start_period));
+        $end_period = date('Y-m-t', strtotime($employee_details->date_periods->start_period));
 
-        $check_if_new_hire = tEmployee::whereBetween('dHired', [$start_period, $end_period])
+        $check_if_new_hire = tEmployee::whereBetween(DB::raw('CAST(dHired as date)'), [$start_period, $end_period])
             ->where('empid', '=', $employee_details->empid)
             ->first();
 
         $final_data = array(
             'empid' => trim($employee_details->empid),
             'wname' => trim($employee_details->wname),
-            'days_work' => $employee_details->total_days - $total_rest_days,
+            'days_work' => 26,
             'absent' => 0,
             'suspension' => 0,
             'late' => 0,
@@ -501,7 +501,7 @@ class AttendanceSummaryCtrl extends Controller
             'rendered_SH' => 0,
             'unrendered_LH' => 0,
             'rendered_LH' => 0,
-            'rest_days' => $total_rest_days,
+            'rest_days' => $employee_details->total_days - 26,
             'total' => $employee_details->total_days,
             'pmonth' => trim($employee_details->pmonth),
             'pyear' => trim($employee_details->pyear),
@@ -1157,7 +1157,7 @@ class AttendanceSummaryCtrl extends Controller
                             ->distinct('tempDtrFinal.empid')
                             ->pluck('tempDtrFinal.empid')
                             ->toArray();
-        
+
                         if (!empty($attendanceEmpIds)) {
                             // Delete OT Details
                             OTDetails::where('pmonth', '=', $pay_month_name)
