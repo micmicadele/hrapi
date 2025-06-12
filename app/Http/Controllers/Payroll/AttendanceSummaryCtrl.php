@@ -439,13 +439,9 @@ class AttendanceSummaryCtrl extends Controller
         $total_days_worked = (float) $employee_details->total_days - (float) $discreps;
 
         if (trim($employee_details->pay_freq) == 'Semi-Monthly' && $is_new_hire) {
-            $check_if_new_hire = $this->isNewlyHired($employee_details, $total_rest_days, $special_holiday, $legal_holiday);
+            $new_hire_attendance = $this->isNewlyHired($employee_details, $total_rest_days, $special_holiday, $legal_holiday);
 
-            if (!empty($check_if_new_hire) && $is_new_hire) {
-                //must auto adjust
-                //if included in payroll for
-                return $check_if_new_hire;
-            }
+            return $new_hire_attendance;
         }
 
         $final_data = array(
@@ -539,13 +535,12 @@ class AttendanceSummaryCtrl extends Controller
         return $is_true;
     }
 
-    public function isNewlyHired(object $employee_details, $total_rest_days, $special_holiday, $legal_holiday)
+    public function isNewlyHired(object $employee_details)
     {
         $final_data = array(
             'empid' => trim($employee_details->empid),
             'wname' => trim($employee_details->wname),
             'days_work' => 26,
-            'days_work' => $employee_details->total_days - $special_holiday - $legal_holiday - $total_rest_days,
             'absent' => 0,
             'suspension' => 0,
             'late' => 0,
@@ -561,9 +556,9 @@ class AttendanceSummaryCtrl extends Controller
             'paternity_leave' => 0,
             'maternity_leave' => 0,
             'bereavement_leave' => 0,
-            'unrendered_SH' => $special_holiday,
+            'unrendered_SH' => 0,
             'rendered_SH' => 0,
-            'unrendered_LH' => $legal_holiday,
+            'unrendered_LH' => 0,
             'rendered_LH' => 0,
             'rest_days' => $employee_details->total_days - 26,
             'total' => $employee_details->total_days,
@@ -573,9 +568,7 @@ class AttendanceSummaryCtrl extends Controller
             'pay_freq' => trim($employee_details->pay_freq),
         );
 
-        if (!empty($check_if_new_hire)) {
-            return $final_data;
-        }
+        return $final_data;
     }
 
     public function fetchExtractedData(object $request, $pay_month_name)
