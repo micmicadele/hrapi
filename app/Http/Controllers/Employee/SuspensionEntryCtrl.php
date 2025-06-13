@@ -512,7 +512,7 @@ class SuspensionEntryCtrl extends Controller
                 }
             } else if ($user_details->LevelID == 3) {
                 $query->where('tEmployee.Division', '=', $user_details->Division)
-                    ->where('tEmployee.Department', '=', $user_details->Department)
+                    // ->where('tEmployee.Department', '=', $user_details->Department)
                     ->whereIn('tEmployee.EmpID', $under);
             } else {
                 $query->where('tEmployee.EmpID', '=', $request->EmpID);
