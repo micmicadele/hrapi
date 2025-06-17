@@ -169,14 +169,16 @@
                     @php
                         $row_count++;
                         $remainder = $row_count % 2;
-                        $purpose_count = strlen($ot_details->purpose);
+                        $purpose_count = (intval(strlen($ot_details->purpose) / 35)) + 1;
+                        $department_count = (intval(strlen($ot_details->Department) / 20)) + 1;
 
-                        if ($purpose_count > 120) {
-                            $page_breaker += 3;
-                        } elseif ($purpose_count > 80) {
-                            $page_breaker += 2;
+                        $purpose_count += (intval(strlen($ot_details->purpose) / 35)) > 0 ? 1 : 0;
+                        $department_count = (intval(strlen($ot_details->Department) / 20)) > 0 ? 1 : 0;
+
+                        if ($department_count > $purpose_count) {
+                            $page_breaker += $department_count;
                         } else {
-                            $page_breaker++;
+                            $page_breaker += $purpose_count;
                         }
                     @endphp
                     @if ($remainder > 0)
@@ -186,13 +188,13 @@
                     @endif
 
                     <td width=" 5%" style="text-align: center;  padding-top:5px; padding-bottom:5px;">
-                        {{ $row_count }}</td>
+                        {{ $row_count }}  - {{ $page_breaker }}</td>
                     <td width="25%" style="text-align: left;  padding-top:5px; padding-bottom:5px;">
                         {{ $ot_details->Wname }}</td>
                     <td width="20%" style="text-align: left;  padding-top:5px; padding-bottom:5px;">
                         {{ $ot_details->Department }}</td>
                     <td width="20%" style="text-align: left;  padding-top:5px; padding-bottom:5px;">
-                        {{ $ot_details->purpose }}</td>
+                        {{ $ot_details->purpose }}  {{ strlen('holiday ot consrruction of premiter') }}</td>
                     <td width="10%" style="text-align: center;  padding-top:5px; padding-bottom:5px;">
                         {{ date('n-j h:i A', strtotime($ot_details->starttime)) }}</td>
                     <td width="10%" style="text-align: center;  padding-top:5px; padding-bottom:5px;">
@@ -202,11 +204,25 @@
                     </tr>
 
                     <!-- PAGE BREAK -->
-                    @if (($page_breaker >= 18 && $row_count < count($data)) || (count($data) > 15 && $page_breaker == 15))
+                    @if (($page_breaker >= 30))
                         </tr>
             </table>
         </div>
+                         <footer style="position: fixed;
+            bottom: 0px;
+            left: 0px;
+            right: 0px;
+            height: 10px;">
+            <table class='page_footer' style='width: 100%; font-size:12px; '>
+                <tr>
+                    <td  style='text-align: left; width: 50%; font-size:9px;'><b>HRv2 | Run
+                            date:<?php
+                            echo date('j-F Y h:i a'); ?> | Overtime Authorization</b></td>
+                             <td class="page-number"  style='text-align: right; width: 50%; font-size:9px;'></td>
+                </tr>
 
+            </table>
+        </footer>
         <!-- break -->
         <div style="page-break-after: always;"></div>
 
@@ -276,9 +292,10 @@
 
                 </tr>
                 <tr>
-                    <td colspan="2" style='text-align: left; width: 50%; font-size:9px;'><b>HRv2 | Run
+                     <td  style='text-align: left; width: 50%; font-size:9px;'><b>HRv2 | Run
                             date:<?php
                             echo date('j-F Y h:i a'); ?> | Overtime Authorization</b></td>
+                             <td class="page-number"  style='text-align: right; width: 50%; font-size:9px;'></td>
 
                 </tr>
             </table>
