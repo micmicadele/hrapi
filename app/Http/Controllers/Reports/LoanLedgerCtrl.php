@@ -60,7 +60,7 @@ class LoanLedgerCtrl extends Controller
         )
             ->where('EmpID', '=', $employee_id)
             ->orderBy('LDate', 'desc')
-            ->get();
+            ->toRawSql();
 
 
         return response()->json($loans);
