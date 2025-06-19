@@ -309,7 +309,9 @@ class ComputationCtrl extends Controller
                 $required_logs = $data_fetch->getRequiredLogs($tr_date, $employee_details, $rendered_logs['dtr_info']);
 
                 $isFlexi = $required_logs['schedule']->isFlexi;
-                $isNextDayLogOut = $required_logs['schedule']->NextDayLogOut;
+                // case: 1587- ANDRES, JONELLE GONZALES jan 27th 2025
+                // not just check schedule if next dayout, also check if rendered logs is nextday out
+                $isNextDayLogOut = $required_logs['schedule']->NextDayLogOut || $required_logs['min_and_max_logs']['max'] > $tr_date;
 
                 //change rest day update log
                 $filed_crd = $data_fetch->getChangeRestDay($tr_date, $employee_details->EmpID);

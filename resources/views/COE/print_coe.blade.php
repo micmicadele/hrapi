@@ -224,7 +224,7 @@
         <!-- Letter content -->
         <p class="header">CERTIFICATION</p>
         <div>
-            <p>To Whom May It Concern:</p>
+            <p>To Whom It May Concern:</p>
         </div>
         <div style="margin-top: 1rem; text-align: justify; text-justify: inter-word;">
             <p style="text-indent: 12mm;">

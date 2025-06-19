@@ -13,6 +13,7 @@ use App\Models\PayrollExtraction\ManagerAttendanceSummary;
 use App\Models\PayrollExtraction\ManagerAttendanceSummaryDetails;
 use App\Models\PayrollExtraction\TDTRBranch;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use DateInterval;
 use DatePeriod;
 use DateTime;
@@ -155,11 +156,18 @@ class ManagersAttendanceCtrl extends Controller
         $data_fetch = new DataFetchCtrl();
         $final_array = array();
 
-        //date handling
-        $pay_month_name = DateTime::createFromFormat('!m', (intval($month)))->format('F');
+        // issue: string month 'April' vs '04' or '4' -krbs
+        if (ctype_alpha($month)) {
+            $parsed = Carbon::parse($month);
+            $month = $parsed->format('m');
+        } else {
+            $dt = DateTime::createFromFormat('!m', $month);
+            if ($dt) {
+                $month = $dt->format('m');
+            }
+        }
 
-        // issue: this code below return month as 01 because of strtotime -kerbs
-        // $month = date("m", strtotime($pay_month_name));
+        $pay_month_name = DateTime::createFromFormat('!m', (intval($month)))->format('F');
 
         $pay_year = $year;
 
