@@ -62,9 +62,9 @@
                         {{ $head->Sex == 'Male' ? 'G.' : 'Bb.' }}
                         {{ $head->Fname . ' ' . $head->Mname . ' ' . $head->Lname }}
                     </td>
-                    <td style="padding-top: 0; text-align:right; font-weight:bold; ">
+                    {{-- <td style="padding-top: 0; text-align:right; font-weight:bold; ">
                         {{ date('F d, Y') }}
-                    </td>
+                    </td> --}}
                 </tr>
                 <tr>
                     <td> {{ date('F d, Y', strtotime($head->encoded_date)) }}<br />
