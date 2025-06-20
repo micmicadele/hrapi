@@ -374,22 +374,28 @@ class LibraryCtrl extends Controller
                 $query->where('positn', 'like', '%MANAGER%')
                     ->orWhere('positn', 'like', '%Supervisor%')
                     ->orWhere('positn', 'like', '%OFFICER - IN - CHARGE%');
-            })
-            ->orderBy('Wname');
+            });
 
         if ($Department == 'Central Engineering') {
             $query->where('department', $Department)
                 ->where('positn', 'like', '%MANAGER%');
         } elseif ($branch_details->BrCode == '000') {
             $query->where(function ($query) {
-                $query->where('Division', 'like', '%Eternal Gardens - Cagayan De Oro%')
-                    ->orWhere('Division', 'like', '%Eternal Park Group - Opol%');
+                $query->where('Division', 'like', '%Cagayan De Oro%')
+                    ->orWhere('Division', 'like', '%Opol%');
             });
         } else {
-            $query->where('Division', '=', $branch_details->BrLoc);
+
+            $branch_loc = explode('-', $branch_details->BrLoc);
+
+            $query->where(function ($query) use ($branch_loc) {
+                $query->where('Division', 'like', '%' . ($branch_loc[1] ?? $branch_loc[0]) . '%');
+            });
         }
 
-        $signatories = $query->get();
+        $signatories = $query
+            ->orderBy('Wname')
+            ->get();
 
         return ($signatories);
     }

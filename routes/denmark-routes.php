@@ -618,7 +618,7 @@ Route::group(
         Route::get('/print-notice/{uid}',  [TrainingBondCtrl::class, 'printNotice']);
         Route::get('/print-contract/{uid}',  [TrainingBondCtrl::class, 'printContract']);
         Route::post('/save-details', [TrainingBondCtrl::class, 'store']);
-        Route::delete('/remove-details/`{uid}/{UserID}', [TrainingBondCtrl::class, 'destroy']);
+        Route::delete('/remove-details/{uid}/{UserID}', [TrainingBondCtrl::class, 'destroy']);
     }
 );
 

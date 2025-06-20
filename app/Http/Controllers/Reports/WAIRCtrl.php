@@ -9,6 +9,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class WAIRCtrl extends Controller
 {
@@ -29,7 +30,47 @@ class WAIRCtrl extends Controller
         return response()->json($data);
     }
 
-    public function store(Request $request) {}
+    public function store(Request $request)
+    {
+
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $is_duplicate = $this->checkifDuplicate((object) $request->all());
+
+        if ($is_duplicate) {
+            return response()->json(['message' => 'Incident Report has already been filed, please double check and try again!'], 400);
+        }
+
+        DB::connection('sqlsrv')->beginTransaction();
+        try {
+
+            $head = WAIRHead::updateOrCreate(
+                ['uid' => $request->uid],
+                $request->all(),
+            );
+
+            //add employees involved
+            WAIRBody::where('head_id', $head->id)
+                ->delete();
+
+            foreach ($request->involvedEmployees as $employees) {
+                WAIRBody::create($employees, ['head_id' => $head->id]);
+            }
+
+            DB::connection('sqlsrv')->commit();
+
+            return response()->json(['message' => 'Work incident report has been filed.']);
+        } catch (\Exception $e) {
+            DB::connection('sqlsrv')->rollBack();
+            return response()->json(['message' => $e->getMessage()], 400);
+        }
+    }
+
+    private function checkifDuplicate($data) {}
 
     public function show($id)
     {

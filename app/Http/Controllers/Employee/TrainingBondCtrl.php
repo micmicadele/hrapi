@@ -257,16 +257,16 @@ class TrainingBondCtrl extends Controller
             return response()->json(['message' => 'Training bond does not exist, please double check and try again!'], 400);
         }
 
-        $details->signatory = $this->getCompanyApprover($details->Company, $details->EmpID);
+        $details->signatory = $this->getCompanyApprover($details->Company);
 
         $pdf = Pdf::loadView('TrainingBond.print_training_bond_contract', ['details' => $details])->setPaper('legal', 'portrait');
         return $pdf->stream("TRAINING_BOND_CONTRACT_" . $details->EmpID . ".pdf");
     }
 
-    public function getCompanyApprover($company, $empid)
+    public function getCompanyApprover($company)
     {
         $approver = ExecutivePositions::where('company', $company)
-            ->where('EmpID', $empid)
+            ->orderBy('EmpID', 'asc')
             ->first();
 
         return (array) ['Positn' => $approver?->position ? $approver->position : 'PRESIDENT & COO', 'Wname' => $approver?->name ? $approver->name : 'NUMERIANO B. RODRIN'];

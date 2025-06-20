@@ -132,7 +132,7 @@
             </p>
 
             {{-- check if prob or regular --}}
-            @if ($total_months >= 6)
+            @if ($head->eStatus == 'Regular')
                 <p style="text-align: justify; margin-left: 24px;  margin-top:14px; width:190mm;">
                     Furthermore, upon your separation from the company, you shall have the privilege of converting your
                     group life insurance into an individual permanent policy under the following conditions;

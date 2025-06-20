@@ -309,7 +309,9 @@ class ComputationCtrl extends Controller
                 $required_logs = $data_fetch->getRequiredLogs($tr_date, $employee_details, $rendered_logs['dtr_info']);
 
                 $isFlexi = $required_logs['schedule']->isFlexi;
-                $isNextDayLogOut = $required_logs['schedule']->NextDayLogOut;
+                // case: 1587- ANDRES, JONELLE GONZALES jan 27th 2025
+                // not just check schedule if next dayout, also check if rendered logs is nextday out
+                $isNextDayLogOut = $required_logs['schedule']->NextDayLogOut || $required_logs['min_and_max_logs']['max'] > $tr_date;
 
                 //change rest day update log
                 $filed_crd = $data_fetch->getChangeRestDay($tr_date, $employee_details->EmpID);
@@ -417,6 +419,7 @@ class ComputationCtrl extends Controller
                 }
 
                 if ($emergency_leave > 0 && ($total_emergency_leave > 5 || $total_vacation_leave <= 0)) {
+                    $noEL = 1;
                     $emergency_leave = 0;
                 } elseif ($emergency_leave == 0.5 && ($total_emergency_leave < 5 || $total_vacation_leave >= 0.5)) {
                     $emergency_leave = 0.5;
@@ -480,7 +483,6 @@ class ComputationCtrl extends Controller
                         $placeholder_for_total_VL -= $vacation_leave + $emergency_leave;
                     }
                 }
-
                 //check if with overtime
                 if ($overtime > 120 && $absent >= 0.5) {
                     $absent = 0;
@@ -2817,9 +2819,13 @@ class ComputationCtrl extends Controller
                                 // check the breaks of middle logs to see of the ot is separated from required logs
                                 $logs = ['min' => $log2, 'max' => $log3];
 
-                                if ($this->getTotalHours($logs) > 1) {
-                                    $earlyOt = $this->getOTIntervals($log1, $log2, $ot_date1, $ot_date2, $required_logs, $isHoliday);
-                                    $lateOt = $this->getOTIntervals($log3, $log4, $ot_date1, $ot_date2, $required_logs, $isHoliday);
+                                // also check if log1 != log2 is same hour && log3 != log4
+                                // case ni boss abi lopez, naninigurado ng logs
+                                if ($log1->format('H') != $log2->format('H') && $log3->format('H') != $log4->format('H')) {
+                                    if ($this->getTotalHours($logs) > 1) {
+                                        $earlyOt = $this->getOTIntervals($log1, $log2, $ot_date1, $ot_date2, $required_logs, $isHoliday);
+                                        $lateOt = $this->getOTIntervals($log3, $log4, $ot_date1, $ot_date2, $required_logs, $isHoliday);
+                                    }
                                 }
                             }
 
