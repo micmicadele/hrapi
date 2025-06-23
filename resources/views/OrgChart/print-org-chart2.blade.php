@@ -133,7 +133,7 @@
                 @foreach ($level['row'] as $i => $row)
                     <div style="margin-top: 135px; text-align: center;">
                         <!-- Supervisor Image -->
-                        <img src="{{ $row['img_visor'] }}" alt="Supervisor" width="50" height="50"
+                        <img src="{{ $row['img_visor'] }}" alt="Supervisor" width="40" height="40"
                             style="border-radius: 50%;">
                         <div style="margin-top: 5px; font-weight: bold;">{{ $level['title'] }}</div>
 
@@ -158,7 +158,9 @@
                                                 @foreach ($group as $person)
                                                     <div style="text-align: center;">
                                                         <img src="{{ $person['img_src'] }}" alt="{{ $person['name'] }}"
-                                                            width="50" height="50" style="border-radius: 50%;">
+                                                            width="{{ count($group) > 6 ? 35 : 50 }}"
+                                                            height="{{ count($group) > 6 ? 35 : 50 }}"
+                                                            style="border-radius: 50%;">
                                                         <div
                                                             style="font-size: 0.5em; color: #53dd57; font-weight: bold;">
                                                             {{ $person['name'] }}
