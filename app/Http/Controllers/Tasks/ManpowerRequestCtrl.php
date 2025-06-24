@@ -51,6 +51,102 @@ class ManpowerRequestCtrl extends Controller
         return response()->json($ManpowerRequests, 200);
     }
 
+    public function getApplicantsPool()
+    {
+        $data = ApplicantMonitoring::select('id as applicantID', 'mrfID', DB::raw("CONCAT(firstName,' ',lastName) as name"), 'applicationStatus')
+            ->where('applicationStatus', '=', 'For Pool')
+            ->get();
+
+        return response()->json($data);
+    }
+
+    public function addApplicantToNewMRF(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'mrfID' => 'required',
+            'applicantID' => 'required',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $applicant = ApplicantMonitoring::find($request->applicantID);
+
+        $mrf = ManpowerRequest::find(str_pad($request->mrfID, 8, '0', STR_PAD_LEFT));
+
+        if (empty($mrf)) {
+            return response()->json(['message' => 'MRF does not exist.'], 404);
+        }
+
+        if ($mrf->active == 0) {
+            return response()->json(['message' => 'MRF is inactive.'], 400);
+        }
+
+        if ($mrf->status == 5) {
+            return response()->json(['message' => 'MRF is still pending for approval.'], 400);
+        }
+
+        if ($mrf->status == 4 || $mrf->status == 3) {
+            return response()->json(['message' => 'MRF is already closed.'], 400);
+        }
+
+        if (empty($applicant)) {
+            return response()->json(['message' => 'Applicant not found.'], 404);
+        }
+
+        if ($request->mrfID == $applicant->mrfID) {
+            return response()->json(['message' => 'Applicant is already in MRF# ' . $applicant->mrfID], 400);
+        }
+
+        $isDuplicate = $this->checkIfDuplicateApplicant((object) [
+            'firstName' => $applicant->firstName,
+            'middleName' => $applicant->middleName,
+            'lastName' => $applicant->lastName,
+            'mrfID' => $request->mrfID,
+        ]);
+
+        if ($isDuplicate) {
+            return response()->json(['message' => 'Applicant is already in MRF# ' . $request->mrfID], 400);
+        }
+
+        DB::beginTransaction();
+        try {
+
+            ApplicantMonitoring::create([
+                'mrfID' => $request->mrfID,
+                'firstName' => $applicant->firstName,
+                'middleName' => $applicant->middleName,
+                'lastName' => $applicant->lastName,
+                'applicationStatus' => 'Moved From MRF # ' . $applicant->mrfID,
+            ]);
+
+            $applicant->update(['applicationStatus' => 'Moved to MRF# ' . $request->mrfID]);
+
+            DB::commit();
+            return response()->json(['message' => 'Applicant has been moved to MRF# ' . $request->mrfID . ' successfully.']);
+        } catch (QueryException $e) {
+            DB::rollback();
+            return response()->json(['message' => $e->getMessage()], 500);
+        }
+    }
+
+    private function checkIfDuplicateApplicant(object $applicant)
+    {
+        $status = false;
+
+        $existingApplicant = ApplicantMonitoring::where('firstName', $applicant->firstName)
+            ->where('lastName', $applicant->lastName)
+            ->where('middleName', $applicant->middleName)
+            ->where('mrfID', $applicant->mrfID)
+            ->first();
+
+        if (!empty($existingApplicant)) {
+            $status = true;
+        }
+
+        return $status;
+    }
 
     public function getPositions()
     {

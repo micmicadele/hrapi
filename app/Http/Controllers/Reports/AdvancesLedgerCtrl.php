@@ -16,8 +16,6 @@ class AdvancesLedgerCtrl extends Controller
     //
     public function getAdvances(string $EmpID)
     {
-        $employee_id = $EmpID;
-
         $adv = Advances::select(
             "tAdvances.*",
             DB::raw("
@@ -29,16 +27,11 @@ class AdvancesLedgerCtrl extends Controller
         (SELECT COUNT(*) FROM tSMAdvanceHist WHERE tSMAdvanceHist.AdvId = tAdvances.AdvNumber) AS no_of_times_deducted
     ")
         )
-            ->where('tAdvances.empid', '=', $employee_id)
+            ->where('tAdvances.empid', '=', $EmpID)
             ->orderBy('tAdvances.advdate', 'desc')
             ->get();
 
-
-        if (count($adv) > 0) {
-            return response()->json($adv, 200);
-        } else {
-            return response()->json([], 200);
-        }
+        return response()->json($adv, 200);
     }
 
     public function printAdvances($advances_id, $employee_id, $user_id)
@@ -109,7 +102,5 @@ class AdvancesLedgerCtrl extends Controller
 
         $pdf = Pdf::loadView('Reports.AdvancesLedger.print-advances-ledger', ['head' => $emp_data, 'body' => $all_advances])->setPaper('legal', 'portrait');
         return $pdf->stream('advances_' . $advances_id . '_empid_' . $employee_id . ".pdf"); // ->download
-
     }
-
 }

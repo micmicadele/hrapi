@@ -425,10 +425,12 @@ Route::group(
         Route::get('/approve/{mrf_no}', [ManpowerRequestCtrl::class, 'approveMRF']);
         Route::get('/requestor/{id}', [ManpowerRequestCtrl::class, 'getManpowerRequestByRequestor']);
         Route::get('/print/{id}', [ManpowerRequestCtrl::class, 'printManpowerRequest']);
+        Route::get('/for-pool', [ManpowerRequestCtrl::class, 'getApplicantsPool']);
         Route::get('/{id}', [ManpowerRequestCtrl::class, 'show']);
         Route::get('/', [ManpowerRequestCtrl::class, 'index']);
         Route::post('/tag-requests-as-done', [ManpowerRequestCtrl::class, 'tagRequestAsDone']);
         Route::post('/extract-positions', [ManpowerRequestCtrl::class, 'getPositions']);
+        Route::post('/move-to-mrf', [ManpowerRequestCtrl::class, 'addApplicantToNewMRF']);
         Route::post('/generate', [ManpowerRequestCtrl::class, 'generateExcel']);
         Route::post('/save', [ManpowerRequestCtrl::class, 'store']);
         Route::patch('/delete/{id}', [ManpowerRequestCtrl::class, 'destroy']);
@@ -465,14 +467,15 @@ Route::group(
     }
 );
 
-
 //applicant
 Route::group(
     ['prefix' => 'tasks/applicant-monitoring'],
     function () {
-        Route::get('/{mrfID}', [ApplicantCtrl::class, 'index']);
         Route::get('/applicant/{id}', [ApplicantCtrl::class, 'show']);
         Route::get('/print/{id}', [ApplicantCtrl::class, 'print']);
+        Route::get('/{mrfID}', [ApplicantCtrl::class, 'index']);
+        Route::post('/tag-interview-result', [ApplicantCtrl::class, 'tagInterviewQualification']);
+        Route::post('/pending-interviews', [ApplicantCtrl::class, 'getUpcomingInterviews']);
         Route::post('/save', [ApplicantCtrl::class, 'store']);
         Route::patch('/update/{id}', [ApplicantCtrl::class, 'update']);
         Route::delete('/deleteApplicant/{id}', [ApplicantCtrl::class, 'delete']);
