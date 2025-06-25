@@ -169,8 +169,8 @@
                             $purpose_count = intval(strlen($ot_details->purpose) / 35) + 1;
                             $department_count = intval(strlen($ot_details->Department) / 20) + 1;
 
-                            $purpose_count += intval(strlen($ot_details->purpose) / 35) > 0 ? 1 : 0;
-                            $department_count = intval(strlen($ot_details->Department) / 20) > 0 ? 1 : 0;
+                            $purpose_count += intval(strlen($ot_details->purpose) % 35) > 0 ? 1 : 0;
+                            $department_count += intval(strlen($ot_details->Department) % 20) > 0 ? 1 : 0;
 
                             if ($department_count > $purpose_count) {
                                 $page_breaker += $department_count;
@@ -201,7 +201,7 @@
                         </tr>
 
                         <!-- PAGE BREAK -->
-                        @if ($page_breaker >= 30)
+                        @if ($page_breaker >= 30 && $page_breaker > 40)
                             </tr>
                 </table>
             </div>
