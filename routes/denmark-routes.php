@@ -291,12 +291,12 @@ Route::group(
     function () {
         Route::get('/get-leave-details/{year}', [HelpersCtrl::class, 'extractLeaveDetails']);
         Route::get('/{EmpID}/{year}', [LeaveLedgerCtrl::class, 'show']);
-        Route::post('/fetch-all', [LeaveLedgerCtrl::class, 'index']);
         Route::post('/upload-audited-and-finalized-leave-report', [LeaveLedgerCtrl::class, 'uploadAuditedLeaveCredits']);
         Route::post('/generate-finalized-leave-report/{type}', [LeaveLedgerCtrl::class, 'getPaidLeave']);
         Route::post('/generate-all-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOfAllEmployees']);
         Route::post('/generate-new-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOnDateRange']);
         Route::post('/fetch-filed-leave', [LeaveLedgerCtrl::class, 'getLeaveDetails']);
+        Route::post('/fetch-all', [LeaveLedgerCtrl::class, 'index']);
         Route::patch('/edit-leave-credits/{EmpID}', [LeaveLedgerCtrl::class, 'update']);
     }
 );
@@ -315,9 +315,9 @@ Route::group(
 Route::group(
     ['prefix' => 'reports/loans'],
     function () {
-        Route::get('/get-loans/{EmpID}', [LoanLedgerCtrl::class, 'getLoans']);
         Route::get('/print-loan/{loan_id}/{employee_id}/{user_id}', [LoanLedgerCtrl::class, 'printLoan']);
         Route::get('/fetch-loan/{loan_id}/{employee_id}', [LoanLedgerCtrl::class, 'show']);
+        Route::get('/get-loans/{EmpID}', [LoanLedgerCtrl::class, 'getLoans']);
         Route::post('/save-loan', [LoanLedgerCtrl::class, 'store']);
         Route::patch('/update-loan/{loan_id}', [LoanLedgerCtrl::class, 'update']);
         Route::delete('/delete-loan/{loan_id}', [LoanLedgerCtrl::class, 'delete']);
