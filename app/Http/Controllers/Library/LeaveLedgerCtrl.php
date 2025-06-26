@@ -126,6 +126,7 @@ class LeaveLedgerCtrl extends Controller
                 'empid' => $empid,
                 'Month' => 'February',
                 'val' => '1',
+                'EL' => 0,
                 'VL' => 0,
                 'SL' => 0,
             ],
@@ -133,6 +134,7 @@ class LeaveLedgerCtrl extends Controller
                 'empid' => $empid,
                 'Month' => 'March',
                 'val' => '2',
+                'EL' => 0,
                 'VL' => 0,
                 'SL' => 0,
             ],
@@ -140,6 +142,7 @@ class LeaveLedgerCtrl extends Controller
                 'empid' => $empid,
                 'Month' => 'April',
                 'val' => '3',
+                'EL' => 0,
                 'VL' => 0,
                 'SL' => 0,
             ],
@@ -147,6 +150,7 @@ class LeaveLedgerCtrl extends Controller
                 'empid' => $empid,
                 'Month' => 'May',
                 'val' => '4',
+                'EL' => 0,
                 'VL' => 0,
                 'SL' => 0,
             ],
@@ -154,6 +158,7 @@ class LeaveLedgerCtrl extends Controller
                 'empid' => $empid,
                 'Month' => 'June',
                 'val' => '5',
+                'EL' => 0,
                 'VL' => 0,
                 'SL' => 0,
             ],
@@ -161,6 +166,7 @@ class LeaveLedgerCtrl extends Controller
                 'empid' => $empid,
                 'Month' => 'July',
                 'val' => '6',
+                'EL' => 0,
                 'VL' => 0,
                 'SL' => 0,
             ],
@@ -168,6 +174,7 @@ class LeaveLedgerCtrl extends Controller
                 'empid' => $empid,
                 'Month' => 'August',
                 'val' => '7',
+                'EL' => 0,
                 'VL' => 0,
                 'SL' => 0,
             ],
@@ -175,6 +182,7 @@ class LeaveLedgerCtrl extends Controller
                 'empid' => $empid,
                 'Month' => 'September',
                 'val' => '8',
+                'EL' => 0,
                 'VL' => 0,
                 'SL' => 0,
             ],
@@ -182,6 +190,7 @@ class LeaveLedgerCtrl extends Controller
                 'empid' => $empid,
                 'Month' => 'October',
                 'val' => '9',
+                'EL' => 0,
                 'VL' => 0,
                 'SL' => 0,
             ],
@@ -189,6 +198,7 @@ class LeaveLedgerCtrl extends Controller
                 'empid' => $empid,
                 'Month' => 'November',
                 'val' => '10',
+                'EL' => 0,
                 'VL' => 0,
                 'SL' => 0,
             ],
@@ -196,6 +206,7 @@ class LeaveLedgerCtrl extends Controller
                 'empid' => $empid,
                 'Month' => 'December',
                 'val' => '11',
+                'EL' => 0,
                 'VL' => 0,
                 'SL' => 0,
             ],
@@ -203,6 +214,7 @@ class LeaveLedgerCtrl extends Controller
                 'empid' => $empid,
                 'Month' => 'January',
                 'val' => '12',
+                'EL' => 0,
                 'VL' => 0,
                 'SL' => 0,
             ],
@@ -210,7 +222,7 @@ class LeaveLedgerCtrl extends Controller
 
         foreach ($data as &$val) {
             $total_leave = AttendanceSummary::selectRaw(
-                'SUM(COALESCE(vacation_leave, 0)) as sum_vl, SUM(COALESCE(sick_leave, 0)) as sum_sl'
+                'SUM(COALESCE(vacation_leave, 0)) as sum_vl, SUM(COALESCE(emergency_leave, 0)) as sum_el, SUM(COALESCE(sick_leave, 0)) as sum_sl'
             )
                 ->where('pmonth', '=', $val['Month'])
                 ->where('pyear', '=', $val['val'] == 12 ? ($year + 1) : $year)
@@ -219,6 +231,7 @@ class LeaveLedgerCtrl extends Controller
 
             $val['VL'] = $total_leave->sum_vl ? $total_leave->sum_vl : 0;
             $val['SL'] = $total_leave->sum_sl ? $total_leave->sum_sl : 0;
+            $val['EL'] = $total_leave->sum_el ? $total_leave->sum_el : 0;
         }
 
         return $data;
@@ -283,6 +296,8 @@ class LeaveLedgerCtrl extends Controller
         $final_data = array();
 
         $ee_data = tEmployee::select('EmpID', 'wname', 'dHired', 'Positn', 'Division')
+            ->where('PayFreq', '=', $request->pay_freq)
+            ->where('Division', '=', $request->Branches)
             ->where('eRem', '=', 'Active')
             ->orderBy('wname', 'asc')
             ->get();
@@ -334,6 +349,8 @@ class LeaveLedgerCtrl extends Controller
         $final_data = array();
 
         $ee_data = tEmployee::select('EmpID', 'wname', 'dHired', 'Positn', 'Division')
+            ->where('PayFreq', '=', $request->pay_freq)
+            ->where('Division', '=', $request->Branches)
             ->whereBetween('dHired', [$date_periods->start_period, $date_periods->end_period])
             ->where('eRem', '=', 'Active')
             ->orderBy('wname', 'asc')

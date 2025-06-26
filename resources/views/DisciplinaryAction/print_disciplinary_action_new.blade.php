@@ -377,13 +377,13 @@ header('Content-Type: text/html; charset=ISO-8859-1');
             <tr style="border: 1px solid #7e7e7e">
                 <td width="25%" colspan="1"
                     style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
-                    <b>{{ $signatories->prepared['Wname'] }}</b> <br />
+                    <b>{{ $signatories->prepared['NameOtherFormat'] }}</b> <br />
                     <p style="font-size:8px!important;margin-bottom:0mm;">{{ $signatories->prepared['Positn'] }}
                     </p>
                 </td>
                 <td width="25%" colspan="1"
                     style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
-                    <b>{{ $signatories->noted['Wname'] }}</b> <br />
+                    <b>{{ $signatories->noted['NameOtherFormat'] }}</b> <br />
                     <p style="font-size:8px!important;margin-bottom:0mm;">{{ $signatories->noted['Positn'] }}</p>
                 </td>
                 <td width="25%" colspan="1"
@@ -394,7 +394,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                 </td>
                 <td width="25%" colspan="1"
                     style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
-                    <b>{{ $signatories->received['Wname'] }}</b> <br />
+                    <b>{{ $signatories->received['NameOtherFormat'] }}</b> <br />
                     <p style="font-size:8px!important;margin-bottom:0mm;">{{ $signatories->received['Positn'] }}
                     </p>
                 </td>

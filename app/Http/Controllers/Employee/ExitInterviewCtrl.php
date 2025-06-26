@@ -236,7 +236,7 @@ class ExitInterviewCtrl extends Controller
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
             ->where('tEmployee_exit.uid', '=', $headid)
             ->where('tEmployee_exit.Empid', '=', $empid)
-            ->where('tEmployee_exit.final', '!=', 99)
+            ->where(DB::raw("COALESCE(tEmployee_exit.final,0)"), '!=', 99)
             ->first();
 
         if (empty($head)) {
