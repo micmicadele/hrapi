@@ -171,6 +171,7 @@ class HelpersCtrl extends Controller
             'EmpID',
             DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),
             DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',RTRIM(Mname)) as FullName"),
+            DB::raw("CONCAT(RTRIM(Fname), ' ',LEFT(Mname,1), '.' ,RTRIM(Lname)) as NameOtherFormat"),
             DB::raw(
                 'RTRIM(Positn) as Positn'
             ),
