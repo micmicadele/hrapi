@@ -648,64 +648,166 @@ class ManagersAttendanceCtrl extends Controller
         return $pdf->stream('managers_attendance-range-.' . $EmpID . ".pdf"); // ->download
     }
 
-    public function extractExcelData($pay_month, $pay_year)
+    public function extractExcelData(Request $request)
     {
-        $pay_month_name = DateTime::createFromFormat('!m', (intval($pay_month)))->format('F');
-        $pay_year = (intval($pay_month) == 1) ? (intval($pay_year) + 1) : intval($pay_year);
+        set_time_limit(0);
 
-        $data = ManagerAttendanceSummary::selectRaw(
-            'tSummOfManagersAttendance.wname as Name,
-            tEmployee.Division as Branch,
-            tEmployee.Positn as Position,
-            tSummOfManagersAttendance.total_rendered_hours as total_rendered_in_minutes,
-            tSummOfManagersAttendance.required_rendered_hours as required_hours_in_minutes,
-            tSummOfManagersAttendance.pay_year,
-            tSummOfManagersAttendance.pay_month'
-        )
-            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSummOfManagersAttendance.empid')
-            ->where('tEmployee.LevelID', '<=', 2);
-
-        if (trim($pay_month) != '99') {
-            $data->where('tSummOfManagersAttendance.pay_month', '=', $pay_month_name);
+        $helpers = new HelpersCtrl();
+        $attendance_array = array();
+        $final_array = array();
+        //convert date range to string month and year
+        //date handling
+        if (!isset($request->start_period) || !isset($request->end_period)) {
+            return response()->json(['message' => 'Start and End period are required!'], 400);
         }
 
-        $excel_data = $data->where('tSummOfManagersAttendance.pay_year', '=', $pay_year)
-            ->orderByRaw("CASE WHEN Division = 'Eternal Gardens - Head Office' THEN 0 ELSE 1 END")
-            ->orderBy('tEmployee.Division')
-            ->orderBy('tEmployee.Wname')
-            ->get();
-
-        if (count($excel_data) == 0) {
-            return response()->json(['message' => 'No data found for the selected parameter.'], 400);
+        if ($request->start_period > $request->end_period) {
+            return response()->json(['message' => 'Start period cannot be greater than End period!'], 400);
         }
 
-        $excel = array();
+        $start_date = new DateTime(date('Y-m-01', strtotime($request->start_period))); // Start of the first month
+        $end_date = new DateTime(date('Y-m-t', strtotime($request->end_period))); // End of the last month
 
-        foreach ($excel_data as &$value) {
+        $interval = new DateInterval('P1M'); // Monthly interval
+        $current_date = clone $start_date;
 
-            $date = DateTime::createFromFormat('F', $value->pay_month);
-            $monthNumber = $date->format('n');
-            $month_name = $date->format('F');
+        try {
+            while ($current_date <= $end_date) {
+                $current_month = clone $current_date;
+                $current_month_int = $current_month->format('m');
 
-            if (trim($pay_month) != '99') {
-                $pay_year = (intval($monthNumber) - 1) == 0 ? ($pay_year - 1) : $pay_year;
-                $month_name = DateTime::createFromFormat('!m', (intval($monthNumber) - 1))->format('F');
+                $pay_month = clone $current_date;
+                $pay_month->modify('+1 month');
+                $pay_month_name = $pay_month->format('F');
+
+                $pay_year = $pay_month->format('Y');
+
+                $date_periods = $helpers->dateRangeHandler($pay_year, intval($current_month_int));
+
+                $total_days_of_month = date('t', strtotime($date_periods->start_period));
+
+                //fetch finalized data from tk to extract attendance summary
+                $emp = DTRFinal::select('DtrFinal.empid', 'tEmployee.Wname', 'tEmployee.PayFreq', 'tEmployee.Division', 'tEmployee.TimeID', 'tEmployee.LevelID')
+                    ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'DtrFinal.empid')
+                    ->whereBetween('DtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
+                    ->where('DtrFinal.empid', '=', $request->EmpID)
+                    ->first();
+
+                //empty DTR Final
+                if (empty($emp)) {
+                    //hr is not finished in finalizing dtr (optional)
+                    return response()->json(['message' => 'There are no finalized time logs yet!'], 400);
+                }
+
+                //save history of action with date and time and program name (add empid in future)
+                $data = (object) [
+                    'program_name' => 'HRv2',
+                    'action_type' => 'EXTRACT MANAGERS ATTENDANCE FOR ' . $emp->Wname . ' for the month of ' . $pay_month_name . ' ' . $pay_year,
+                    'UserID' => $request->UserID,
+                ];
+
+                $helpers->saveTransactionHistory($data);
+
+                $existing_data = ManagerAttendanceSummary::select(
+                    'empid',
+                    'wname',
+                    'pay_freq',
+                    DB::raw("'" . $date_periods->start_period . ' to ' . $date_periods->end_period . "'" . ' as period'),
+                    DB::raw("'" . trim($emp->Division) . "'" . "as Division"),
+                    'pay_year',
+                    'pay_month',
+                    'total_days_of_month',
+                    'total_rendered_hours',
+                    'required_rendered_hours',
+                    'lost_hours',
+                    'excess_hours',
+                    'el',
+                    'vl',
+                    'sl',
+                    'bl',
+                    'pl',
+                    'ml',
+                    'ob',
+                    'wfh',
+                    "hol",
+                    "rd",
+                )
+                    ->where('pay_month', '=', $pay_month_name)
+                    ->where('empid', '=', $request->EmpID)
+                    ->where('pay_year', '=', $pay_year)
+                    ->first();
+
+                if (!empty($existing_data)) {
+                    //if data already exists, push to array for final return then skip to the next month
+                    $attendance_array[] = $existing_data->toArray();
+                    $current_date->add($interval);
+                    continue;
+                }
+
+                //remove data
+                $this->deleteData($pay_month_name, $pay_year, $request->EmpID);
+
+                //cut off and employee details
+                $employee_details = (object) ['EmpID' => trim($emp->empid), 'Wname' => trim($emp->Wname), 'PayFreq' => trim($emp->PayFreq), 'Division' => trim($emp->Division), 'TimeID' => $emp->TimeID, 'LevelID' => $emp->LevelID, 'total_days_of_month' => $total_days_of_month,  'month_number' => $request->month];
+
+                $final_data = $this->getDTRrecords(trim($emp->empid), $date_periods, $employee_details);
+
+                $date_details = (object) [
+                    'period' => $date_periods->start_period,
+                    'pay_year' => $pay_year,
+                    'pay_month' => $pay_month_name,
+                    'total_days_of_month' => $total_days_of_month,
+                ];
+
+                $this->computeManagersData($final_data, $employee_details, $date_details, $attendance_array, $total_array);
+
+                // added this for excess and lost hours -kerbs
+                ManagerAttendanceSummary::create($total_array);
+
+                $total_array['period'] = $date_periods->start_period . ' to ' . $date_periods->end_period;
+                $attendance_array[] = $total_array;
+
+                DB::commit();
+
+                // Move to the next month
+                $current_date->add($interval);
             }
 
-            $data_to_insert = (array) [
-                'name' => trim($value->Name),
-                'division' => trim($value->Branch),
-                'position' => trim($value->Position),
-                'pay_month' => $month_name,
-                'pay_year' => $pay_year,
-                'required_hours' => ($value->required_hours_in_minutes),
-                'rendered_hours' => ($value->total_rendered_in_minutes),
-            ];
+            foreach ($attendance_array as &$attendance) {
+                $new_array = [
+                    'empid' => $attendance['empid'],
+                    'wname' => $attendance['wname'],
+                    'pay_freq' => $attendance['pay_freq'],
+                    'period' => $attendance['period'],
+                    'Division' => $attendance['Division'],
+                    'pay_year' => $attendance['pay_year'],
+                    'pay_month' => $attendance['pay_month'],
+                    'total_rendered_hours' => $this->convertToHours($attendance['total_rendered_hours']),
+                    'total_rendered_minutes' => ($attendance['total_rendered_hours']),
+                    'required_rendered_hours' => $this->convertToHours($attendance['required_rendered_hours']),
+                    'required_rendered_minutes' => ($attendance['required_rendered_hours']),
+                    'lost_hours' => $this->convertToHours($attendance['lost_hours']),
+                    'lost_minutes' => ($attendance['lost_hours']),
+                    'excess_hours' => $this->convertToHours($attendance['excess_hours']),
+                    'excess_hours_minutes' => ($attendance['excess_hours']),
+                ];
 
-            array_push($excel, $data_to_insert);
+                $final_array[] = $new_array;
+            }
+
+            return response()->json($final_array);
+        } catch (\Exception $ex) {
+            DB::rollback();
+            return response()->json(['message' => $ex->getMessage()], 400);
         }
+    }
 
-        return response()->json($excel);
+    private function convertToHours($minutes)
+    {
+        $hours = floor($minutes / 60);
+        $remaining_minutes = $minutes % 60;
+
+        return $hours . ' hour(s) ' . $remaining_minutes . ' minute(s)';
     }
 
     public function computeManagersData($final_data, $employee_details, $date_details, &$final_array, &$total_array)
