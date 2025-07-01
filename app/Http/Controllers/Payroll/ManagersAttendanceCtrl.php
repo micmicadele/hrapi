@@ -696,6 +696,7 @@ class ManagersAttendanceCtrl extends Controller
                 //empty DTR Final
                 if (empty($emp)) {
                     //hr is not finished in finalizing dtr (optional)
+                    $current_date->add($interval);
                     continue;
                 }
 
