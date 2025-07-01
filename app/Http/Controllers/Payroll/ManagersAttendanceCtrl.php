@@ -862,7 +862,7 @@ class ManagersAttendanceCtrl extends Controller
 
             if (count($filtered_logs) > 0) {
                 //make min and max
-                $min_max_logs = ['max' => max($filtered_logs), 'min' => min($filtered_logs)];
+                $min_max_logs = ['max' =>  max($filtered_logs), 'min' => min($filtered_logs)];
 
                 $ob_time1 = 0;
                 $ob_time2 = 0;
@@ -918,27 +918,30 @@ class ManagersAttendanceCtrl extends Controller
                                 } else {
                                     $total_hours = $this->getTotalHours($in->setTime(13, 30, 0), $out);
                                 }
+                            } else if ($ob_time1->format('H:i') <= $in->format('H:i')) {
+                                $total_hours = $this->getTotalHours($ob_time1, $out);
+                            } else {
+                                $total_hours = $this->getTotalHours($in, $out);
                             }
-
-                            $total_hours = $this->getTotalHours($in, $out);
                         }
 
-                        $rendered_hours = $total_hours->format('%h') * 60;
+                        $rendered_hours = ($total_hours->format('%h') * 60) + $total_hours->format('%i');
                     }
 
                     // if ee have log1 and ob arrival, arrival time will the log2
                     else if (min($filtered_logs)->format('H:i') == max($filtered_logs)->format('H:i')) {
                         // if ee did not yet set their ob arr, then make rendered automatic to 8hrs -krbx
-
                         if (empty($official_business_trip->dArvTime)) {
-
                             if ($value['ob'] == .5) {
                                 $rendered_hours = 300; // set to 5hrs, may minus 60 sa baba as lunch break -krbx
                             } else if ($value['ob'] == 1) {
-                                $rendered_hours = 540; // set to 9hrs, may minus 60 sa baba as lunch break -krbx
+                                if ($employee_details->Division == 'Eternal Gardens - Head Office') {
+                                    $rendered_hours = 540; // set to 9hrs, may minus 60 sa baba as lunch break -krbx
+                                } else {
+                                    $rendered_hours = 480; // set to 8hrs, may minus 60 sa baba as lunch break -krbx
+                                }
                             }
                         } else {
-
                             $param_hour = 4;
                             $total_sample_rendered = $this->getTotalHours($ob_time1, $out);
 
@@ -958,22 +961,27 @@ class ManagersAttendanceCtrl extends Controller
                 } else {
                     $rendered_hours = $rendered_hours > 0 ?  $rendered_hours - 60 : 0;
                 }
-            } elseif ($value['wfh'] > 0) {
+            } elseif ($value['wfh'] >= 0.5) {
                 if ($value['wfh'] == 1) {
                     $rendered_hours = 480;
                 } elseif ($value['wfh'] == .5) {
                     $rendered_hours = 240;
                 }
-            } elseif ($value['ob'] > 0 && !empty($official_business_trip)) {
+            } elseif ($value['ob'] >= 0.5 && !empty($official_business_trip)) {
                 $ob_time1 = new DateTime($official_business_trip->dDepTime);
                 $ob_time2 = new DateTime($official_business_trip->dArvTime);
 
                 if ($value['ob'] == 1) {
-                    $total_hours = 8;
+                    if ($employee_details->Division == 'Eternal Gardens - Head Office') {
+                        $total_hours = 9;
+                    } else {
+                        $total_hours = 8;
+                    }
+
                     $rendered_hours =  $total_hours * 60;
                 } elseif ($value['ob'] == .5) {
                     $total_hours = $this->getTotalHours($ob_time1, $ob_time2);
-                    $rendered_hours =  $total_hours->format('%h') * 60;
+                    $rendered_hours =  ($total_hours->format('%h') * 60) + $total_hours->format('%i');
                 }
             } else {
                 $rendered_hours = (count($filtered_logs) > 0) ? 0 : $rendered_hours;
@@ -983,7 +991,7 @@ class ManagersAttendanceCtrl extends Controller
             if ($required_logs['no_of_logs'] === 0 || $value['hol'] > 0) {
                 $required_hours = 0;
             } else if ($value['sl'] > 0 || $value['vl'] > 0 || $value['el'] > 0 || $value['ml'] > 0 || $value['pl'] > 0 || $value['bl'] > 0) {
-                if ($employee_details->Division == 'Eternal Gardens - Head Office') {
+                if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) !== 5) {
                     $required_hours = 540;
                 } else {
                     $required_hours = 480;
@@ -993,7 +1001,7 @@ class ManagersAttendanceCtrl extends Controller
                 if (count($filtered_logs) == 0) {
                     $required_hours = 480;
                 } else {
-                    if ($employee_details->Division == 'Eternal Gardens - Head Office') {
+                    if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) !== 5) {
                         $required_hours = 540;
                     } else {
                         $required_hours = 480;
@@ -1006,26 +1014,18 @@ class ManagersAttendanceCtrl extends Controller
             }
 
             if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5 || $value['ml'] == 0.5 || $value['pl'] == 0.5 || $value['bl'] == 0.5) {
-                if ($employee_details->Division == 'Eternal Gardens - Head Office') {
-                    if (date('N', strtotime($value['trdate'])) == 5) {
-                        $rendered_hours += 210;
-                    } else {
-                        $rendered_hours += 240;
-                    }
+                if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) == 5) {
+                    $rendered_hours += 270;
                 } else {
-                    $rendered_hours += 240;
+                    $rendered_hours += 310;
                 }
             }
 
             if ($value['sl'] == 1 || $value['vl'] == 1 || $value['el'] == 1 || $value['ml'] == 1 || $value['pl'] == 1 || $value['bl'] == 1) {
-                if ($employee_details->Division == 'Eternal Gardens - Head Office') {
-                    if (date('N', strtotime($value['trdate'])) == 5) {
-                        $rendered_hours += 420;
-                    } else {
-                        $rendered_hours += 480;
-                    }
+                if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) === 5) {
+                    $rendered_hours = 480;
                 } else {
-                    $rendered_hours += 480;
+                    $rendered_hours = 540;
                 }
             }
 
