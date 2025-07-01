@@ -696,7 +696,7 @@ class ManagersAttendanceCtrl extends Controller
                 //empty DTR Final
                 if (empty($emp)) {
                     //hr is not finished in finalizing dtr (optional)
-                    return response()->json(['message' => 'There are no finalized time logs yet!'], 400);
+                    continue;
                 }
 
                 //save history of action with date and time and program name (add empid in future)
