@@ -2499,7 +2499,7 @@ class ComputationCtrl extends Controller
         $data_fetch = new DataFetchCtrl();
 
         // CHECKER OF LEAVE IF THERES LEAVE CREDIT
-        $no_credits = 0;
+        $leave_credits = 1;
 
         // get leaves
         $obt = $data_fetch->computeBusinessTrip($ee_info, $ob, $rendered_logs, $tr_date);
@@ -2508,15 +2508,15 @@ class ComputationCtrl extends Controller
         $emergency_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($ee_info->EmpID, $tr_date, 'EMERGENCY'), $leave->vl, $obt, $overtime);
 
         if ($emergency_leave > 0 && $leave->el > 5) {
-            $no_credits = 1;
+            $leave_credits = 0;
         }
 
         if ($sick_leave > 0 && $leave->sl <= 0) {
-            $no_credits = 1;
+            $leave_credits = 0;
         }
 
         if ($vacation_leave > 0 && $leave->vl <= 0) {
-            $no_credits = 1;
+            $leave_credits = 0;
         }
 
         $data_fetch = new DataFetchCtrl();
@@ -2808,7 +2808,7 @@ class ComputationCtrl extends Controller
                                 }
 
                                 // half day leave then nag overtime
-                                if (!$no_credits && $total_hours_rendered < 8 && $total_hours_rendered >= 5) {
+                                if ($leave_credits && $total_hours_rendered < 8 && $total_hours_rendered >= 5) {
                                     // EARLY OT
                                     if ($date1 < $requiredMinLog && $date1 <= $requiredMaxLog) {
                                         $temp_date2 = $requiredMinLog <= $ot_date2 ? $requiredMinLog : $ot_date2;
@@ -2896,7 +2896,7 @@ class ComputationCtrl extends Controller
                             }
 
                             // half day leave then nag overtime
-                            if (!$no_credits && ($total_hours_rendered < 8 && $total_hours_rendered >= 5)) {
+                            if ($leave_credits && ($total_hours_rendered < 8 && $total_hours_rendered >= 5)) {
                                 // EARLY OT
                                 if ($date1 < $requiredMinLog && $date1 <= $requiredMaxLog) {
                                     $temp_date2 = $requiredMinLog <= $ot_date2 ? $requiredMinLog : $ot_date2;
@@ -3040,7 +3040,7 @@ class ComputationCtrl extends Controller
                             }
 
                             // half day leave then nag overtime
-                            if (!$no_credits && ($total_hours_rendered < 8 && $total_hours_rendered >= 5)) {
+                            if ($leave_credits && ($total_hours_rendered < 8 && $total_hours_rendered >= 5)) {
                                 // EARLY OT
                                 if ($date1 < $requiredMinLog && $date1 <= $requiredMaxLog) {
                                     $temp_date2 = $requiredMinLog <= $ot_date2 ? $requiredMinLog : $ot_date2;
