@@ -21,7 +21,6 @@ use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\PayrollExtraction\tEmployee;
 use App\Models\PayrollExtraction\tEmployeeStatus;
 use App\Models\Reports\HRTmane;
-use App\Models\Tasks\AdjustmentDetails;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
 use Illuminate\Database\QueryException;
