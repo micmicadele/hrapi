@@ -619,14 +619,14 @@ class ComputationCtrl extends Controller
                     ];
 
                     foreach ($leave_types as $leave_type => $leave) {
-                        if ($leave_type == $absent) {
+                        if ($$leave_type == $absent) {
                             $absent = 0;
-                        } elseif ($leave_type > 0) {
-                            if ($leave_type > $absent) {
-                                $leave_type = $absent;
+                        } elseif ($$leave_type > 0) {
+                            if ($$leave_type > $absent) {
+                                $$leave_type = $absent;
                                 $absent = 0;
                             } else {
-                                $absent = $leave_type;
+                                $absent = $$leave_type;
                             }
                         }
                     }
