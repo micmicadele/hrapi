@@ -11,6 +11,7 @@ use App\Models\Libraries\ApprovedOBL;
 use App\Models\Libraries\ApprovedOvertime;
 use App\Models\Libraries\ApprovedWFH;
 use App\Models\Libraries\LeaveHist;
+use App\Models\Libraries\LogsEncoders;
 use App\Models\Libraries\OBApplications;
 use App\Models\Libraries\OTHist;
 use App\Models\Libraries\UTHist;
@@ -18,6 +19,7 @@ use App\Models\Libraries\WFHApplications;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\LVMgt;
 use App\Models\PayrollExtraction\PayMaster;
+use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\Tasks\EmployeeEnrollment;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -31,6 +33,8 @@ class LVOBOTWFHCtrl extends Controller
 {
     public function getEmployees($UserID)
     {
+        $util = new HelpersCtrl();
+
         $user_details = EmployeeInformation::select('Department', 'LevelID', 'Division', 'Department')
             ->where('EmpID', $UserID)
             ->where('eRem', 'Active')
@@ -40,7 +44,7 @@ class LVOBOTWFHCtrl extends Controller
             return response()->json(['message' => 'You are un-authorized, employee list has been hidden.']);
         }
 
-        $query = EmployeeInformation::select('EmpID', 'Wname')
+        $query = EmployeeInformation::select('EmpID', DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),)
             ->where('EmpID', '<', 4000);
 
         if (trim($user_details->Department) == 'HRMD') {
@@ -61,11 +65,34 @@ class LVOBOTWFHCtrl extends Controller
                     ->get();
             }
         } else {
+
             $employees = $query
                 ->where('eRem', '=', 'Active')
                 ->where('EmpID', '=', $UserID)
                 ->where('Department', '=', $user_details->Department)
                 ->get();
+        }
+
+        $managers = LogsEncoders::select('manager_id')
+            ->where('lib_log_encoders.encoder', '=', $UserID)
+            ->orderBy('encoder', 'asc')
+            ->first();
+
+        if (!empty($managers)) {
+            //append array of managers to employee list
+            $managers = explode(',', $managers->manager_id);
+
+            foreach ($managers as $manager) {
+                if (!empty($manager)) {
+                    $manager_details = $util->getEmployeeDetails($manager);
+                    if (!empty($manager_details)) {
+                        $employees->push((object) [
+                            'EmpID' => $manager_details->EmpID,
+                            'Wname' => $manager_details->Wname,
+                        ]);
+                    }
+                }
+            }
         }
 
         return response()->json($employees);
@@ -114,6 +141,19 @@ class LVOBOTWFHCtrl extends Controller
 
         if (!empty($is_finalized) || !empty($is_temp_finalized)) {
             return response()->json(['message' => 'Action is cancelled, DTR is already finalized!'], 400);
+        }
+
+        if ($request->is_hr != 1) {
+            $is_already_extracted = TDTRBranch::select('empid')
+                ->where('empid', $request->EmpId)
+                ->where('pmonth', '=', $month)
+                ->where('pyear', '=', $year)
+                ->where('modified', '=', 1)
+                ->first();
+
+            if (!empty($is_already_extracted)) {
+                return response()->json(['message' => 'Action is cancelled, DTR is already extracted, contact HR if you want to cancel this application!'], 400);
+            }
         }
 
         $tables = (array) [
@@ -415,10 +455,10 @@ class LVOBOTWFHCtrl extends Controller
 
         $data = $histModel->find($request->RecordNo);
 
-        if (!empty($data)) {
-            return response()->json($data);
+        if (empty($data)) {
+            return response()->json(['message' => 'No filed application was found, please try again.'], 400);
         }
 
-        return response()->json(['message' => 'No filed application was found, please try again.'], 400);
+        return response()->json($data);
     }
 }

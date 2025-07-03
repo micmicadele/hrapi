@@ -724,7 +724,7 @@ class ComputationCtrl extends Controller
                 }
 
                 // Adjust absent value based on total logs
-                if ($total_hours_rendered < 8 && $total_hours_rendered >= 5) {
+                if ($total_hours_rendered < 8 && $total_hours_rendered >= 6) {
                     if ($vacation_leave || $emergency_leave || $sick_leave) {
                         if ($undertime || $late) {
 
