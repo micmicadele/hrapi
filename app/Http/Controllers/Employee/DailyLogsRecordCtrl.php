@@ -393,7 +393,7 @@ class DailyLogsRecordCtrl extends Controller
                     if ($obt >= 1 && ($sick_leave >= 1 || $vacation_leave >= 1 || $emergency_leave >= 1)) {
                         $obt = 0;
                     } elseif (($obt >= 0.5 && ($sick_leave == 0.5 || $vacation_leave == 0.5 || $emergency_leave == 0.5))) {
-                        $obt -= 0.5;
+                        if ($obt > 0.5) $obt -= 0.5;
                     }
                 }
 
