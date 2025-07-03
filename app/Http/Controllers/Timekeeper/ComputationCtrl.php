@@ -668,7 +668,6 @@ class ComputationCtrl extends Controller
                     } elseif ($flexi_time->requiredMins <= $flexi_time->renderedMins) {
                         $undertime = 0;
                         $absent = 0;
-                        $late = 0;
                     } elseif (
                         $flexi_time->requiredMins > $flexi_time->renderedMins &&
                         ($total_vacation_leave <= 0 || $total_sick_leave <= 0 || $total_emergency_leave > 5) &&
@@ -692,13 +691,9 @@ class ComputationCtrl extends Controller
                         } elseif ($undertime < 120) {
                             $absent = 0;
                         }
-
-                        if ($late >= 120) {
-                            $absent = 0.5;
-                        }
-
-                        $late = 0;
                     }
+
+                    $late = 0;
                 }
 
                 // Handle leaves
