@@ -334,7 +334,8 @@ class OrganizationalChartCtrl extends Controller
             }
         }
 
-        $pdf = Pdf::loadView('OrgChart.print-org-chart', ['head' => $head, 'rows' => $row_data])->setPaper('letter', 'landscape');
+
+        $pdf = Pdf::loadView('OrgChart.print-org-chart2', ['head' => $head, 'rows' => $row_data])->setPaper('letter', 'landscape');
         return $pdf->stream('Organizational_Chart_' . $uid . '_pdf');
     }
 

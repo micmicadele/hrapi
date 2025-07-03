@@ -175,11 +175,17 @@ class DailyLogsRecordCtrl extends Controller
                 $rendered_suspension = $data_fetch->getSuspension($employee_details->EmpID, $tr_date);
 
                 //computations
-                $late = $timekeeper->computeLates($employee_details, $holiday, $rendered_logs, $required_logs);
-                $undertime = $timekeeper->computeUnderTime($employee_details, $required_logs, $holiday, $rendered_logs, $filed_wfh, $filed_time_adjustment, $filed_business_lunch, $filed_ot);
+                $late = $timekeeper->computeLates($employee_details, $holiday, $rendered_logs, $required_logs, $filed_ob);
+                $undertime = $timekeeper->computeUnderTime($employee_details, $required_logs, $holiday, $rendered_logs, $filed_wfh, $filed_time_adjustment, $filed_business_lunch, $filed_ot, $filed_ob);
+
+                $ee_leave = (object) [
+                    'sl' => $total_sick_leave,
+                    'vl' => $total_vacation_leave,
+                    'el' => $total_emergency_leave,
+                ];
 
                 $flexi_time = $timekeeper->computeFlexiTime($required_logs, $rendered_logs, $filed_ob, $isFlexi, $holiday['is_holiday']);
-                $overtime = $timekeeper->computeOverTime($tr_date, $required_logs, $rendered_logs, $filed_ob, $holiday['is_holiday'], $filed_ot, $filed_wfh, $employee_details);
+                $overtime = $timekeeper->computeOverTime($tr_date, $required_logs, $rendered_logs, $filed_ob, $holiday['is_holiday'], $filed_ot, $filed_wfh, $employee_details, $ee_leave);
                 $overtime_code = ($overtime > 0) ? $data_fetch->getOTCodes($required_logs, $holiday) : 0;
 
                 $night_differential = $timekeeper->computeNightDiff($tr_date, $employee_details, $rendered_logs, $required_logs, $filed_ob, $filed_ot_desc_nd, $holiday['is_holiday'], $isFlexi);
