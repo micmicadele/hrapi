@@ -654,6 +654,8 @@ class ComputationCtrl extends Controller
 
                 // Update absent based on flexiTime
                 if ($flexi_time->isFlexi == 1 && $required_logs['schedule']->isFlexi == 1) {
+                   
+            
                     if ($flexi_time->isAbsent == 1) {
                         // check if ee have credits for leave and filed leave
                         if (
@@ -1187,7 +1189,7 @@ class ComputationCtrl extends Controller
 
                 $estNumDays = $ob->EstNumDays;
                 if ($estNumDays >= 0.5) { //Changes Jp March 26, 2024
-                    return (object) ['isFlexi' => 0, 'requiredMins' => 0, 'renderedMins' => 0, 'isAbsent' => 0];
+                    return (object) ['isFlexi' => 1 , 'requiredMins' => 0, 'renderedMins' => 0, 'isAbsent' => 0];
                 } elseif ($estNumDays < 1) {
                     $requiredMins = $this->computeFullOT($requiredMinLog, $requiredMaxLog, null, $time_id_details, $isHoliday) / 2;
                 }
