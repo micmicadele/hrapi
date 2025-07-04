@@ -230,7 +230,7 @@
                 Makati City this __________________, personally
                 appeared: </p>
 
-            <p style="text-align: left; font-size:small; text-decoration:underline">Name</p>
+            <p style="text-align: left; margin-left: 30mm; font-size:small; text-decoration:underline">Name</p>
 
             <table width="100%"
                 style='font-size:small; text-align:left; font-size:15px; position:relative; margin-left:20mm;'>
