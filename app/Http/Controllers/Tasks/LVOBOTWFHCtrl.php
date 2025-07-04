@@ -451,6 +451,16 @@ class LVOBOTWFHCtrl extends Controller
             'WFH' => (object) ['hist' => WFHApplications::class],
         ];
 
+        $where_param = (array) [
+            'LV' => "StartDate",
+            'OBT' => "DepDate",
+            'OT' => "StartTime",
+            'UT' => "UtDate",
+            'CRD' => "Date1",
+            'OBL' => "OBDate",
+            'WFH' => "StartTime",
+        ];
+
         $histModel = $tables[$request->type]->hist;
 
         $data = $histModel->find($request->RecordNo);
@@ -460,5 +470,67 @@ class LVOBOTWFHCtrl extends Controller
         }
 
         return response()->json($data);
+    }
+
+    public function saveFiledApplication(Request $request)
+    {
+        $tables = (array) [
+            'LV' => (object) ['hist' => LeaveHist::class],
+            'OBT' => (object) ['hist' => OBApplications::class],
+            'OT' => (object) ['hist' => OTHist::class],
+            'UT' => (object) ['hist' => UTHist::class],
+            'CRD' => (object) ['hist' => ApprovedCRD::class],
+            'OBL' => (object) ['hist' => ApprovedOBL::class],
+            'WFH' => (object) ['hist' => WFHApplications::class],
+        ];
+
+        $histModel = $tables[$request->type]->hist;
+
+        $data = $histModel->find($request->RecordNo);
+
+        if (empty($data)) {
+            return response()->json(['message' => 'No filed application was found, please try again.'], 400);
+        }
+
+        return response()->json($data);
+    }
+
+    private function checkIfDuplicate($data)
+    {
+        $where_param = (array) [
+            'LV' => "StartDate",
+            'OBT' => "DepDate",
+            'OT' => "StartTime",
+            'UT' => "UtDate",
+            'CRD' => "Date1",
+            'OBL' => "OBDate",
+            'WFH' => "StartTime",
+        ];
+
+        $tables = (array) [
+            'LV' => LeaveHist::class,
+            'OBT' => OBApplications::class,
+            'OT' => OTHist::class,
+            'UT' => UTHist::class,
+            'CRD' => ApprovedCRD::class,
+            'OBL' => ApprovedOBL::class,
+            'WFH' => WFHApplications::class,
+        ];
+
+        $histModel = $tables[$data->type];
+
+        $data = $histModel::where('EmpId', '=', $data->Employee)
+            ->whereBetween(DB::raw('CAST(' . $where_param[$data?->Type] . ' as DATE)'), [date('Y-m-d', strtotime($data?->start_date)), date('Y-m-d', strtotime($data?->end_date))])
+            ->where('RecordNo', '!=', $data->RecordNo)
+            ->where('is_deleted', '=', 0)
+            ->first();
+
+        $status = false;
+
+        if (!empty($data)) {
+            $status = true;
+        }
+
+        return $status;
     }
 }
