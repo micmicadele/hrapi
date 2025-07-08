@@ -341,7 +341,6 @@ class EmployeeInformationCtrl extends Controller
      */
     public function show(string $EmpID)
     {
-
         $utilities = new HelpersCtrl();
 
         $primary_data = EmployeeInformation::select(
@@ -438,11 +437,11 @@ class EmployeeInformationCtrl extends Controller
 
             $employee_primary_data = EmployeeInformation::find($EmpID);
 
-            if ($employee_primary_data) {
-                PreviousEmployeeRecord::create($employee_primary_data->toArray());
-            } else {
+            if (empty($employee_primary_data)) {
                 return response()->json(['message' => 'Employee does not exist!'], 400);
             }
+
+            PreviousEmployeeRecord::create($employee_primary_data->toArray());
 
             $employee_primary_data->update($request->only($this->tEmployee));
 

@@ -291,7 +291,6 @@ class EmployeeStatusCtrl extends Controller
             $this->helper->saveTransactionHistory($history_data);
 
             DB::commit();
-
             return response()
                 ->json(['message' => "You have successfully saved the employee status!"]);
         } catch (QueryException $e) {
