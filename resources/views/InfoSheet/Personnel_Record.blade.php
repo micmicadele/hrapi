@@ -24,7 +24,7 @@
     <style>
         /** Define the margins of your page **/
         @page {
-            margin: 70px 25px;
+            margin: 15px 15px;
         }
 
         body {
@@ -33,7 +33,7 @@
 
         footer {
             position: fixed;
-            bottom: -60px;
+            bottom: -15px;
             left: 0px;
             right: 0px;
             height: 50px;
@@ -82,7 +82,7 @@
             @include('InfoSheet.components.header')
         </header>
 
-        <div width=100% style="margin-top: 20mm;">
+        <div width=100% style="margin-top: 35mm;">
             <table width=100%>
                 {{-- Initial --}}
                 <tr>
@@ -290,7 +290,7 @@
                 </tr>
                 @foreach ($records['promotion'] as $record)
                     <tr>
-                        <td style="text-align:center;">
+                        <td style="text-align:center;"> {{ $row_count }}
                             {{ $record->dFrom ? date('m/d/Y', strtotime($record->dFrom)) : '' }}
                         </td>
                         <td style="text-align:left;">{{ $record->Positn ? trim($record->Positn) : '' }}</td>
@@ -303,16 +303,20 @@
                     </tr>
 
                     @php
-                        $row_count +=
-                            strlen($record->Positn) > 12 ||
-                            strlen($record->division) > 16 ||
-                            strlen($record->Department) > 17 ||
-                            strlen($record->Remarks) > 21
-                                ? 2
-                                : 1;
+                        //check which is more then divide it by its breakpoint
+
+                        $row_to_add = max(
+                            ceil(strlen($record->Positn) / 20),
+                            ceil(strlen($record->division) / 16),
+                            ceil(strlen($record->Department) / 17),
+                            ceil(strlen($record->Remarks) / 30),
+                            1,
+                        );
+
+                        $row_count += round($row_to_add);
                     @endphp
 
-                    @if ($row_count > 18 && $total_pages == 1)
+                    @if (($row_count > 48 && $total_pages == 1) || ($total_pages == 2 && $row_count > 112))
             </table>
             @php
                 $row_count = 0;
@@ -336,7 +340,7 @@
 
                 @include('InfoSheet.components.header')
             </header>
-            <div width=100% style="margin-top: 20mm;"></div>
+            <div width=100% style="margin-top: 35mm;"></div>
             <table width="100%" style="font-size: 12px;">
                 <tr>
                     <th colspan="5"
@@ -398,7 +402,8 @@
 
                 @foreach ($records['seminars'] as $record)
                     @php
-                        $row_count++;
+                        $row_to_add = max(ceil(strlen($record->SemTitle) / 26), ceil(strlen($record->Speaker) / 35), 1);
+                        $row_count += round($row_to_add);
                     @endphp
 
                     <tr>
@@ -416,7 +421,7 @@
 
                     </tr>
 
-                    @if ($row_count > 18 && $total_pages == 1)
+                    @if (($row_count > 48 && $total_pages == 1) || ($total_pages == 2 && $row_count > 112))
             </table>
             @php
                 $row_count = 0;
@@ -440,7 +445,7 @@
 
                 @include('InfoSheet.components.header')
             </header>
-            <div width=100% style="margin-top: 20mm;"></div>
+            <div width=100% style="margin-top: 35mm;"></div>
             <table width="100%" style="font-size: 12px;">
                 <tr>
                     <th colspan="4"
@@ -496,12 +501,15 @@
 
                 @foreach ($records['recognition'] as $record)
                     @php
-                        $row_count++;
+
+                        $row_to_add = max(ceil(strlen($record->Awards) / 45), ceil(strlen($record->remarks) / 40), 1);
+                        $row_count += round($row_to_add);
+
                     @endphp
 
                     <tr>
                         <td style="text-align:center;">
-                            {{ $record->Date ? date('m/d/Y', strtotime($record->Date)) : 'Not Indicated' }}
+                            {{ $record?->Date ? date('m/d/Y', strtotime(str_replace([':AM', ':PM'], '', $record->Date))) : 'Not Indicated' }}
                         </td>
                         <td style="text-align:left;">{{ $record->Awards ? trim($record->Awards) : 'Not Indicated' }}
                         </td>
@@ -510,7 +518,7 @@
 
                     </tr>
 
-                    @if ($row_count > 18 && $total_pages == 1)
+                    @if (($row_count > 48 && $total_pages == 1) || ($total_pages == 2 && $row_count > 112))
             </table>
             @php
                 $row_count = 0;
@@ -534,7 +542,7 @@
 
                 @include('InfoSheet.components.header')
             </header>
-            <div width=100% style="margin-top: 20mm;"></div>
+            <div width=100% style="margin-top: 35mm;"></div>
             <table width="100%" style="font-size: 12px;">
                 <tr>
                     <th colspan="3"
