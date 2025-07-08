@@ -2715,6 +2715,45 @@ class ComputationCtrl extends Controller
                                     $date2 = $ob_time2; // considered as logout
                                 }
                             }
+
+                            // case of lumanglas (1395) june
+                            // early ob and overtime
+                            if (($isHoliday || $isRestDay) && !empty($ob)) {
+                                // early ob
+                                if ($ob_time1 < $minRenderedLogs && $ob_time2 < $maxRenderedLogs) {
+                                    if ($ob_time1 < $minRenderedLogs) {
+                                        $date1 = $ob_time1;
+                                    }
+                                    $date2 = $maxRenderedLogs;
+                                }
+
+                                // late ob
+                                if ($ob_time2 > $maxRenderedLogs) {
+                                    if ($ob_time2 > $maxRenderedLogs && $ob_time1 > $minRenderedLogs) {
+                                        $date2 = $ob_time1;
+                                    }
+                                    $date1 = $minRenderedLogs;
+                                }
+                            }
+
+                            // case of mendoza (329) june
+                            if ((!$isHoliday || !$isRestDay) && !empty($ob)) {
+                                // early ob and overtime
+                                if ($minRenderedLogs > $requiredMinLog && !empty($ob)) {
+                                    if ($ob_time1 < $requiredMinLog) {
+                                        $date1 = $ob_time1;
+                                    }
+                                    $date2 = $maxRenderedLogs;
+                                }
+
+                                // late ob and overtime
+                                if ($maxRenderedLogs < $requiredMaxLog && !empty($ob)) {
+                                    if ($ob_time2 > $requiredMaxLog) {
+                                        $date2 = $ob_time1;
+                                    }
+                                    $date1 = $minRenderedLogs;
+                                }
+                            }
                         } else if ($isAbsent) {
                             // use this if no rendered
                             $date1 = $ob_time1 >= $ot_date1 ? $ob_time1 : $ot_date1;
