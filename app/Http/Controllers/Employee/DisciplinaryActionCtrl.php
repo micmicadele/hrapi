@@ -191,6 +191,7 @@ class DisciplinaryActionCtrl extends Controller
             ->where('empid', '=', $violation->Employee)
             ->whereDate('vdate', '=', $violation->vdate)
             ->where('vid', '=', $violation->vid)
+            ->where('penalty', '=', $violation->penalty)
             ->where('UniqueId', '!=', $id)
             ->first();
 
