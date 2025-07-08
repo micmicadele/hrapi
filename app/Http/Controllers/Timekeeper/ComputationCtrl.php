@@ -304,6 +304,16 @@ class ComputationCtrl extends Controller
                     $employee_details->Division = $real_division;
                 }
 
+                //change rest day update log
+                $filed_crd = $data_fetch->getChangeRestDay($tr_date, $employee_details->EmpID);
+
+                //update if approved
+                if (!empty($filed_crd)) {
+                    $data_fetch->changeTimeIDFromCRD($tr_date, $employee_id, $filed_crd);
+
+                    $employee_details->TimeID = $filed_crd->TimeId1;
+                }
+
                 //dtr info
                 $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_details);
                 $required_logs = $data_fetch->getRequiredLogs($tr_date, $employee_details, $rendered_logs['dtr_info']);
@@ -315,13 +325,6 @@ class ComputationCtrl extends Controller
                 // not just check schedule if next dayout, also check if rendered logs is nextday out
                 $nextday_rendered_out = $required_logs['min_and_max_logs']['max'] && $required_logs['min_and_max_logs']['max']->format('Y-m-d') != $tr_date;
 
-                //change rest day update log
-                $filed_crd = $data_fetch->getChangeRestDay($tr_date, $employee_details->EmpID);
-
-                //update if approved
-                if (!empty($filed_crd)) {
-                    $data_fetch->changeTimeIDFromCRD($tr_date, $employee_id, $filed_crd);
-                }
 
                 //filings, holidays, dismissals, adjustments etc
                 $early_dismissal = $data_fetch->getDismissal($tr_date, $employee_details->Division);
