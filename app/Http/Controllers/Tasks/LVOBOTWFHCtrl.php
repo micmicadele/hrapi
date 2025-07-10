@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Timekeeper\DataFetchCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\ApprovedCRD;
@@ -593,9 +594,143 @@ class LVOBOTWFHCtrl extends Controller
         ],
     ];
 
-    public function checkIfWithDA(Request $request)
+    public function checkIfForDA(Request $request)
     {
-        //check if filing is late or for DA
+        $data_fetch = new DataFetchCtrl();
+        $today = date('Y-m-d');
+        $filed_date = new DateTime($today);
+        $employee = $data_fetch->getEmployeeInformation($request->EmpId)->getData();
+
+        if (empty($employee)) {
+            return response()->json(['message' => 'Employee not found, please try again.'], 400);
+        }
+
+        //check if leave is for da
+        if ($request->type == 'LV') {
+
+            if ($request->StartDate > $request->EndDate) {
+                return response()->json(['message' => 'Start date must be earlier than end date.'], 400);
+            }
+
+            $leave_type = $request->LeaveType;
+            $SL_BALANCE = $employee->SL;
+            $VL_BALANCE = $employee->VL;
+
+            //check if el and sl is filed upon return to office
+            if ($leave_type == 'EL' || $leave_type == 'SL') {
+                $last_work_date = TDTRBranch::select('trdate')
+                    ->where('empid', $request->EmpId)
+                    ->where('trdate', '<=', date('Y-m-d', strtotime($request->StartDate)))
+                    ->whereNotNull('in1') // Employee was present
+                    ->orderBy('trdate', 'desc')
+                    ->first();
+
+                if ($last_work_date) {
+                    $rto_date = new DateTime($last_work_date->trdate);  // Return to Office date
+
+                    $diff_days = $rto_date->diff($filed_date)->days;
+
+                    // Check if StartDate is after the RTO (to ensure they already came back)
+                    if (($request->StartDate > $last_work_date->trdate) && $diff_days > 1) {
+                        return response()->json([
+                            'message' => 'This application is subject to disciplinary action: late filing.'
+                        ], 400);
+                    }
+                }
+            }
+
+            //check if vl is >= 3 days before avail date
+            if ($leave_type == 'VL') {
+                $start_date = new DateTime($request->StartDate);
+
+                $diff = $start_date->diff($filed_date);
+
+                if ($diff->d < 3) {
+                    return response()->json(['message' => 'This application is subject to disciplinary action: late filing.' . json_encode($filed_date)], 400);
+                }
+            }
+
+            if ($leave_type == 'EL') {
+                $total_el_filed = DTRFinal::select('empid')
+                    ->where('empid', $request->EmpId)
+                    ->where('trdate', '<', date('Y-m-d', strtotime($request->StartDate)))
+                    ->where('pyear', date('Y', strtotime($request->StartDate)))
+                    ->where('el', '>', 0)
+                    ->count();
+
+                if (($total_el_filed + $request->NoOfDays) > 5) {
+                    return response()->json(['message' => 'This application is subject to AWOP, having exceeded the allowable 5 ELs per year.'], 400);
+                }
+            }
+
+            //check if will exceed balance
+            if ($leave_type == 'SL' && ($SL_BALANCE < $request->NoOfDays)) {
+                return response()->json(['message' => 'This application is subject to AWOP, Sick Leave balance is not enough to cover this application.'], 400);
+            }
+
+            if (($leave_type == 'VL'  || $leave_type == 'EL') && $VL_BALANCE < $request->NoOfDays) {
+                return response()->json(['message' => 'This application is subject to AWOP, Vacation Leave balance is not enough to cover this application.'], 400);
+            }
+        }
+
+        if ($request->type == 'OT') {
+
+            $start_time = new DateTime($request->StartTime);
+            $end_time = new DateTime($request->EndTime);
+
+            if ($start_time >= $end_time) {
+                return response()->json(['message' => 'Start time must be earlier than end time.'], 400);
+            }
+
+            $diff = $start_time->diff($filed_date);
+
+            if ($diff->d < 1 && ($start_time < $filed_date)) {
+                return response()->json(['message' => 'This application is subject to disciplinary action: late filing.'], 400);
+            }
+        }
+
+        return response()->json([], 200);
+    }
+
+    public function checkIfDataIsValid(Request $request)
+    {
+        //check if dtr is not yet finalized
+        $columns_to_utilize = (array) [
+            'LV' => "StartDate",
+            'OBT' => "DepDate",
+            'OT' => "StartTime",
+            'UT' => "UtDate",
+            'CRD' => "Date1",
+            'OBL' => "OBDate",
+            'WFH' => "StartTime",
+        ];
+
+        $pay_month = date('Y-m-01', strtotime('+1 month', strtotime($columns_to_utilize[$request->type])));
+        $pay_year = date('Y', strtotime($pay_month));
+
+        $is_processed = PayMaster::select('spay')
+            ->where('pmonth', date('F', strtotime($pay_month)))
+            ->where('pyear', $pay_year)
+            ->first();
+
+        if (!empty($is_processed)) {
+            return response()->json(['message' => 'Payroll for pay month of ' . date('F', strtotime($pay_month)) . ' is already posted, you cannot file application for this month.'], 400);
+        }
+
+        $is_finalized = DTRFinal::select('empid')
+            ->where('pmonth', date('F', strtotime($pay_month)))
+            ->where('pyear', $pay_year)
+            ->first();
+
+        $is_temp_finalized = TempDTRFinal::select('empid')
+            ->where('pmonth', date('F', strtotime($pay_month)))
+            ->where('pyear', $pay_year)
+            ->first();
+
+        if (!empty($is_finalized) || !empty($is_temp_finalized)) {
+            return response()->json(['message' => 'DTR for pay month of ' . date('F', strtotime($pay_month)) . ' is already finalized, you cannot file application for this month.'], 400);
+        }
+
         $validator = Validator::make($request->all(), $this->filingRules[$request->type], $this->filingMessages[$request->type]);
 
         if ($validator->fails()) {
@@ -700,6 +835,13 @@ class LVOBOTWFHCtrl extends Controller
     {
         $status = false;
 
+        $columns = (array) [
+            'OBT' => 'DepDate',
+            'UT' => 'UtDate',
+            'CRD' => 'Date1',
+            'OBL' => 'OBDate',
+        ];
+
         $tables = (array) [
             'LV' => LeaveHist::class,
             'OBT' => OBApplications::class,
@@ -725,26 +867,14 @@ class LVOBOTWFHCtrl extends Controller
                 ->whereBetween(DB::raw('CAST(EndDate as date)'), [date('Y-m-d', strtotime($data->StartDate)), date('Y-m-d', strtotime($data->EndDate))]);
         }
 
-        if ($data->type == 'OBT') {
-            $query->whereDate('DepDate', '=', date('Y-m-d', strtotime($data->DepDate)));
-        }
-
         if ($data->type == 'OT') {
             $query->whereBetween(DB::raw('CAST(StartTime as datetime)'), [date('Y-m-d H:i:s', strtotime($data->StartTime)), date('Y-m-d H:i:s', strtotime($data->EndTime))])
                 ->whereBetween(DB::raw('CAST(EndTime as datetime)'), [date('Y-m-d H:i:s', strtotime($data->StartTime)), date('Y-m-d H:i:s', strtotime($data->EndTime))])
                 ->where('FinalStatus', '<=', 1);
         }
 
-        if ($data->type == 'UT') {
-            $query->whereDate('UtDate', '=', date('Y-m-d', strtotime($data->UtDate)));
-        }
-
-        if ($data->type == 'CRD') {
-            $query->whereDate('Date1', '=', date('Y-m-d', strtotime($data->Date1)));
-        }
-
-        if ($data->type == 'OBL') {
-            $query->whereDate('OBDate', '=', date('Y-m-d', strtotime($data->OBDate)));
+        if (isset($columns[$data->type])) {
+            $query->whereDate($columns[$data->type], '=', date('Y-m-d', strtotime($data->{$columns[$data->type]})));
         }
 
         if ($data->type == 'WFH') {

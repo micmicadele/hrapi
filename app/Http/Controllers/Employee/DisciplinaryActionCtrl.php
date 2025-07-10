@@ -171,9 +171,9 @@ class DisciplinaryActionCtrl extends Controller
                 return response()->json(['message' => 'This Disciplinary Action has already been cancelled!'], 400);
             }
 
-            if ($violations->memoserved !== null && $violations->memoserved !== '') {
-                return response()->json(['message' => 'This Disciplinary Action has already been served!'], 400);
-            }
+            // if ($violations->memoserved !== null && $violations->memoserved !== '') {
+            //     return response()->json(['message' => 'This Disciplinary Action has already been served!'], 400);
+            // }
 
             $violations->update(['cancel' => $request->cancel, 'cancelby' => $request->UserID]);
 

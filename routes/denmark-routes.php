@@ -363,9 +363,10 @@ Route::group(
         Route::post('/remove-filed-lvobotwfh', [LVOBOTWFHCtrl::class, 'delete']);
         Route::post('/fetch-filed-lvobotwfh', [LVOBOTWFHCtrl::class, 'fetchFiledApplication']);
         Route::post('/get-filed-lvobotwfh', [LVOBOTWFHCtrl::class, 'show']);
+        Route::post('/check-for-violation', [LVOBOTWFHCtrl::class, 'checkIfForDA']);
         Route::post('/save-manual-filing', [LVOBOTWFHCtrl::class, 'saveFiledApplication']);
         Route::post('/set-arrival-date', [LVOBOTWFHCtrl::class, 'setOBArrivalDate']);
-        Route::post('/review-filing', [LVOBOTWFHCtrl::class, 'checkIfWithDA']);
+        Route::post('/review-filing', [LVOBOTWFHCtrl::class, 'checkIfDataIsValid']);
     }
 );
 
