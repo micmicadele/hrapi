@@ -605,12 +605,51 @@ class LVOBOTWFHCtrl extends Controller
             return response()->json(['message' => 'Employee not found, please try again.'], 400);
         }
 
+
+        //late filing only
+        $types = (array) [
+            'OBT' => (array) ['first_date' => 'DepDate', 'second_date' => 'ArvDate'],
+            'OT' => (array) ['first_date' => 'StartTime', 'second_date' => 'EndTime'],
+            'UT' => (array) ['first_date' => 'UtDate', 'second_date' => 'UtDate'],
+            'CRD' => (array) ['first_date' => 'Date2', 'second_date' => 'Date2'],
+            'OBL' => (array) ['first_date' => 'OBDate', 'second_date' => 'OBDate'],
+            'WFH ' => (array) ['first_date' => 'StartTime', 'second_date' => 'EndTime'],
+        ];
+
+        if (in_array($request->type, $types)) {
+
+            $start_time = new DateTime($request->$types[$request->type]['first_date']);
+            $start_time->setTime(0, 0, 0);
+
+            $end_time = new DateTime($request->$types[$request->type]['second_date']);
+
+            if ($start_time >= $end_time) {
+                return response()->json(['message' => 'Start time must be earlier than end time.'], 400);
+            }
+
+            $diff = $start_time->diff($filed_date);
+
+            if ($diff->d >= 1 && ($start_time < $filed_date)) {
+                return response()->json(['message' => 'This application is subject to disciplinary action: late filing.'], 400);
+            }
+
+            $real_start_time = new DateTime($request->$types[$request->type]['first_date']);
+            $real_end_time = new DateTime($request->$types[$request->type]['second_date']);
+
+            if ($request->type == 'OT') {
+
+                $ot_difference = $real_start_time->diff($real_end_time);
+
+                $condition_param = $employee->LevelID <= 3 ? 180 : 60;
+
+                if ((($ot_difference->h * 60) + $ot_difference->m) < $condition_param) {
+                    return response()->json(['message' => 'This Application will not be credited, overtime must be at least ' . (intval($condition_param / 60)) . ' hour(s).'], 400);
+                }
+            }
+        }
+
         //check if leave is for da
         if ($request->type == 'LV') {
-
-            if ($request->StartDate > $request->EndDate) {
-                return response()->json(['message' => 'Start date must be earlier than end date.'], 400);
-            }
 
             $leave_type = $request->LeaveType;
             $SL_BALANCE = $employee->SL;
@@ -631,7 +670,7 @@ class LVOBOTWFHCtrl extends Controller
                     $diff_days = $rto_date->diff($filed_date)->days;
 
                     // Check if StartDate is after the RTO (to ensure they already came back)
-                    if (($request->StartDate > $last_work_date->trdate) && $diff_days > 1) {
+                    if (($request->StartDate > $last_work_date->trdate) && $diff_days >= 1) {
                         return response()->json([
                             'message' => 'This application is subject to disciplinary action: late filing.'
                         ], 400);
@@ -673,21 +712,6 @@ class LVOBOTWFHCtrl extends Controller
             }
         }
 
-        if ($request->type == 'OT') {
-
-            $start_time = new DateTime($request->StartTime);
-            $end_time = new DateTime($request->EndTime);
-
-            if ($start_time >= $end_time) {
-                return response()->json(['message' => 'Start time must be earlier than end time.'], 400);
-            }
-
-            $diff = $start_time->diff($filed_date);
-
-            if ($diff->d < 1 && ($start_time < $filed_date)) {
-                return response()->json(['message' => 'This application is subject to disciplinary action: late filing.'], 400);
-            }
-        }
 
         return response()->json([], 200);
     }
