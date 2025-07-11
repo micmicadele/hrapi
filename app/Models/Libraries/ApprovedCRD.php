@@ -11,7 +11,7 @@ class ApprovedCRD extends Model
     protected $connection = 'sqlsrv';
     protected $table = 'tLBT_CdrHist';
 
-    protected $primarKey = 'RecordNo';
+    protected $primaryKey = 'RecordNo';
 
     protected $fillable = [
         'DateFiled',

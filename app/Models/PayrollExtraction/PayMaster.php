@@ -8,7 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 class PayMaster extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+
+    protected $connection = 'sqlsrv';
     protected $table = 'tPayMaster';
     protected $fillable =
     [
@@ -71,4 +72,6 @@ protected $connection = 'sqlsrv';
         'sssmpf',
         'PayFreq',
     ];
+
+    public $timestamps = false;
 }

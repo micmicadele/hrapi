@@ -648,64 +648,167 @@ class ManagersAttendanceCtrl extends Controller
         return $pdf->stream('managers_attendance-range-.' . $EmpID . ".pdf"); // ->download
     }
 
-    public function extractExcelData($pay_month, $pay_year)
+    public function extractExcelData(Request $request)
     {
-        $pay_month_name = DateTime::createFromFormat('!m', (intval($pay_month)))->format('F');
-        $pay_year = (intval($pay_month) == 1) ? (intval($pay_year) + 1) : intval($pay_year);
+        set_time_limit(0);
 
-        $data = ManagerAttendanceSummary::selectRaw(
-            'tSummOfManagersAttendance.wname as Name,
-            tEmployee.Division as Branch,
-            tEmployee.Positn as Position,
-            tSummOfManagersAttendance.total_rendered_hours as total_rendered_in_minutes,
-            tSummOfManagersAttendance.required_rendered_hours as required_hours_in_minutes,
-            tSummOfManagersAttendance.pay_year,
-            tSummOfManagersAttendance.pay_month'
-        )
-            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSummOfManagersAttendance.empid')
-            ->where('tEmployee.LevelID', '<=', 2);
-
-        if (trim($pay_month) != '99') {
-            $data->where('tSummOfManagersAttendance.pay_month', '=', $pay_month_name);
+        $helpers = new HelpersCtrl();
+        $attendance_array = array();
+        $final_array = array();
+        //convert date range to string month and year
+        //date handling
+        if (!isset($request->start_period) || !isset($request->end_period)) {
+            return response()->json(['message' => 'Start and End period are required!'], 400);
         }
 
-        $excel_data = $data->where('tSummOfManagersAttendance.pay_year', '=', $pay_year)
-            ->orderByRaw("CASE WHEN Division = 'Eternal Gardens - Head Office' THEN 0 ELSE 1 END")
-            ->orderBy('tEmployee.Division')
-            ->orderBy('tEmployee.Wname')
-            ->get();
-
-        if (count($excel_data) == 0) {
-            return response()->json(['message' => 'No data found for the selected parameter.'], 400);
+        if ($request->start_period > $request->end_period) {
+            return response()->json(['message' => 'Start period cannot be greater than End period!'], 400);
         }
 
-        $excel = array();
+        $start_date = new DateTime(date('Y-m-01', strtotime($request->start_period))); // Start of the first month
+        $end_date = new DateTime(date('Y-m-t', strtotime($request->end_period))); // End of the last month
 
-        foreach ($excel_data as &$value) {
+        $interval = new DateInterval('P1M'); // Monthly interval
+        $current_date = clone $start_date;
 
-            $date = DateTime::createFromFormat('F', $value->pay_month);
-            $monthNumber = $date->format('n');
-            $month_name = $date->format('F');
+        try {
+            while ($current_date <= $end_date) {
+                $current_month = clone $current_date;
+                $current_month_int = $current_month->format('m');
 
-            if (trim($pay_month) != '99') {
-                $pay_year = (intval($monthNumber) - 1) == 0 ? ($pay_year - 1) : $pay_year;
-                $month_name = DateTime::createFromFormat('!m', (intval($monthNumber) - 1))->format('F');
+                $pay_month = clone $current_date;
+                $pay_month->modify('+1 month');
+                $pay_month_name = $pay_month->format('F');
+
+                $pay_year = $pay_month->format('Y');
+
+                $date_periods = $helpers->dateRangeHandler($pay_year, intval($current_month_int));
+
+                $total_days_of_month = date('t', strtotime($date_periods->start_period));
+
+                //fetch finalized data from tk to extract attendance summary
+                $emp = DTRFinal::select('DtrFinal.empid', 'tEmployee.Wname', 'tEmployee.PayFreq', 'tEmployee.Division', 'tEmployee.TimeID', 'tEmployee.LevelID')
+                    ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'DtrFinal.empid')
+                    ->whereBetween('DtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
+                    ->where('DtrFinal.empid', '=', $request->EmpID)
+                    ->first();
+
+                //empty DTR Final
+                if (empty($emp)) {
+                    //hr is not finished in finalizing dtr (optional)
+                    $current_date->add($interval);
+                    continue;
+                }
+
+                //save history of action with date and time and program name (add empid in future)
+                $data = (object) [
+                    'program_name' => 'HRv2',
+                    'action_type' => 'EXTRACT MANAGERS ATTENDANCE FOR ' . $emp->Wname . ' for the month of ' . $pay_month_name . ' ' . $pay_year,
+                    'UserID' => $request->UserID,
+                ];
+
+                $helpers->saveTransactionHistory($data);
+
+                $existing_data = ManagerAttendanceSummary::select(
+                    'empid',
+                    'wname',
+                    'pay_freq',
+                    DB::raw("'" . $date_periods->start_period . ' to ' . $date_periods->end_period . "'" . ' as period'),
+                    DB::raw("'" . trim($emp->Division) . "'" . "as Division"),
+                    'pay_year',
+                    'pay_month',
+                    'total_days_of_month',
+                    'total_rendered_hours',
+                    'required_rendered_hours',
+                    'lost_hours',
+                    'excess_hours',
+                    'el',
+                    'vl',
+                    'sl',
+                    'bl',
+                    'pl',
+                    'ml',
+                    'ob',
+                    'wfh',
+                    "hol",
+                    "rd",
+                )
+                    ->where('pay_month', '=', $pay_month_name)
+                    ->where('empid', '=', $request->EmpID)
+                    ->where('pay_year', '=', $pay_year)
+                    ->first();
+
+                if (!empty($existing_data)) {
+                    //if data already exists, push to array for final return then skip to the next month
+                    $attendance_array[] = $existing_data->toArray();
+                    $current_date->add($interval);
+                    continue;
+                }
+
+                //remove data
+                $this->deleteData($pay_month_name, $pay_year, $request->EmpID);
+
+                //cut off and employee details
+                $employee_details = (object) ['EmpID' => trim($emp->empid), 'Wname' => trim($emp->Wname), 'PayFreq' => trim($emp->PayFreq), 'Division' => trim($emp->Division), 'TimeID' => $emp->TimeID, 'LevelID' => $emp->LevelID, 'total_days_of_month' => $total_days_of_month,  'month_number' => $request->month];
+
+                $final_data = $this->getDTRrecords(trim($emp->empid), $date_periods, $employee_details);
+
+                $date_details = (object) [
+                    'period' => $date_periods->start_period,
+                    'pay_year' => $pay_year,
+                    'pay_month' => $pay_month_name,
+                    'total_days_of_month' => $total_days_of_month,
+                ];
+
+                $this->computeManagersData($final_data, $employee_details, $date_details, $attendance_array, $total_array);
+
+                // added this for excess and lost hours -kerbs
+                ManagerAttendanceSummary::create($total_array);
+
+                $total_array['period'] = $date_periods->start_period . ' to ' . $date_periods->end_period;
+                $attendance_array[] = $total_array;
+
+                DB::commit();
+
+                // Move to the next month
+                $current_date->add($interval);
             }
 
-            $data_to_insert = (array) [
-                'name' => trim($value->Name),
-                'division' => trim($value->Branch),
-                'position' => trim($value->Position),
-                'pay_month' => $month_name,
-                'pay_year' => $pay_year,
-                'required_hours' => ($value->required_hours_in_minutes),
-                'rendered_hours' => ($value->total_rendered_in_minutes),
-            ];
+            foreach ($attendance_array as &$attendance) {
+                $new_array = [
+                    'empid' => $attendance['empid'],
+                    'wname' => $attendance['wname'],
+                    'pay_freq' => $attendance['pay_freq'],
+                    'period' => $attendance['period'],
+                    'Division' => $attendance['Division'],
+                    'pay_year' => $attendance['pay_year'],
+                    'pay_month' => $attendance['pay_month'],
+                    'total_rendered_hours' => $this->convertToHours($attendance['total_rendered_hours']),
+                    'total_rendered_minutes' => ($attendance['total_rendered_hours']),
+                    'required_rendered_hours' => $this->convertToHours($attendance['required_rendered_hours']),
+                    'required_rendered_minutes' => ($attendance['required_rendered_hours']),
+                    'lost_hours' => $this->convertToHours($attendance['lost_hours']),
+                    'lost_minutes' => ($attendance['lost_hours']),
+                    'excess_hours' => $this->convertToHours($attendance['excess_hours']),
+                    'excess_hours_minutes' => ($attendance['excess_hours']),
+                ];
 
-            array_push($excel, $data_to_insert);
+                $final_array[] = $new_array;
+            }
+
+            return response()->json($final_array);
+        } catch (\Exception $ex) {
+            DB::rollback();
+            return response()->json(['message' => $ex->getMessage()], 400);
         }
+    }
 
-        return response()->json($excel);
+    private function convertToHours($minutes)
+    {
+        $hours = floor($minutes / 60);
+        $remaining_minutes = $minutes % 60;
+
+        return $hours . ' hour(s) ' . $remaining_minutes . ' minute(s)';
     }
 
     public function computeManagersData($final_data, $employee_details, $date_details, &$final_array, &$total_array)
@@ -760,7 +863,7 @@ class ManagersAttendanceCtrl extends Controller
 
             if (count($filtered_logs) > 0) {
                 //make min and max
-                $min_max_logs = ['max' => max($filtered_logs), 'min' => min($filtered_logs)];
+                $min_max_logs = ['max' =>  max($filtered_logs), 'min' => min($filtered_logs)];
 
                 $ob_time1 = 0;
                 $ob_time2 = 0;
@@ -816,27 +919,30 @@ class ManagersAttendanceCtrl extends Controller
                                 } else {
                                     $total_hours = $this->getTotalHours($in->setTime(13, 30, 0), $out);
                                 }
+                            } else if ($ob_time1->format('H:i') <= $in->format('H:i')) {
+                                $total_hours = $this->getTotalHours($ob_time1, $out);
+                            } else {
+                                $total_hours = $this->getTotalHours($in, $out);
                             }
-
-                            $total_hours = $this->getTotalHours($in, $out);
                         }
 
-                        $rendered_hours = $total_hours->format('%h') * 60;
+                        $rendered_hours = ($total_hours->format('%h') * 60) + $total_hours->format('%i');
                     }
 
                     // if ee have log1 and ob arrival, arrival time will the log2
                     else if (min($filtered_logs)->format('H:i') == max($filtered_logs)->format('H:i')) {
                         // if ee did not yet set their ob arr, then make rendered automatic to 8hrs -krbx
-
                         if (empty($official_business_trip->dArvTime)) {
-
                             if ($value['ob'] == .5) {
                                 $rendered_hours = 300; // set to 5hrs, may minus 60 sa baba as lunch break -krbx
                             } else if ($value['ob'] == 1) {
-                                $rendered_hours = 540; // set to 9hrs, may minus 60 sa baba as lunch break -krbx
+                                if ($employee_details->Division == 'Eternal Gardens - Head Office') {
+                                    $rendered_hours = 540; // set to 9hrs, may minus 60 sa baba as lunch break -krbx
+                                } else {
+                                    $rendered_hours = 480; // set to 8hrs, may minus 60 sa baba as lunch break -krbx
+                                }
                             }
                         } else {
-
                             $param_hour = 4;
                             $total_sample_rendered = $this->getTotalHours($ob_time1, $out);
 
@@ -856,22 +962,35 @@ class ManagersAttendanceCtrl extends Controller
                 } else {
                     $rendered_hours = $rendered_hours > 0 ?  $rendered_hours - 60 : 0;
                 }
-            } elseif ($value['wfh'] > 0) {
+            } elseif ($value['wfh'] >= 0.5) {
                 if ($value['wfh'] == 1) {
-                    $rendered_hours = 480;
+                    if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) !== 5) {
+                        $rendered_hours = 540; // 9 hours
+                    } else {
+                        $rendered_hours = 620; // 8 hours
+                    }
                 } elseif ($value['wfh'] == .5) {
-                    $rendered_hours = 240;
+                    if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) !== 5) {
+                        $rendered_hours = 270; // 4.5 hours
+                    } else {
+                        $rendered_hours = 310; // 5.2 hours
+                    }
                 }
-            } elseif ($value['ob'] > 0 && !empty($official_business_trip)) {
+            } elseif ($value['ob'] >= 0.5 && !empty($official_business_trip)) {
                 $ob_time1 = new DateTime($official_business_trip->dDepTime);
                 $ob_time2 = new DateTime($official_business_trip->dArvTime);
 
                 if ($value['ob'] == 1) {
-                    $total_hours = 8;
+                    if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) !== 5) {
+                        $total_hours = 9;
+                    } else {
+                        $total_hours = 8;
+                    }
+
                     $rendered_hours =  $total_hours * 60;
                 } elseif ($value['ob'] == .5) {
                     $total_hours = $this->getTotalHours($ob_time1, $ob_time2);
-                    $rendered_hours =  $total_hours->format('%h') * 60;
+                    $rendered_hours =  ($total_hours->format('%h') * 60) + $total_hours->format('%i');
                 }
             } else {
                 $rendered_hours = (count($filtered_logs) > 0) ? 0 : $rendered_hours;
@@ -881,49 +1000,41 @@ class ManagersAttendanceCtrl extends Controller
             if ($required_logs['no_of_logs'] === 0 || $value['hol'] > 0) {
                 $required_hours = 0;
             } else if ($value['sl'] > 0 || $value['vl'] > 0 || $value['el'] > 0 || $value['ml'] > 0 || $value['pl'] > 0 || $value['bl'] > 0) {
-                if ($employee_details->Division == 'Eternal Gardens - Head Office') {
-                    $required_hours = 540;
+                if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) !== 5) {
+                    $required_hours = 620;
                 } else {
-                    $required_hours = 480;
+                    $required_hours = 540;
                 }
             } else {
                 $required_hours = 0;
                 if (count($filtered_logs) == 0) {
-                    $required_hours = 480;
+                    $required_hours = 540;
                 } else {
-                    if ($employee_details->Division == 'Eternal Gardens - Head Office') {
-                        $required_hours = 540;
+                    if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) !== 5) {
+                        $required_hours = 620;
                     } else {
-                        $required_hours = 480;
+                        $required_hours = 540;
                     }
                 }
             }
 
-            if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('D', strtotime($value['trdate'])) == 'Fri' && $value['sl'] <= 0 && $value['vl'] <= 0 && $value['el'] <= 0 && $value['ml'] <= 0 && $value['pl'] <= 0 && $value['bl'] <= 0 && $value['hol'] <= 0) {
-                $required_hours = 480;
+            if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) == 5 && $value['sl'] <= 0 && $value['vl'] <= 0 && $value['el'] <= 0 && $value['ml'] <= 0 && $value['pl'] <= 0 && $value['bl'] <= 0 && $value['hol'] <= 0) {
+                $required_hours = 540;
             }
 
             if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5 || $value['ml'] == 0.5 || $value['pl'] == 0.5 || $value['bl'] == 0.5) {
-                if ($employee_details->Division == 'Eternal Gardens - Head Office') {
-                    if (date('N', strtotime($value['trdate'])) == 5) {
-                        $rendered_hours += 210;
-                    } else {
-                        $rendered_hours += 240;
-                    }
+                if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) == 5) {
+                    $rendered_hours += 270;
                 } else {
-                    $rendered_hours += 240;
+                    $rendered_hours += 310;
                 }
             }
 
             if ($value['sl'] == 1 || $value['vl'] == 1 || $value['el'] == 1 || $value['ml'] == 1 || $value['pl'] == 1 || $value['bl'] == 1) {
-                if ($employee_details->Division == 'Eternal Gardens - Head Office') {
-                    if (date('N', strtotime($value['trdate'])) == 5) {
-                        $rendered_hours += 420;
-                    } else {
-                        $rendered_hours += 480;
-                    }
+                if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) === 5) {
+                    $rendered_hours = 480;
                 } else {
-                    $rendered_hours += 480;
+                    $rendered_hours = 620;
                 }
             }
 

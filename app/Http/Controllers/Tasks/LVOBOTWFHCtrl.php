@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Timekeeper\DataFetchCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\ApprovedCRD;
@@ -10,7 +11,9 @@ use App\Models\Libraries\ApprovedOB;
 use App\Models\Libraries\ApprovedOBL;
 use App\Models\Libraries\ApprovedOvertime;
 use App\Models\Libraries\ApprovedWFH;
+use App\Models\Libraries\LBUsers;
 use App\Models\Libraries\LeaveHist;
+use App\Models\Libraries\LogsEncoders;
 use App\Models\Libraries\OBApplications;
 use App\Models\Libraries\OTHist;
 use App\Models\Libraries\UTHist;
@@ -18,7 +21,14 @@ use App\Models\Libraries\WFHApplications;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\LVMgt;
 use App\Models\PayrollExtraction\PayMaster;
+use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\TempDTRFinal;
+use App\Models\Reports\CRDApproval;
+use App\Models\Reports\LeaveApproval;
+use App\Models\Reports\OBApproval;
+use App\Models\Reports\OTApproval;
+use App\Models\Reports\UTApproval;
+use App\Models\Reports\WFHApproval;
 use App\Models\Tasks\EmployeeEnrollment;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
@@ -29,8 +39,12 @@ use Illuminate\Support\Facades\Validator;
 
 class LVOBOTWFHCtrl extends Controller
 {
+
+
     public function getEmployees($UserID)
     {
+        $util = new HelpersCtrl();
+
         $user_details = EmployeeInformation::select('Department', 'LevelID', 'Division', 'Department')
             ->where('EmpID', $UserID)
             ->where('eRem', 'Active')
@@ -40,7 +54,7 @@ class LVOBOTWFHCtrl extends Controller
             return response()->json(['message' => 'You are un-authorized, employee list has been hidden.']);
         }
 
-        $query = EmployeeInformation::select('EmpID', 'Wname')
+        $query = EmployeeInformation::select('EmpID', DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),)
             ->where('EmpID', '<', 4000);
 
         if (trim($user_details->Department) == 'HRMD') {
@@ -61,11 +75,34 @@ class LVOBOTWFHCtrl extends Controller
                     ->get();
             }
         } else {
+
             $employees = $query
                 ->where('eRem', '=', 'Active')
                 ->where('EmpID', '=', $UserID)
                 ->where('Department', '=', $user_details->Department)
                 ->get();
+        }
+
+        $managers = LogsEncoders::select('manager_id')
+            ->where('lib_log_encoders.encoder', '=', $UserID)
+            ->orderBy('encoder', 'asc')
+            ->first();
+
+        if (!empty($managers)) {
+            //append array of managers to employee list
+            $managers = explode(',', $managers->manager_id);
+
+            foreach ($managers as $manager) {
+                if (!empty($manager)) {
+                    $manager_details = $util->getEmployeeDetails($manager);
+                    if (!empty($manager_details)) {
+                        $employees->push((object) [
+                            'EmpID' => $manager_details->EmpID,
+                            'Wname' => $manager_details->Wname,
+                        ]);
+                    }
+                }
+            }
         }
 
         return response()->json($employees);
@@ -114,6 +151,19 @@ class LVOBOTWFHCtrl extends Controller
 
         if (!empty($is_finalized) || !empty($is_temp_finalized)) {
             return response()->json(['message' => 'Action is cancelled, DTR is already finalized!'], 400);
+        }
+
+        if ($request->is_hr != 1) {
+            $is_already_extracted = TDTRBranch::select('empid')
+                ->where('empid', $request->EmpId)
+                ->where('pmonth', '=', $month)
+                ->where('pyear', '=', $year)
+                ->where('modified', '=', 1)
+                ->first();
+
+            if (!empty($is_already_extracted)) {
+                return response()->json(['message' => 'Action is cancelled, DTR is already extracted, contact HR if you want to cancel this application!'], 400);
+            }
         }
 
         $tables = (array) [
@@ -169,20 +219,22 @@ class LVOBOTWFHCtrl extends Controller
                 ];
 
                 $forwardingAppr = (array) [
-                    'LV' => 'tLBT_4ApprLv',
-                    'OBT' => 'tLBT_4ApprOb',
-                    'OT' => 'tLBT_4ApprOt',
-                    'UT' => 'tLBT_4ApprUt',
-                    'CRD' => 'tLBT_4ApprCdr',
-                    'WFH' => 'tLBT_4ApprWfh',
+                    'LV' => LeaveApproval::class,
+                    'OBT' => OBApproval::class,
+                    'OT' => OTApproval::class,
+                    'UT' => UTApproval::class,
+                    'CRD' => CRDApproval::class,
+                    'WFH' => WFHApproval::class,
                 ];
+
+                $forwardingTable = $forwardingAppr[$request->type];
 
                 if (in_array($request->type, (array) ['LV', 'OBT', 'OT', 'WFH'])) {
                     $approvedModel::whereRaw($query[$request->type]['query'], $query[$request->type]['params'])->update(['is_deleted' => 1]);
                 }
 
                 if (in_array($request->type, (array) ['LV', 'OBT', 'OT', 'WFH', 'UT', 'CRD'])) {
-                    DB::connection('sqlsrv')->table($forwardingAppr[$request->type])->where('RecordNo', '=', $request->RecordNo)->delete();
+                    $forwardingTable::where('RecordNo', '=', $request->RecordNo)->delete();
                 }
 
                 $hist_data->update(['is_deleted' => 1]);
@@ -411,14 +463,456 @@ class LVOBOTWFHCtrl extends Controller
             'WFH' => (object) ['hist' => WFHApplications::class],
         ];
 
+        $where_param = (array) [
+            'LV' => "StartDate",
+            'OBT' => "DepDate",
+            'OT' => "StartTime",
+            'UT' => "UtDate",
+            'CRD' => "Date1",
+            'OBL' => "OBDate",
+            'WFH' => "StartTime",
+        ];
+
         $histModel = $tables[$request->type]->hist;
 
         $data = $histModel->find($request->RecordNo);
 
-        if (!empty($data)) {
-            return response()->json($data);
+        if (empty($data)) {
+            return response()->json(['message' => 'No filed application was found, please try again.'], 400);
         }
 
-        return response()->json(['message' => 'No filed application was found, please try again.'], 400);
+        return response()->json($data);
+    }
+
+    protected $filingRules = [
+        'LV' => [
+            'EmpId' => ['required'],
+            'OrigSched' => ['required'],
+            'StartDate' => ['required'],
+            'EndDate' => ['required'],
+            'LeaveType' => ['required'],
+            'NoOfDays' => ['required'],
+            'Reason' => ['required'],
+        ],
+        'OBT' => [
+            'EmpId' => ['required'],
+            'Origin' => ['required'],
+            'Destination' => ['required'],
+            'DepDate' => ['required'],
+            'EstNoDays' => ['required'],
+            'Purpose' => ['required'],
+            'ContactName' => ['required'],
+            'Approvedby' => ['required'],
+            'Notedby' => ['required'],
+        ],
+        'OT' => [
+            'EmpId' => ['required'],
+            'OtDate' => ['required'],
+            'StartTime' => ['required'],
+            'EndTime' => ['required'],
+            'Purpose' => ['required'],
+        ],
+        'UT' => [
+            'EmpId' => ['required'],
+            'UtDate' => ['required'],
+            'UtTime' => ['required'],
+            'Reason' => ['required'],
+        ],
+        'CRD' => [
+            'EmpId' => ['required'],
+            'Date1' => ['required'],
+            'Date2' => ['required'],
+            'Reason' => ['required'],
+        ],
+        'OBL' => [
+            'EmpId' => ['required'],
+            'OBDate' => ['required'],
+            'Purpose' => ['required'],
+        ],
+        'WFH' => [
+            'EmpId' => ['required'],
+            'wfhDate' => ['required'],
+            'StartTime' => ['required'],
+            'EndTime' => ['required'],
+            'Reason' => ['required'],
+            'Projcode' => ['required'],
+        ],
+    ];
+
+    protected $filingMessages = [
+        'LV' => [
+            'EmpId.required' => 'Employee ID is required.',
+            'OrigSched.required' => 'Original schedule is required.',
+            'StartDate.required' => 'Start date is required.',
+            'EndDate.required' => 'End date is required.',
+            'LeaveType.required' => 'Leave type is required.',
+            'NoOfDays.required' => 'Number of days is required.',
+            'Reason.required' => 'Reason for leave is required.',
+        ],
+        'OBT' => [
+            'EmpId.required' => 'Employee ID is required.',
+            'Origin.required' => 'Origin location is required.',
+            'Destination.required' => 'Destination location is required.',
+            'DepDate.required' => 'Departure date is required.',
+            'EstNoDays.required' => 'Estimated number of days is required.',
+            'Purpose.required' => 'Purpose of the trip is required.',
+            'ContactName.required' => 'Contact person name is required.',
+            'Approvedby.required' => 'Approval by is required.',
+            'Notedby.required' => 'Noted by is required.',
+        ],
+        'OT' => [
+            'EmpId.required' => 'Employee ID is required.',
+            'OtDate.required' => 'Overtime date is required.',
+            'StartTime.required' => 'Start time is required.',
+            'EndTime.required' => 'End time is required.',
+            'Purpose.required' => 'Purpose of overtime is required.',
+        ],
+        'UT' => [
+            'EmpId.required' => 'Employee ID is required.',
+            'UtDate.required' => 'Undertime date is required.',
+            'UtTime.required' => 'Undertime time is required.',
+            'Reason.required' => 'Reason for undertime is required.',
+        ],
+        'CRD' => [
+            'EmpId.required' => 'Employee ID is required.',
+            'Date1.required' => 'First date is required.',
+            'Date2.required' => 'Second date is required.',
+            'Reason.required' => 'Reason for CRD is required.',
+        ],
+        'OBL' => [
+            'EmpId.required' => 'Employee ID is required.',
+            'OBDate.required' => 'OB date is required.',
+            'Purpose.required' => 'Purpose of OB is required.',
+        ],
+        'WFH' => [
+            'EmpId.required' => 'Employee ID is required.',
+            'wfhDate.required' => 'WFH date is required.',
+            'StartTime.required' => 'Start time is required.',
+            'EndTime.required' => 'End time is required.',
+            'Reason.required' => 'Reason for WFH is required.',
+            'Projcode.required' => 'Project code is required.',
+        ],
+    ];
+
+    public function checkIfForDA(Request $request)
+    {
+        $data_fetch = new DataFetchCtrl();
+        $today = date('Y-m-d');
+        $filed_date = new DateTime($today);
+        $employee = $data_fetch->getEmployeeInformation($request->EmpId)->getData();
+
+        if (empty($employee)) {
+            return response()->json(['message' => 'Employee not found, please try again.'], 400);
+        }
+
+
+        //late filing only
+        $types = (array) [
+            'OBT' => (array) ['first_date' => 'DepDate', 'second_date' => 'ArvDate'],
+            'OT' => (array) ['first_date' => 'StartTime', 'second_date' => 'EndTime'],
+            'UT' => (array) ['first_date' => 'UtDate', 'second_date' => 'UtDate'],
+            'CRD' => (array) ['first_date' => 'Date2', 'second_date' => 'Date2'],
+            'OBL' => (array) ['first_date' => 'OBDate', 'second_date' => 'OBDate'],
+            'WFH ' => (array) ['first_date' => 'StartTime', 'second_date' => 'EndTime'],
+        ];
+
+        if (in_array($request->type, $types)) {
+
+            $start_time = new DateTime($request->$types[$request->type]['first_date']);
+            $start_time->setTime(0, 0, 0);
+
+            $end_time = new DateTime($request->$types[$request->type]['second_date']);
+
+            if ($start_time >= $end_time) {
+                return response()->json(['message' => 'Start time must be earlier than end time.'], 400);
+            }
+
+            $diff = $start_time->diff($filed_date);
+
+            if ($diff->d >= 1 && ($start_time < $filed_date)) {
+                return response()->json(['message' => 'This application is subject to disciplinary action: late filing.'], 400);
+            }
+
+            $real_start_time = new DateTime($request->$types[$request->type]['first_date']);
+            $real_end_time = new DateTime($request->$types[$request->type]['second_date']);
+
+            if ($request->type == 'OT') {
+
+                $ot_difference = $real_start_time->diff($real_end_time);
+
+                $condition_param = $employee->LevelID <= 3 ? 180 : 60;
+
+                if ((($ot_difference->h * 60) + $ot_difference->m) < $condition_param) {
+                    return response()->json(['message' => 'This Application will not be credited, overtime must be at least ' . (intval($condition_param / 60)) . ' hour(s).'], 400);
+                }
+            }
+        }
+
+        //check if leave is for da
+        if ($request->type == 'LV') {
+
+            $leave_type = $request->LeaveType;
+            $SL_BALANCE = $employee->SL;
+            $VL_BALANCE = $employee->VL;
+
+            //check if el and sl is filed upon return to office
+            if ($leave_type == 'EL' || $leave_type == 'SL') {
+                $last_work_date = TDTRBranch::select('trdate')
+                    ->where('empid', $request->EmpId)
+                    ->where('trdate', '<=', date('Y-m-d', strtotime($request->StartDate)))
+                    ->whereNotNull('in1') // Employee was present
+                    ->orderBy('trdate', 'desc')
+                    ->first();
+
+                if ($last_work_date) {
+                    $rto_date = new DateTime($last_work_date->trdate);  // Return to Office date
+
+                    $diff_days = $rto_date->diff($filed_date)->days;
+
+                    // Check if StartDate is after the RTO (to ensure they already came back)
+                    if (($request->StartDate > $last_work_date->trdate) && $diff_days >= 1) {
+                        return response()->json([
+                            'message' => 'This application is subject to disciplinary action: late filing.'
+                        ], 400);
+                    }
+                }
+            }
+
+            //check if vl is >= 3 days before avail date
+            if ($leave_type == 'VL') {
+                $start_date = new DateTime($request->StartDate);
+
+                $diff = $start_date->diff($filed_date);
+
+                if ($diff->d < 3) {
+                    return response()->json(['message' => 'This application is subject to disciplinary action: late filing.' . json_encode($filed_date)], 400);
+                }
+            }
+
+            if ($leave_type == 'EL') {
+                $total_el_filed = DTRFinal::select('empid')
+                    ->where('empid', $request->EmpId)
+                    ->where('trdate', '<', date('Y-m-d', strtotime($request->StartDate)))
+                    ->where('pyear', date('Y', strtotime($request->StartDate)))
+                    ->where('el', '>', 0)
+                    ->count();
+
+                if (($total_el_filed + $request->NoOfDays) > 5) {
+                    return response()->json(['message' => 'This application is subject to AWOP, having exceeded the allowable 5 ELs per year.'], 400);
+                }
+            }
+
+            //check if will exceed balance
+            if ($leave_type == 'SL' && ($SL_BALANCE < $request->NoOfDays)) {
+                return response()->json(['message' => 'This application is subject to AWOP, Sick Leave balance is not enough to cover this application.'], 400);
+            }
+
+            if (($leave_type == 'VL'  || $leave_type == 'EL') && $VL_BALANCE < $request->NoOfDays) {
+                return response()->json(['message' => 'This application is subject to AWOP, Vacation Leave balance is not enough to cover this application.'], 400);
+            }
+        }
+
+
+        return response()->json([], 200);
+    }
+
+    public function checkIfDataIsValid(Request $request)
+    {
+        //check if dtr is not yet finalized
+        $columns_to_utilize = (array) [
+            'LV' => "StartDate",
+            'OBT' => "DepDate",
+            'OT' => "StartTime",
+            'UT' => "UtDate",
+            'CRD' => "Date1",
+            'OBL' => "OBDate",
+            'WFH' => "StartTime",
+        ];
+
+        $pay_month = date('Y-m-01', strtotime('+1 month', strtotime($columns_to_utilize[$request->type])));
+        $pay_year = date('Y', strtotime($pay_month));
+
+        $is_processed = PayMaster::select('spay')
+            ->where('pmonth', date('F', strtotime($pay_month)))
+            ->where('pyear', $pay_year)
+            ->first();
+
+        if (!empty($is_processed)) {
+            return response()->json(['message' => 'Payroll for pay month of ' . date('F', strtotime($pay_month)) . ' is already posted, you cannot file application for this month.'], 400);
+        }
+
+        $is_finalized = DTRFinal::select('empid')
+            ->where('pmonth', date('F', strtotime($pay_month)))
+            ->where('pyear', $pay_year)
+            ->first();
+
+        $is_temp_finalized = TempDTRFinal::select('empid')
+            ->where('pmonth', date('F', strtotime($pay_month)))
+            ->where('pyear', $pay_year)
+            ->first();
+
+        if (!empty($is_finalized) || !empty($is_temp_finalized)) {
+            return response()->json(['message' => 'DTR for pay month of ' . date('F', strtotime($pay_month)) . ' is already finalized, you cannot file application for this month.'], 400);
+        }
+
+        $validator = Validator::make($request->all(), $this->filingRules[$request->type], $this->filingMessages[$request->type]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $is_duplicate = $this->checkIfDuplicate($request);
+
+        if ($is_duplicate) {
+            return response()->json(['message' => 'Duplicate application found, please check application dates and try again.'], 400);
+        }
+
+        return response()->json(['message' => 'Confirm action and save?'], 200);
+    }
+
+    public function saveFiledApplication(Request $request)
+    {
+        $helper = new HelpersCtrl();
+
+        DB::beginTransaction('sqlsrv');
+        try {
+            $tables = (array) [
+                'hist' => (array) [
+                    'LV' => LeaveHist::class,
+                    'OBT' => OBApplications::class,
+                    'OT' => OTHist::class,
+                    'UT' => UTHist::class,
+                    'CRD' => ApprovedCRD::class,
+                    'OBL' => ApprovedOBL::class,
+                    'WFH' => WFHApplications::class,
+                ],
+                'approval' => (array)    [
+                    'LV' => LeaveApproval::class,
+                    'OBT' => OBApproval::class,
+                    'OT' => OTApproval::class,
+                    'OBL' => OBApproval::class,
+                    'UT' => UTApproval::class,
+                    'CRD' => CRDApproval::class,
+                    'WFH' => WFHApproval::class,
+                ],
+            ];
+
+            $dateFiled = date('Y-m-d H:i:s');
+
+            //get approver
+            $approver = LBUsers::select('Supervisor', 'Manager', 'Executive1', 'Executive2', 'Executive3')
+                ->where('EmpID', $request->EmpId)
+                ->first();
+
+            if (empty($approver)) {
+                $approver = (object) [
+                    'Supervisor' => 350, // Default Supervisor ID
+                    'Manager' => 0,
+                    'Executive1' => 0,
+                    'Executive2' => 0,
+                    'Executive3' => 0,
+                ];
+            }
+
+            $histModel = $tables['hist'][$request->type];
+            $approvalModel = $tables['approval'][$request->type];
+
+            $application = $histModel::create($request->all() + [
+                'DateFiled' => $dateFiled,
+                'forwardto' => $approver->Supervisor, // Assuming the user is the first approver
+            ]);
+
+            //if OBT or OBL add ForLunch Column
+            $apprData = (array) [
+                'RecordNo' => $application->RecordNo,
+                'EmpId' => $application->EmpId,
+                'DateForwarded' => date('Y-m-d'),
+                'cStatus' => 'PENDING', // Default status
+                'ApprLevel' => 1, // First level approver
+                'ApproverID' => $approver->Supervisor, // Assuming the user is the first approver
+            ];
+
+            if (in_array($request->type, ['OBT', 'OBL'])) {
+                $apprData['ForLunch'] = $request->type == 'OBL' ? 1 : 0; // Set ForLunch if applicable
+            }
+
+            $approvalModel::create($apprData);
+
+            $history_data = (object) [
+                'program_name' => 'HRv2 LVOBOTWFH Monitoring',
+                'action_type' => 'Filed application for ' . $request->type . ' record # ' . $application->RecordNo,
+                'UserID' => $request?->UserID,
+                'employee' => $application->EmpId,
+            ];
+
+            $helper->saveTransactionHistory($history_data);
+
+            DB::commit('sqlsrv');
+            return response()->json(['message' => 'Filed application has been saved successfully.'], 200);
+        } catch (\Exception $e) {
+            DB::rollBack('sqlsrv');
+            return response()->json(['error' => $e->getMessage()], 400);
+        }
+    }
+
+    private function checkIfDuplicate($data)
+    {
+        $status = false;
+
+        $columns = (array) [
+            'OBT' => 'DepDate',
+            'UT' => 'UtDate',
+            'CRD' => 'Date1',
+            'OBL' => 'OBDate',
+        ];
+
+        $tables = (array) [
+            'LV' => LeaveHist::class,
+            'OBT' => OBApplications::class,
+            'OT' => OTHist::class,
+            'UT' => UTHist::class,
+            'CRD' => ApprovedCRD::class,
+            'OBL' => ApprovedOBL::class,
+            'WFH' => WFHApplications::class,
+        ];
+
+        if (!isset($tables[$data->type])) {
+            return $status;
+        }
+
+        $histModel = $tables[$data->type];
+
+        $query = $histModel::select('RecordNo')
+            ->where('EmpId', '=', $data->EmpId)
+            ->where('RecordNo', '!=', $data?->RecordNo);
+
+        if ($data->type == 'LV') {
+            $query->whereBetween(DB::raw('CAST(StartDate as date)'), [date('Y-m-d', strtotime($data->StartDate)), date('Y-m-d', strtotime($data->EndDate))])
+                ->whereBetween(DB::raw('CAST(EndDate as date)'), [date('Y-m-d', strtotime($data->StartDate)), date('Y-m-d', strtotime($data->EndDate))]);
+        }
+
+        if ($data->type == 'OT') {
+            $query->whereBetween(DB::raw('CAST(StartTime as datetime)'), [date('Y-m-d H:i:s', strtotime($data->StartTime)), date('Y-m-d H:i:s', strtotime($data->EndTime))])
+                ->whereBetween(DB::raw('CAST(EndTime as datetime)'), [date('Y-m-d H:i:s', strtotime($data->StartTime)), date('Y-m-d H:i:s', strtotime($data->EndTime))])
+                ->where('FinalStatus', '<=', 1);
+        }
+
+        if (isset($columns[$data->type])) {
+            $query->whereDate($columns[$data->type], '=', date('Y-m-d', strtotime($data->{$columns[$data->type]})));
+        }
+
+        if ($data->type == 'WFH') {
+            $query->whereBetween(DB::raw('CAST(StartTime as date)'), [date('Y-m-d', strtotime($data->StartTime)), date('Y-m-d', strtotime($data->EndTime))])
+                ->whereBetween(DB::raw('CAST(EndTime as date)'), [date('Y-m-d', strtotime($data->StartTime)), date('Y-m-d', strtotime($data->EndTime))]);
+        }
+
+        $data = $query->where(DB::raw('CAST(COALESCE(is_deleted,0) as int)'), '!=', 1)
+            ->first();
+
+        if (!empty($data)) {
+            $status = true;
+        }
+
+        return $status;
     }
 }

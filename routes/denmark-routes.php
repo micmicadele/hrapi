@@ -291,12 +291,12 @@ Route::group(
     function () {
         Route::get('/get-leave-details/{year}', [HelpersCtrl::class, 'extractLeaveDetails']);
         Route::get('/{EmpID}/{year}', [LeaveLedgerCtrl::class, 'show']);
-        Route::post('/fetch-all', [LeaveLedgerCtrl::class, 'index']);
         Route::post('/upload-audited-and-finalized-leave-report', [LeaveLedgerCtrl::class, 'uploadAuditedLeaveCredits']);
         Route::post('/generate-finalized-leave-report/{type}', [LeaveLedgerCtrl::class, 'getPaidLeave']);
         Route::post('/generate-all-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOfAllEmployees']);
         Route::post('/generate-new-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOnDateRange']);
         Route::post('/fetch-filed-leave', [LeaveLedgerCtrl::class, 'getLeaveDetails']);
+        Route::post('/fetch-all', [LeaveLedgerCtrl::class, 'index']);
         Route::patch('/edit-leave-credits/{EmpID}', [LeaveLedgerCtrl::class, 'update']);
     }
 );
@@ -315,9 +315,9 @@ Route::group(
 Route::group(
     ['prefix' => 'reports/loans'],
     function () {
-        Route::get('/get-loans/{EmpID}', [LoanLedgerCtrl::class, 'getLoans']);
         Route::get('/print-loan/{loan_id}/{employee_id}/{user_id}', [LoanLedgerCtrl::class, 'printLoan']);
         Route::get('/fetch-loan/{loan_id}/{employee_id}', [LoanLedgerCtrl::class, 'show']);
+        Route::get('/get-loans/{EmpID}', [LoanLedgerCtrl::class, 'getLoans']);
         Route::post('/save-loan', [LoanLedgerCtrl::class, 'store']);
         Route::patch('/update-loan/{loan_id}', [LoanLedgerCtrl::class, 'update']);
         Route::delete('/delete-loan/{loan_id}', [LoanLedgerCtrl::class, 'delete']);
@@ -363,7 +363,10 @@ Route::group(
         Route::post('/remove-filed-lvobotwfh', [LVOBOTWFHCtrl::class, 'delete']);
         Route::post('/fetch-filed-lvobotwfh', [LVOBOTWFHCtrl::class, 'fetchFiledApplication']);
         Route::post('/get-filed-lvobotwfh', [LVOBOTWFHCtrl::class, 'show']);
+        Route::post('/check-for-violation', [LVOBOTWFHCtrl::class, 'checkIfForDA']);
+        Route::post('/save-manual-filing', [LVOBOTWFHCtrl::class, 'saveFiledApplication']);
         Route::post('/set-arrival-date', [LVOBOTWFHCtrl::class, 'setOBArrivalDate']);
+        Route::post('/review-filing', [LVOBOTWFHCtrl::class, 'checkIfDataIsValid']);
     }
 );
 
@@ -425,10 +428,12 @@ Route::group(
         Route::get('/approve/{mrf_no}', [ManpowerRequestCtrl::class, 'approveMRF']);
         Route::get('/requestor/{id}', [ManpowerRequestCtrl::class, 'getManpowerRequestByRequestor']);
         Route::get('/print/{id}', [ManpowerRequestCtrl::class, 'printManpowerRequest']);
+        Route::get('/for-pool', [ManpowerRequestCtrl::class, 'getApplicantsPool']);
         Route::get('/{id}', [ManpowerRequestCtrl::class, 'show']);
         Route::get('/', [ManpowerRequestCtrl::class, 'index']);
         Route::post('/tag-requests-as-done', [ManpowerRequestCtrl::class, 'tagRequestAsDone']);
         Route::post('/extract-positions', [ManpowerRequestCtrl::class, 'getPositions']);
+        Route::post('/move-to-mrf', [ManpowerRequestCtrl::class, 'addApplicantToNewMRF']);
         Route::post('/generate', [ManpowerRequestCtrl::class, 'generateExcel']);
         Route::post('/save', [ManpowerRequestCtrl::class, 'store']);
         Route::patch('/delete/{id}', [ManpowerRequestCtrl::class, 'destroy']);
@@ -465,14 +470,15 @@ Route::group(
     }
 );
 
-
 //applicant
 Route::group(
     ['prefix' => 'tasks/applicant-monitoring'],
     function () {
-        Route::get('/{mrfID}', [ApplicantCtrl::class, 'index']);
         Route::get('/applicant/{id}', [ApplicantCtrl::class, 'show']);
         Route::get('/print/{id}', [ApplicantCtrl::class, 'print']);
+        Route::get('/{mrfID}', [ApplicantCtrl::class, 'index']);
+        Route::post('/tag-interview-result', [ApplicantCtrl::class, 'tagInterviewQualification']);
+        Route::post('/pending-interviews', [ApplicantCtrl::class, 'getUpcomingInterviews']);
         Route::post('/save', [ApplicantCtrl::class, 'store']);
         Route::patch('/update/{id}', [ApplicantCtrl::class, 'update']);
         Route::delete('/deleteApplicant/{id}', [ApplicantCtrl::class, 'delete']);
