@@ -358,8 +358,9 @@ Route::group(
 Route::group(
     ['prefix' => 'reports/lvobotwfh-monitoring'],
     function () {
-        Route::get('/get-employee-list/{UserID}', [LVOBOTWFHCtrl::class, 'getEmployees']);
+        Route::get('/print-filed-obt/{recordNo}/{UserID}', [LVOBOTWFHCtrl::class, 'printOBForm']);
         Route::get('/print-filed-lvobotwfh/{params}', [LVOBOTWFHCtrl::class, 'print']);
+        Route::get('/get-employee-list/{UserID}', [LVOBOTWFHCtrl::class, 'getEmployees']);
         Route::post('/remove-filed-lvobotwfh', [LVOBOTWFHCtrl::class, 'delete']);
         Route::post('/fetch-filed-lvobotwfh', [LVOBOTWFHCtrl::class, 'fetchFiledApplication']);
         Route::post('/get-filed-lvobotwfh', [LVOBOTWFHCtrl::class, 'show']);

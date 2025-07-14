@@ -53,7 +53,7 @@ class OBApplications extends Model
         'approvernote3',
         'approvernote5',
         'approvernote4',
-        'forwarto',
+        'forwardto',
         'ArvDateEdit',
         'accomplishment',
         'is_deleted'
