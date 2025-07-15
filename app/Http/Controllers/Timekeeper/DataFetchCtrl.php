@@ -253,7 +253,7 @@ class DataFetchCtrl extends Controller
         $columns = $this->getTimeSchedColumns($date->format('Y-m-d'));
 
         // made it selectRaw for raw query selction of columns
-        $time_id = TimeSchedLibrary::selectRaw($columns . ', NextDayLogOut' . ', isFlexi') //Jp Changes March 26, 2024
+        $time_id = TimeSchedLibrary::selectRaw($columns . ', NextDayLogOut' . ', isFlexi, timeid') //Jp Changes March 26, 2024
             ->where('timeid', '=', $timeid)
             ->first();
 

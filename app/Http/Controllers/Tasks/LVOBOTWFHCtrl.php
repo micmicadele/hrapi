@@ -16,6 +16,7 @@ use App\Models\Libraries\LeaveHist;
 use App\Models\Libraries\LogsEncoders;
 use App\Models\Libraries\OBApplications;
 use App\Models\Libraries\OTHist;
+use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Libraries\UTHist;
 use App\Models\Libraries\WFHApplications;
 use App\Models\PayrollExtraction\DTRFinal;
@@ -612,7 +613,7 @@ class LVOBOTWFHCtrl extends Controller
             'UT' => (array) ['first_date' => 'UtDate', 'second_date' => 'UtDate'],
             'CRD' => (array) ['first_date' => 'Date2', 'second_date' => 'Date2'],
             'OBL' => (array) ['first_date' => 'OBDate', 'second_date' => 'OBDate'],
-            'WFH ' => (array) ['first_date' => 'StartTime', 'second_date' => 'EndTime'],
+            'WFH' => (array) ['first_date' => 'StartTime', 'second_date' => 'EndTime'],
             'LV' => (array) ['first_date' => 'StartDate', 'second_date' => 'EndDate']
         ];
 
@@ -626,7 +627,7 @@ class LVOBOTWFHCtrl extends Controller
             if ($request->type != 'OBT' && $request->type != 'OBL' && $request->type != 'UT' && $request->type != 'CRD') {
                 $end_time = new DateTime($request->$end_col);
 
-                if ($start_time >= $end_time) {
+                if ($start_time > $end_time) {
                     return response()->json(['message' => 'Start time must be earlier than end time.'], 400);
                 }
             }
@@ -718,12 +719,14 @@ class LVOBOTWFHCtrl extends Controller
             }
         }
 
-
         return response()->json([], 200);
     }
 
     public function checkIfDataIsValid(Request $request)
     {
+        $data_fetch = new DataFetchCtrl();
+        $employee = $data_fetch->getEmployeeInformation($request->EmpId)->getData();
+
         //check if dtr is not yet finalized
         $columns_to_utilize = (array) [
             'LV' => "StartDate",
@@ -774,6 +777,19 @@ class LVOBOTWFHCtrl extends Controller
         }
 
         if ($request->type === 'CRD') {
+            //check if date 1 is officialy rd $employee->TimeID
+            $check_rendered_log = TDTRBranch::select('timeid')
+                ->where('empid', '=', $employee->EmpID)
+                ->where('trdate', '=', date('Y-m-d', strtotime($request->Date1)))
+                ->first();
+
+            $getRequiredLogs = $data_fetch->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0]);
+
+            if ($getRequiredLogs['is_required']) {
+                return response()->json(['message' => 'Selected scheduled rest day is not valid, this date is registered as regular working day, please check and try again'], 400);
+            }
+
+            //check if leave
             $has_leave = LeaveHist::where('EmpId', '=', $request->EmpId)
                 ->where(DB::raw('CAST(StartDate as date)'), '>=', date('Y-m-d', strtotime($request->Date2)))
                 ->where(DB::raw('CAST(EndDate as date)'), '<=', date('Y-m-d', strtotime($request->Date2)))
@@ -781,7 +797,7 @@ class LVOBOTWFHCtrl extends Controller
                 ->first();
 
             if (!empty($has_leave)) {
-                return response()->json(['message' => 'Leave application found on selected rest day, please check application dates and try again.'], 400);
+                return response()->json(['message' => 'Leave application found on selected new rest day, please check application dates and try again.'], 400);
             }
         }
 
@@ -791,6 +807,8 @@ class LVOBOTWFHCtrl extends Controller
     public function saveFiledApplication(Request $request)
     {
         $helper = new HelpersCtrl();
+        $data_fetch = new DataFetchCtrl();
+        $employee = $data_fetch->getEmployeeInformation($request->EmpId)->getData();
 
         DB::beginTransaction('sqlsrv');
         try {
@@ -845,6 +863,59 @@ class LVOBOTWFHCtrl extends Controller
                     $request['RecordNo'] = $recordNumber->RecordNo + 1;
                     $request['EmpID'] = $request->EmpId;
                 }
+            }
+
+            if ($request->type == 'CRD') {
+                //add timeid
+                $check_rendered_log = TDTRBranch::select('timeid')
+                    ->where('empid', '=', $employee->EmpID)
+                    ->where('trdate', '=', date('Y-m-d', strtotime($request->Date1)))
+                    ->first();
+
+                $getRequiredLogs = $data_fetch->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0]);
+
+                $request['TimeId1'] = $getRequiredLogs['schedule']->timeid;
+
+                //check day 2 timeid
+                $newRD = new DateTime($request->Date2);
+
+                $newRDDayName = $newRD->format('D');
+
+                $column = '';
+
+                switch ($newRDDayName) {
+                    case 'Mon':
+                        $column = "timein1";
+                        break;
+                    case 'Tue':
+                        $column = "timeintue1";
+                        break;
+                    case 'Wed':
+                        $column = "timeinwed1";
+                        break;
+                    case 'Thu':
+                        $column = "timeinthu1";
+                        break;
+                    case 'Fri':
+                        $column = "timeinfri1";
+                        break;
+                    case 'Sat':
+                        $column = "timeinsat1";
+                        break;
+                    case 'Sun':
+                        $column = "timeinsun1";
+                        break;
+                }
+
+                $getTimeID = TimeSchedLibrary::select('timeid')
+                    ->whereNull($column)
+                    ->first();
+
+                $request['TimeId2'] = $getTimeID?->timeid;
+            }
+
+            if ($request->type == 'WFH') {
+                $request['Projname'] = $request->Projname ? $request->Projname : ' ';
             }
 
             $application = $histModel::create($request->all() + [
