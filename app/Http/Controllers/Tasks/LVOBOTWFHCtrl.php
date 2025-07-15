@@ -623,7 +623,7 @@ class LVOBOTWFHCtrl extends Controller
             $start_time = new DateTime($request->$start_col);
             $start_time->setTime(0, 0, 0);
 
-            if ($request->type != 'OBT') {
+            if ($request->type != 'OBT' && $request->type != 'OBL' && $request->type != 'UT' && $request->type != 'CRD') {
                 $end_time = new DateTime($request->$end_col);
 
                 if ($start_time >= $end_time) {
@@ -773,6 +773,18 @@ class LVOBOTWFHCtrl extends Controller
             return response()->json(['message' => 'Duplicate application found, please check application dates and try again.'], 400);
         }
 
+        if ($request->type === 'CRD') {
+            $has_leave = LeaveHist::where('EmpId', '=', $request->EmpId)
+                ->where(DB::raw('CAST(StartDate as date)'), '>=', date('Y-m-d', strtotime($request->Date2)))
+                ->where(DB::raw('CAST(EndDate as date)'), '<=', date('Y-m-d', strtotime($request->Date2)))
+                ->where(DB::raw('CAST(COALESCE(is_deleted,0) as int)'), '!=', 1)
+                ->first();
+
+            if (!empty($has_leave)) {
+                return response()->json(['message' => 'Leave application found on selected rest day, please check application dates and try again.'], 400);
+            }
+        }
+
         return response()->json(['message' => 'Confirm action and save?'], 200);
     }
 
@@ -822,6 +834,18 @@ class LVOBOTWFHCtrl extends Controller
 
             $histModel = $tables['hist'][$request->type];
             $approvalModel = $tables['approval'][$request->type];
+            $EmpID = $request->EmpId;
+
+            if ($request->type == 'OBL') {
+                $recordNumber = $histModel::select('RecordNo')
+                    ->orderBy('RecordNo', 'desc')
+                    ->first();
+
+                if (!empty($histModel)) {
+                    $request['RecordNo'] = $recordNumber->RecordNo + 1;
+                    $request['EmpID'] = $request->EmpId;
+                }
+            }
 
             $application = $histModel::create($request->all() + [
                 'DateFiled' => $dateFiled,
@@ -830,8 +854,8 @@ class LVOBOTWFHCtrl extends Controller
 
             //if OBT or OBL add ForLunch Column
             $apprData = (array) [
-                'RecordNo' => $application->RecordNo,
-                'EmpId' => $application->EmpId,
+                'RecordNo' => $request->type != 'OBL' ?  $application->RecordNo : $request['RecordNo'],
+                'EmpId' => $EmpID,
                 'DateForwarded' => date('Y-m-d'),
                 'cStatus' => 'PENDING', // Default status
                 'ApprLevel' => 1, // First level approver
@@ -848,7 +872,7 @@ class LVOBOTWFHCtrl extends Controller
                 'program_name' => 'HRv2 LVOBOTWFH Monitoring',
                 'action_type' => 'Filed application for ' . $request->type . ' record # ' . $application->RecordNo,
                 'UserID' => $request?->UserID,
-                'employee' => $application->EmpId,
+                'employee' => $EmpID,
             ];
 
             $helper->saveTransactionHistory($history_data);

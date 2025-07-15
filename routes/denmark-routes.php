@@ -878,6 +878,13 @@ Route::group(
 
 // qrcode
 Route::group(
+    ['prefix' => 'tools'],
+    function () {
+        Route::post('/function', [HelpersCtrl::class, 'loadLeaveLedger']);
+    }
+);
+
+Route::group(
     ['prefix' => 'excel'],
     function () {
         Route::post('/extract-job-class', [UtilityCtrl::class, 'uploadExcelTest']);
