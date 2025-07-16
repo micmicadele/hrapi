@@ -305,7 +305,7 @@ class LibraryCtrl extends Controller
         if ($manager->LevelID == 2) {
             $level_id = [2, 3, 4];
         } else if ($manager->LevelID == 1) {
-            $level_id = [1, 2];
+            $level_id = [1, 2,3];
         }
 
         $staff = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
