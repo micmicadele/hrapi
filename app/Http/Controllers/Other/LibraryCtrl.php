@@ -293,8 +293,9 @@ class LibraryCtrl extends Controller
             return response()->json([], 200);
         }
 
+        try {
         $manager = tEmployee::select('Division', 'Department', 'LevelID')
-            ->whereIn('EmpID', $empid)
+            ->where('EmpID', $empid)
             ->where('EmpID', '<', 4000)
             ->first();
 
@@ -309,7 +310,7 @@ class LibraryCtrl extends Controller
 
         $staff = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
             ->where('eRem', '=', 'Active')
-            ->whereIn('levelid', $level_id)
+            ->whereIn('LevelID', $level_id)
             ->where('EmpID', '!=', $empid)
             ->where('EmpID', '<', 4000);
 
@@ -324,13 +325,16 @@ class LibraryCtrl extends Controller
             $staff->where('Division', 'LIKE', '%' . $BR_Location[1] . '%');
         }
 
-        $results = $staff->orderBy('wname')->get();
+        $results = $staff
+        ->orderBy('wname')
+        ->get();
 
-        if (count($results) > 0) {
+    
             return response()->json($results);
+        } catch (\Exception $e) {
+            return response()->json(['message' => 'Something went wrong,'. $e->getMessage()],400);
         }
-
-        return response()->json([]);
+    
     }
 
     public function getApprovers(string $EmpID)

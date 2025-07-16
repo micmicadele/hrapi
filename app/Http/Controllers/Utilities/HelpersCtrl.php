@@ -194,27 +194,29 @@ class HelpersCtrl extends Controller
     {
         $sample = [];
 
-        $last_monthly_credits = PayMaster::select('empid', 'sl', 'vl')
+        $last_monthly_credits = PayMaster::select('empid', 'sl', 'vl', DB::raw("'Monthly' as freq"))
             ->where('pmonth', '=', 'June')
             ->where('pyear', '=', '2025')
             ->where('empid', '<', 4000)
-            ->get();
+            ->get()
+            ->toArray();
 
-        $last_semi_credits = SMPayMaster::selectRaw('empid, slleft as sl, vlleft as vl')
+        $last_semi_credits = SMPayMaster::selectRaw("empid, slleft as sl, vlleft as vl, 'Semi-Monthly' as freq")
             ->where('pmonth', '=', 'June')
             ->where('pyear', '=', '2025')
             ->where('empid', '<', 4000)
-            ->get();
+            ->get()
+            ->toArray();
 
         $all_employees = array_merge($last_monthly_credits, $last_semi_credits);
 
         foreach ($all_employees as $ee) {
             //
-            $old_vl = $ee->vl;
-            $old_sl = $ee->sl;
+            $old_vl = $ee['vl'];
+            $old_sl = $ee['sl'];
 
             $hist = LeaveHistory::select('uid', 'vlearned', 'slearned')
-                ->where('empid', '=', $ee->empid)
+                ->where('empid', '=', $ee['empid'])
                 ->where('nyear', '=', 2025)
                 ->first();
 
@@ -225,7 +227,7 @@ class HelpersCtrl extends Controller
                 // then tag used for this payroll
 
                 $july_payroll = AttendanceSummary::select('vacation_leave', 'emergency_leave', 'sick_leave')
-                    ->where('empid', '=', $ee->empid)
+                    ->where('empid', '=', $ee['empid'])
                     ->where('pmonth', '=', 'July')
                     ->where('pyear', '=', '2025')
                     ->first();
@@ -240,8 +242,35 @@ class HelpersCtrl extends Controller
                     $rem_vl = $hist->vlearned - $vl_used;
                     $rem_sl = $hist->slearned - $sl_used;
 
+                    //update leavehist
+                    LeaveHistory::where('uid', '=', $hist->uid)
+                        ->update(
+                            [
+                                'vlused' => $vl_used,
+                                'slused' => $sl_used,
+                                'vlbalance' => $rem_vl,
+                                'slbalance' => $rem_sl,
+                            ]
+                        );
+
+                    if ($ee['freq'] == 'Monthly') {
+                        PayMaster::where('pmonth', '=', 'July')
+                            ->where('pyear', '=', '2025')
+                            ->where('empid', '=', $ee['empid'])
+                            ->update(
+                                ['vl' => $rem_vl, 'sl' => $rem_sl]
+                            );
+                    } else {
+                         SMPayMaster::where('pmonth', '=', 'July')
+                            ->where('pyear', '=', '2025')
+                            ->where('empid', '=', $ee['empid'])
+                            ->update(
+                                ['vlleft' => $rem_vl, 'slleft' => $rem_sl]
+                            );
+                    }
+
                     $sample[] = [
-                        'empid' => $ee->empid,
+                        'empid' => $ee['empid'],
                         'vlearned' => $hist->vlearned,
                         'slearned' => $hist->slearned,
                         'slused' => $sl_used,
