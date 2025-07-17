@@ -580,7 +580,14 @@ class DataFetchCtrl extends Controller
             $schedule = $this->getSchedule($ee_info->TimeID, $date->format('Y-m-d'));
 
             if (empty($schedule)) {
-                return (array) ['is_required' => false, 'min_and_max_logs' => ['max' => 0, 'min' => 0], 'no_of_logs' => 0, 'requiredLogs' => $requiredLogs, 'schedule' => null];
+                return (array) ['is_required' => false, 'min_and_max_logs' => ['max' => 0, 'min' => 0], 'no_of_logs' => 0, 'requiredLogs' => $requiredLogs, 'schedule' => (object) [
+                    'in1' => null,
+                    'out1' => null,
+                    'in2' => null,
+                    'out2' => null,
+                    'NextDayLogOut' => 0,
+                    'isFlexi' => 0,
+                ]];
             }
         }
 

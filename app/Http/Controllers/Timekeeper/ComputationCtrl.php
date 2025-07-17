@@ -318,9 +318,9 @@ class ComputationCtrl extends Controller
                 $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_details);
                 $required_logs = $data_fetch->getRequiredLogs($tr_date, $employee_details, $rendered_logs['dtr_info']);
 
-                $isFlexi = $required_logs['schedule'] ? $required_logs['schedule']->isFlexi : false;
+                $isFlexi = $required_logs['schedule']->isFlexi;
 
-                $isNextDayLogOut = $required_logs['schedule'] ?  $required_logs['schedule']->NextDayLogOut : 0;
+                $isNextDayLogOut = $required_logs['schedule']->NextDayLogOut;
                 // case: 1587- ANDRES, JONELLE GONZALES jan 27th 2025
                 // not just check schedule if next dayout, also check if rendered logs is nextday out
                 $nextday_rendered_out = $required_logs['min_and_max_logs']['max'] && $required_logs['min_and_max_logs']['max']->format('Y-m-d') != $tr_date;
@@ -656,7 +656,7 @@ class ComputationCtrl extends Controller
                 }
 
                 // Update absent based on flexiTime
-                if ($flexi_time->isFlexi == 1 && $isFlexi == true) {
+                if ($flexi_time->isFlexi == 1 && $required_logs['schedule']->isFlexi == 1) {
 
 
                     if ($flexi_time->isAbsent == 1) {
@@ -896,7 +896,7 @@ class ComputationCtrl extends Controller
                     'is_rest_day' => $required_logs['no_of_logs'] === 0 ? 1 : 0,
                     'is_work_sus' => is_null($work_suspension) ? 0 : 1,
                     'is_business_lunch' => $business_lunch,
-                    "next_day_out" => $required_logs['schedule'] ? $required_logs['schedule']->NextDayLogOut : 0,
+                    "next_day_out" => $required_logs['schedule']->NextDayLogOut,
                     'modified' => $modified,
                 ];
 
