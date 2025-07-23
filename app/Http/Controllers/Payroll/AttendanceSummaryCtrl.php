@@ -9,7 +9,9 @@ use App\Models\Libraries\Holiday;
 use App\Models\Libraries\LeaveHist;
 use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Other\Notification;
+use App\Models\Libraries\LateArrivalConsiderationHist;
 use App\Models\PayrollExtraction\AdjustmentRequest;
+use App\Models\Libraries\EarlyDismissal;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\OTDetails;
@@ -1011,6 +1013,7 @@ class AttendanceSummaryCtrl extends Controller
                     'late',
                     'sl',
                     'sus',
+                    'ut',
                     'absent',
                     'trdate',
                     'wfh',
@@ -1018,7 +1021,7 @@ class AttendanceSummaryCtrl extends Controller
                 )
                     ->where('empid', '=', $ee->EmpID)
                     ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
-                    ->groupBy('trdate', 'sl', 'sus', 'absent', 'late', 'wfh', 'vl')
+                    ->groupBy('trdate', 'sl', 'sus', 'absent', 'late', 'wfh', 'ut', 'vl')
                     ->get();
 
                 //loop dtr to get info
@@ -1028,6 +1031,34 @@ class AttendanceSummaryCtrl extends Controller
                     if ((float) $records->wfh == 0) {
                         //employees with wfh are not included
                         if ((float) $records->total_discreps > 0) {
+                            //for late
+                            if ((float) $records->late > 0) {
+                                // check if with late arrival consideration
+                                $late_consideration = LateArrivalConsiderationHist::where('EmpId', $ee->EmpID)
+                                    ->where('trdate', $trdate)
+                                    ->where('FinalStatus', 1)
+                                    ->first();
+
+                                if (!empty($late_consideration)) {
+                                    array_push($employee_attendance, $ee->EmpID);
+                                } else {
+                                    array_push($discrepancies, $ee->EmpID);
+                                }
+                            }
+
+                            if ((float) $records->ut) {
+                                $has_early_dismissal = EarlyDismissal::where('branch', trim($ee->Division))
+                                    ->whereDate('dateDismiss', $trdate)
+                                    ->where('status', '!=', 2)
+                                    ->first();
+
+                                if (!empty($has_early_dismissal)) {
+                                    array_push($employee_attendance, $ee->EmpID);
+                                } else {
+                                    array_push($discrepancies, $ee->EmpID);
+                                }
+                            }
+
                             //validation of absent
                             if ((float) $records->absent > 0) {
                                 $table_name = '';
