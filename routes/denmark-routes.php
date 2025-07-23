@@ -66,7 +66,7 @@ use App\Http\Controllers\Tasks\TimeLogsExtractorCtrl;
 use App\Http\Controllers\Tasks\TrainingAndEvaluation;
 use App\Http\Controllers\Timekeeper\UtilityCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
-use App\Models\Libraries\Position;
+use App\Http\Controllers\Library\EarlyDismissalController;
 use Illuminate\Support\Facades\Route;
 
 // Get Menu
@@ -662,6 +662,16 @@ Route::group(
         Route::get('/get-details/{id}', [WorkSuspensionCtrl::class, 'show']);
         Route::post('/save', [WorkSuspensionCtrl::class, 'store']);
         Route::delete('/delete/{id}/{UserID}', [WorkSuspensionCtrl::class, 'destroy']);
+    }
+);
+
+Route::group(
+    ['prefix' => 'tasks/early-dismissal'],
+    function () {
+        Route::get('/{year}', [EarlyDismissalController::class, 'index']);
+        Route::get('/get-details/{id}', [EarlyDismissalController::class, 'show']);
+        Route::post('/save', [EarlyDismissalController::class, 'store']);
+        Route::delete('/delete/{id}/{UserID}', [EarlyDismissalController::class, 'destroy']);
     }
 );
 

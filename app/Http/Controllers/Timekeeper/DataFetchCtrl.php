@@ -540,12 +540,13 @@ class DataFetchCtrl extends Controller
     {
         $date = new DateTime($tr_date);
 
-        $dismissal = EarlyDismissal::select('dateDismiss')
+        $dismissal = EarlyDismissal::select('dateDismiss', 'hoursRequired')
             ->whereDate('dateDismiss', '=', $date->format('Y-m-d'))
             ->where(function ($query) use ($division) {
                 $query->where('branch', '=', '')
                     ->orWhere('branch', '=', $division);
             })
+            ->where('status', '!=',  2)
             ->first();
 
         return $dismissal;
