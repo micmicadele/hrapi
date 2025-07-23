@@ -7,6 +7,7 @@ use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\LBUsers;
 use App\Models\Libraries\LeaveHistory;
 use App\Models\Other\HistoryTracker;
+use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\LVMgt;
 use App\Models\PayrollExtraction\PayMaster;
@@ -191,45 +192,97 @@ class HelpersCtrl extends Controller
 
     public function loadLeaveLedger()
     {
-        $data = EmployeeInformation::select(
-            'a.EmpID',
-            'b.vlearned',
-            DB::raw("(coalesce(b.vlearned,0) -  coalesce((SELECT SUM(c.vacation_leave) from tSummOfAttendance as c where c.pyear = '2024' and c.pmonth not in  ('January') and c.empid = a.empid),0)) as vl_balance"),
-            DB::raw("coalesce((SELECT SUM(c.vacation_leave) from tSummOfAttendance as c where c.pyear = '2024' and c.pmonth not in  ('January') and c.empid = a.empid),0) as vl_used"),
-            'b.slearned',
-            DB::raw("(coalesce(b.slearned,0) -  coalesce((SELECT SUM(c.sick_leave) from tSummOfAttendance as c where c.pyear = '2024' and c.pmonth not in  ('January') and c.empid = a.empid),0)) as sl_balance"),
-            DB::raw("coalesce((SELECT SUM(c.sick_leave) from tSummOfAttendance as c where c.pyear = '2024' and c.pmonth not in  ('January') and c.empid = a.empid),0) as sl_used"),
-        )->from('tEmployee as a')
-            ->leftJoin('hr_tbl_leavehist as b', 'a.EmpID', '=', 'b.empid')
-            ->where('b.nyear', 2024)
-            ->orderBy('a.EmpID')
-            ->get();
+        $sample = [];
 
-        $counter = 0;
+        $last_monthly_credits = PayMaster::select('empid', 'sl', 'vl', DB::raw("'Monthly' as freq"))
+            ->where('pmonth', '=', 'June')
+            ->where('pyear', '=', '2025')
+            ->where('empid', '<', 4000)
+            ->get()
+            ->toArray();
 
-        foreach ($data as $val) {
-            $empid = $val['EmpID'];
+        $last_semi_credits = SMPayMaster::selectRaw("empid, slleft as sl, vlleft as vl, 'Semi-Monthly' as freq")
+            ->where('pmonth', '=', 'June')
+            ->where('pyear', '=', '2025')
+            ->where('empid', '<', 4000)
+            ->get()
+            ->toArray();
 
-            $vl_balance = floatval($val['vl_balance']);
-            $sl_balance = floatval($val['sl_balance']);
+        $all_employees = array_merge($last_monthly_credits, $last_semi_credits);
 
-            $vl_used = floatval($val['vl_used']);
-            $sl_used = floatval($val['sl_used']);
+        foreach ($all_employees as $ee) {
+            //
+            $old_vl = $ee['vl'];
+            $old_sl = $ee['sl'];
 
-            LeaveHistory::where('empid', '=', $empid)
-                ->where('nyear', '=', 2024)
-                ->update([
-                    'slbalance' => $sl_balance,
-                    'vlbalance' => $vl_balance,
-                    'vlused' => $vl_used,
-                    'slused' => $sl_used,
-                    'remarks' => date('F d, Y') . ' - CREDITS LOADED BY MIS (WITH AUTHORIZATION FROM HR)'
-                ]);
+            $hist = LeaveHistory::select('uid', 'vlearned', 'slearned')
+                ->where('empid', '=', $ee['empid'])
+                ->where('nyear', '=', 2025)
+                ->first();
 
-            $counter += 1;
+            if (!empty($hist)) {
+
+                $vl_used = $hist->vlearned - $old_vl;
+                $sl_used = $hist->slearned - $old_sl;
+                // then tag used for this payroll
+
+                $july_payroll = AttendanceSummary::select('vacation_leave', 'emergency_leave', 'sick_leave')
+                    ->where('empid', '=', $ee['empid'])
+                    ->where('pmonth', '=', 'July')
+                    ->where('pyear', '=', '2025')
+                    ->first();
+
+                if (!empty($july_payroll)) {
+                    $july_vl = $july_payroll->vacation_leave + $july_payroll->emergency_leave;
+                    $july_sl = $july_payroll->sick_leave;
+
+                    $vl_used += $july_vl;
+                    $sl_used += $july_sl;
+
+                    $rem_vl = $hist->vlearned - $vl_used;
+                    $rem_sl = $hist->slearned - $sl_used;
+
+                    //update leavehist
+                    LeaveHistory::where('uid', '=', $hist->uid)
+                        ->update(
+                            [
+                                'vlused' => $vl_used,
+                                'slused' => $sl_used,
+                                'vlbalance' => $rem_vl,
+                                'slbalance' => $rem_sl,
+                            ]
+                        );
+
+                    if ($ee['freq'] == 'Monthly') {
+                        PayMaster::where('pmonth', '=', 'July')
+                            ->where('pyear', '=', '2025')
+                            ->where('empid', '=', $ee['empid'])
+                            ->update(
+                                ['vl' => $rem_vl, 'sl' => $rem_sl]
+                            );
+                    } else {
+                         SMPayMaster::where('pmonth', '=', 'July')
+                            ->where('pyear', '=', '2025')
+                            ->where('empid', '=', $ee['empid'])
+                            ->update(
+                                ['vlleft' => $rem_vl, 'slleft' => $rem_sl]
+                            );
+                    }
+
+                    $sample[] = [
+                        'empid' => $ee['empid'],
+                        'vlearned' => $hist->vlearned,
+                        'slearned' => $hist->slearned,
+                        'slused' => $sl_used,
+                        'vlused' => $vl_used,
+                        'remaining_vl' => $rem_vl,
+                        'remaining_sl' => $rem_sl,
+                    ];
+                }
+            }
         }
 
-        return response()->json(['message' => 'Leave Credits has been updated! ' . $counter]);
+        return $sample;
     }
 
     public function utilRoute()

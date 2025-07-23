@@ -66,7 +66,7 @@ use App\Http\Controllers\Tasks\TimeLogsExtractorCtrl;
 use App\Http\Controllers\Tasks\TrainingAndEvaluation;
 use App\Http\Controllers\Timekeeper\UtilityCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
-use App\Models\Libraries\Position;
+use App\Http\Controllers\Library\EarlyDismissalController;
 use Illuminate\Support\Facades\Route;
 
 // Get Menu
@@ -358,8 +358,9 @@ Route::group(
 Route::group(
     ['prefix' => 'reports/lvobotwfh-monitoring'],
     function () {
-        Route::get('/get-employee-list/{UserID}', [LVOBOTWFHCtrl::class, 'getEmployees']);
+        Route::get('/print-filed-obt/{recordNo}/{UserID}', [LVOBOTWFHCtrl::class, 'printOBForm']);
         Route::get('/print-filed-lvobotwfh/{params}', [LVOBOTWFHCtrl::class, 'print']);
+        Route::get('/get-employee-list/{UserID}', [LVOBOTWFHCtrl::class, 'getEmployees']);
         Route::post('/remove-filed-lvobotwfh', [LVOBOTWFHCtrl::class, 'delete']);
         Route::post('/fetch-filed-lvobotwfh', [LVOBOTWFHCtrl::class, 'fetchFiledApplication']);
         Route::post('/get-filed-lvobotwfh', [LVOBOTWFHCtrl::class, 'show']);
@@ -664,6 +665,16 @@ Route::group(
     }
 );
 
+Route::group(
+    ['prefix' => 'tasks/early-dismissal'],
+    function () {
+        Route::get('/{year}', [EarlyDismissalController::class, 'index']);
+        Route::get('/get-details/{id}', [EarlyDismissalController::class, 'show']);
+        Route::post('/save', [EarlyDismissalController::class, 'store']);
+        Route::delete('/delete/{id}/{UserID}', [EarlyDismissalController::class, 'destroy']);
+    }
+);
+
 // //timelogs
 Route::group(
     ['prefix' => 'tasks/time-logs-extraction'],
@@ -876,6 +887,13 @@ Route::group(
 
 
 // qrcode
+// Route::group(
+//     ['prefix' => 'tools'],
+//     function () {
+//         Route::post('/function', [HelpersCtrl::class, 'loadLeaveLedger']);
+//     }
+// );
+
 Route::group(
     ['prefix' => 'excel'],
     function () {

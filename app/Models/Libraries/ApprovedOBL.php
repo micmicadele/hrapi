@@ -14,6 +14,7 @@ class ApprovedOBL extends Model
     protected $primaryKey = 'RecordNo';
 
     protected $fillable = [
+        'RecordNo',
         'EmpID',
         'OBDate',
         'DateFiled',

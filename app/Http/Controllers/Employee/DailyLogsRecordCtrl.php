@@ -7,6 +7,7 @@ use App\Http\Controllers\Timekeeper\ComputationCtrl;
 use App\Http\Controllers\Timekeeper\DataFetchCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Employee\TemporaryBranchAssignment;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -127,6 +128,8 @@ class DailyLogsRecordCtrl extends Controller
         try {
             $employee_details = $data_fetch->getEmployeeInformation($employee_id)->getData();
 
+            $real_division = $employee_details->Division;
+
             //get total credits remaining
             $total_emergency_leave = (float) $data_fetch->getTotalEL($employee_id, $start_period->format('Y-m-d'));
             $total_vacation_leave = (float) $employee_details->VL;
@@ -144,20 +147,41 @@ class DailyLogsRecordCtrl extends Controller
 
                 $tr_date = $value->format('Y-m-d');
 
-                //dtr info
-                $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_details);
-                $required_logs = $data_fetch->getRequiredLogs($tr_date, $employee_details, $rendered_logs['dtr_info']);
+                //check if temporary branch assignment
+                $tempo = TemporaryBranchAssignment::where('EmpID', '=', $employee_id)
+                    ->where(function ($query) use ($tr_date) {
+                        $query->whereNull('To')
+                            ->orWhere('To', '<=', $tr_date);
+                    })
+                    ->first();
 
-                $isFlexi = $required_logs['schedule']->isFlexi;
-                $isNextDayLogOut = $required_logs['schedule']->NextDayLogOut;
+                if (!empty($tempo)) {
+                    //
+                    $employee_details->Division = $tempo->Division;
+                } else {
+                    $employee_details->Division = $real_division;
+                }
 
                 //change rest day update log
                 $filed_crd = $data_fetch->getChangeRestDay($tr_date, $employee_details->EmpID);
 
                 //update if approved
-                if (! empty($filed_crd)) {
+                if (!empty($filed_crd)) {
                     $data_fetch->changeTimeIDFromCRD($tr_date, $employee_id, $filed_crd);
+
+                    $employee_details->TimeID = $filed_crd->TimeId1;
                 }
+                //dtr info
+                $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_details);
+                $required_logs = $data_fetch->getRequiredLogs($tr_date, $employee_details, $rendered_logs['dtr_info']);
+
+                $isFlexi = $required_logs['schedule']->isFlexi;
+
+                $isNextDayLogOut = $required_logs['schedule']->NextDayLogOut;
+                // case: 1587- ANDRES, JONELLE GONZALES jan 27th 2025
+                // not just check schedule if next dayout, also check if rendered logs is nextday out
+                $nextday_rendered_out = $required_logs['min_and_max_logs']['max'] && $required_logs['min_and_max_logs']['max']->format('Y-m-d') != $tr_date;
+
 
                 //filings, holidays, dismissals, adjustments etc
                 $early_dismissal = $data_fetch->getDismissal($tr_date, $employee_details->Division);
@@ -165,7 +189,7 @@ class DailyLogsRecordCtrl extends Controller
                 $work_suspension = $data_fetch->getWorkSuspension($tr_date, $employee_details->Division);
 
                 $filed_time_adjustment = $data_fetch->approvedTimeAdjustment($employee_details->EmpID, $tr_date);
-                $filed_ot = $data_fetch->getOvertime($tr_date, $employee_details->EmpID, $isNextDayLogOut);
+                $filed_ot = $data_fetch->getOvertime($tr_date, $employee_details->EmpID, $nextday_rendered_out);
 
                 $filed_ot_desc_nd = $data_fetch->getOvertimeForNightDiff($tr_date, $employee_details->EmpID, $isNextDayLogOut);
 
@@ -174,9 +198,15 @@ class DailyLogsRecordCtrl extends Controller
                 $filed_business_lunch = $data_fetch->getBusinessLunch($tr_date, $employee_details->EmpID);
                 $rendered_suspension = $data_fetch->getSuspension($employee_details->EmpID, $tr_date);
 
-                //computations
-                $late = $timekeeper->computeLates($employee_details, $holiday, $rendered_logs, $required_logs, $filed_ob);
-                $undertime = $timekeeper->computeUnderTime($employee_details, $required_logs, $holiday, $rendered_logs, $filed_wfh, $filed_time_adjustment, $filed_business_lunch, $filed_ot, $filed_ob);
+                $year = $helper->getInfoBetweenDate($date_hired, $tr_date);
+
+                if ((int) $year->y == 0) {
+                    $total_vacation_leave = 0;
+                    $total_sick_leave = 0;
+                } elseif ((int) $year->y >= 1) {
+                    $total_vacation_leave = $placeholder_for_total_VL;
+                    $total_sick_leave = $placeholder_for_total_SL;
+                }
 
                 $ee_leave = (object) [
                     'sl' => $total_sick_leave,
@@ -184,24 +214,18 @@ class DailyLogsRecordCtrl extends Controller
                     'el' => $total_emergency_leave,
                 ];
 
-                $flexi_time = $timekeeper->computeFlexiTime($required_logs, $rendered_logs, $filed_ob, $isFlexi, $holiday['is_holiday']);
+
+                //computations
                 $overtime = $timekeeper->computeOverTime($tr_date, $required_logs, $rendered_logs, $filed_ob, $holiday['is_holiday'], $filed_ot, $filed_wfh, $employee_details, $ee_leave);
                 $overtime_code = ($overtime > 0) ? $data_fetch->getOTCodes($required_logs, $holiday) : 0;
+                $late = $timekeeper->computeLates($employee_details, $holiday, $rendered_logs, $required_logs, $filed_ob);
+                $undertime = $timekeeper->computeUnderTime($employee_details, $required_logs, $holiday, $rendered_logs, $filed_wfh, $filed_time_adjustment, $filed_business_lunch, $filed_ot, $filed_ob);
+
+                $flexi_time = $timekeeper->computeFlexiTime($required_logs, $rendered_logs, $filed_ob, $isFlexi, $holiday['is_holiday']);
 
                 $night_differential = $timekeeper->computeNightDiff($tr_date, $employee_details, $rendered_logs, $required_logs, $filed_ob, $filed_ot_desc_nd, $holiday['is_holiday'], $isFlexi);
 
                 $total_hours_rendered = $timekeeper->getTotalHours($rendered_logs['min_and_max_logs']);
-
-                $year = $helper->getInfoBetweenDate($date_hired, $tr_date);
-
-                if ((int) $year->y == 0) {
-                    $total_vacation_leave = 0;
-                    $total_sick_leave = 0;
-                } elseif ((int) $year->y >= 1) {
-
-                    $total_vacation_leave = $placeholder_for_total_VL;
-                    $total_sick_leave = $placeholder_for_total_SL;
-                }
 
                 //OBT SL VL EL
                 $obt = $data_fetch->computeBusinessTrip($employee_details, $filed_ob, $rendered_logs, $tr_date);
@@ -251,37 +275,42 @@ class DailyLogsRecordCtrl extends Controller
                 }
 
                 //indicate no credits
-                if ($emergency_leave > 0 && $total_vacation_leave <= 0 && $total_emergency_leave > 5) {
+                if ($emergency_leave > 0 && $total_vacation_leave <= 0 && $total_emergency_leave > 5 && $rendered_logs['no_of_logs'] == 0) {
                     $noEL = 1;
                 }
 
-                if ($emergency_leave > 0 && $total_vacation_leave <= 0) {
+                if ($emergency_leave > 0 && $total_vacation_leave <= 0 && $rendered_logs['no_of_logs'] == 0) {
                     $noEL = 1;
                 }
 
-                if ($total_emergency_leave >= 6 && $emergency_leave > 0) {
+                if ($total_emergency_leave >= 6 && $emergency_leave > 0 && $rendered_logs['no_of_logs'] == 0) {
                     $noEL = 1;
                 }
 
-                if ($total_emergency_leave > 5 || $total_vacation_leave <= 0) {
-                    $emergency_leave = 0;
-                } elseif (($total_emergency_leave == 0.5 || $total_vacation_leave == 0.5)) {
+                if ($emergency_leave == 0.5 && ($total_emergency_leave < 5 || $total_vacation_leave >= 0.5)) {
                     $emergency_leave = 0.5;
                 }
 
                 if ($total_emergency_leave > 5) {
                     $absent += $emergency_leave;
+                    if ($absent > 1) $absent = 1;
+                }
+
+                if ($emergency_leave > 0 && ($total_emergency_leave > 5 || $total_vacation_leave <= 0)) {
+                    $noEL = 1;
+                    $emergency_leave = 0;
                 }
 
                 // SL
-                if ($sick_leave > 0 && $total_sick_leave <= 0) {
+                if ($sick_leave > 0 && $total_sick_leave <= 0 && !$total_hours_rendered >= 8) {
                     $noSL = 1;
                 }
 
                 if ($total_sick_leave < 0.5) {
                     if ($obt > 0 && $sick_leave > 0) {
                         $absent = $sick_leave;
-                        $obt -= $sick_leave;
+                        if (!$noSL)
+                            $obt -= $sick_leave;
                         $sick_leave = 0;
                     } else {
                         $sick_leave = 0;
@@ -291,11 +320,15 @@ class DailyLogsRecordCtrl extends Controller
                 }
 
                 // VL
-                if ($vacation_leave > 0 && $total_vacation_leave <= 0 && ! $holiday['is_holiday']) {
-                    if ($rendered_logs['no_of_logs'] == $required_logs['no_of_logs']) {
+                if ($vacation_leave >= 0.5 && $total_vacation_leave <= 0 && !$holiday['is_holiday']) {
+
+                    $parameter = $employee_details->Division == 'Eternal Gardens - Head Office' ? 7 : 6;
+
+                    if ($rendered_logs['no_of_logs'] == $required_logs['no_of_logs'] && $total_hours_rendered >= $parameter) {
                         $noVL = 0;
                         $absent = 0;
                     } else {
+
                         $noVL = 1;
                         // pass the value to absent and minus it to wfh -kerbs
                         // basically, kapag nag vl sila tas walang credit
@@ -312,7 +345,7 @@ class DailyLogsRecordCtrl extends Controller
                 }
 
                 //if not holiday then deduct total sl and vl
-                if (! $holiday['is_holiday']) {
+                if (!$holiday['is_holiday']) {
                     $total_sick_leave -= $sick_leave;
                     $total_vacation_leave -= $vacation_leave + $emergency_leave;
 
@@ -323,9 +356,27 @@ class DailyLogsRecordCtrl extends Controller
                     }
                 }
 
-                //check if with overtime
-                if ($overtime > 120 && $absent >= 0.5) {
-                    $absent = 0;
+                if (!empty($early_dismissal)) {
+                    if ($rendered_logs['no_of_logs'] === 0) {
+                        if ((!$vacation_leave == 0 || !$sick_leave == 0 || !$emergency_leave == 0)) {
+                            $absent = 0.5;
+                        } elseif ($total_vacation_leave >= 0.5 || $total_sick_leave >= 0.5  || $total_emergency_leave < 5) {
+                            if ($vacation_leave >= 0.5 && $absent === 0.5) {
+                                $vacation_leave -= $absent;
+                                $absent = 0;
+                            } elseif ($sick_leave >= 0.5 && $absent === 0.5) {
+                                $sick_leave -= $absent;
+                                $absent = 0;
+                            } elseif ($emergency_leave >= 0.5 && $absent === 0.5) {
+                                $emergency_leave -= $absent;
+                                $absent = 0;
+                            }
+                        }
+                    } else {
+                        if ($undertime > 0 && ($total_hours_rendered >= floatval($early_dismissal->hoursRequired))) {
+                            $undertime = 0;
+                        }
+                    }
                 }
 
                 /////Handling Lates
@@ -339,7 +390,7 @@ class DailyLogsRecordCtrl extends Controller
                         $absent += 0.5;
                         $late = 0;
 
-                        if (! empty($filed_time_adjustment) && $filed_time_adjustment?->status == 3) {
+                        if (!empty($filed_time_adjustment) && $filed_time_adjustment?->status == 3) {
                             $absent = 0;
                             $late = 120;
                         }
@@ -347,7 +398,6 @@ class DailyLogsRecordCtrl extends Controller
 
                     if ($undertime > 120 && $absent <= 0.5) {
                         $absent += 0.5;
-
                         $undertime = 0;
                     }
 
@@ -365,7 +415,7 @@ class DailyLogsRecordCtrl extends Controller
                     }
                 }
 
-                if (! empty($work_suspension) || $holiday['is_holiday']) {
+                if (!empty($work_suspension) || $holiday['is_holiday']) {
                     $hired = new DateTime($date_hired);
                     if ($hired->format('Y-m-d') > $tr_date) {
                         $absent = 1;
@@ -381,13 +431,40 @@ class DailyLogsRecordCtrl extends Controller
                     $emergency_leave = 0;
                     $pm_ternity_leave = 0;
                     $bereavement_leave = 0;
+                    // dtr shows filed leaves even tho its holi -krbs
+                    $noSL = 0;
+                    $noVL = 0;
+                    $noEL = 0;
                 }
 
+                //added chcker for no of logs
                 if ($obt > 0) {
-                    $late = 0;
-                    $undertime = 0;
+                    if ($rendered_logs['no_of_logs'] > 0 && $required_logs['no_of_logs']) {
+                        $min_rendered = $rendered_logs['min_and_max_logs']['min'];
+                        $max_rendered = $rendered_logs['min_and_max_logs']['max'];
+                        $min_required = $required_logs['min_and_max_logs']['min'];
+                        $max_required = $required_logs['min_and_max_logs']['max'];
+                        $ob_start = new DateTime($filed_ob->dDepTime);
+                        $ob_end = new DateTime($filed_ob->dArvTime);
+
+                        // dapat icheck kung may late or undertime parin
+                        if ($rendered_logs['no_of_logs'] > 0) {
+                            if ($min_rendered < $min_required && $ob_start < $min_required) {
+                                $late = 0;
+                            }
+
+                            if ($max_rendered > $max_required && $ob_end > $max_required) {
+                                $undertime = 0;
+                            }
+                        }
+                    }
+
                     if ($absent >= 0.5 && $obt >= 0.5) {
-                        $absent = 0;
+                        if (!$noSL && !$noVL && !$noEL) {
+                            $absent = 0;
+                        } else if ($total_hours_rendered <= 6 && $absent >= 1) {
+                            $absent -= $obt;
+                        }
                     }
 
                     if ($obt >= 1 && ($sick_leave >= 1 || $vacation_leave >= 1 || $emergency_leave >= 1)) {
@@ -440,21 +517,10 @@ class DailyLogsRecordCtrl extends Controller
                     }
                 }
 
-
-                if ($early_dismissal?->isDismissed) {
-                    if ($rendered_logs['no_of_logs'] === 0 && (! $vacation_leave || ! $sick_leave)) {
-                        $absent = 0.5;
-                    } elseif ($total_vacation_leave || $total_sick_leave) {
-                        if ($vacation_leave === 0.5 && $absent === 0.5) {
-                            $absent = 0;
-                        } elseif ($sick_leave === 0.5 && $absent === 0.5) {
-                            $absent = 0;
-                        }
-                    };
-                }
-
                 // Update absent based on flexiTime
                 if ($flexi_time->isFlexi == 1 && $required_logs['schedule']->isFlexi == 1) {
+
+
                     if ($flexi_time->isAbsent == 1) {
                         // check if ee have credits for leave and filed leave
                         if (
@@ -469,8 +535,15 @@ class DailyLogsRecordCtrl extends Controller
                     } elseif ($flexi_time->requiredMins <= $flexi_time->renderedMins) {
                         $undertime = 0;
                         $absent = 0;
-                        $late = 0;
-                    } elseif ($flexi_time->requiredMins > $flexi_time->renderedMins && empty($work_suspension)) {
+                    } elseif (
+                        $flexi_time->requiredMins > $flexi_time->renderedMins &&
+                        ($total_vacation_leave <= 0 || $total_sick_leave <= 0 || $total_emergency_leave > 5) &&
+                        $vacation_leave <= 0 &&
+                        $sick_leave <= 0 &&
+                        $emergency_leave <= 0 &&
+                        empty($work_suspension)
+                    ) {
+
                         $requiredMins = $flexi_time->requiredMins;
                         $halfRequiredMins = $requiredMins - 120;
                         $renderedMins = $flexi_time->renderedMins;
@@ -485,13 +558,9 @@ class DailyLogsRecordCtrl extends Controller
                         } elseif ($undertime < 120) {
                             $absent = 0;
                         }
-
-                        if ($late >= 120) {
-                            $absent = 0.5;
-                        }
-
-                        $late = 0;
                     }
+
+                    $late = 0;
                 }
 
                 // Handle leaves
@@ -502,43 +571,55 @@ class DailyLogsRecordCtrl extends Controller
                 ];
                 //Jp's Changes , Made it so when the employee has any type of leave it will return absent as zero
                 // added condition, if rendered logs or ob is existing si ee, tas may leave na .5. this is not a awop-kerbs
-                if ($rendered_logs['no_of_logs'] > 0 || ! empty($filed_ob)) {
+                if ($rendered_logs['no_of_logs'] > 0 || !empty($filed_ob)) {
                     foreach ($lv_types as $leave_type => $leave) {
-                        if ($$leave_type === 1 || $$leave_type == 0.5) {
+                        if ($leave_type === 1 || $leave_type == 0.5) {
                             $absent = 0;
                             $undertime = 0;
                             $late = 0;
                         }
 
-                        if ($$leave_type == 0.5 && $absent == 0.5) {
+                        if ($leave_type == 0.5 && $absent == 0.5) {
                             $absent -= 0.5;
                         }
                     }
                 }
 
                 // Adjust absent value based on total logs
-                if ($total_hours_rendered < 8 && $total_hours_rendered >= 5) {
+                if ($total_hours_rendered < 8 && $total_hours_rendered >= 6) {
                     if ($vacation_leave || $emergency_leave || $sick_leave) {
                         if ($undertime || $late) {
-                            $sick_leave = $sick_leave;
-                            $vacation_leave = $vacation_leave;
-                            $emergency_leave = $emergency_leave;
-                            $undertime = 0;
-                            $late = 0;
+
+                            if ($undertime <= 120 && $late <= 120) {
+                                $sick_leave = 0;
+                                $vacation_leave = 0;
+                                $emergency_leave = 0;
+                            } else {
+                                $undertime = 0;
+                                $late = 0;
+                            }
                         }
                     }
                 } elseif ($total_hours_rendered >= 8) {
+                    $suspension = 0;
+
                     if ($vacation_leave || $emergency_leave || $sick_leave) {
                         if ($undertime || $late) {
-                            $sick_leave = $sick_leave;
-                            $vacation_leave = $vacation_leave;
-                            $emergency_leave = $emergency_leave;
-                            $undertime = 0;
-                            $late = 0;
+                            if ($undertime <= 120 && $late <= 120) {
+                                $sick_leave = 0;
+                                $vacation_leave = 0;
+                                $emergency_leave = 0;
+                            } else {
+                                $undertime = 0;
+                                $late = 0;
+                            }
                         } else {
-                            $sick_leave = 0;
-                            $vacation_leave = 0;
-                            $emergency_leave = 0;
+                            // not just check ob / ot but also check if total rendered is equal or more than 8 hours
+                            if (!empty($filed_ob) || (count($filed_ot) == 0 && (float) $total_hours_rendered >= 8)) {
+                                $sick_leave = 0;
+                                $vacation_leave = 0;
+                                $emergency_leave = 0;
+                            }
                         }
                     }
                 }
@@ -549,7 +630,7 @@ class DailyLogsRecordCtrl extends Controller
 
                     // Subtract the total leave
                     $work_from_home -= $total_leave;
-                    $obt -= $total_leave;
+                    if ($rendered_logs['no_of_logs'] > 1 && $obt > 0.5) $obt -= $total_leave;
                 }
 
                 // Reset values for WFH
@@ -583,13 +664,18 @@ class DailyLogsRecordCtrl extends Controller
                     }
                 }
 
+                if ($rendered_logs['no_of_logs'] == $required_logs['no_of_logs'] && $total_hours_rendered >= 8) {
+                    $sick_leave = 0;
+                    $vacation_leave = 0;
+                    $emergency_leave = 0;
+                }
+
                 //boss ramos bawal awop
-                if ($employee_details->EmpID == 59 || $employee_details->EmpID == 1113) {
+                if ($employee_details->EmpID == 59 || $employee_details->EmpID == 1113 || $employee_details->EmpID == 1264) {
                     $absent = 0;
                     $undertime = 0;
                     $late = 0;
                 }
-
                 $pay_month_and_year = $value;
 
                 //modified

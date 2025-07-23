@@ -180,7 +180,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
             @php
                 $broken_page_from_first = false;
             @endphp
-            @if (mb_strlen($head->description) >= 4000)
+            @if (mb_strlen($head->description) >= 5000)
                 @php
                     $broken_page_from_first = true;
                 @endphp

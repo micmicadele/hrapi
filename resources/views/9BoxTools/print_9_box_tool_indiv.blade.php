@@ -66,50 +66,51 @@ function gradingSystem($grade)
 
 
     @php
-    $ratings = (array) [
-    '1' => 'Underperformer',
-    '2' => 'Well-Paced Professional',
-    '3' => 'Inconsistent Performer',
-    '4' => 'High Professional',
-    '5' => 'Key Performer',
-    '6' => 'Diamond in the rough',
-    '7' => 'High Professional Plus',
-    '8' => 'Future Star',
-    '9' => 'Consistent Star',
-    '10' => 'Consistent Star',
-    ];
+        $ratings = (array) [
+            '1' => 'Underperformer',
+            '2' => 'Well-Paced Professional',
+            '3' => 'Inconsistent Performer',
+            '4' => 'High Professional',
+            '5' => 'Key Performer',
+            '6' => 'Diamond in the rough',
+            '7' => 'High Professional Plus',
+            '8' => 'Future Star',
+            '9' => 'Consistent Star',
+            '10' => 'Consistent Star',
+        ];
 
-    $G1 =
-    ($head->G1Q1 == 1 ? 1 : 0) +
-    ($head->G1Q2 == 1 ? 1 : 0) +
-    ($head->G1Q3 == 1 ? 1 : 0) +
-    ($head->G1Q4 == 1 ? 1 : 0) +
-    ($head->G1Q5 == 1 ? 1 : 0) +
-    ($head->G1Q6 == 1 ? 1 : 0) +
-    ($head->G1Q7 == 1 ? 1 : 0) +
-    ($head->G1Q8 == 1 ? 1 : 0) +
-    ($head->G1Q9 == 1 ? 1 : 0) +
-    ($head->G1Q10 == 1 ? 1 : 0);
-    $G2 =
-    ($head->G2Q1 == 1 ? 1 : 0) +
-    ($head->G2Q2 == 1 ? 1 : 0) +
-    ($head->G2Q3 == 1 ? 1 : 0) +
-    ($head->G2Q4 == 1 ? 1 : 0) +
-    ($head->G2Q5 == 1 ? 1 : 0) +
-    ($head->G2Q6 == 1 ? 1 : 0) +
-    ($head->G2Q7 == 1 ? 1 : 0) +
-    ($head->G2Q8 == 1 ? 1 : 0) +
-    ($head->G2Q9 == 1 ? 1 : 0) +
-    ($head->G2Q10 == 1 ? 1 : 0);
+        $G1 =
+            ($head->G1Q1 == 1 ? 1 : 0) +
+            ($head->G1Q2 == 1 ? 1 : 0) +
+            ($head->G1Q3 == 1 ? 1 : 0) +
+            ($head->G1Q4 == 1 ? 1 : 0) +
+            ($head->G1Q5 == 1 ? 1 : 0) +
+            ($head->G1Q6 == 1 ? 1 : 0) +
+            ($head->G1Q7 == 1 ? 1 : 0) +
+            ($head->G1Q8 == 1 ? 1 : 0) +
+            ($head->G1Q9 == 1 ? 1 : 0) +
+            ($head->G1Q10 == 1 ? 1 : 0);
+        $G2 =
+            ($head->G2Q1 == 1 ? 1 : 0) +
+            ($head->G2Q2 == 1 ? 1 : 0) +
+            ($head->G2Q3 == 1 ? 1 : 0) +
+            ($head->G2Q4 == 1 ? 1 : 0) +
+            ($head->G2Q5 == 1 ? 1 : 0) +
+            ($head->G2Q6 == 1 ? 1 : 0) +
+            ($head->G2Q7 == 1 ? 1 : 0) +
+            ($head->G2Q8 == 1 ? 1 : 0) +
+            ($head->G2Q9 == 1 ? 1 : 0) +
+            ($head->G2Q10 == 1 ? 1 : 0);
 
-    $TOTAL_RATINGS = ($G1 + $G2) / 2;
-    $READINESS_RATING = $TOTAL_RATINGS == 0 ? 'NO RATING' : $ratings[$TOTAL_RATINGS];
+        $TOTAL_RATINGS = ($G1 + $G2) / 2;
+        $READINESS_RATING = $TOTAL_RATINGS == 0 ? 'NO RATING' : $ratings[$TOTAL_RATINGS];
     @endphp
 
     <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
 
         <header>
-            <div style='text-align:center; position:absolute; width:200mm; height:12mm; left:0mm; top:0mm; padding-bottom:5px;'>
+            <div
+                style='text-align:center; position:absolute; width:200mm; height:12mm; left:0mm; top:0mm; padding-bottom:5px;'>
                 <img style="margin: 5px;" src="eg_group_new.png" height="50" />
 
             </div>
@@ -158,7 +159,8 @@ function gradingSystem($grade)
             <div id="table-container" style="position: relative; top:1mm; bottom:0mm; width:200mm; font-size:9px; ">
                 <table width="100%" style='text-align:left; font-size:9px; position:relative; margin-left: 12px;'>
                     <tr>
-                        <td colspan="2" style="font-size: 15px!important; font-weight:bold; text-align:center!important;">
+                        <td colspan="2"
+                            style="font-size: 15px!important; font-weight:bold; text-align:center!important;">
                             <span>YES - 1. &nbsp; NO - 0. </span>
                         </td>
                     </tr>
@@ -167,7 +169,8 @@ function gradingSystem($grade)
             </div>
 
             <div id="table-container" style="position: relative; top:3mm; bottom:0mm; width:200mm; font-size:9px; ">
-                <table width="100%" style='text-align:center; font-size:9px; position:relative; margin-left: 12px;  border: 1px solid black;'>
+                <table width="100%"
+                    style='text-align:center; font-size:9px; position:relative; margin-left: 12px;  border: 1px solid black;'>
 
                     <tr style="background-color: #0096FF">
 
@@ -203,14 +206,14 @@ function gradingSystem($grade)
                         <td style="border: 1px solid black; text-align:left!important; padding:2px;">
                             3. Can you identify atleast 2 critical incidents indicating significant results under
                             his/her name?
-                        </br>
-                       <span><strong>Answer: </strong>&nbsp; {{ $head->G1Q3P2 }}</span>
+                            </br>
+                            <span><strong>Answer: </strong>&nbsp; {{ $head->G1Q3P2 }}</span>
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;">
                             {{ $head->G1Q3 == 1 ? 'YES' : 'NO' }}
                         </td>
                     </tr>
-             
+
                     <tr style="font-size: 13px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding:2px;">
@@ -234,7 +237,7 @@ function gradingSystem($grade)
                         <td style="border: 1px solid black; text-align:left!important; padding:2px;">
                             6.Can you site atleast one core value and one leadership competency that he/she applied in
                             achieving superior results?
-                        </br>
+                            </br>
                             <span><strong>Answer: </strong>&nbsp; {{ $head->G1Q6P2 }}</span>
 
                         </td>
@@ -256,8 +259,8 @@ function gradingSystem($grade)
                         <td style="border: 1px solid black; text-align:left!important; padding:2px;">
                             8.Can you provide at least one critical wherein his/her results significantly impacted the
                             business (ex. product pipeline, earnings, cost, contributions to strategy)?
-                        </br>
-                        <span><strong>Answer: </strong>&nbsp; {{ $head->G1Q8P2 }}</span>
+                            </br>
+                            <span><strong>Answer: </strong>&nbsp; {{ $head->G1Q8P2 }}</span>
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;">
                             {{ $head->G1Q8 == 1 ? 'YES' : 'NO' }}
@@ -266,7 +269,8 @@ function gradingSystem($grade)
                     <tr style="font-size: 13px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding:2px;">
-                            9.Was he able to contribute significantly to the development of others in the organization?
+                            9.Was he/she able to contribute significantly to the development of others in the
+                            organization?
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;">
                             {{ $head->G1Q9 == 1 ? 'YES' : 'NO' }}
@@ -275,7 +279,7 @@ function gradingSystem($grade)
                     <tr style="font-size: 13px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding:2px;">
-                            10.Is he continuously doing his best in terms of his performance?
+                            10.Is he/she continuously doing his/her best in terms of his performance?
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;">
                             {{ $head->G1Q10 == 1 ? 'YES' : 'NO' }}
@@ -373,7 +377,8 @@ function gradingSystem($grade)
                     <tr style="font-size: 13px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding:2px;">
-                            7.Does the employee demonstrate an ability to comfortably interact with people who are his
+                            7.Does the employee demonstrate an ability to comfortably interact with people who are
+                            his/her
                             superiors or in different areas?
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;">
@@ -384,7 +389,7 @@ function gradingSystem($grade)
 
                         <td style="border: 1px solid black; text-align:left!important; padding:2px;">
                             8.Does the employee demonstrate comfort with a broader company perspective than what is
-                            currently required in his or her job?
+                            currently required in his/her job?
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;">
                             {{ $head->G2Q8 == 1 ? 'YES' : 'NO' }}
@@ -430,7 +435,8 @@ function gradingSystem($grade)
                     </tr>
                 </table>
 
-                <table width="100%" style='text-align:center; font-size:9px; position:relative; margin-left: 12px; margin-top:5mm;  border: 1px solid black;'>
+                <table width="100%"
+                    style='text-align:center; font-size:9px; position:relative; margin-left: 12px; margin-top:5mm;  border: 1px solid black;'>
 
                     <tr style="background-color: #0096FF">
 

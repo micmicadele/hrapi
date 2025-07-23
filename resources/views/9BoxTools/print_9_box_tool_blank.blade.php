@@ -54,7 +54,8 @@
     <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
 
         <header>
-            <div style='text-align:center; position:absolute; width:200mm; height:12mm; left:0mm; top:0mm; padding-bottom:5px;'>
+            <div
+                style='text-align:center; position:absolute; width:200mm; height:12mm; left:0mm; top:0mm; padding-bottom:5px;'>
                 <img style="margin: 5px;" src="eg_group_new.png" height="50" />
             </div>
 
@@ -75,7 +76,7 @@
         <div>
             <div style="text-align: center">
                 <h5 class="header">9 BOX TOOL EVALUATION</h5>
-                <p class="sub-header text-subtitle2">  &nbsp;  of   &nbsp;</p>
+                <p class="sub-header text-subtitle2"> &nbsp; of &nbsp;</p>
             </div>
 
 
@@ -84,15 +85,15 @@
                     <tr>
                         <td style="padding-top: 0;">
                             <span style="font-size: small; font-weight:bold">
-                                EVALUATEE:  &nbsp;
+                                EVALUATEE: &nbsp;
                             </span>
-                            <p>  &nbsp;</p>
+                            <p> &nbsp;</p>
                         </td>
                         <td>
                             <span style="font-size: small; font-weight:bold">
-                                EVALUATOR:   &nbsp;
+                                EVALUATOR: &nbsp;
                             </span>
-                            <p>  &nbsp;</p>
+                            <p> &nbsp;</p>
                         </td>
 
                     </tr>
@@ -102,7 +103,8 @@
             <div id="table-container" style="position: relative; top:1mm; bottom:0mm; width:200mm; font-size:9px; ">
                 <table width="100%" style='text-align:left; font-size:9px; position:relative; margin-left: 12px;'>
                     <tr>
-                        <td colspan="2" style="font-size: 15px!important; font-weight:bold; text-align:center!important;">
+                        <td colspan="2"
+                            style="font-size: 15px!important; font-weight:bold; text-align:center!important;">
                             <span>YES - 1. &nbsp; NO - 0. </span>
                         </td>
                     </tr>
@@ -111,7 +113,8 @@
             </div>
 
             <div id="table-container" style="position: relative; top:3mm; bottom:0mm; width:200mm; font-size:9px; ">
-                <table width="100%" style='text-align:center; font-size:9px; position:relative; margin-left: 12px;  border: 1px solid black;'>
+                <table width="100%"
+                    style='text-align:center; font-size:9px; position:relative; margin-left: 12px;  border: 1px solid black;'>
 
                     <tr style="background-color: #0096FF">
 
@@ -147,8 +150,8 @@
                         <td style="border: 1px solid black; text-align:left!important; padding:2px;">
                             3. Can you identify atleast 2 critical incidents indicating significant results under
                             his/her name?
-                        </br>
-                        <span><strong>Answer: </strong>&nbsp;</span>
+                            </br>
+                            <span><strong>Answer: </strong>&nbsp;</span>
 
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;">
@@ -178,8 +181,8 @@
                         <td style="border: 1px solid black; text-align:left!important; padding:2px;">
                             6.Can you site atleast one core value and one leadership competency that he/she applied in
                             achieving superior results?
-                        </br>
-                        <span><strong>Answer: </strong>&nbsp;</span>
+                            </br>
+                            <span><strong>Answer: </strong>&nbsp;</span>
 
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;">
@@ -200,8 +203,8 @@
                         <td style="border: 1px solid black; text-align:left!important; padding:2px;">
                             8.Can you provide at least one critical wherein his/her results significantly impacted the
                             business (ex. product pipeline, earnings, cost, contributions to strategy)?
-                        </br>
-                        <span><strong>Answer: </strong>&nbsp;</span>
+                            </br>
+                            <span><strong>Answer: </strong>&nbsp;</span>
 
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;">
@@ -211,7 +214,8 @@
                     <tr style="font-size: 13px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding:2px;">
-                            9.Was he able to contribute significantly to the development of others in the organization?
+                            9.Was he/she able to contribute significantly to the development of others in the
+                            organization?
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;">
                             &nbsp;
@@ -220,7 +224,7 @@
                     <tr style="font-size: 13px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding:2px;">
-                            10.Is he continuously doing his best in terms of his performance?
+                            10.Is he/she continuously doing his best in terms of his/her performance?
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;">
                             &nbsp;
@@ -318,7 +322,8 @@
                     <tr style="font-size: 13px!important;   border: 1px solid black;">
 
                         <td style="border: 1px solid black; text-align:left!important; padding:2px;">
-                            7.Does the employee demonstrate an ability to comfortably interact with people who are his
+                            7.Does the employee demonstrate an ability to comfortably interact with people who are
+                            his/her
                             superiors or in different areas?
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;">
@@ -329,7 +334,7 @@
 
                         <td style="border: 1px solid black; text-align:left!important; padding:2px;">
                             8.Does the employee demonstrate comfort with a broader company perspective than what is
-                            currently required in his or her job?
+                            currently required in his/her job?
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;">
                             &nbsp;
@@ -375,7 +380,8 @@
                     </tr>
                 </table>
 
-                <table width="100%" style='text-align:center; font-size:9px; position:relative; margin-left: 12px; margin-top:5mm;  border: 1px solid black;'>
+                <table width="100%"
+                    style='text-align:center; font-size:9px; position:relative; margin-left: 12px; margin-top:5mm;  border: 1px solid black;'>
 
                     <tr style="background-color: #0096FF">
 

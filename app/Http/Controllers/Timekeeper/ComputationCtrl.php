@@ -8,6 +8,7 @@ use App\Models\Employee\TemporaryBranchAssignment;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\TempDTRFinal;
+use App\Models\Libraries\EarlyDismissal;
 use Carbon\Carbon;
 use DateInterval;
 use DatePeriod;
@@ -191,6 +192,13 @@ class ComputationCtrl extends Controller
 
                     $curr_row->update(['posted' => 1]);
                 }
+
+
+                EarlyDismissal::where('branch', '=', trim($request->division))
+                    ->whereBetween(DB::raw('CAST(dateDismiss as date)'), [$date_periods->start_period, $date_periods->end_period])
+                    ->where('status', '!=', 2)
+                    ->where(DB::raw('COALESCE(posted,0)'), '=', 0)
+                    ->update(['posted' => 1, 'status' => 1]);
 
                 $history_data = (object) [
                     'program_name' => 'HRv2 Time Keeper',
@@ -499,9 +507,28 @@ class ComputationCtrl extends Controller
                         $placeholder_for_total_VL -= $vacation_leave + $emergency_leave;
                     }
                 }
-                //check if with overtime
-                if ($overtime > 120 && $absent >= 0.5) {
-                    $absent = 0;
+
+                if (!empty($early_dismissal)) {
+                    if ($rendered_logs['no_of_logs'] === 0) {
+                        if ((!$vacation_leave == 0 || !$sick_leave == 0 || !$emergency_leave == 0)) {
+                            $absent = 0.5;
+                        } elseif ($total_vacation_leave >= 0.5 || $total_sick_leave >= 0.5  || $total_emergency_leave < 5) {
+                            if ($vacation_leave >= 0.5 && $absent === 0.5) {
+                                $vacation_leave -= $absent;
+                                $absent = 0;
+                            } elseif ($sick_leave >= 0.5 && $absent === 0.5) {
+                                $sick_leave -= $absent;
+                                $absent = 0;
+                            } elseif ($emergency_leave >= 0.5 && $absent === 0.5) {
+                                $emergency_leave -= $absent;
+                                $absent = 0;
+                            }
+                        }
+                    } else {
+                        if ($undertime > 0 && ($total_hours_rendered >= floatval($early_dismissal->hoursRequired))) {
+                            $undertime = 0;
+                        }
+                    }
                 }
 
                 /////Handling Lates
@@ -643,22 +670,8 @@ class ComputationCtrl extends Controller
                     }
                 }
 
-                if ($early_dismissal?->isDismissed) {
-                    if ($rendered_logs['no_of_logs'] === 0 && (!$vacation_leave || !$sick_leave)) {
-                        $absent = 0.5;
-                    } elseif ($total_vacation_leave || $total_sick_leave) {
-                        if ($vacation_leave === 0.5 && $absent === 0.5) {
-                            $absent = 0;
-                        } elseif ($sick_leave === 0.5 && $absent === 0.5) {
-                            $absent = 0;
-                        }
-                    };
-                }
-
                 // Update absent based on flexiTime
                 if ($flexi_time->isFlexi == 1 && $required_logs['schedule']->isFlexi == 1) {
-
-
                     if ($flexi_time->isAbsent == 1) {
                         // check if ee have credits for leave and filed leave
                         if (

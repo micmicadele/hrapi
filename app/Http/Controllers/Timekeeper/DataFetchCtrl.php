@@ -253,7 +253,7 @@ class DataFetchCtrl extends Controller
         $columns = $this->getTimeSchedColumns($date->format('Y-m-d'));
 
         // made it selectRaw for raw query selction of columns
-        $time_id = TimeSchedLibrary::selectRaw($columns . ', NextDayLogOut' . ', isFlexi') //Jp Changes March 26, 2024
+        $time_id = TimeSchedLibrary::selectRaw($columns . ', NextDayLogOut' . ', isFlexi, timeid') //Jp Changes March 26, 2024
             ->where('timeid', '=', $timeid)
             ->first();
 
@@ -540,12 +540,13 @@ class DataFetchCtrl extends Controller
     {
         $date = new DateTime($tr_date);
 
-        $dismissal = EarlyDismissal::select('dateDismiss')
+        $dismissal = EarlyDismissal::select('dateDismiss', 'hoursRequired')
             ->whereDate('dateDismiss', '=', $date->format('Y-m-d'))
             ->where(function ($query) use ($division) {
                 $query->where('branch', '=', '')
                     ->orWhere('branch', '=', $division);
             })
+            ->where('status', '!=',  2)
             ->first();
 
         return $dismissal;
@@ -578,7 +579,19 @@ class DataFetchCtrl extends Controller
 
         if (empty($schedule)) {
             $schedule = $this->getSchedule($ee_info->TimeID, $date->format('Y-m-d'));
+
+            if (empty($schedule)) {
+                return (array) ['is_required' => false, 'min_and_max_logs' => ['max' => 0, 'min' => 0], 'no_of_logs' => 0, 'requiredLogs' => $requiredLogs, 'schedule' => (object) [
+                    'in1' => null,
+                    'out1' => null,
+                    'in2' => null,
+                    'out2' => null,
+                    'NextDayLogOut' => 0,
+                    'isFlexi' => 0,
+                ]];
+            }
         }
+
 
         $requiredLogs['LOG1'] = (is_null($schedule->in1) || empty($schedule->in1)) ? null : new DateTime($schedule->in1);
         $requiredLogs['LOG2'] = (is_null($schedule->out1) || empty($schedule->out1)) ? null : new DateTime($schedule->out1);
