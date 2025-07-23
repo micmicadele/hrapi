@@ -63,6 +63,7 @@
                 'OBL' => 'OFFICIAL BUSINESS LUNCH',
                 'CRD' => 'CHANGE REST DAY',
                 'WFH' => 'WORK FROM HOME',
+                'LTCONSIDERATION' => 'LATE ARRIVAL CONSIDERATION',
             ];
 
         @endphp

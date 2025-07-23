@@ -8,6 +8,7 @@ use App\Models\Employee\TemporaryBranchAssignment;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\TempDTRFinal;
+use App\Models\Libraries\EarlyDismissal;
 use Carbon\Carbon;
 use DateInterval;
 use DatePeriod;
@@ -191,6 +192,13 @@ class ComputationCtrl extends Controller
 
                     $curr_row->update(['posted' => 1]);
                 }
+
+
+                EarlyDismissal::where('branch', '=', trim($request->division))
+                    ->whereBetween(DB::raw('CAST(dateDismiss as date)'), [$date_periods->start_period, $date_periods->end_period])
+                    ->where('status', '!=', 2)
+                    ->where(DB::raw('COALESCE(posted,0)'), '=', 0)
+                    ->update(['posted' => 1, 'status' => 1]);
 
                 $history_data = (object) [
                     'program_name' => 'HRv2 Time Keeper',

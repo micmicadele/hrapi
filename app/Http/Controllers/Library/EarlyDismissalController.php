@@ -33,7 +33,7 @@ class EarlyDismissalController extends Controller
         $data = EarlyDismissal::select('lbEarlyDismiss.*', DB::raw("RTRIM(tEmployee.Wname) as added"))
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'lbEarlyDismiss.addedby')
             ->whereYear('dateDismiss', $year)
-            ->where('status', '=', 0)
+            ->where(DB::raw('COALESCE(status,0)'), '=', 0)
             ->orderBy('dateDismiss', 'desc')
             ->get();
 

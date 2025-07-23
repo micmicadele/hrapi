@@ -11,6 +11,8 @@ use App\Models\Libraries\ApprovedOB;
 use App\Models\Libraries\ApprovedOBL;
 use App\Models\Libraries\ApprovedOvertime;
 use App\Models\Libraries\ApprovedWFH;
+use App\Models\Libraries\LateArrivalConsiderationApproval;
+use App\Models\Libraries\LateArrivalConsiderationHist;
 use App\Models\Libraries\LBUsers;
 use App\Models\Libraries\LeaveHist;
 use App\Models\Libraries\LogsEncoders;
@@ -120,7 +122,7 @@ class LVOBOTWFHCtrl extends Controller
             'employee' => null,
         ];
 
-        $date = new DateTime($request->first_date);
+        $date = new DateTime(date('Y-m-d', strtotime(str_replace([':AM', ':PM'], ['', ''], $request->first_date))));
         $date->modify('+1 month');
 
         $month = $date->format('F'); // Get the full month name
@@ -175,6 +177,7 @@ class LVOBOTWFHCtrl extends Controller
             'CRD' => (object) ['hist' => ApprovedCRD::class, 'approved' => ApprovedCRD::class],
             'OBL' => (object) ['hist' => ApprovedOBL::class, 'approved' => ApprovedOBL::class],
             'WFH' => (object) ['hist' => WFHApplications::class, 'approved' => ApprovedWFH::class],
+            'LTCONSIDERATION' => (object) ['hist' => LateArrivalConsiderationHist::class, 'approved' => LateArrivalConsiderationHist::class],
         ];
 
         $approvedModel = $tables[$request->type]->approved;
@@ -217,6 +220,10 @@ class LVOBOTWFHCtrl extends Controller
                         'query' => "LEFT(Projcode, ?) = ? AND CAST(trdate as date) = ?",
                         'params' => [strlen(trim($hist_data?->EmpId)), trim($hist_data?->EmpId), $hist_data?->wfhDate]
                     ],
+                    'LTCONSIDERATION' => [
+                        'query' => "EmpID = ? AND CAST(trdate as date) = ?",
+                        'params' => [$hist_data?->EmpId, $hist_data?->trdate]
+                    ]
                 ];
 
                 $forwardingAppr = (array) [
@@ -226,15 +233,16 @@ class LVOBOTWFHCtrl extends Controller
                     'UT' => UTApproval::class,
                     'CRD' => CRDApproval::class,
                     'WFH' => WFHApproval::class,
+                    'LTCONSIDERATION' => LateArrivalConsiderationApproval::class
                 ];
 
                 $forwardingTable = $forwardingAppr[$request->type];
 
-                if (in_array($request->type, (array) ['LV', 'OBT', 'OT', 'WFH'])) {
+                if (in_array($request->type, (array) ['LV', 'OBT', 'OT', 'WFH', 'LTCONSIDERATION'])) {
                     $approvedModel::whereRaw($query[$request->type]['query'], $query[$request->type]['params'])->update(['is_deleted' => 1]);
                 }
 
-                if (in_array($request->type, (array) ['LV', 'OBT', 'OT', 'WFH', 'UT', 'CRD'])) {
+                if (in_array($request->type, (array) ['LV', 'OBT', 'OT', 'WFH', 'UT', 'CRD', 'LTCONSIDERATION'])) {
                     $forwardingTable::where('RecordNo', '=', $request->RecordNo)->delete();
                 }
 
@@ -274,6 +282,7 @@ class LVOBOTWFHCtrl extends Controller
             'CRD' => "tLBT_CdrHist",
             'OBL' => "tLBT_ObLunch",
             'WFH' => "tLBT_WfhHist",
+            'LTCONSIDERATION' => "tLBT_LateArrivalConsideration",
         ];
 
         $col_names = (array) [
@@ -284,6 +293,7 @@ class LVOBOTWFHCtrl extends Controller
             'CRD' => "EmpId, CAST(Date1 as DATE) as first_date, CAST(Date2 as DATE) as second_date, Reason as particulars",
             'OBL' => "EmpId, CAST(OBDate as DATE) as first_date, CAST(OBDate as DATE) as second_date, Purpose as particulars",
             'WFH' => "EmpId, CAST(StartTime as DATE) as first_date, CAST(EndTime as DATE) as second_date, Reason as particulars",
+            'LTCONSIDERATION' => "EmpId, CAST(trdate as DATE) as first_date, CAST(trdate as DATE) as second_date, reason as particulars",
         ];
 
         $where_param = (array) [
@@ -294,6 +304,7 @@ class LVOBOTWFHCtrl extends Controller
             'CRD' => "Date1",
             'OBL' => "OBDate",
             'WFH' => "StartTime",
+            'LTCONSIDERATION' => "trdate",
         ];
 
         $data = DB::connection('sqlsrv')
@@ -462,6 +473,7 @@ class LVOBOTWFHCtrl extends Controller
             'CRD' => (object) ['hist' => ApprovedCRD::class],
             'OBL' => (object) ['hist' => ApprovedOBL::class],
             'WFH' => (object) ['hist' => WFHApplications::class],
+            'LTCONSIDERATION' => (object) ['hist' => LateArrivalConsiderationHist::class],
         ];
 
         $where_param = (array) [
@@ -472,6 +484,7 @@ class LVOBOTWFHCtrl extends Controller
             'CRD' => "Date1",
             'OBL' => "OBDate",
             'WFH' => "StartTime",
+            'LTCONSIDERATION' => "trdate",
         ];
 
         $histModel = $tables[$request->type]->hist;
@@ -538,6 +551,11 @@ class LVOBOTWFHCtrl extends Controller
             'Reason' => ['required'],
             'Projcode' => ['required'],
         ],
+        'LTCONSIDERATION' => [
+            'EmpId' => ['required'],
+            'trdate' => ['required'],
+            'reason' => ['required'],
+        ],
     ];
 
     protected $filingMessages = [
@@ -593,6 +611,11 @@ class LVOBOTWFHCtrl extends Controller
             'Reason.required' => 'Reason for WFH is required.',
             'Projcode.required' => 'Project code is required.',
         ],
+        'LTCONSIDERATION' => [
+            'EmpId.required' => 'Employee ID is required.',
+            'trdate.required' => 'Transaction date is required.',
+            'reason.required' => 'Reason for late arrival consideration is required.',
+        ],
     ];
 
     public function checkIfForDA(Request $request)
@@ -616,6 +639,10 @@ class LVOBOTWFHCtrl extends Controller
             'WFH' => (array) ['first_date' => 'StartTime', 'second_date' => 'EndTime'],
             'LV' => (array) ['first_date' => 'StartDate', 'second_date' => 'EndDate']
         ];
+
+        if (!isset($types[$request->type])) {
+            return response()->json([], 200);
+        }
 
         if (in_array($request->type, ['OBT', 'OT', 'UT', 'CRD', 'OBL', 'WFH', 'LV'])) {
             $start_col = $types[$request->type]['first_date'];
@@ -736,6 +763,7 @@ class LVOBOTWFHCtrl extends Controller
             'CRD' => "Date1",
             'OBL' => "OBDate",
             'WFH' => "StartTime",
+            'LTCONSIDERATION' => 'trdate',
         ];
 
         $pay_month = date('Y-m-01', strtotime('+1 month', strtotime($columns_to_utilize[$request->type])));
@@ -821,6 +849,7 @@ class LVOBOTWFHCtrl extends Controller
                     'CRD' => ApprovedCRD::class,
                     'OBL' => ApprovedOBL::class,
                     'WFH' => WFHApplications::class,
+                    'LTCONSIDERATION' => LateArrivalConsiderationHist::class,
                 ],
                 'approval' => (array)    [
                     'LV' => LeaveApproval::class,
@@ -830,6 +859,7 @@ class LVOBOTWFHCtrl extends Controller
                     'UT' => UTApproval::class,
                     'CRD' => CRDApproval::class,
                     'WFH' => WFHApproval::class,
+                    'LTCONSIDERATION' => LateArrivalConsiderationApproval::class,
                 ],
             ];
 
@@ -965,6 +995,7 @@ class LVOBOTWFHCtrl extends Controller
             'UT' => 'UtDate',
             'CRD' => 'Date1',
             'OBL' => 'OBDate',
+            'LTCONSIDERATION' => 'trdate',
         ];
 
         $tables = (array) [
@@ -975,6 +1006,7 @@ class LVOBOTWFHCtrl extends Controller
             'CRD' => ApprovedCRD::class,
             'OBL' => ApprovedOBL::class,
             'WFH' => WFHApplications::class,
+            'LTCONSIDERATION' => LateArrivalConsiderationHist::class,
         ];
 
         if (!isset($tables[$data->type])) {
