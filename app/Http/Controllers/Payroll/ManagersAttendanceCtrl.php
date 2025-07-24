@@ -249,7 +249,7 @@ class ManagersAttendanceCtrl extends Controller
                 //empty DTR Final
                 if (empty($emp)) {
                     //hr is not finished in finalizing dtr (optional)
-                    return response()->json(['message' => 'There are no finalized time logs yet!'], 400);
+                    continue;
                 }
 
                 //if dtr final has entries then loop through each individual employee
@@ -274,8 +274,6 @@ class ManagersAttendanceCtrl extends Controller
                     ];
 
                     $this->computeManagersData($final_data, $employee_details, $date_details, $final_array, $total_array);
-
-
 
                     ManagerAttendanceSummary::updateOrCreate(['uid' => $attendance->uid], $total_array);
                 }
