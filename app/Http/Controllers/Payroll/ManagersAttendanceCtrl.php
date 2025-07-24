@@ -946,13 +946,23 @@ class ManagersAttendanceCtrl extends Controller
                             $param_hour = 4;
                             $total_sample_rendered = $this->getTotalHours($ob_time1, $out);
 
-                            if (($total_sample_rendered->format('%h')) > $param_hour) {
-                                $total_hours = $this->getTotalHours($ob_time1, $out);
-                                $rendered_hours =  $total_hours->format('%h') * 60 + $total_hours->format('%i');
-                            } else {
-                                $total_hours = $this->getTotalHours($in, $ob_time2);
-                                $rendered_hours =  $total_hours->format('%h') * 60 + $total_hours->format('%i');
-                            }
+                            $logs_with_ob = (array) [
+                                min($filtered_logs),
+                                max($filtered_logs),
+                                $ob_time1,
+                                $ob_time2,
+                            ];
+
+                            $filtered_logs = array_filter($logs_with_ob);
+                            $total_hours = $this->getTotalHours(min($filtered_logs), max($filtered_logs));
+                            $rendered_hours = ($total_hours->format('%h') * 60) + $total_hours->format('%i');
+                            // if (($total_sample_rendered->format('%h')) > $param_hour) {
+                            //     $total_hours = $this->getTotalHours($ob_time1, $out);
+                            //     $rendered_hours = $total_hours->format('%h') * 60 + $total_hours->format('%i');
+                            // } else {
+                            //     $total_hours = $this->getTotalHours($in, $ob_time2);
+                            //     $rendered_hours = $total_hours->format('%h') * 60 + $total_hours->format('%i');
+                            // }
                         }
                     }
                 }
@@ -990,7 +1000,7 @@ class ManagersAttendanceCtrl extends Controller
                     $rendered_hours =  $total_hours * 60;
                 } elseif ($value['ob'] == .5) {
                     $total_hours = $this->getTotalHours($ob_time1, $ob_time2);
-                    $rendered_hours =  ($total_hours->format('%h') * 60) + $total_hours->format('%i');
+                    $rendered_hours = ($total_hours->format('%h') * 60) + $total_hours->format('%i');
                 }
             } else {
                 $rendered_hours = (count($filtered_logs) === 0) ? 0 : $rendered_hours;
@@ -1055,7 +1065,7 @@ class ManagersAttendanceCtrl extends Controller
                 }
             }
 
-            if ($value['sl'] > 0 || $value['vl'] > 0 || $value['ob'] > 0 || $value['hol'] > 0 || $value['wfh'] == 1 || $value['el'] > 0 || $value['ml'] > 0 || $value['pl'] > 0 || $value['bl'] > 0) {
+            if ($value['sl'] > 0 || $value['vl'] > 0 || $value['hol'] > 0 || $value['wfh'] == 1 || $value['el'] > 0 || $value['ml'] > 0 || $value['pl'] > 0 || $value['bl'] > 0) {
                 $lost_hours = 0;
             }
 

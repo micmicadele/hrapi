@@ -215,7 +215,7 @@
                     <td width='5mm' style="text-align:left; padding:10px;  ">
                         :</td>
                     <td width='100mm' style="text-align:left; padding:10px;  ">
-                        {{ $details->EstNoDays }}
+                        {{ is_int(intval($details->EstNoDays)) ? intval($details->EstNoDays) : number_format($details->EstNoDays, 1) }}
                     </td>
                 </tr>
             </table>
