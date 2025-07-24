@@ -1075,7 +1075,7 @@ class ComputationCtrl extends Controller
 
             foreach ($dtr_details as $value) {
                 $employee_details = $data_fetch->getEmployeeInformation($employee_id)->getData();
-                $early_dismissal = $data_fetch->getEarlyDismissal($value['trdate'], $employee_details->EmpID);
+                $early_dismissal = $data_fetch->getDismissal($value['trdate'], $employee_details->Division);
                 $rendered_logs = $data_fetch->getRenderedLogs($value['trdate'], $employee_details);
                 $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, $rendered_logs['dtr_info']);
                 $filed_business_lunch = $data_fetch->getBusinessLunch($value['trdate'], $employee_details->EmpID);
