@@ -1089,7 +1089,7 @@ class LVOBOTWFHCtrl extends Controller
             ];
 
             $pdf = Pdf::loadView('Reports.LVOBOTWFH.print-obt', ['employee_details' => $employee_details, 'details' => $ob_data, 'signatories' => $signatories])->setPaper('letter', 'portrait');
-            return $pdf->stream('OfficialBusinessTrip#_' . $recordNo . '_EmpID#_' . $ob_data->EmpId . '.pdf');
+            return $pdf->stream('OfficialBusinessTrip_' . $recordNo . '_EmpID_' . $ob_data->EmpId . '.pdf');
         } catch (\Exception $e) {
             return response()->json(['message' => 'Something went wrong, ' . $e->getMessage()], 400);
         }
