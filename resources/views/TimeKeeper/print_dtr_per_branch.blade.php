@@ -37,221 +37,235 @@
 
 @php
 
-$company_logos = (array) [
-'EGMPC' => 'eg_logo.png',
-'CREMATORY' => 'ecc_logo.png',
-'MORTUARY' => 'chapels.png',
-'VENTURES' => 'batven.png',
-'KIA' => 'primelegacy.png',
-'GARDEN' => '',
-];
+    $company_logos = (array) [
+        'EGMPC' => 'eg_logo.png',
+        'CREMATORY' => 'ecc_logo.png',
+        'MORTUARY' => 'chapels.png',
+        'VENTURES' => 'batven.png',
+        'KIA' => 'primelegacy.png',
+        'GARDEN' => '',
+    ];
 
 @endphp
 
 <body>
-    @foreach($main as $key => $main_data)
-    <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
+    @foreach ($main as $key => $main_data)
+        <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
 
-        @php
-        // initialize
-        date_default_timezone_set('Asia/Hong_Kong');
-        $head = $main_data['head'];
-        $data = $main_data['data'];
-        @endphp
-        <!-- Define header and footer blocks before your content -->
-        <header>
-            <div
-                style='color:#222222; text-align:left; position:absolute; width:191mm; height:7mm; left:14mm; top:0mm; border:solid 0px; background:lightgray; font-size:17px;'>
-                <b>&nbsp; DAILY TIME RECORD - PER BRANCH</b>
-            </div>
-            <div style='position:absolute; width:14mm; height:7mm; left:0mm; top:0mm; background:#A7A7A7; '>
-            </div>
+            @php
+                // initialize
+                date_default_timezone_set('Asia/Hong_Kong');
+                $head = $main_data['head'];
+                $data = $main_data['data'];
+            @endphp
+            <!-- Define header and footer blocks before your content -->
+            <header>
+                <div
+                    style='color:#222222; text-align:left; position:absolute; width:191mm; height:7mm; left:14mm; top:0mm; border:solid 0px; background:lightgray; font-size:17px;'>
+                    <b>&nbsp; DAILY TIME RECORD - PER BRANCH</b>
+                </div>
+                <div style='position:absolute; width:14mm; height:7mm; left:0mm; top:0mm; background:#A7A7A7; '>
+                </div>
 
-            {{-- left side --}}
-            <div style='position:absolute; left:2mm; top:7mm; font-size:18px;'>
-                <img style="margin: 2px;" src={{ $company_logos[$head->Company] }} height="50" />
-            </div>
+                {{-- left side --}}
+                <div style='position:absolute; left:2mm; top:7mm; font-size:18px;'>
+                    <img style="margin: 2px;" src={{ $company_logos[$head->Company] }} height="50" />
+                </div>
 
 
-            {{-- right side --}}
-            <div style='position:absolute; right:2mm; top:12mm; font-size:12px;'>
-                <strong>{{ strtoupper($head->Division) }}</strong>
-            </div>
+                {{-- right side --}}
+                <div style='position:absolute; right:2mm; top:12mm; font-size:12px;'>
+                    <strong>{{ strtoupper($head->Division) }}</strong>
+                </div>
 
-            <div style='position:absolute; width:205mm; height:7mm; left:0mm; top:20mm;'>
-                <table cellspacing='0' cellpadding='0' style='font-size:11px;' width="100%">
-                    <tr>
-                        <td width="13mm">ID</td>
-                        <td width="2mm">:</td>
-                        <td width="55mm" style="font-weight:bold">{{ $head->EmpID }}</td>
-                        <td width="100mm">&nbsp;</td>
-                        <td width="13mm">From</td>
-                        <td width="2mm">:</td>
-                        <td width="15mm" style="font-weight:bold">{{ $head->start_period }}</td>
-                    </tr>
-                    <tr>
-                        <td width="13mm">Name</td>
-                        <td width="2mm">:</td>
-                        <td width="55mm" style="font-weight:bold">{{ $head->Wname }}</td>
-                        <td width="100mm">&nbsp;</td>
-                        <td width="13mm">To</td>
-                        <td width="2mm">:</td>
-                        <td width="15mm" style="font-weight:bold">{{ $head->end_period }}</td>
+                <div style='position:absolute; width:205mm; height:7mm; left:0mm; top:20mm;'>
+                    <table cellspacing='0' cellpadding='0' style='font-size:11px;' width="100%">
+                        <tr>
+                            <td width="13mm">ID</td>
+                            <td width="2mm">:</td>
+                            <td width="55mm" style="font-weight:bold">{{ $head->EmpID }}</td>
+                            <td width="100mm">&nbsp;</td>
+                            <td width="13mm">From</td>
+                            <td width="2mm">:</td>
+                            <td width="15mm" style="font-weight:bold">{{ $head->start_period }}</td>
+                        </tr>
+                        <tr>
+                            <td width="13mm">Name</td>
+                            <td width="2mm">:</td>
+                            <td width="55mm" style="font-weight:bold">{{ $head->Wname }}</td>
+                            <td width="100mm">&nbsp;</td>
+                            <td width="13mm">To</td>
+                            <td width="2mm">:</td>
+                            <td width="15mm" style="font-weight:bold">{{ $head->end_period }}</td>
 
+                        </tr>
+                    </table>
+                </div>
+
+                <div style='position:absolute; width:200mm; height:7mm; left:0mm; top:30mm;'>
+                    <table cellspacing='0' cellpadding='0' style='border:1px solid #7e7e7e; font-size:11px;'
+                        width="100%">
+                        <tr>
+                            <th width="30mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                                align='center' bgcolor='E3E3E3'>
+                                <b>DAY</b>
+                            </th>
+                            <th width="30mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                                align='center' bgcolor='E3E3E3'>
+                                <b>IN</b>
+                            </th>
+                            <th width="30mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                                align='center' bgcolor='E3E3E3'>
+                                <b>OUT</b>
+                            </th>
+                            <th width="30mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                                align='center' bgcolor='E3E3E3'>
+                                <b>IN</b>
+                            </th>
+                            <th width="30mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                                align='center' bgcolor='E3E3E3'>
+                                <b>OUT</b>
+                            </th>
+                            <th width="50mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                                align='center' bgcolor='E3E3E3'>
+                                <b>PARTICULARS</b>
+                            </th>
+                        </tr>
+
+
+                        @foreach ($data->rows as $row)
+                            @php
+
+                                $particulars = '';
+
+                                $wfh = trim($row->wfh);
+
+                                if ($wfh > 0) {
+                                    $particulars = $particulars . ' WFH';
+                                }
+
+                                $late = trim($row->late);
+                                if ($late > 0) {
+                                    $particulars = $particulars . ' Late:' . $late;
+                                }
+
+                                $ut = trim($row->ut);
+                                if ($ut > 0) {
+                                    $particulars = $particulars . ' UT:' . $ut;
+                                }
+
+                                $ot = trim($row->ot);
+                                if ($ot > 0) {
+                                    $particulars = $particulars . ' OT:' . $ot;
+                                }
+                                $vl = trim($row->vl);
+                                if ($vl > 0) {
+                                    $particulars = $particulars . ' VL:' . $vl;
+                                }
+                                $sl = trim($row->sl);
+                                if ($sl > 0) {
+                                    $particulars = $particulars . ' SL:' . $sl;
+                                }
+                                $el = trim($row->el);
+                                if ($el > 0) {
+                                    $particulars = $particulars . ' EL:' . $el;
+                                }
+                                $abs = trim($row->absent);
+                                if ($abs > 0) {
+                                    $particulars = $particulars . ' AWOP:' . $abs;
+                                }
+                                $sus = trim($row->sus);
+                                if ($sus > 0) {
+                                    $particulars = $particulars . ' Suspended';
+                                }
+
+                                $ob = trim($row->ob);
+                                if ($ob > 0) {
+                                    $particulars = $particulars . ' OB';
+                                }
+
+                                $rd = trim($row->is_rest_day);
+                                if ($rd > 0) {
+                                    $particulars = $particulars . ' REST DAY';
+                                }
+
+                                $wsus = trim($row->is_work_sus);
+                                if ($wsus > 0) {
+                                    $particulars = $particulars . ' WORK SUSPENSION';
+                                }
+
+                                $early_dismiss = trim($row->is_early_dismiss);
+                                if ($early_dismiss > 0) {
+                                    $particulars = $particulars . ' EARLY DISMISSAL';
+                                }
+
+                            @endphp
+                            @php
+                                // blue if rd coral if work sus and brown if early dismissal
+                                $style =
+                                    $rd > 0
+                                        ? 'background-color:lightblue;'
+                                        : ($wsus > 0
+                                            ? 'background-color:lightcoral;'
+                                            : ($early_dismiss > 0
+                                                ? 'background-color:burlywood;'
+                                                : ''));
+                            @endphp
+                            <tr style="border:1px solid #A7A7A7; font-weight:bolder; {{ $style }}">
+
+                                <td width="30mm" align="left"
+                                    style="padding-top:1mm; padding-left:1mm; font-size:9px; border:1px solid #A7A7A7;">
+                                    {{ date('m/d-D', strtotime($row->trdate)) }}
+                                </td>
+                                <td width="30mm" align="center"
+                                    style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7">
+                                    {{ $row->in1 ? date('m/d - h:i A', strtotime($row->in1)) : '-- : --' }} <br />
+                                    {{ $row->in1Loc }}
+                                </td>
+                                <td width="30mm" align="center"
+                                    style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
+                                    {{ $row->out1 ? date('m/d - h:i A', strtotime($row->out1)) : '-- : --' }}<br />
+                                    {{ $row->out1Loc }}
+                                </td>
+                                <td width="30mm" align="center"
+                                    style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
+                                    {{ $row->in2 ? date('m/d - h:i A', strtotime($row->in2)) : '-- : --' }}<br />
+                                    {{ $row->in2Loc }}
+                                </td>
+                                <td width="30mm" align="center"
+                                    style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
+                                    {{ $row->out2 ? date('m/d - h:i A', strtotime($row->out2)) : '-- : --' }}<br />
+                                    {{ $row->out2Loc }}
+                                </td>
+                                <td width="50mm" align="left"
+                                    style="padding-top:1mm; padding-left:2mm; font-size:9px; border:1px solid #A7A7A7 ">
+                                    {{ $particulars }}
+                                </td>
+                            </tr>
+                        @endforeach
+                    </table>
+                </div>
+
+            </header>
+
+            <footer>
+                <table class='page_footer' style='width: 100%; font-size:15px; '>
+                    <tr style="border-top: solid 1px #A7A7A7;">
+                        <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
+                        echo date('j-F Y h:i a'); ?> | HRv2
+                                |
+                                DTR - Per Branch</b></td>
+                        <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
+                                data-total-pages={{ count($main) }}></strong>
+                        </td>
                     </tr>
                 </table>
-            </div>
+            </footer>
 
-            <div style='position:absolute; width:200mm; height:7mm; left:0mm; top:30mm;'>
-                <table cellspacing='0' cellpadding='0' style='border:1px solid #7e7e7e; font-size:11px;' width="100%">
-                    <tr>
-                        <th width="30mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
-                            align='center' bgcolor='E3E3E3'>
-                            <b>DAY</b>
-                        </th>
-                        <th width="30mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
-                            align='center' bgcolor='E3E3E3'>
-                            <b>IN</b>
-                        </th>
-                        <th width="30mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
-                            align='center' bgcolor='E3E3E3'>
-                            <b>OUT</b>
-                        </th>
-                        <th width="30mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
-                            align='center' bgcolor='E3E3E3'>
-                            <b>IN</b>
-                        </th>
-                        <th width="30mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
-                            align='center' bgcolor='E3E3E3'>
-                            <b>OUT</b>
-                        </th>
-                           <th width="50mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
-                            align='center' bgcolor='E3E3E3'>
-                            <b>PARTICULARS</b>
-                        </th>
-                    </tr>
-
-                  
-                    @foreach($data->rows as $row) 
-
-                    @php 
-
-                    $particulars = '';
-
-                    $wfh = trim($row->wfh);
-
-                        if ($wfh > 0) {
-                            $particulars = $particulars . " WFH";
-                        }
-
-                        $late = trim($row->late);
-                        if ($late > 0) {
-                            $particulars = $particulars . " Late:" . $late;
-                        }
-
-                        $ut = trim($row->ut);
-                        if ($ut > 0) {
-                            $particulars = $particulars . " UT:" . $ut;
-                        }
-
-                        $ot = trim($row->ot);
-                        if ($ot > 0) {
-                            $particulars = $particulars . " OT:" . $ot;
-                        }
-                        $vl = trim($row->vl);
-                        if ($vl > 0) {
-                            $particulars = $particulars . " VL:" . $vl;
-                        }
-                        $sl = trim($row->sl);
-                        if ($sl > 0) {
-                            $particulars = $particulars . " SL:" . $sl;
-                        }
-                        $el = trim($row->el);
-                        if ($el > 0) {
-                            $particulars = $particulars . " EL:" . $el;
-                        }
-                        $abs = trim($row->absent);
-                        if ($abs > 0) {
-                            $particulars = $particulars . " AWOP:" . $abs;
-                        }
-                        $sus = trim($row->sus);
-                        if ($sus > 0) {
-                            $particulars = $particulars . " Suspended";
-                        }
-
-                        $ob = trim($row->ob);
-                        if ($ob > 0) {
-                            $particulars = $particulars . " OB";
-                        }
-
-                         $rd = trim($row->is_rest_day);
-                        if ($rd > 0) {
-                            $particulars = $particulars . " REST DAY";
-                        }
-
-                        $wsus = trim($row->is_work_sus);
-                        if ($wsus > 0) {
-                            $particulars = $particulars . " WORK SUSPENSION";
-                        }
-                        
-                    @endphp
-                         @php
-                        $style = $rd > 0 ? 'background-color:lightblue;' :  (($wsus > 0 ) ? 'background-color:lightcoral;' : '');
-                    @endphp
-                    <tr style="border:1px solid #A7A7A7; font-weight:bolder; {{ $style }}">
-
-                        <td width="30mm" align="left"
-                            style="padding-top:1mm; padding-left:1mm; font-size:9px; border:1px solid #A7A7A7;">
-                                   {{ date('m/d-D', strtotime($row->trdate)) }}
-                        </td>
-                        <td width="30mm" align="center"
-                            style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7">
-                             {{ $row->in1 ? date('m/d - h:i A', strtotime($row->in1)) : '-- : --' }} <br/>
-                             {{ $row->in1Loc }}
-                        </td>
-                        <td width="30mm" align="center"
-                            style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
-                             {{ $row->out1 ? date('m/d - h:i A', strtotime($row->out1)) : '-- : --' }}<br/>
-                             {{ $row->out1Loc }}
-                        </td>
-                        <td width="30mm" align="center"
-                            style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
-                             {{ $row->in2 ? date('m/d - h:i A', strtotime($row->in2)) : '-- : --' }}<br/>
-                             {{ $row->in2Loc }}
-                        </td>
-                        <td width="30mm" align="center"
-                            style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
-                               {{ $row->out2 ? date('m/d - h:i A', strtotime($row->out2)) : '-- : --' }}<br/>
-                             {{ $row->out2Loc }}
-                        </td>
-                      <td width="50mm" align="left"
-                            style="padding-top:1mm; padding-left:2mm; font-size:9px; border:1px solid #A7A7A7 ">
-                            {{ $particulars }}
-                        </td>
-                    </tr>
-                    @endforeach
-                </table>
-            </div>
-
-        </header>
-
-        <footer>
-            <table class='page_footer' style='width: 100%; font-size:15px; '>
-                <tr style="border-top: solid 1px #A7A7A7;">
-                    <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
-                                                                                            echo date('j-F Y h:i a'); ?> | HRv2 |
-                            DTR - Per Branch</b></td>
-                    <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
-                            data-total-pages={{ count($main) }}></strong>
-                    </td>
-                </tr>
-            </table>
-        </footer>
-
-        @if ($key < count($main) && $key +1 != count($main))
-            <div style="page-break-after:always;"></div>
-        @endif
-    </page>
+            @if ($key < count($main) && $key + 1 != count($main))
+                <div style="page-break-after:always;"></div>
+            @endif
+        </page>
     @endforeach
 </body>
 
