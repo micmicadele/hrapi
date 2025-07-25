@@ -482,6 +482,7 @@ class StaffSchedulingCtrl extends Controller
                     'Data' => 'required',
                     'action' => 'required',
                 ]);
+                $location = last(explode(' - ',  $value['division']));
 
                 $location = last(explode(' - ', $value['division']));
 
