@@ -333,7 +333,6 @@ class ComputationCtrl extends Controller
                 // not just check schedule if next dayout, also check if rendered logs is nextday out
                 $nextday_rendered_out = $required_logs['min_and_max_logs']['max'] && $required_logs['min_and_max_logs']['max']->format('Y-m-d') != $tr_date;
 
-
                 //filings, holidays, dismissals, adjustments etc
                 $early_dismissal = $data_fetch->getDismissal($tr_date, $employee_details->Division);
                 $holiday = $data_fetch->getHoliday($tr_date, $employee_details->Division);
@@ -365,7 +364,6 @@ class ComputationCtrl extends Controller
                     'el' => $total_emergency_leave,
                 ];
 
-
                 //computations
                 $overtime = $this->computeOverTime($tr_date, $required_logs, $rendered_logs, $filed_ob, $holiday['is_holiday'], $filed_ot, $filed_wfh, $employee_details, $ee_leave);
                 $overtime_code = ($overtime > 0) ? $data_fetch->getOTCodes($required_logs, $holiday) : 0;
@@ -377,7 +375,6 @@ class ComputationCtrl extends Controller
                 $night_differential = $this->computeNightDiff($tr_date, $employee_details, $rendered_logs, $required_logs, $filed_ob, $filed_ot_desc_nd, $holiday['is_holiday'], $isFlexi);
 
                 $total_hours_rendered = $this->getTotalHours($rendered_logs['min_and_max_logs']);
-
 
                 //OBT SL VL EL
                 $obt = $data_fetch->computeBusinessTrip($employee_details, $filed_ob, $rendered_logs, $tr_date);
@@ -399,6 +396,10 @@ class ComputationCtrl extends Controller
 
                 //absent
                 $absent = $this->computeAbsent($tr_date, $employee_details, $required_logs, $rendered_logs, $filed_time_adjustment, $rendered_suspension, $isFlexi, $holiday['is_holiday'], $filed_ob, $filed_ot);
+
+                if (trim($employee_details->eStatus) === 'Probationary') {
+                    $bereavement_leave = 0;
+                }
 
                 $noVL = 0;
                 $noEL = 0;
