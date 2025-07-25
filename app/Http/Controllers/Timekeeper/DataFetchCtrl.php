@@ -102,6 +102,7 @@ class DataFetchCtrl extends Controller
             'tEmployee.Sex',
             'tEmployee.TimeID',
             'tEmployee.PayFreq',
+            'tEmployee.eStatus',
             'tEmployee.img_src',
             DB::raw('SUM(hr_tbl_leavehist.slbalance) as SL'),
             DB::raw('SUM(hr_tbl_leavehist.vlbalance) as VL'),
@@ -126,6 +127,7 @@ class DataFetchCtrl extends Controller
                 'tEmployee.PayFreq',
                 'lbBranch.BrCode',
                 'lbBranch.Company',
+                'tEmployee.eStatus',
                 'tEmployee.img_src'
             )
             ->where('tEmployee.EmpID', '=', $employee_id)
