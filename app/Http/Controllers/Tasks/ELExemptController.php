@@ -44,7 +44,7 @@ class ELExemptController extends Controller
         $validation = Validator::make($request->all(), $this->rules, $this->messages);
 
         if ($validation->fails()) {
-            return response()->json($validation->errors()->first(), 422);
+            return response()->json(['message' => $validation->errors()->first()], 422);
         }
 
         if (new DateTime($request->fromDate) > new DateTime($request->toDate)) {
