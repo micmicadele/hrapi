@@ -499,9 +499,9 @@ class ComputationCtrl extends Controller
                     }
                 }
 
-                if ($total_vacation_leave <= 0 || $emergency_leave > 0) {
+                if ($total_vacation_leave <= 0 || $emergency_leave >= 0.5) {
                     $vacation_leave = 0;
-                } elseif ($total_vacation_leave == 0.5 && $vacation_leave > 0) {
+                } elseif ($total_vacation_leave == 0.5 && $vacation_leave >= 0.5) {
                     $vacation_leave = 0.5;
                 }
 
@@ -661,7 +661,7 @@ class ComputationCtrl extends Controller
                         if ($$leave_type == $absent) {
                             $absent = 0;
                         } elseif ($$leave_type > 0) {
-                            if ($$leave_type > $absent) {
+                            if ($$leave_type >= $absent) {
                                 $$leave_type = $absent;
                                 $absent = 0;
                             } else {
