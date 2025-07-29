@@ -76,7 +76,7 @@ class ELExemptController extends Controller
             return response()->json(['message' => 'Exemption created successfully.'], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['error' => 'Failed to create exemption: ' . $e->getMessage()], 500);
+            return response()->json(['message' => 'Failed to create exemption: ' . $e->getMessage()], 500);
         }
     }
 
