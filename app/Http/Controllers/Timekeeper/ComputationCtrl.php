@@ -279,7 +279,7 @@ class ComputationCtrl extends Controller
             }
 
             //get total credits remaining
-            $total_emergency_leave = (float) $data_fetch->getTotalEL($employee_id, $start_period->format('Y-m-d'));
+            $total_emergency_leave = (float) $data_fetch->getTotalEL($employee_id, $start_period->format('Y-m-d'), $employee_details->Division);
             $total_vacation_leave = (float) $employee_details->VL;
             $total_sick_leave = (float) $employee_details->SL;
 
@@ -399,6 +399,14 @@ class ComputationCtrl extends Controller
 
                 if (trim($employee_details->eStatus) === 'Probationary') {
                     $bereavement_leave = 0;
+                }
+
+                //if with profiled el exemption
+                $leaveIsExempted = $data_fetch->isExempted($employee_details->Division, $tr_date);
+
+                if ($leaveIsExempted) {
+                    $vacation_leave = $emergency_leave;
+                    $emergency_leave = 0;
                 }
 
                 $noVL = 0;
@@ -551,7 +559,6 @@ class ComputationCtrl extends Controller
 
                     if ($undertime > 120 && $absent <= 0.5) {
                         $absent += 0.5;
-
                         $undertime = 0;
                     }
 
@@ -566,6 +573,7 @@ class ComputationCtrl extends Controller
 
                     if ($absent >= 1 && $total_hours_rendered >= 3) {
                         $absent = 0.5;
+                        $undertime = 0;
                     }
                 }
 

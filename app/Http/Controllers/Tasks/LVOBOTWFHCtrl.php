@@ -33,6 +33,7 @@ use App\Models\Reports\OTApproval;
 use App\Models\Reports\UTApproval;
 use App\Models\Reports\WFHApproval;
 use App\Models\Tasks\EmployeeEnrollment;
+use App\Models\Tasks\ELExempt;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
 use Illuminate\Database\QueryException;
@@ -274,6 +275,14 @@ class LVOBOTWFHCtrl extends Controller
 
     public function getFiledApplication($data)
     {
+        $get_ee_details = EmployeeInformation::select('EmpID', 'Wname', 'Division')
+            ->where('EmpID', '=', $data?->Employee)
+            ->first();
+
+        if (empty($get_ee_details)) {
+            return response()->json(['message' => 'Employee does not exist found, please try again.'], 400);
+        }
+
         $tables = (array) [
             'LV' => "tLBT_LvHist",
             'OBT' => "tLBT_ObHist",
@@ -307,7 +316,7 @@ class LVOBOTWFHCtrl extends Controller
             'LTCONSIDERATION' => "trdate",
         ];
 
-        $data = DB::connection('sqlsrv')
+        $final_data = DB::connection('sqlsrv')
             ->table($tables[$data?->Type])
             ->selectRaw("RecordNo, DateFiled as date_filed," . $col_names[$data?->Type] . ",CONCAT(Approved1, ' | ', CAST(appr1date as DATE)) as first_approver, CONCAT(Approved2, ' | ', CAST(appr2date as DATE)) as second_approver, CONCAT(Approved3, ' | ', CAST(appr3date as DATE)) as third_approver, CONCAT(Approved4, ' | ', CAST(appr4date as DATE)) as fourth_approver, CONCAT(Approved5, ' | ', CAST(appr5date as DATE)) as fifth_approver, FinalStatus as status, COALESCE(is_deleted,0) as is_deleted")
             ->where('EmpId', '=', $data?->Employee)
@@ -315,7 +324,31 @@ class LVOBOTWFHCtrl extends Controller
             ->orderBy('DateFiled', 'asc')
             ->get();
 
-        return $data;
+        //check leave if emergency leave and if in el exemption
+        if ($data?->Type == 'LV') {
+            $division = trim($get_ee_details->Division);
+
+            foreach ($final_data as $key => &$value) {
+                if (str_contains(trim($value->particulars), 'EL')) {
+                    //check ELExempt if the first_date is between the start and end date from el
+                    $first_date = new DateTime(str_replace([':AM', ':PM'], ['', ''], $value->first_date));
+
+                    $is_exempted = ELExempt::where('status', '=', 0)
+                        ->whereRaw('? between CAST(fromDate AS DATE) and CAST(toDate AS DATE)', [$first_date->format('Y-m-d')])
+                        ->where(function ($query) use ($division) {
+                            $query->where('divisions', '=', $division)
+                                ->orWhere('divisions', '=', 'All');
+                        })
+                        ->first();
+
+                    if (!empty($is_exempted)) {
+                        $value->particulars = str_replace('EL', '(EL) - Exempted (Paid)', $value->particulars);
+                    }
+                }
+            }
+        }
+
+        return $final_data;
     }
 
     public function print(string $params)
@@ -691,26 +724,28 @@ class LVOBOTWFHCtrl extends Controller
 
             //check if el and sl is filed upon return to office
             if ($leave_type == 'EL' || $leave_type == 'SL') {
-                $last_work_date = TDTRBranch::select('trdate')
+                $leave_end_date = date('Y-m-d', strtotime($request->EndDate));
+
+                // Look for the first day the employee returned to work after the leave
+                $rto_date_record = TDTRBranch::select('trdate')
                     ->where('empid', $request->EmpId)
-                    ->where('trdate', '<=', date('Y-m-d', strtotime($request->StartDate)))
-                    ->whereNotNull('in1') // Employee was present
-                    ->orderBy('trdate', 'desc')
+                    ->where('trdate', '>', $leave_end_date)
+                    ->whereNotNull('in1') // Employee was present (returned)
+                    ->orderBy('trdate', 'asc')
                     ->first();
 
-                if ($last_work_date) {
-                    $rto_date = new DateTime($last_work_date->trdate);  // Return to Office date
+                if ($rto_date_record) {
+                    $rto_date = new DateTime($rto_date_record->trdate); // First return-to-office date
 
-                    $diff_days = $rto_date->diff($filed_date)->days;
-
-                    // Check if StartDate is after the RTO (to ensure they already came back)
-                    if (($request->StartDate > $last_work_date->trdate) && $diff_days >= 1) {
+                    // Late if they returned to work and filed the leave after that
+                    if ($filed_date > $rto_date) {
                         return response()->json([
                             'message' => 'This application is subject to disciplinary action: late filing.'
                         ], 400);
                     }
                 }
             }
+
 
             //check if vl is >= 3 days before avail date
             if ($leave_type == 'VL') {

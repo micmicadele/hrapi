@@ -67,6 +67,7 @@ use App\Http\Controllers\Tasks\TrainingAndEvaluation;
 use App\Http\Controllers\Timekeeper\UtilityCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Http\Controllers\Library\EarlyDismissalController;
+use App\Http\Controllers\Tasks\ELExemptController;
 use Illuminate\Support\Facades\Route;
 
 // Get Menu
@@ -444,6 +445,17 @@ Route::group(
 
 //applicant monitoring
 Route::resource('tasks/applicants', ApplicantCtrl::class);
+
+//el exemption
+Route::group(
+    ['prefix' => 'tasks/el-exemption'],
+    function () {
+        Route::get('/show/{id}', [ELExemptController::class, 'show']);
+        Route::get('/', [ELExemptController::class, 'index']);
+        Route::post('/save', [ELExemptController::class, 'store']);
+        Route::patch('/cancel/{id}/{UserID}', [ELExemptController::class, 'cancel']);
+    }
+);
 
 //AL
 Route::group(

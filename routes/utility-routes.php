@@ -62,7 +62,7 @@ Route::group(
             ['prefix' => '/dtr-extraction'],
             function () {
                 Route::get('/calculate/{employee_id}/{month}/{year}/{UserID}', [ComputationCtrl::class, 'processDTR']);
-                Route::get('/getTotalEL/{employee_id}/{start_date}', [DataFetchCtrl::class, 'getTotalEL']);
+                Route::get('/getTotalEL/{employee_id}/{start_date}/{Division}', [DataFetchCtrl::class, 'getTotalEL']);
                 Route::post('/check-unextracted-dtr', [ComputationCtrl::class, 'checkUnextracted']);
                 Route::post('/finalize-dtr', [ComputationCtrl::class, 'finalizeData']);
                 Route::post('/arrange-dtr/{employee_id}/{start_period}/{end_period}', [UtilityCtrl::class, 'arrangeLogs']);
