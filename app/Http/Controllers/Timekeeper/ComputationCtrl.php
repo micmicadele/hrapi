@@ -522,13 +522,13 @@ class ComputationCtrl extends Controller
                         if ((!$vacation_leave == 0 || !$sick_leave == 0 || !$emergency_leave == 0)) {
                             $absent = 0.5;
                         } elseif ($total_vacation_leave >= 0.5 || $total_sick_leave >= 0.5  || $total_emergency_leave < 5) {
-                            if ($vacation_leave >= 0.5 && $absent === 0.5) {
+                            if ($vacation_leave > 0.5 && $absent === 0.5) {
                                 $vacation_leave -= $absent;
                                 $absent = 0;
-                            } elseif ($sick_leave >= 0.5 && $absent === 0.5) {
+                            } elseif ($sick_leave > 0.5 && $absent === 0.5) {
                                 $sick_leave -= $absent;
                                 $absent = 0;
-                            } elseif ($emergency_leave >= 0.5 && $absent === 0.5) {
+                            } elseif ($emergency_leave > 0.5 && $absent === 0.5) {
                                 $emergency_leave -= $absent;
                                 $absent = 0;
                             }
@@ -661,7 +661,7 @@ class ComputationCtrl extends Controller
                         if ($$leave_type == $absent) {
                             $absent = 0;
                         } elseif ($$leave_type > 0) {
-                            if ($$leave_type >= $absent) {
+                            if ($$leave_type > $absent) {
                                 $$leave_type = $absent;
                                 $absent = 0;
                             } else {
