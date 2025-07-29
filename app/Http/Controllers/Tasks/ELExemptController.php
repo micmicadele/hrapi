@@ -130,6 +130,7 @@ class ELExemptController extends Controller
         $status = false;
         $query = ELExempt::where('fromDate', $data['fromDate'])
             ->where('toDate', $data['toDate'])
+            ->where('divisions', $data['divisions'])
             ->where('status', 0);
 
         if ($id) {
