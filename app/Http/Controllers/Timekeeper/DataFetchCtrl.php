@@ -23,6 +23,7 @@ use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Libraries\WorkSuspension;
 use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\TKRemarks;
+use App\Models\Tasks\ELExempt;
 use DateInterval;
 use DatePeriod;
 use DateTime;
@@ -84,6 +85,24 @@ class DataFetchCtrl extends Controller
         return response()->json([]);
     }
 
+    public function isExempted(string $division, $tr_date)
+    {
+        //dates inside are exploded using ','
+        $get_exemptions = ELExempt::where('status', 0)
+            ->whereRaw('? between CAST(fromDate as date) and CAST(toDate as date)', [$tr_date])
+            ->where(function ($query) use ($division) {
+                $query->where('divisions', '=', $division)
+                    ->orWhere('divisions', '=', 'All');
+            })
+            ->first();
+
+        if (empty($get_exemptions)) {
+            return false;
+        }
+
+        return true;
+    }
+
     public function getEmployeeInformation(string $employee_id)
     {
         $helper = new HelpersCtrl();
@@ -102,6 +121,7 @@ class DataFetchCtrl extends Controller
             'tEmployee.Sex',
             'tEmployee.TimeID',
             'tEmployee.PayFreq',
+            'tEmployee.eStatus',
             'tEmployee.img_src',
             DB::raw('SUM(hr_tbl_leavehist.slbalance) as SL'),
             DB::raw('SUM(hr_tbl_leavehist.vlbalance) as VL'),
@@ -126,6 +146,7 @@ class DataFetchCtrl extends Controller
                 'tEmployee.PayFreq',
                 'lbBranch.BrCode',
                 'lbBranch.Company',
+                'tEmployee.eStatus',
                 'tEmployee.img_src'
             )
             ->where('tEmployee.EmpID', '=', $employee_id)
@@ -414,7 +435,7 @@ class DataFetchCtrl extends Controller
         return $WFH;
     }
 
-    public function getTotalEL(string $employee_id, string $start_date)
+    public function getTotalEL(string $employee_id, string $start_date, string $division)
     {
         $date = new DateTime($start_date);
         $year = $date->format('Y');
@@ -434,6 +455,21 @@ class DataFetchCtrl extends Controller
             foreach ($leave as $lv) {
                 $start_period = new DateTime($lv['dFrom']);
                 $end_period = new DateTime($lv['dTo']);
+
+                $date_of_exempt = $start_period;
+                //check if exempted
+                $exempted = ELExempt::where('status', 0)
+                    ->whereRaw('? between CAST(fromDate AS DATE) and CAST(toDate AS DATE)', [$date_of_exempt->format('Y-m-d')])
+                    ->where(function ($query) use ($division) {
+                        $query->where('divisions', '=', $division)
+                            ->orWhere('divisions', '=', 'All');
+                    })
+                    ->first();
+
+                //if exempted, skip counting
+                if (!empty($exempted)) {
+                    continue;
+                }
 
                 //loopable date range
                 $days = new DatePeriod(
@@ -531,6 +567,7 @@ class DataFetchCtrl extends Controller
                 $query->where('branch', '=', null)
                     ->orWhere('branch', '=', $division);
             })
+            ->where('status', '=', 0)
             ->first();
 
         return $work_sus;
@@ -591,7 +628,6 @@ class DataFetchCtrl extends Controller
                 ]];
             }
         }
-
 
         $requiredLogs['LOG1'] = (is_null($schedule->in1) || empty($schedule->in1)) ? null : new DateTime($schedule->in1);
         $requiredLogs['LOG2'] = (is_null($schedule->out1) || empty($schedule->out1)) ? null : new DateTime($schedule->out1);

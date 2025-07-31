@@ -279,7 +279,7 @@ class ComputationCtrl extends Controller
             }
 
             //get total credits remaining
-            $total_emergency_leave = (float) $data_fetch->getTotalEL($employee_id, $start_period->format('Y-m-d'));
+            $total_emergency_leave = (float) $data_fetch->getTotalEL($employee_id, $start_period->format('Y-m-d'), $employee_details->Division);
             $total_vacation_leave = (float) $employee_details->VL;
             $total_sick_leave = (float) $employee_details->SL;
 
@@ -333,7 +333,6 @@ class ComputationCtrl extends Controller
                 // not just check schedule if next dayout, also check if rendered logs is nextday out
                 $nextday_rendered_out = $required_logs['min_and_max_logs']['max'] && $required_logs['min_and_max_logs']['max']->format('Y-m-d') != $tr_date;
 
-
                 //filings, holidays, dismissals, adjustments etc
                 $early_dismissal = $data_fetch->getDismissal($tr_date, $employee_details->Division);
                 $holiday = $data_fetch->getHoliday($tr_date, $employee_details->Division);
@@ -365,7 +364,6 @@ class ComputationCtrl extends Controller
                     'el' => $total_emergency_leave,
                 ];
 
-
                 //computations
                 $overtime = $this->computeOverTime($tr_date, $required_logs, $rendered_logs, $filed_ob, $holiday['is_holiday'], $filed_ot, $filed_wfh, $employee_details, $ee_leave);
                 $overtime_code = ($overtime > 0) ? $data_fetch->getOTCodes($required_logs, $holiday) : 0;
@@ -377,7 +375,6 @@ class ComputationCtrl extends Controller
                 $night_differential = $this->computeNightDiff($tr_date, $employee_details, $rendered_logs, $required_logs, $filed_ob, $filed_ot_desc_nd, $holiday['is_holiday'], $isFlexi);
 
                 $total_hours_rendered = $this->getTotalHours($rendered_logs['min_and_max_logs']);
-
 
                 //OBT SL VL EL
                 $obt = $data_fetch->computeBusinessTrip($employee_details, $filed_ob, $rendered_logs, $tr_date);
@@ -399,6 +396,18 @@ class ComputationCtrl extends Controller
 
                 //absent
                 $absent = $this->computeAbsent($tr_date, $employee_details, $required_logs, $rendered_logs, $filed_time_adjustment, $rendered_suspension, $isFlexi, $holiday['is_holiday'], $filed_ob, $filed_ot);
+
+                if (trim($employee_details->eStatus) === 'Probationary') {
+                    $bereavement_leave = 0;
+                }
+
+                //if with profiled el exemption
+                $leaveIsExempted = $data_fetch->isExempted($employee_details->Division, $tr_date);
+
+                if ($leaveIsExempted) {
+                    $vacation_leave = $emergency_leave;
+                    $emergency_leave = 0;
+                }
 
                 $noVL = 0;
                 $noEL = 0;
@@ -490,9 +499,9 @@ class ComputationCtrl extends Controller
                     }
                 }
 
-                if ($total_vacation_leave <= 0 || $emergency_leave > 0) {
+                if ($total_vacation_leave <= 0 || $emergency_leave >= 0.5) {
                     $vacation_leave = 0;
-                } elseif ($total_vacation_leave == 0.5 && $vacation_leave > 0) {
+                } elseif ($total_vacation_leave == 0.5 && $vacation_leave >= 0.5) {
                     $vacation_leave = 0.5;
                 }
 
@@ -513,13 +522,13 @@ class ComputationCtrl extends Controller
                         if ((!$vacation_leave == 0 || !$sick_leave == 0 || !$emergency_leave == 0)) {
                             $absent = 0.5;
                         } elseif ($total_vacation_leave >= 0.5 || $total_sick_leave >= 0.5  || $total_emergency_leave < 5) {
-                            if ($vacation_leave >= 0.5 && $absent === 0.5) {
+                            if ($vacation_leave > 0.5 && $absent === 0.5) {
                                 $vacation_leave -= $absent;
                                 $absent = 0;
-                            } elseif ($sick_leave >= 0.5 && $absent === 0.5) {
+                            } elseif ($sick_leave > 0.5 && $absent === 0.5) {
                                 $sick_leave -= $absent;
                                 $absent = 0;
-                            } elseif ($emergency_leave >= 0.5 && $absent === 0.5) {
+                            } elseif ($emergency_leave > 0.5 && $absent === 0.5) {
                                 $emergency_leave -= $absent;
                                 $absent = 0;
                             }
@@ -550,7 +559,6 @@ class ComputationCtrl extends Controller
 
                     if ($undertime > 120 && $absent <= 0.5) {
                         $absent += 0.5;
-
                         $undertime = 0;
                     }
 
@@ -565,6 +573,7 @@ class ComputationCtrl extends Controller
 
                     if ($absent >= 1 && $total_hours_rendered >= 3) {
                         $absent = 0.5;
+                        $undertime = 0;
                     }
                 }
 
@@ -908,6 +917,7 @@ class ComputationCtrl extends Controller
                     'wsus' => is_null($work_suspension) ? 0 : 1,
                     'is_rest_day' => $required_logs['no_of_logs'] === 0 ? 1 : 0,
                     'is_work_sus' => is_null($work_suspension) ? 0 : 1,
+                    'is_early_dismissal' => !empty($early_dismissal) ? 1 : 0,
                     'is_business_lunch' => $business_lunch,
                     "next_day_out" => $required_logs['schedule']->NextDayLogOut,
                     'modified' => $modified,
@@ -1074,6 +1084,7 @@ class ComputationCtrl extends Controller
 
             foreach ($dtr_details as $value) {
                 $employee_details = $data_fetch->getEmployeeInformation($employee_id)->getData();
+                $early_dismissal = $data_fetch->getDismissal($value['trdate'], $employee_details->Division);
                 $rendered_logs = $data_fetch->getRenderedLogs($value['trdate'], $employee_details);
                 $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, $rendered_logs['dtr_info']);
                 $filed_business_lunch = $data_fetch->getBusinessLunch($value['trdate'], $employee_details->EmpID);
@@ -1146,6 +1157,7 @@ class ComputationCtrl extends Controller
                     'worksus' => (float) $value['worksus'],
                     'is_rest_day' => $required_logs['no_of_logs'] === 0 ? 1 : 0,
                     'is_work_sus' => is_null($work_suspension) ? 0 : 1,
+                    'is_early_dismissal' => !empty($early_dismissal) ? 1 : 0,
                     'is_business_lunch' => is_null($filed_business_lunch) ? 0 : 1,
                     "next_day_out" => $required_logs['schedule']->NextDayLogOut,
                 ];

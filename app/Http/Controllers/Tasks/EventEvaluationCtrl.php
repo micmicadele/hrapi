@@ -231,35 +231,57 @@ class EventEvaluationCtrl extends Controller
         )
             ->where('tbl_questionnaire_body.head_uid', '=', $data->questionnaire_id)
             ->orderBy('order', 'asc')
-            ->get();
+            ->get()
+            ->toArray();
 
-        foreach ($body as &$value) {
+        $all = $body;
+
+        $new_body = [];
+
+        $new_body  = array_map(function ($item) {
+            $item['qType'] = $item['category'];
+            return $item;
+        }, array_filter($body, function ($item) {
+            return $item['category'] === 1 || $item['category'] === 2;
+        }));
+
+        foreach ($new_body  as &$main) {
+            foreach ($all as $sub) {
+                if ($sub['category'] == 3 && $sub['categoryReference'] == $main['question_body_id']) {
+                    if (!isset($main['sub_questions'])) {
+                        $main['sub_questions'] = [];
+                    }
+                    $main['sub_questions'][] = $sub;
+                }
+            }
+            unset($main); // Unset reference to avoid side effects
+        }
+
+        foreach ($new_body as &$value) {
             //
             if ($value['qType'] == 2) {
                 foreach ($value['sub_questions'] as &$sub_question) {
-                    $answer = EventAnswers::select('id', 'question_head_id', 'table_event_evaluation.answer')
+                    $answer = EventAnswers::select('table_event_evaluation.answer')
                         ->where('table_event_evaluation.question_body_id', '=', $sub_question['question_body_id'])
                         ->where('table_event_evaluation.question_head_id', '=', $sub_question['question_head_id'])
                         ->where('table_event_evaluation.event_body_id', '=', $data->id)
                         ->first();
 
                     $sub_question['answer'] = $answer->answer ?? '';
-                    $sub_question['id'] = $answer->id ?? null;
                 }
                 continue;
             }
 
-            $answer = EventAnswers::select('id', 'question_head_id', 'table_event_evaluation.answer')
+            $answer = EventAnswers::select('table_event_evaluation.answer')
                 ->where('table_event_evaluation.question_body_id', '=', $value['question_body_id'])
                 ->where('table_event_evaluation.question_head_id', '=', $value['question_head_id'])
                 ->where('table_event_evaluation.event_body_id', '=', $data->id)
                 ->first();
 
             $value['answer'] = $answer->answer ?? '';
-            $value['id'] = $answer->id ?? null;
         }
 
-        $data->question = $body;
+        $data->question = $new_body;
 
         return response()->json($data, 200);
     }

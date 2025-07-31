@@ -37,14 +37,14 @@
 
 @php
 
-$company_logos = (array) [
-'EGMPC' => 'eg_logo.png',
-'CREMATORY' => 'ecc_logo.png',
-'MORTUARY' => 'chapels.png',
-'VENTURES' => 'batven.png',
-'KIA' => 'primelegacy.png',
-'GARDEN' => '',
-];
+    $company_logos = (array) [
+        'EGMPC' => 'eg_logo.png',
+        'CREMATORY' => 'ecc_logo.png',
+        'MORTUARY' => 'chapels.png',
+        'VENTURES' => 'batven.png',
+        'KIA' => 'primelegacy.png',
+        'GARDEN' => '',
+    ];
 
 @endphp
 
@@ -52,8 +52,8 @@ $company_logos = (array) [
     <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
 
         @php
-        // initialize
-        date_default_timezone_set('Asia/Hong_Kong');
+            // initialize
+            date_default_timezone_set('Asia/Hong_Kong');
         @endphp
         <!-- Define header and footer blocks before your content -->
         <header>
@@ -122,110 +122,122 @@ $company_logos = (array) [
                             align='center' bgcolor='E3E3E3'>
                             <b>OUT</b>
                         </th>
-                           <th width="50mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        <th width="50mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                             align='center' bgcolor='E3E3E3'>
                             <b>PARTICULARS</b>
                         </th>
                     </tr>
 
-                  
-                    @foreach($data->rows as $row) 
 
-                    @php 
+                    @foreach ($data->rows as $row)
+                        @php
 
-                    $particulars = '';
+                            $particulars = '';
 
-                    $wfh = trim($row->wfh);
+                            $wfh = trim($row->wfh);
 
-                        if ($wfh > 0) {
-                            $particulars = $particulars . " WFH";
-                        }
+                            if ($wfh > 0) {
+                                $particulars = $particulars . ' WFH';
+                            }
 
-                        $late = trim($row->late);
-                        if ($late > 0) {
-                            $particulars = $particulars . " Late:" . $late;
-                        }
+                            $late = trim($row->late);
+                            if ($late > 0) {
+                                $particulars = $particulars . ' Late:' . $late;
+                            }
 
-                        $ut = trim($row->ut);
-                        if ($ut > 0) {
-                            $particulars = $particulars . " UT:" . $ut;
-                        }
+                            $ut = trim($row->ut);
+                            if ($ut > 0) {
+                                $particulars = $particulars . ' UT:' . $ut;
+                            }
 
-                        $ot = trim($row->ot);
-                        if ($ot > 0) {
-                            $particulars = $particulars . " OT:" . $ot;
-                        }
-                        $vl = trim($row->vl);
-                        if ($vl > 0) {
-                            $particulars = $particulars . " VL:" . $vl;
-                        }
-                        $sl = trim($row->sl);
-                        if ($sl > 0) {
-                            $particulars = $particulars . " SL:" . $sl;
-                        }
-                        $el = trim($row->el);
-                        if ($el > 0) {
-                            $particulars = $particulars . " EL:" . $el;
-                        }
-                        $abs = trim($row->absent);
-                        if ($abs > 0) {
-                            $particulars = $particulars . " AWOP:" . $abs;
-                        }
-                        $sus = trim($row->sus);
-                        if ($sus > 0) {
-                            $particulars = $particulars . " Suspended";
-                        }
+                            $ot = trim($row->ot);
+                            if ($ot > 0) {
+                                $particulars = $particulars . ' OT:' . $ot;
+                            }
+                            $vl = trim($row->vl);
+                            if ($vl > 0) {
+                                $particulars = $particulars . ' VL:' . $vl;
+                            }
+                            $sl = trim($row->sl);
+                            if ($sl > 0) {
+                                $particulars = $particulars . ' SL:' . $sl;
+                            }
+                            $el = trim($row->el);
+                            if ($el > 0) {
+                                $particulars = $particulars . ' EL:' . $el;
+                            }
+                            $abs = trim($row->absent);
+                            if ($abs > 0) {
+                                $particulars = $particulars . ' AWOP:' . $abs;
+                            }
+                            $sus = trim($row->sus);
+                            if ($sus > 0) {
+                                $particulars = $particulars . ' Suspended';
+                            }
 
-                        $ob = trim($row->ob);
-                        if ($ob > 0) {
-                            $particulars = $particulars . " OB";
-                        }
+                            $ob = trim($row->ob);
+                            if ($ob > 0) {
+                                $particulars = $particulars . ' OB';
+                            }
 
-                         $rd = trim($row->is_rest_day);
-                        if ($rd > 0) {
-                            $particulars = $particulars . " REST DAY";
-                        }
+                            $rd = trim($row->is_rest_day);
+                            if ($rd > 0) {
+                                $particulars = $particulars . ' REST DAY';
+                            }
 
-                        $wsus = trim($row->is_work_sus);
-                        if ($wsus > 0) {
-                            $particulars = $particulars . " WORK SUSPENSION";
-                        }
-                        
-                    @endphp
-                         @php
-                        $style = $rd > 0 ? 'background-color:lightblue;' :  (($wsus > 0 ) ? 'background-color:lightcoral;' : '');
-                    @endphp
-                    <tr style="border:1px solid #A7A7A7; font-weight:bolder; {{ $style }}">
+                            $wsus = trim($row->is_work_sus);
+                            if ($wsus > 0) {
+                                $particulars = $particulars . ' WORK SUSPENSION';
+                            }
 
-                        <td width="30mm" align="left"
-                            style="padding-top:1mm; padding-left:1mm; font-size:9px; border:1px solid #A7A7A7;">
-                                   {{ date('m/d-D', strtotime($row->trdate)) }}
-                        </td>
-                        <td width="30mm" align="center"
-                            style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7">
-                             {{ $row->in1 ? date('m/d - h:i A', strtotime($row->in1)) : '-- : --' }} <br/>
-                             {{ $row->in1Loc }}
-                        </td>
-                        <td width="30mm" align="center"
-                            style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
-                             {{ $row->out1 ? date('m/d - h:i A', strtotime($row->out1)) : '-- : --' }}<br/>
-                             {{ $row->out1Loc }}
-                        </td>
-                        <td width="30mm" align="center"
-                            style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
-                             {{ $row->in2 ? date('m/d - h:i A', strtotime($row->in2)) : '-- : --' }}<br/>
-                             {{ $row->in2Loc }}
-                        </td>
-                        <td width="30mm" align="center"
-                            style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
-                               {{ $row->out2 ? date('m/d - h:i A', strtotime($row->out2)) : '-- : --' }}<br/>
-                             {{ $row->out2Loc }}
-                        </td>
-                      <td width="50mm" align="left"
-                            style="padding-top:1mm; padding-left:2mm; font-size:9px; border:1px solid #A7A7A7 ">
-                            {{ $particulars }}
-                        </td>
-                    </tr>
+                            $early_dismiss = trim($row->is_early_dismiss);
+                            if ($early_dismiss > 0) {
+                                $particulars = $particulars . ' EARLY DISMISSAL';
+                            }
+
+                        @endphp
+                        @php
+                            // blue if rd coral if work sus and brown if early dismissal
+                            $style =
+                                $rd > 0
+                                    ? 'background-color:lightblue;'
+                                    : ($wsus > 0
+                                        ? 'background-color:lightcoral;'
+                                        : ($early_dismiss > 0
+                                            ? 'background-color:burlywood;'
+                                            : ''));
+                        @endphp
+                        <tr style="border:1px solid #A7A7A7; font-weight:bolder; {{ $style }}">
+
+                            <td width="30mm" align="left"
+                                style="padding-top:1mm; padding-left:1mm; font-size:9px; border:1px solid #A7A7A7;">
+                                {{ date('m/d-D', strtotime($row->trdate)) }}
+                            </td>
+                            <td width="30mm" align="center"
+                                style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7">
+                                {{ $row->in1 ? date('m/d - h:i A', strtotime($row->in1)) : '-- : --' }} <br />
+                                {{ $row->in1Loc }}
+                            </td>
+                            <td width="30mm" align="center"
+                                style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
+                                {{ $row->out1 ? date('m/d - h:i A', strtotime($row->out1)) : '-- : --' }}<br />
+                                {{ $row->out1Loc }}
+                            </td>
+                            <td width="30mm" align="center"
+                                style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
+                                {{ $row->in2 ? date('m/d - h:i A', strtotime($row->in2)) : '-- : --' }}<br />
+                                {{ $row->in2Loc }}
+                            </td>
+                            <td width="30mm" align="center"
+                                style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
+                                {{ $row->out2 ? date('m/d - h:i A', strtotime($row->out2)) : '-- : --' }}<br />
+                                {{ $row->out2Loc }}
+                            </td>
+                            <td width="50mm" align="left"
+                                style="padding-top:1mm; padding-left:2mm; font-size:9px; border:1px solid #A7A7A7 ">
+                                {{ $particulars }}
+                            </td>
+                        </tr>
                     @endforeach
                 </table>
             </div>
@@ -236,7 +248,7 @@ $company_logos = (array) [
             <table class='page_footer' style='width: 100%; font-size:15px; '>
                 <tr style="border-top: solid 1px #A7A7A7;">
                     <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
-                                                                                            echo date('j-F Y h:i a'); ?> | HRv2 |
+                    echo date('j-F Y h:i a'); ?> | HRv2 |
                             DTR - Per Employee</b></td>
                     <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
                             data-total-pages={{ 1 }}></strong>

@@ -249,7 +249,7 @@ class ManagersAttendanceCtrl extends Controller
                 //empty DTR Final
                 if (empty($emp)) {
                     //hr is not finished in finalizing dtr (optional)
-                    return response()->json(['message' => 'There are no finalized time logs yet!'], 400);
+                    continue;
                 }
 
                 //if dtr final has entries then loop through each individual employee
@@ -274,8 +274,6 @@ class ManagersAttendanceCtrl extends Controller
                     ];
 
                     $this->computeManagersData($final_data, $employee_details, $date_details, $final_array, $total_array);
-
-
 
                     ManagerAttendanceSummary::updateOrCreate(['uid' => $attendance->uid], $total_array);
                 }
@@ -845,9 +843,18 @@ class ManagersAttendanceCtrl extends Controller
             $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, (object) $value);
             $official_business_trip = $data_fetch->getBusinessTrip($employee_details->EmpID, $value['trdate'], $employee_details->LevelID);
 
+            //check if in1 is less than 8:00 AM then set as 8:00 AM
+            $trdate = date('Y-m-d', strtotime($value['trdate']));
+
+            //still show original log but set in1 to 8:00 AM if it is less than 8:00 AM
+            $in = null;
+            if (!empty($value['in1']) && new DateTime($value['in1']) < new DateTime($trdate . ' 08:00:00')) {
+                $in = $trdate . ' 08:00:00';
+            }
+
             //set logs
             $logs = [
-                !empty($value['in1']) ? new DateTime($value['in1']) : null,
+                !empty($in) ? new DateTime($in) : null,
                 !empty($value['out1']) ? new DateTime($value['out1']) : null,
                 !empty($value['in2']) ? new DateTime($value['in2']) : null,
                 !empty($value['out2']) ? new DateTime($value['out2']) : null,
@@ -943,8 +950,8 @@ class ManagersAttendanceCtrl extends Controller
                                 }
                             }
                         } else {
-                            $param_hour = 4;
-                            $total_sample_rendered = $this->getTotalHours($ob_time1, $out);
+                            // $param_hour = 4;
+                            // $total_sample_rendered = $this->getTotalHours($ob_time1, $out);
 
                             $logs_with_ob = (array) [
                                 min($filtered_logs),
