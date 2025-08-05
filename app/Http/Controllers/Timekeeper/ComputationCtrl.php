@@ -233,9 +233,9 @@ class ComputationCtrl extends Controller
         // check if there is finalized data
         $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
 
-        // if (!empty($is_finalized)) {
-        //     return $is_finalized;
-        // }
+        if (!empty($is_finalized)) {
+            return $is_finalized;
+        }
 
         //continue
         $start_period = new DateTime($date_periods->start_period);
@@ -260,7 +260,7 @@ class ComputationCtrl extends Controller
             'employee' => $employee_id,
         ];
 
-        // $helper->saveTransactionHistory($history_data);
+        $helper->saveTransactionHistory($history_data);
 
         try {
 
@@ -925,12 +925,12 @@ class ComputationCtrl extends Controller
                     'modified' => $modified,
                 ];
 
-                // TDTRBranch::updateOrCreate(
-                //     [
-                //         'uniqueid' => $rendered_logs['dtr_info']->uniqueid,
-                //     ],
-                //     $data,
-                // );
+                TDTRBranch::updateOrCreate(
+                    [
+                        'uniqueid' => $rendered_logs['dtr_info']->uniqueid,
+                    ],
+                    $data,
+                );
 
                 array_push($final_array, $data);
             }
@@ -942,7 +942,7 @@ class ComputationCtrl extends Controller
                 'employee' => $employee_id,
             ];
 
-            // $helper->saveTransactionHistory($finished_extraction);
+            $helper->saveTransactionHistory($finished_extraction);
 
             return response()->json(['rows' => $final_array, 'is_finalized' => 0]);
         } catch (Exception $e) {
