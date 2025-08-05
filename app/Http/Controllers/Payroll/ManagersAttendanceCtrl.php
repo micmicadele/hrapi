@@ -850,6 +850,8 @@ class ManagersAttendanceCtrl extends Controller
             $in = null;
             if (!empty($value['in1']) && new DateTime($value['in1']) < new DateTime($trdate . ' 08:00:00')) {
                 $in = $trdate . ' 08:00:00';
+            } else {
+                $in = !empty($value['in1']) ? $value['in1'] : null;
             }
 
             //set logs
