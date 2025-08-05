@@ -405,8 +405,10 @@ class ComputationCtrl extends Controller
                 $leaveIsExempted = $data_fetch->isExempted($employee_details->Division, $tr_date);
 
                 if ($leaveIsExempted) {
-                    $vacation_leave = $emergency_leave;
-                    $emergency_leave = 0;
+                    if ($emergency_leave >= 0.5) {
+                        $vacation_leave = $emergency_leave;
+                        $emergency_leave = 0;
+                    }
                 }
 
                 $noVL = 0;
