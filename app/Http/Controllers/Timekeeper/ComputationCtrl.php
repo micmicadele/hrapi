@@ -2767,7 +2767,7 @@ class ComputationCtrl extends Controller
                             }
 
                             // case of mendoza (329) june
-                            if ((!$isHoliday || !$isRestDay) && !empty($ob)) {
+                            if ((!$isHoliday || !$isRestDay) && !empty($ob) && $rendered_logs['no_of_logs'] > 0) {
                                 // early ob and overtime
                                 if ($minRenderedLogs > $requiredMinLog && !empty($ob)) {
                                     if ($ob_time1 < $requiredMinLog) {

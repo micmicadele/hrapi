@@ -1121,7 +1121,7 @@ class ManagersAttendanceCtrl extends Controller
             $data = (array) [
                 'trdate' => $value['trdate'],
                 'in1' => $value['in1'],
-                'out1' => $value['out1'],
+                'out1' => $out,
                 'rendered_hours' => $rendered_hours,
                 'required_hours' => $required_hours,
                 'lost_hours' => $lost_hours,
