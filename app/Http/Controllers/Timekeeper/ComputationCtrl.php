@@ -405,7 +405,7 @@ class ComputationCtrl extends Controller
                 $leaveIsExempted = $data_fetch->isExempted($employee_details->Division, $tr_date);
 
                 if ($leaveIsExempted) {
-                    if ($emergency_leave >= 0.5) {
+                    if ($emergency_leave >= 0.5 && $vacation_leave <= 0) {
                         $vacation_leave = $emergency_leave;
                         $emergency_leave = 0;
                     }
@@ -2767,7 +2767,7 @@ class ComputationCtrl extends Controller
                             }
 
                             // case of mendoza (329) june
-                            if ((!$isHoliday || !$isRestDay) && !empty($ob)) {
+                            if ((!$isHoliday || !$isRestDay) && $requiredMinLog && !empty($ob)) {
                                 // early ob and overtime
                                 if ($minRenderedLogs > $requiredMinLog && !empty($ob)) {
                                     if ($ob_time1 < $requiredMinLog) {
