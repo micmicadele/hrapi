@@ -645,7 +645,7 @@ class DataFetchCtrl extends Controller
         // IF EARLY DISMISSAL FOUND, REPLACE LOG2, OR LOG4
         $isDismissed = $this->getDismissal($date->format('Y-m-d'), $ee_info->Division);
 
-        if ($isDismissed) {
+        if ($isDismissed && $schedule->NextDayLogOut == 0) {
 
             if ($no_of_logs == 2) {
                 $requiredLogs['LOG2'] = new DateTime($isDismissed->dateDismiss);
