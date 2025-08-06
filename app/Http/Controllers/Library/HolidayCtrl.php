@@ -89,7 +89,7 @@ class HolidayCtrl extends Controller
 
         $Branch = $request->Branch ? $request->Branch : null;
 
-        $check_if_existing = $this->checkIfExisting($data, $Branch ? $Branch : 0);
+        $check_if_existing = $this->checkIfExisting($data, 0);
 
         if (!empty($check_if_existing)) {
             return $check_if_existing;
