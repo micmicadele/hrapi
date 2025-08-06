@@ -294,47 +294,46 @@ class LibraryCtrl extends Controller
         }
 
         try {
-        $manager = tEmployee::select('Division', 'Department', 'LevelID')
-            ->where('EmpID', $empid)
-            ->where('EmpID', '<', 4000)
-            ->first();
+            $manager = tEmployee::select('Division', 'Department', 'LevelID')
+                ->where('EmpID', $empid)
+                ->where('EmpID', '<', 4000)
+                ->first();
 
-        $Division = trim($manager->Division);
-        $Department = trim($manager->Department);
+            $Division = trim($manager->Division);
+            $Department = trim($manager->Department);
 
-        if ($manager->LevelID == 2) {
-            $level_id = [2, 3, 4];
-        } else if ($manager->LevelID == 1) {
-            $level_id = [1, 2,3];
-        }
+            if ($manager->LevelID == 2) {
+                $level_id = [2, 3, 4];
+            } else if ($manager->LevelID == 1) {
+                $level_id = [1, 2, 3];
+            }
 
-        $staff = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
-            ->where('eRem', '=', 'Active')
-            ->whereIn('LevelID', $level_id)
-            ->where('EmpID', '!=', $empid)
-            ->where('EmpID', '<', 4000);
+            $staff = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+                ->where('eRem', '=', 'Active')
+                ->whereIn('LevelID', $level_id)
+                ->where('EmpID', '!=', $empid)
+                ->where('EmpID', '<', 4000);
 
-        if ($Division == 'Eternal Gardens - Head Office' && $manager->LevelID >= 2) {
-            $staff->where('Division', '=', $Division)
-                ->where('Department', '=', $Department);
-        } elseif ($Division == 'KIA - Batangas' || $Division == 'Batangas Ventures' || $manager->LevelID == 1) {
-            $staff->where('Division', '=', $Division);
-        } else {
-            $BR_Location = explode('-', $Division);
+            if ($Division == 'Eternal Gardens - Head Office' && $manager->LevelID >= 2) {
+                $staff->where('Division', '=', $Division)
+                    ->where('Department', '=', $Department);
+            } elseif ($Division == 'KIA - Batangas' || $Division == 'Batangas Ventures' || $manager->LevelID == 1) {
+                $staff->where('Division', '=', $Division);
+            } else {
+                $BR_Location = explode('-', $Division);
 
-            $staff->where('Division', 'LIKE', '%' . $BR_Location[1] . '%');
-        }
+                $staff->where('Division', 'LIKE', '%' . $BR_Location[1] . '%');
+            }
 
-        $results = $staff
-        ->orderBy('wname')
-        ->get();
+            $results = $staff
+                ->orderBy('wname')
+                ->get();
 
-    
+
             return response()->json($results);
         } catch (\Exception $e) {
-            return response()->json(['message' => 'Something went wrong,'. $e->getMessage()],400);
+            return response()->json(['message' => 'Something went wrong,' . $e->getMessage()], 400);
         }
-    
     }
 
     public function getApprovers(string $EmpID)
