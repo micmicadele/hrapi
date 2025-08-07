@@ -1120,8 +1120,8 @@ class ManagersAttendanceCtrl extends Controller
 
             //check if there are min and max logs in filtered logs then set it as in and out
             if (count($filtered_logs) > 0) {
-                $in = min($filtered_logs)->format('H:i');
-                $out = max($filtered_logs)->format('H:i');
+                $in = min($filtered_logs)->format('Y-m-d H:i:s');
+                $out = max($filtered_logs)->format('Y-m-d H:i:s');
             } else {
                 $in = null;
                 $out = null;
