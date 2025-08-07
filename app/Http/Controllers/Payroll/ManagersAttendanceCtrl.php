@@ -1118,9 +1118,18 @@ class ManagersAttendanceCtrl extends Controller
             $total_array['hol'] += (float) $value['hol'];
             $total_array['rd'] += ($required_logs['no_of_logs'] === 0 ? 1 : 0);
 
+            //check if there are min and max logs in filtered logs then set it as in and out
+            if (count($filtered_logs) > 0) {
+                $in = min($filtered_logs)->format('H:i');
+                $out = max($filtered_logs)->format('H:i');
+            } else {
+                $in = null;
+                $out = null;
+            }
+
             $data = (array) [
                 'trdate' => $value['trdate'],
-                'in1' => $value['in1'],
+                'in1' => $in,
                 'out1' => $out,
                 'rendered_hours' => $rendered_hours,
                 'required_hours' => $required_hours,
