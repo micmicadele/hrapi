@@ -616,7 +616,7 @@
                         <td align="left"
                             style="border: 1px solid black; font-size:  9px!!important; font-weight:bold; padding:2px"
                             width="75%">
-                            Adjectived Ratings:
+                            Adjectival Ratings:
                         </td>
                         <td align="center"
                             style="border: 1px solid black; font-size:  9px!!important; font-weight:bold; padding:2px"
