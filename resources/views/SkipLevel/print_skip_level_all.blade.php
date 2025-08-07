@@ -344,7 +344,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black; ">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            1. His/hr style or method motivates me to perform well.
+                            1. His/her style or method motivates me to perform well.
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;" align="center">
                             <table width="100%" style="text-align: center !important;">

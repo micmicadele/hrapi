@@ -273,7 +273,7 @@
                     <tr style="font-size: 12px!important;   border: 1px solid black; ">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;">
-                            1. His/hr style or method motivates me to perform well. <br /><span
+                            1. His/her style or method motivates me to perform well. <br /><span
                                 style="font-size:8px;!imporant font-weight:bold;">{{ $head->G2Q1Comment ? '(' . $head->G2Q1Comment . ')' : '' }}</span>
                         </td>
                         <td style="border: 1px solid black; font-weight:bold;" align="center">
