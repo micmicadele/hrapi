@@ -306,7 +306,6 @@ class ComputationCtrl extends Controller
                     ->first();
 
                 if (!empty($tempo)) {
-                    //
                     $employee_details->Division = $tempo->Division;
                 } else {
                     $employee_details->Division = $real_division;
@@ -318,13 +317,18 @@ class ComputationCtrl extends Controller
                 //update if approved
                 if (!empty($filed_crd)) {
                     $data_fetch->changeTimeIDFromCRD($tr_date, $employee_id, $filed_crd);
-
                     $employee_details->TimeID = $filed_crd->TimeId1;
                 }
 
                 //dtr info
                 $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_details);
                 $required_logs = $data_fetch->getRequiredLogs($tr_date, $employee_details, $rendered_logs['dtr_info']);
+
+                if (!empty($filed_crd)) {
+                    if (!str_contains($rendered_logs['dtr_info']->Remarks, 'Change Rest Day')) {
+                        $rendered_logs['dtr_info']->Remarks = $rendered_logs['dtr_info']->Remarks ? (' | Change Rest Day: to ' . $filed_crd->TimeId1) : ('Change Rest Day: to ' . $filed_crd->TimeId1);
+                    }
+                }
 
                 $isFlexi = $required_logs['schedule']->isFlexi;
 
@@ -405,8 +409,10 @@ class ComputationCtrl extends Controller
                 $leaveIsExempted = $data_fetch->isExempted($employee_details->Division, $tr_date);
 
                 if ($leaveIsExempted) {
-                    $vacation_leave = $emergency_leave;
-                    $emergency_leave = 0;
+                    if ($emergency_leave >= 0.5 && $vacation_leave <= 0) {
+                        $vacation_leave = $emergency_leave;
+                        $emergency_leave = 0;
+                    }
                 }
 
                 $noVL = 0;
@@ -2765,7 +2771,9 @@ class ComputationCtrl extends Controller
                             }
 
                             // case of mendoza (329) june
-                            if ((!$isHoliday || !$isRestDay) && !empty($ob)) {
+
+                            if ((!$isHoliday || !$isRestDay) && $requiredMinLog && !empty($ob)) {
+
                                 // early ob and overtime
                                 if ($minRenderedLogs > $requiredMinLog && !empty($ob)) {
                                     if ($ob_time1 < $requiredMinLog) {

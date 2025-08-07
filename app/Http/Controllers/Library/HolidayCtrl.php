@@ -62,7 +62,7 @@ class HolidayCtrl extends Controller
                 'UserDate' => date('Y-m-d h:i:s'),
             ];
 
-            $is_existing = $this->checkIfExisting((object) $data);
+            $is_existing = $this->checkIfExisting((object) $data, 0);
 
             if (empty($is_existing)) {
                 Holiday::create($data);
@@ -84,32 +84,20 @@ class HolidayCtrl extends Controller
         $data = (object) [
             'CalDesc' => $request->CalDesc,
             'CalDate' => $request->CalDate,
+            'Branch' => $request->Branch,
         ];
+
+        $Branch = $request->Branch ? $request->Branch : null;
+
+        $check_if_existing = $this->checkIfExisting($data, 0);
+
+        if (!empty($check_if_existing)) {
+            return $check_if_existing;
+        }
 
         try {
 
-            if ($request->Branches != null) {
-                foreach ($request->Branches as $value) {
-                    $data->Branch = $value;
-
-                    $check_if_existing = $this->checkIfExisting($data);
-
-                    if (!empty($check_if_existing)) {
-                        return $check_if_existing;
-                    }
-                    Holiday::create($request->all() + ['UserDate' => date('Y-m-d h:i:s')] + ['Branch' => $value]);
-                }
-            } else {
-                $data->Branch = null;
-
-                $check_if_existing = $this->checkIfExisting($data);
-
-                if (!empty($check_if_existing)) {
-                    return $check_if_existing;
-                }
-
-                Holiday::create($request->all() + ['UserDate' => date('Y-m-d h:i:s')] + ['Branch' => null]);
-            }
+            Holiday::create($request->all() + ['UserDate' => date('Y-m-d h:i:s')] + ['Branch' => trim($Branch)]);
 
             $history_data = (object) [
                 'program_name' => 'HRv2',
@@ -133,18 +121,7 @@ class HolidayCtrl extends Controller
         }
     }
 
-    public function checkIfExisting(object $data)
-    {
-        $data =  Holiday::where('Branch', '=', $data->Branch)
-            ->where('CalDate', '=', date('Y-m-d', strtotime($data->CalDate)))
-            ->first();
-
-        if (!empty($data)) {
-            return response()->json(['message' => 'Holiday already profiled!'], 400);
-        }
-    }
-
-    public function checkIfExistingOnUpdate(object $data, $HCalID)
+    public function checkIfExisting(object $data, $HCalID)
     {
         $data = Holiday::where('CalDesc', '=', trim($data->CalDesc))
             ->where('CalDate', '=', date('Y-m-d', strtotime($data->CalDate)))
@@ -185,7 +162,7 @@ class HolidayCtrl extends Controller
 
         try {
 
-            $check_if_existing = $this->checkIfExistingOnUpdate((object) $request->all(), $id);
+            $check_if_existing = $this->checkIfExisting((object) $request->all(), $id);
 
             if (!empty($check_if_existing)) {
                 return $check_if_existing;
@@ -197,14 +174,14 @@ class HolidayCtrl extends Controller
 
             $details = Holiday::find($id);
 
-            if ($details) {
-                $details->update($request->all());
-            } else {
+            if (empty($details)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Holiday ID does not exist.'
                 ]);
             }
+
+            $details->update($request->all());
 
             DB::commit();
             return response()

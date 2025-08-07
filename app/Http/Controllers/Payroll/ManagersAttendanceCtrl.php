@@ -850,6 +850,8 @@ class ManagersAttendanceCtrl extends Controller
             $in = null;
             if (!empty($value['in1']) && new DateTime($value['in1']) < new DateTime($trdate . ' 08:00:00')) {
                 $in = $trdate . ' 08:00:00';
+            } else {
+                $in = !empty($value['in1']) ? $value['in1'] : null;
             }
 
             //set logs
@@ -1116,10 +1118,19 @@ class ManagersAttendanceCtrl extends Controller
             $total_array['hol'] += (float) $value['hol'];
             $total_array['rd'] += ($required_logs['no_of_logs'] === 0 ? 1 : 0);
 
+            //check if there are min and max logs in filtered logs then set it as in and out
+            if (count($filtered_logs) > 0) {
+                $in = min($filtered_logs)->format('Y-m-d H:i:s');
+                $out = max($filtered_logs)->format('Y-m-d H:i:s');
+            } else {
+                $in = null;
+                $out = null;
+            }
+
             $data = (array) [
                 'trdate' => $value['trdate'],
-                'in1' => $value['in1'],
-                'out1' => $value['out1'],
+                'in1' => $in,
+                'out1' => $out,
                 'rendered_hours' => $rendered_hours,
                 'required_hours' => $required_hours,
                 'lost_hours' => $lost_hours,

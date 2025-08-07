@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\TemporaryBranchAssignment;
+use App\Models\Libraries\BranchLibrary;
 use App\Models\Tasks\EmployeeEnrollment;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -71,6 +72,7 @@ class TemporaryBranchAssignmentCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
+        DB::beginTransaction();
         try {
 
             $check_if_existing = $this->checkIfDuplicate($request->all(), 0);
@@ -93,8 +95,9 @@ class TemporaryBranchAssignmentCtrl extends Controller
 
             TemporaryBranchAssignment::create($request->all() + ['previous_approver' => $approvers?->Manager]);
 
-            if (!is_null($branch_manager->EmpID)) {
+            $is_DefinedBranch = BranchLibrary::where('BrLoc', $request->Division)->first();
 
+            if (!empty($branch_manager) && !empty($is_DefinedBranch)) {
                 $approvers->update(['Manager' => $branch_manager->EmpID]);
             }
 
@@ -116,7 +119,15 @@ class TemporaryBranchAssignmentCtrl extends Controller
      */
     public function show(string $id)
     {
-        $data = TemporaryBranchAssignment::select('tbl_temporary_branch.id', 'tEmployee.EmpID', 'tEmployee.Wname', 'tbl_temporary_branch.Division', 'From', 'To', 'Remarks')
+        $data = TemporaryBranchAssignment::select(
+            'tbl_temporary_branch.id',
+            'tEmployee.EmpID',
+            'tEmployee.Wname',
+            'tbl_temporary_branch.Division',
+            'tbl_temporary_branch.From',
+            'tbl_temporary_branch.To',
+            'Remarks'
+        )
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tbl_temporary_branch.EmpID')
             ->where('tbl_temporary_branch.id', '=', $id)
             ->first();
@@ -142,6 +153,7 @@ class TemporaryBranchAssignmentCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
+        DB::beginTransaction();
         try {
 
             $check_if_existing = $this->checkIfDuplicate($request->all(), $id);
@@ -152,36 +164,39 @@ class TemporaryBranchAssignmentCtrl extends Controller
 
             $details = TemporaryBranchAssignment::find($id);
 
-            if ($details) {
-                $helper = new HelpersCtrl();
-
-                $helper->saveTransactionHistory($history_data);
-
-                $branch_manager = EmployeeInformation::select('EmpID')
-                    ->where('Division', '=', $request->Division)
-                    ->where('eRem', '=', 'Active')
-                    ->whereIn('LevelID', [1, 2])
-                    ->where('Positn', 'LIKE', '%MANAGER%')
-                    ->first();
-
-                $approvers = EmployeeEnrollment::find($request->EmpID);
-
-                if ($request->EmpID != $details->EmpID) {
-                    $details->update($request->all() + ['previous_approver' => $approvers?->Manager]);
-                } else {
-                    $details->update($request->all());
-                }
-
-                if (!is_null($branch_manager->EmpID)) {
-
-                    $approvers->update(['Manager' => $branch_manager->EmpID]);
-                }
-            } else {
+            if (empty($details)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'ID does not exist.'
                 ]);
             }
+
+            $helper = new HelpersCtrl();
+
+            $helper->saveTransactionHistory($history_data);
+
+            $branch_manager = EmployeeInformation::select('EmpID')
+                ->where('Division', '=', $request->Division)
+                ->where('eRem', '=', 'Active')
+                ->whereIn('LevelID', [1, 2])
+                ->where('Positn', 'LIKE', '%MANAGER%')
+                ->first();
+
+            $is_DefinedBranch = BranchLibrary::where('BrLoc', $request->Division)->first();
+
+            $approvers = EmployeeEnrollment::find($request->EmpID);
+
+            if ($request->EmpID != $details->EmpID) {
+                $details->update($request->all() + ['previous_approver' => $approvers?->Manager]);
+            } else {
+                $details->update($request->all());
+            }
+
+            if (!empty($branch_manager) && !empty($is_DefinedBranch)) {
+
+                $approvers->update(['Manager' => $branch_manager->EmpID]);
+            }
+
 
             DB::commit();
             return response()
