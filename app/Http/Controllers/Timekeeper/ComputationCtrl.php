@@ -298,10 +298,16 @@ class ComputationCtrl extends Controller
                 $tr_date = $value->format('Y-m-d');
 
                 //check if temporary branch assignment
-                $tempo = TemporaryBranchAssignment::where('EmpID', '=', $employee_id)
+                $tempo = TemporaryBranchAssignment::where('EmpID', $employee_id)
                     ->where(function ($query) use ($tr_date) {
-                        $query->whereNull('To')
-                            ->orWhere('To', '<=', $tr_date);
+                        $query->where(function ($q) use ($tr_date) {
+                            $q->where('From', '<=', $tr_date)
+                                ->where('To', '>=', $tr_date);
+                        })
+                            ->orWhere(function ($q) use ($tr_date) {
+                                $q->where('From', '<=', $tr_date)
+                                    ->whereNull('To'); // open range
+                            });
                     })
                     ->first();
 
