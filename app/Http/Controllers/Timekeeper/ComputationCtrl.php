@@ -301,7 +301,7 @@ class ComputationCtrl extends Controller
                 $tempo = TemporaryBranchAssignment::where('EmpID', '=', $employee_id)
                     ->where(function ($query) use ($tr_date) {
                         $query->whereNull('To')
-                            ->orWhere('To', '<=', $tr_date);
+                            ->orWhere('To', '>=', $tr_date);
                     })
                     ->first();
 
@@ -340,6 +340,7 @@ class ComputationCtrl extends Controller
                 //filings, holidays, dismissals, adjustments etc
                 $early_dismissal = $data_fetch->getDismissal($tr_date, $employee_details->Division);
                 $holiday = $data_fetch->getHoliday($tr_date, $employee_details->Division);
+
                 $work_suspension = $data_fetch->getWorkSuspension($tr_date, $employee_details->Division);
 
                 $filed_time_adjustment = $data_fetch->approvedTimeAdjustment($employee_details->EmpID, $tr_date);
