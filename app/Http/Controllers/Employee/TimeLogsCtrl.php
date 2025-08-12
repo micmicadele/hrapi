@@ -648,7 +648,7 @@ class TimeLogsCtrl extends Controller
             $data = $this->finalizedDtr($employee_id, $date_periods);
 
             if (count($data->dtr) == 0) {
-                return response()->json(['message' => 'No Finalized DTR for the selected date'], 400);
+                continue;
             }
 
             $head = $ee->getEmployeeInformation($employee_id)->getData();
