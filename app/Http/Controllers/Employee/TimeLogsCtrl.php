@@ -627,7 +627,8 @@ class TimeLogsCtrl extends Controller
     {
 
         set_time_limit(0);
-        set_memory_limit('2G');
+        ini_set('memory_limit', '2G');
+
         $helper = new HelpersCtrl();
         $ee = new DataFetchCtrl();
 
