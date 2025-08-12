@@ -622,63 +622,63 @@ class TimeLogsCtrl extends Controller
         }
     }
 
+    // public function fetchDTRCustom()
+    // {
 
-    public function fetchDTRCustom()
-    {
+    //     set_time_limit(0);
+    //     ini_set('memory_limit', '2G');
 
-        set_time_limit(0);
-        ini_set('memory_limit', '2G');
+    //     $helper = new HelpersCtrl();
+    //     $ee = new DataFetchCtrl();
 
-        $helper = new HelpersCtrl();
-        $ee = new DataFetchCtrl();
+    //     $month_int = 7;
 
-        $month_int = 7;
+    //     $date_periods = $helper->dateRangeHandler(2025, $month_int);
 
-        $date_periods = $helper->dateRangeHandler(2025, $month_int);
+    //     $all_data = [];
 
-        $all_data = [];
+    //     $employees = EmployeeInformation::select('EmpID')
+    //         ->where('eRem', '=', 'Active')
+    //         ->whereIn('Division', ['Eternal Gardens - Head Office', 'Eternal Chapels - Head Office', 'Eternal Gardens - Baesa', 'Eternal Chapels - Baesa', 'Eternal Crematory - Baesa'])
+    //         ->orderBy('Wname', 'asc')
+    //         ->get();
 
-        $employees = EmployeeInformation::select('EmpID')
-            ->where('eRem', '=', 'Active')
-            ->whereIn('Division', ['Eternal Gardens - Head Office', 'Eternal Chapels - Head Office', 'Eternal Gardens - Baesa', 'Eternal Chapels - Baesa', 'Eternal Crematory - Baesa'])
-            ->get();
+    //     foreach ($employees as $emp) {
 
-        foreach ($employees as $emp) {
+    //         $employee_id = $emp->EmpID;
 
-            $employee_id = $emp->EmpID;
+    //         $data = $this->finalizedDtr($employee_id, $date_periods);
 
-            $data = $this->finalizedDtr($employee_id, $date_periods);
+    //         if (count($data->dtr) == 0) {
+    //             continue;
+    //         }
 
-            if (count($data->dtr) == 0) {
-                continue;
-            }
+    //         $head = $ee->getEmployeeInformation($employee_id)->getData();
 
-            $head = $ee->getEmployeeInformation($employee_id)->getData();
+    //         $head->month = 'July';
+    //         $head->start_period = $date_periods->start_period;
+    //         $head->end_period = $date_periods->end_period;
 
-            $head->month = 'July';
-            $head->start_period = $date_periods->start_period;
-            $head->end_period = $date_periods->end_period;
+    //         //compute manager's attendance if == 1 and 2
+    //         $managers = null;
 
-            //compute manager's attendance if == 1 and 2
-            $managers = null;
+    //         if ($head->LevelID <= 2) {
+    //             //
+    //             $managers = $this->computeManagersHours($data->dtr, $head);
+    //         }
 
-            if ($head->LevelID <= 2) {
-                //
-                $managers = $this->computeManagersHours($data->dtr, $head);
-            }
+    //         $data = (array) [
+    //             'head' => $head,
+    //             'body' => $data->dtr,
+    //             'time_schedules' => $data->time_id,
+    //             'remarks' => $data->remarks,
+    //             'managers' => $managers
+    //         ];
 
-            $data = (array) [
-                'head' => $head,
-                'body' => $data->dtr,
-                'time_schedules' => $data->time_id,
-                'remarks' => $data->remarks,
-                'managers' => $managers
-            ];
+    //         $all_data[] = $data;
+    //     }
 
-            $all_data[] = $data;
-        }
-
-        $pdf = Pdf::loadView('TimeKeeper.print_tk_multiple_ee', ['all_data' => $all_data,])->setPaper('legal', 'portrait');
-        return $pdf->stream('daily_time_record_for_' . $date_periods->start_period . ' - ' . $date_periods->end_period . ".pdf"); // ->download
-    }
+    //     $pdf = Pdf::loadView('TimeKeeper.print_tk_multiple_ee', ['all_data' => $all_data,])->setPaper('legal', 'portrait');
+    //     return $pdf->stream('daily_time_record_for_' . $date_periods->start_period . ' - ' . $date_periods->end_period . ".pdf"); // ->download
+    // }
 }

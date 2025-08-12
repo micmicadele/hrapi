@@ -92,20 +92,20 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
 @endphp
 
 <body>
-    @php
-        $page = 0;
-    @endphp
-    @foreach ($all_data as $data)
-        @php
-            $head = $data['head'];
-            $body = $data['body'];
-            $time_schedules = $data['time_schedules'];
-            $remarks = $data['remarks'];
-            $managers = $data['managers'];
-            $page += 1;
-        @endphp
 
-        <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
+    <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
+        @php
+            $page = 0;
+        @endphp
+        @foreach ($all_data as $data)
+            @php
+                $head = $data['head'];
+                $body = $data['body'];
+                $time_schedules = $data['time_schedules'];
+                $remarks = $data['remarks'];
+                $managers = $data['managers'];
+                $page += 1;
+            @endphp
 
             @php
                 // initialize
@@ -770,15 +770,13 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                             |
                             Finalized DTR</b></td>
                     <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
-                            data-total-pages={{ 1 }}></strong>
+                            data-total-pages={{ count($all_data) }}></strong>
                     </td>
                 </tr>
             </table>
             </footer>
-
-
-        </page>
-    @endforeach
+        @endforeach
+    </page>
 </body>
 
 </html>
