@@ -639,7 +639,6 @@ class TimeLogsCtrl extends Controller
         $employees = EmployeeInformation::select('EmpID')
             ->where('eRem', '=', 'Active')
             ->whereIn('Division', ['Eternal Gardens - Head Office', 'Eternal Chapels - Head Office', 'Eternal Gardens - Baesa', 'Eternal Chapels - Baesa', 'Eternal Crematory - Baesa'])
-            ->where('Department', '=', 'MIS')
             ->get();
 
         foreach ($employees as $emp) {
