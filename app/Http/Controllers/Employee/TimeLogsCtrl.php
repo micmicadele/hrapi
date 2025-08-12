@@ -642,9 +642,9 @@ class TimeLogsCtrl extends Controller
             ->where('Department', '=', 'MIS')
             ->get();
 
-        foreach ($employees as $ee) {
+        foreach ($employees as $emp) {
 
-            $employee_id = $ee->EmpID;
+            $employee_id = $emp->EmpID;
 
             $data = $this->finalizedDtr($employee_id, $date_periods);
 
