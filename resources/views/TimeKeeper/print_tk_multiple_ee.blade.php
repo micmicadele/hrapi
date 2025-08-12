@@ -98,7 +98,7 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
             $body = $data['body'];
             $time_schedules = $data['time_schedules'];
             $remarks = $data['remarks'];
-            $manager = $data['manager'];
+            $managers = $data['managers'];
         @endphp
         <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
 
