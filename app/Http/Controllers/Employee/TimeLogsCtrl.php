@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Employee;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Timekeeper\DataFetchCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
@@ -14,6 +15,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class TimeLogsCtrl extends Controller
 {
@@ -618,5 +620,64 @@ class TimeLogsCtrl extends Controller
                 return 0;
             }
         }
+    }
+
+
+    public function fetchDTRCustom()
+    {
+
+        set_time_limit(0);
+        $helper = new HelpersCtrl();
+        $ee = new DataFetchCtrl();
+
+        $month_int = 7;
+
+        $date_periods = $helper->dateRangeHandler(2025, $month_int);
+
+        $all_data = [];
+
+        $employees = EmployeeInformation::select('EmpID')
+            ->where('eRem', '=', 'Active')
+            ->whereIn('Division', ['Eternal Gardens - Head Office', 'Eternal Chapels - Head Office', 'Eternal Gardens - Baesa', 'Eternal Chapels - Baesa', 'Eternal Crematory - Baesa'])
+            ->where('Department', '=', 'MIS')
+            ->get();
+
+        foreach ($employees as $ee) {
+
+            $employee_id = $ee->EmpID;
+
+            $data = $this->finalizedDtr($employee_id, $date_periods);
+
+            if (count($data->dtr) == 0) {
+                return response()->json(['message' => 'No Finalized DTR for the selected date'], 400);
+            }
+
+            $head = $ee->getEmployeeInformation($employee_id)->getData();
+
+            $head->month = 'July';
+            $head->start_period = $date_periods->start_period;
+            $head->end_period = $date_periods->end_period;
+
+            //compute manager's attendance if == 1 and 2
+            $managers = null;
+
+            if ($head->LevelID <= 2) {
+                //
+                $managers = $this->computeManagersHours($data->dtr, $head);
+            }
+
+            $data = (array) [
+                'head' => $head,
+                'body' => $data->dtr,
+                'time_schedules' => $data->time_id,
+                'remarks' => $data->remarks,
+                'managers' => $managers
+            ];
+
+            $all_data[] = $data;
+        }
+
+        $pdf = Pdf::loadView('TimeKeeper.print_tk_multiple_ee', ['all_data' => $all_data,])->setPaper('legal', 'portrait');
+        return $pdf->stream('daily_time_record_for_' . $date_periods->start_period . ' - ' . $date_periods->end_period . ".pdf"); // ->download
     }
 }
