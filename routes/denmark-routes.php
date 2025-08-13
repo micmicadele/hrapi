@@ -661,6 +661,7 @@ Route::group(
         Route::get('/{EmpID}', [PayrollAdjustmentCtrl::class, 'getAdjustments']);
         Route::get('/get-employee-details/{EmpID}', [PayrollAdjustmentCtrl::class, 'getEmployeeDetails']);
         Route::get('/get-adjustment-details/{adjid}', [PayrollAdjustmentCtrl::class, 'showAdjustmentRequest']);
+        Route::post('/upload-adjustments', [PayrollAdjustmentCtrl::class, 'uploadAdjustments']);
         Route::post('/save-request', [PayrollAdjustmentCtrl::class, 'saveAdjustmentRequest']);
         Route::patch('/update-request', [PayrollAdjustmentCtrl::class, 'editAdjustmentRequest']);
         Route::delete('/delete-request/{adjid}/{UserID}', [PayrollAdjustmentCtrl::class, 'deleteAdjustment']);

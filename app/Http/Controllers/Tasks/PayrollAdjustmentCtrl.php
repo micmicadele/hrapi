@@ -10,6 +10,7 @@ use App\Models\Libraries\OVType;
 use App\Models\PayrollExtraction\Adjustment;
 use App\Models\PayrollExtraction\AdjustmentRequest;
 use App\Models\PayrollExtraction\PayMaster;
+use App\Models\PayrollExtraction\SMAdjustment;
 use App\Models\Tasks\AdjustmentDetails;
 use DateTime;
 use Illuminate\Database\QueryException;
@@ -354,6 +355,97 @@ class PayrollAdjustmentCtrl extends Controller
         } catch (QueryException $e) {
             DB::rollBack();
             return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function uploadAdjustments(Request $request)
+    {
+        $helper = new HelpersCtrl();
+
+        $validator = Validator::make($request->all(), [
+            'file' => 'required|mimes:xlsx,xls,csv',
+            'UserID' => 'required',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $data_from_excel = $helper->extractExcel($request)->getData();
+
+        $requiredHeaders = [
+            'empid',
+            'amount',
+        ];
+
+        // Check if data is an array and has at least one row
+        if (!empty($data_from_excel)) {
+            // Assume the first row contains the headers
+            if (is_array($data_from_excel[0])) {
+                // If the first row is an array
+                $headers = array_keys($data_from_excel[0]);
+            } elseif (is_object($data_from_excel[0])) {
+                // If the first row is an object
+                $headers = array_keys(get_object_vars($data_from_excel[0]));
+            } else {
+                // Handle invalid or empty data
+                return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+            }
+
+            // Check if all required headers are present
+            $missingHeaders = array_diff($requiredHeaders, $headers);
+
+            if (!empty($missingHeaders)) {
+                // Handle missing headers
+                return response()->json([
+                    'message' => 'Missing required headers: ' . implode(', ', $missingHeaders),
+                ], 400);
+            }
+
+            foreach ($data_from_excel as $data) {
+
+                $data_array = (array) [
+                    'EmpID' => (is_array($data) && isset($data['empid'])) ? $data['empid'] : (is_object($data) && isset($data->empid) ? $data->empid : null),
+                    'amount' => (is_array($data) && isset($data['amount'])) ? $data['amount'] : (is_object($data) && isset($data->amount) ? $data->amount : null),
+                ];
+
+                $EmpID = $data_array['EmpID'];
+
+                $array = [
+                    'empid' => $EmpID,
+                    'amount' => $data_array['amount'],
+                    'adjid' => 7,
+                    'tax' => 0,
+                    'descript' => 'NCR WO 07.18.25',
+                    'minday' => 0,
+                    'amt' => str_contains($data_array['amount'], '(') ? str_replace(['(', ')'], '', floatval($data_array['amount']) * -1) : floatval($data_array['amount']),
+                    'pmonth' => 'AUGUST',
+                    'pyear' => 2025,
+                    'remarks' => 'NCR WO 07.18.25',
+                ];
+
+                if ($EmpID != null) {
+                    $checkPayFreq = EmployeeInformation::select('PayFreq')
+                        ->where('EmpID', '=', $EmpID)
+                        ->first();
+
+                    if (empty($checkPayFreq)) {
+                        continue;
+                    }
+
+                    // Determine pay frequency
+                    if ($checkPayFreq->PayFreq == 'Monthly') {
+                        Adjustment::create($array);
+                    } else {
+                        SMAdjustment::create($array + ['startperiod' => '2025-08-01', 'endperiod' => '2025-08-31']);
+                    }
+                }
+            }
+
+            return response()->json(['message' => 'Adjustments successfully uploaded!']);
+        } else {
+            // Handle empty or invalid data
+            return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
         }
     }
 }

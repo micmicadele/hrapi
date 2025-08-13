@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class SMAdjustment extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+    protected $connection = 'sqlsrv';
     protected $table = 'tSMAdj';
     protected $fillable =
     [
@@ -19,9 +19,13 @@ protected $connection = 'sqlsrv';
         'amt',
         'startperiod',
         'endperiod',
+        'pmonth',
+        'pyear',
         'minday',
         'remarks',
         'EffectivityDate',
         'adjnumber',
     ];
+
+    public $timestamps = false;
 }
