@@ -342,7 +342,7 @@ Route::group(
         Route::get('/print/{empid}/{month}/{year}', [TimeLogsCtrl::class, 'printLogs']);
         Route::get('/get-cutoff/{empid}', [TimeLogsCtrl::class, 'getCutOff']);
         Route::get('/print-all/{empid}', [TimeLogsCtrl::class, 'printAllLogs']);
-        // Route::get('/print-cus', [TimeLogsCtrl::class, 'fetchDTRCustom']);
+        Route::get('/print-cus', [TimeLogsCtrl::class, 'fetchDTRCustom']);
     }
 );
 

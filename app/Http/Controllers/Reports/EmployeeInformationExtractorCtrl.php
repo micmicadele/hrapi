@@ -44,7 +44,7 @@ class EmployeeInformationExtractorCtrl extends Controller
                 'Separate_Date' => isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : 'Active',
                 'Years_In_Service' => $years->y . ' year(s) and ' . $years->m . ' month(s).',
                 'Level' => $value['LevelID'] ? $level[(int) $value['LevelID']] : 'Not Defined',
-                'TIN' => trim($value['TIN']) ? '# - '. $value['TIN'] : 'Not Defined',
+                'TIN' => trim($value['TIN']) ? '# - ' . $value['TIN'] : 'Not Defined',
                 'HAddr' => trim($value['HAddr']) ? $value['HAddr'] : 'Not Defined',
             ];
 
@@ -102,7 +102,7 @@ class EmployeeInformationExtractorCtrl extends Controller
                     'Separate_Date' => isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : 'Active',
                     'Years_In_Service' => $years->y . ' year(s) and ' . $years->m . ' month(s).',
                     'Level' => $value['LevelID'] ? $level[(int) $value['LevelID']] : 'Not Defined',
-                    'TIN' => trim($value['TIN']) ? '#'. $value['TIN'] : 'Not Defined',
+                    'TIN' => trim($value['TIN']) ? '#' . $value['TIN'] : 'Not Defined',
                     'HAddr' => trim($value['HAddr']) ? $value['HAddr'] : 'Not Defined',
                 ];
 
@@ -126,14 +126,6 @@ class EmployeeInformationExtractorCtrl extends Controller
      * Display the specified resource.
      */
     public function show(string $id)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
     {
         //
     }
