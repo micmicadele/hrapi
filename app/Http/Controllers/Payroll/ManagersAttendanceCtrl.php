@@ -669,18 +669,22 @@ class ManagersAttendanceCtrl extends Controller
         $interval = new DateInterval('P1M'); // Monthly interval
         $current_date = clone $start_date;
 
+
         try {
             while ($current_date <= $end_date) {
-                $current_month = clone $current_date;
-                $current_month_int = $current_month->format('m');
 
                 $pay_month = clone $current_date;
                 $pay_month->modify('+1 month');
                 $pay_month_name = $pay_month->format('F');
+                $current_month_int = $pay_month->format('m');
 
                 $pay_year = $pay_month->format('Y');
 
                 $date_periods = $helpers->dateRangeHandler($pay_year, intval($current_month_int));
+
+
+                echo json_encode($date_periods);
+                echo '\n';
 
                 $total_days_of_month = date('t', strtotime($date_periods->start_period));
 

@@ -69,26 +69,6 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
         'GARDEN' => '',
     ];
 
-    $summ_of_data = (array) [
-        'TOTAL' => (object) ['minday' => 0, 'freq' => 0],
-        'AWOP' => (object) ['minday' => 0, 'freq' => 0],
-        'LT' => (object) ['minday' => 0, 'freq' => 0],
-        'UT' => (object) ['minday' => 0, 'freq' => 0],
-        'VL' => (object) ['minday' => 0, 'freq' => 0],
-        'EL' => (object) ['minday' => 0, 'freq' => 0],
-        'SL' => (object) ['minday' => 0, 'freq' => 0],
-        'OB' => (object) ['minday' => 0, 'freq' => 0],
-        'OT1' => (object) ['minday' => 0, 'freq' => 0],
-        'OT2' => (object) ['minday' => 0, 'freq' => 0],
-        'OT3' => (object) ['minday' => 0, 'freq' => 0],
-        'OT4' => (object) ['minday' => 0, 'freq' => 0],
-        'OT5' => (object) ['minday' => 0, 'freq' => 0],
-        'OT6' => (object) ['minday' => 0, 'freq' => 0],
-        'OT7' => (object) ['minday' => 0, 'freq' => 0],
-        'OT8' => (object) ['minday' => 0, 'freq' => 0],
-        'ND' => (object) ['minday' => 0, 'freq' => 0],
-    ];
-
 @endphp
 
 <body>
@@ -99,6 +79,27 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
         @endphp
         @foreach ($all_data as $data)
             @php
+
+                $summ_of_data = (array) [
+                    'TOTAL' => (object) ['minday' => 0, 'freq' => 0],
+                    'AWOP' => (object) ['minday' => 0, 'freq' => 0],
+                    'LT' => (object) ['minday' => 0, 'freq' => 0],
+                    'UT' => (object) ['minday' => 0, 'freq' => 0],
+                    'VL' => (object) ['minday' => 0, 'freq' => 0],
+                    'EL' => (object) ['minday' => 0, 'freq' => 0],
+                    'SL' => (object) ['minday' => 0, 'freq' => 0],
+                    'OB' => (object) ['minday' => 0, 'freq' => 0],
+                    'OT1' => (object) ['minday' => 0, 'freq' => 0],
+                    'OT2' => (object) ['minday' => 0, 'freq' => 0],
+                    'OT3' => (object) ['minday' => 0, 'freq' => 0],
+                    'OT4' => (object) ['minday' => 0, 'freq' => 0],
+                    'OT5' => (object) ['minday' => 0, 'freq' => 0],
+                    'OT6' => (object) ['minday' => 0, 'freq' => 0],
+                    'OT7' => (object) ['minday' => 0, 'freq' => 0],
+                    'OT8' => (object) ['minday' => 0, 'freq' => 0],
+                    'ND' => (object) ['minday' => 0, 'freq' => 0],
+                ];
+
                 $head = $data['head'];
                 $body = $data['body'];
                 $time_schedules = $data['time_schedules'];
