@@ -682,10 +682,6 @@ class ManagersAttendanceCtrl extends Controller
 
                 $date_periods = $helpers->dateRangeHandler($pay_year, intval($current_month_int));
 
-
-                echo json_encode($date_periods);
-                echo '\n';
-
                 $total_days_of_month = date('t', strtotime($date_periods->start_period));
 
                 //fetch finalized data from tk to extract attendance summary
