@@ -230,6 +230,7 @@ class LVOBOTWFHCtrl extends Controller
                 $forwardingAppr = (array) [
                     'LV' => LeaveApproval::class,
                     'OBT' => OBApproval::class,
+                    'OBL' => OBApproval::class,
                     'OT' => OTApproval::class,
                     'UT' => UTApproval::class,
                     'CRD' => CRDApproval::class,
@@ -243,8 +244,12 @@ class LVOBOTWFHCtrl extends Controller
                     $approvedModel::whereRaw($query[$request->type]['query'], $query[$request->type]['params'])->update(['is_deleted' => 1]);
                 }
 
-                if (in_array($request->type, (array) ['LV', 'OBT', 'OT', 'WFH', 'UT', 'CRD', 'LTCONSIDERATION'])) {
-                    $forwardingTable::where('RecordNo', '=', $request->RecordNo)->delete();
+                if (in_array($request->type, (array) ['LV', 'OBT', 'OBL', 'OT', 'WFH', 'UT', 'CRD', 'LTCONSIDERATION'])) {
+                    if ($request->type == 'OBL') {
+                        $forwardingTable::where('RecordNo', '=', $request->RecordNo)->where('ForLunch', '=', 1)->delete();
+                    } else {
+                        $forwardingTable::where('RecordNo', '=', $request->RecordNo)->delete();
+                    }
                 }
 
                 $hist_data->update(['is_deleted' => 1]);
