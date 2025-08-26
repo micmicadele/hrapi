@@ -338,10 +338,11 @@ Route::group(
 Route::group(
     ['prefix' => 'reports/finalized-dtr'],
     function () {
-        Route::get('/get-cutoff/{empid}', [TimeLogsCtrl::class, 'getCutOff']);
-        Route::get('/print/{empid}/{month}/{year}', [TimeLogsCtrl::class, 'printLogs']);
-        Route::get('/print-all/{empid}', [TimeLogsCtrl::class, 'printAllLogs']);
         Route::get('/print-range/{empid}/{start_date}/{end_date}', [TimeLogsCtrl::class, 'printRange']);
+        Route::get('/print/{empid}/{month}/{year}', [TimeLogsCtrl::class, 'printLogs']);
+        Route::get('/get-cutoff/{empid}', [TimeLogsCtrl::class, 'getCutOff']);
+        Route::get('/print-all/{empid}', [TimeLogsCtrl::class, 'printAllLogs']);
+        // Route::get('/print-cus', [TimeLogsCtrl::class, 'fetchDTRCustom']);
     }
 );
 
@@ -660,6 +661,7 @@ Route::group(
         Route::get('/{EmpID}', [PayrollAdjustmentCtrl::class, 'getAdjustments']);
         Route::get('/get-employee-details/{EmpID}', [PayrollAdjustmentCtrl::class, 'getEmployeeDetails']);
         Route::get('/get-adjustment-details/{adjid}', [PayrollAdjustmentCtrl::class, 'showAdjustmentRequest']);
+        Route::post('/upload-adjustments', [PayrollAdjustmentCtrl::class, 'uploadAdjustments']);
         Route::post('/save-request', [PayrollAdjustmentCtrl::class, 'saveAdjustmentRequest']);
         Route::patch('/update-request', [PayrollAdjustmentCtrl::class, 'editAdjustmentRequest']);
         Route::delete('/delete-request/{adjid}/{UserID}', [PayrollAdjustmentCtrl::class, 'deleteAdjustment']);

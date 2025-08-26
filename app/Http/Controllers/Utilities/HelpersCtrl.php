@@ -261,7 +261,7 @@ class HelpersCtrl extends Controller
                                 ['vl' => $rem_vl, 'sl' => $rem_sl]
                             );
                     } else {
-                         SMPayMaster::where('pmonth', '=', 'July')
+                        SMPayMaster::where('pmonth', '=', 'July')
                             ->where('pyear', '=', '2025')
                             ->where('empid', '=', $ee['empid'])
                             ->update(

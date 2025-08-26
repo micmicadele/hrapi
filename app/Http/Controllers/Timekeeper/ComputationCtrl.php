@@ -298,10 +298,10 @@ class ComputationCtrl extends Controller
                 $tr_date = $value->format('Y-m-d');
 
                 //check if temporary branch assignment
-                $tempo = TemporaryBranchAssignment::where('EmpID', '=', $employee_id)
+                $tempo = TemporaryBranchAssignment::where('EmpID', $employee_id)
                     ->where(function ($query) use ($tr_date) {
                         $query->whereNull('To')
-                            ->orWhere('To', '<=', $tr_date);
+                            ->orWhere('To', '>=', $tr_date);
                     })
                     ->first();
 
@@ -340,6 +340,7 @@ class ComputationCtrl extends Controller
                 //filings, holidays, dismissals, adjustments etc
                 $early_dismissal = $data_fetch->getDismissal($tr_date, $employee_details->Division);
                 $holiday = $data_fetch->getHoliday($tr_date, $employee_details->Division);
+
                 $work_suspension = $data_fetch->getWorkSuspension($tr_date, $employee_details->Division);
 
                 $filed_time_adjustment = $data_fetch->approvedTimeAdjustment($employee_details->EmpID, $tr_date);
@@ -2771,23 +2772,28 @@ class ComputationCtrl extends Controller
                             }
 
                             // case of mendoza (329) june
-
                             if ((!$isHoliday || !$isRestDay) && $requiredMinLog && !empty($ob)) {
+                                $total_ob_hours = 0;
+                                $interval = $ob_time1->diff($ob_time2);
+                                $total_ob_hours += $interval->d * 24;
+                                $total_ob_hours += $interval->h;
 
-                                // early ob and overtime
-                                if ($minRenderedLogs > $requiredMinLog && !empty($ob)) {
-                                    if ($ob_time1 < $requiredMinLog) {
-                                        $date1 = $ob_time1;
+                                if ($total_ob_hours <= 24) {
+                                    // early ob and overtime
+                                    if ($minRenderedLogs > $requiredMinLog && !empty($ob)) {
+                                        if ($ob_time1 < $requiredMinLog) {
+                                            $date1 = $ob_time1;
+                                        }
+                                        $date2 = $maxRenderedLogs;
                                     }
-                                    $date2 = $maxRenderedLogs;
-                                }
 
-                                // late ob and overtime
-                                if ($maxRenderedLogs < $requiredMaxLog && !empty($ob)) {
-                                    if ($ob_time2 > $requiredMaxLog) {
-                                        $date2 = $ob_time1;
+                                    // late ob and overtime
+                                    if ($maxRenderedLogs < $requiredMaxLog && !empty($ob)) {
+                                        if ($ob_time2 > $requiredMaxLog) {
+                                            $date2 = $ob_time1;
+                                        }
+                                        $date1 = $minRenderedLogs;
                                     }
-                                    $date1 = $minRenderedLogs;
                                 }
                             }
                         } else if ($isAbsent) {

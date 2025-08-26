@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Employee;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Timekeeper\DataFetchCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
@@ -14,6 +15,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class TimeLogsCtrl extends Controller
 {
@@ -36,6 +38,7 @@ class TimeLogsCtrl extends Controller
     public function printAllLogs(string $employee_id)
     {
         set_time_limit(0);
+        ini_set('memory_limit', '2G');
         $helper = new HelpersCtrl();
         $ee = new DataFetchCtrl();
         $final_array = (array) [];
@@ -385,9 +388,19 @@ class TimeLogsCtrl extends Controller
             $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, (object) $value);
             $official_business_trip = $data_fetch->getBusinessTrip($employee_details->EmpID, $value['trdate'], $employee_details->LevelID);
 
+            $trdate = date('Y-m-d', strtotime($value['trdate']));
+
+            //still show original log but set in1 to 8:00 AM if it is less than 8:00 AM
+            $in = null;
+            if (!empty($value['in1']) && new DateTime($value['in1']) < new DateTime($trdate . ' 08:00:00')) {
+                $in = $trdate . ' 08:00:00';
+            } else {
+                $in = !empty($value['in1']) ? $value['in1'] : null;
+            }
+
             //set logs
             $logs = [
-                !empty($value['in1']) ? new DateTime($value['in1']) : null,
+                !empty($in) ? new DateTime($in) : null,
                 !empty($value['out1']) ? new DateTime($value['out1']) : null,
                 !empty($value['in2']) ? new DateTime($value['in2']) : null,
                 !empty($value['out2']) ? new DateTime($value['out2']) : null,
@@ -403,22 +416,31 @@ class TimeLogsCtrl extends Controller
 
             if (count($filtered_logs) > 0) {
                 //make min and max
-                $min_max_logs = ['max' => max($filtered_logs), 'min' => min($filtered_logs)];
+                $min_max_logs = ['max' =>  max($filtered_logs), 'min' => min($filtered_logs)];
+
+                $ob_time1 = 0;
+                $ob_time2 = 0;
+
+                if (!empty($official_business_trip)) {
+                    $ob_time1 = new DateTime($official_business_trip->dDepTime);
+                    $ob_time2 = new DateTime($official_business_trip->dArvTime);
+                }
 
                 $in = $min_max_logs['min'];
                 $out = $min_max_logs['max'];
 
-                if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5) {
+                if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5 || $value['ml'] == 0.5 || $value['pl'] == 0.5 || $value['bl'] == 0.5) {
+
                     if (date('N', strtotime($value['trdate'])) == 5) {
                         $total_hours = $this->getTotalHours($in->setTime(13, 0, 0), $out);
                     } else {
-                        $total_hours = $this->getTotalHours($in->setTime(13, 30, 0), $out);
+                        $total_hours = $this->getTotalHours($in, $out);
                     }
                 } else {
                     $total_hours = $this->getTotalHours($in, $out);
 
                     // check if late
-                    if ($in->format('H:i') > "10:00") {
+                    if ($in->format('H:i') > "10:00" && !empty($ob_time1) && $ob_time1->format('H:i') > "10:00") {
                         if (date('N', strtotime($value['trdate'])) == 5) {
                             $total_hours = $this->getTotalHours($in->setTime(13, 0, 0), $out);
                         } else {
@@ -427,137 +449,176 @@ class TimeLogsCtrl extends Controller
                     }
                 }
 
-                $rendered_hours = ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) ? ($total_hours->format('%h') * 60) + (($total_hours->format('%i') > 0 && count($logs) > 0) ? $total_hours->format('%i') : 0) : 0;
+                if ($total_hours->format('%h') > 0 && count($filtered_logs) > 0) {
+                    $minutes = ($total_hours->format('%i') > 0 && count($logs) > 0) ? $total_hours->format('%i') : 0;
+                    $rendered_hours = ($total_hours->format('%h') * 60) + $minutes;
+                }
 
-                if ($value['ob'] > 0) {
-
-                    if (!empty($official_business_trip)) {
-                        $ob_time1 = new DateTime($official_business_trip->dDepTime);
-                        $ob_time2 = new DateTime($official_business_trip->dArvTime);
-                    }
+                if ($value['ob'] > 0 && !empty($official_business_trip)) {
                     // if ee have log1 and log2 and the rendered hours will be the log1 and log2
-                    if (min($filtered_logs) != max($filtered_logs)) {
+                    if (min($filtered_logs)->format('H:i') != max($filtered_logs)->format('H:i')) {
 
-                        if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5) {
+                        if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5 || $value['ml'] == 0.5 || $value['pl'] == 0.5 || $value['bl'] == 0.5) {
                             if (date('N', strtotime($value['trdate'])) == 5) {
                                 $total_hours = $this->getTotalHours($in->setTime(13, 0, 0), $out);
                             } else {
                                 $total_hours = $this->getTotalHours($in->setTime(13, 30, 0), $out);
                             }
                         } else {
-                            $total_hours = $this->getTotalHours($in, $out);
-
                             // check if late
-                            if ($in->format('H:i') > "10:00") {
+                            if ($in->format('H:i') > "10:00" && $ob_time1->format('H:i') > "10:00") {
                                 if (date('N', strtotime($value['trdate'])) == 5) {
                                     $total_hours = $this->getTotalHours($in->setTime(13, 0, 0), $out);
                                 } else {
                                     $total_hours = $this->getTotalHours($in->setTime(13, 30, 0), $out);
                                 }
+                            } else if ($ob_time1->format('H:i') <= $in->format('H:i')) {
+                                $total_hours = $this->getTotalHours($ob_time1, $out);
+                            } else {
+                                $total_hours = $this->getTotalHours($in, $out);
                             }
                         }
 
-                        $rendered_hours = $total_hours->format('%h') * 60;
+                        $rendered_hours = ($total_hours->format('%h') * 60) + $total_hours->format('%i');
                     }
 
                     // if ee have log1 and ob arrival, arrival time will the log2
-                    else if (min($filtered_logs) == max($filtered_logs)) {
+                    else if (min($filtered_logs)->format('H:i') == max($filtered_logs)->format('H:i')) {
                         // if ee did not yet set their ob arr, then make rendered automatic to 8hrs -krbx
                         if (empty($official_business_trip->dArvTime)) {
-
                             if ($value['ob'] == .5) {
-                                $rendered_hours = 300; // set to 9hrs, may minus 60 sa baba as lunch break -krbx
+                                $rendered_hours = 300; // set to 5hrs, may minus 60 sa baba as lunch break -krbx
                             } else if ($value['ob'] == 1) {
-                                $rendered_hours = 540; // set to 9hrs, may minus 60 sa baba as lunch break -krbx
+                                if ($employee_details->Division == 'Eternal Gardens - Head Office') {
+                                    $rendered_hours = 540; // set to 9hrs, may minus 60 sa baba as lunch break -krbx
+                                } else {
+                                    $rendered_hours = 480; // set to 8hrs, may minus 60 sa baba as lunch break -krbx
+                                }
                             }
                         } else {
-                            $total_hours = $this->getTotalHours($in, $ob_time2);
+                            // $param_hour = 4;
+                            // $total_sample_rendered = $this->getTotalHours($ob_time1, $out);
 
-                            $rendered_hours =  $total_hours->format('%h') * 60;
+                            $logs_with_ob = (array) [
+                                min($filtered_logs),
+                                max($filtered_logs),
+                                $ob_time1,
+                                $ob_time2,
+                            ];
+
+                            $filtered_logs = array_filter($logs_with_ob);
+                            $total_hours = $this->getTotalHours(min($filtered_logs), max($filtered_logs));
+                            $rendered_hours = ($total_hours->format('%h') * 60) + $total_hours->format('%i');
+                            // if (($total_sample_rendered->format('%h')) > $param_hour) {
+                            //     $total_hours = $this->getTotalHours($ob_time1, $out);
+                            //     $rendered_hours = $total_hours->format('%h') * 60 + $total_hours->format('%i');
+                            // } else {
+                            //     $total_hours = $this->getTotalHours($in, $ob_time2);
+                            //     $rendered_hours = $total_hours->format('%h') * 60 + $total_hours->format('%i');
+                            // }
                         }
                     }
                 }
 
-                if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5 || $in->format('H:i') > "10:00") {
+                if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5 || $value['ml'] == 0.5 || $value['pl'] == 0.5 || $value['bl'] == 0.5 || $in->format('H:i') > "10:00") {
                     $rendered_hours = $rendered_hours > 0 ?  $rendered_hours : 0;
                 } else {
                     $rendered_hours = $rendered_hours > 0 ?  $rendered_hours - 60 : 0;
                 }
-            } elseif ($value['wfh'] > 0) {
+            } elseif ($value['wfh'] >= 0.5) {
                 if ($value['wfh'] == 1) {
-                    $rendered_hours = 480;
+                    if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) !== 5) {
+                        $rendered_hours = 540; // 9 hours
+                    } else {
+                        $rendered_hours = 480; // 8 hours
+                    }
                 } elseif ($value['wfh'] == .5) {
-                    $rendered_hours = 240;
+                    if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) !== 5) {
+                        $rendered_hours = 270; // 4.5 hours
+                    } else {
+                        $rendered_hours = 240; // 4 hours
+                    }
                 }
-            } elseif ($value['ob'] > 0) {
-
-                if (!empty($official_business_trip)) {
-                    $ob_time1 = new DateTime($official_business_trip->dDepTime);
-                    $ob_time2 = new DateTime($official_business_trip->dArvTime);
-                }
+            } elseif ($value['ob'] >= 0.5 && !empty($official_business_trip)) {
+                $ob_time1 = new DateTime($official_business_trip->dDepTime);
+                $ob_time2 = new DateTime($official_business_trip->dArvTime);
 
                 if ($value['ob'] == 1) {
-                    $total_hours = $this->getTotalHours($ob_time1, $ob_time2);
-                    $rendered_hours =  $total_hours->format('%h') * 60;
+                    if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) !== 5) {
+                        $total_hours = 9;
+                    } else {
+                        $total_hours = 8;
+                    }
+
+                    $rendered_hours =  $total_hours * 60;
                 } elseif ($value['ob'] == .5) {
                     $total_hours = $this->getTotalHours($ob_time1, $ob_time2);
-                    $rendered_hours =  $total_hours->format('%h') * 60;
+                    $rendered_hours = ($total_hours->format('%h') * 60) + $total_hours->format('%i');
                 }
             } else {
-                $rendered_hours = (count($filtered_logs) > 0) ? 0 : $rendered_hours;
+                $rendered_hours = (count($filtered_logs) === 0) ? 0 : $rendered_hours;
             }
 
             //reset required to 0 if no logs and with holvlslel
-            if ($required_logs['no_of_logs'] === 0 || $value['hol'] > 0 || $value['sl'] > 0 || $value['vl'] > 0 || $value['el'] > 0) {
+            if ($required_logs['no_of_logs'] === 0 || $value['hol'] > 0) {
                 $required_hours = 0;
+            } else if ($value['sl'] > 0 || $value['vl'] > 0 || $value['el'] > 0 || $value['ml'] > 0 || $value['pl'] > 0 || $value['bl'] > 0) {
+                if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) !== 5) {
+                    $required_hours = 540; // 9 hours
+                } else {
+                    $required_hours = 480; // 8 hours
+                }
             } else {
-                $required_hours = 0;
-                if (count($filtered_logs) == 0) {
-                    $required_hours = 480;
+                if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) !== 5) {
+                    $required_hours = 540; // 9 hours
                 } else {
-                    if ($employee_details->Division == 'Eternal Gardens - Head Office') {
-                        $required_hours = 540;
-                    } else {
-                        $required_hours = 480;
-                    }
+                    $required_hours = 480; // 8 hours
                 }
             }
 
-            if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('D', strtotime($value['trdate'])) == 'Fri' && $value['sl'] <= 0 && $value['vl'] <= 0 && $value['el'] <= 0 && $value['hol'] <= 0) {
-                $required_hours = 480;
+            if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) === 5 && $value['sl'] <= 0 && $value['vl'] <= 0 && $value['el'] <= 0 && $value['ml'] <= 0 && $value['pl'] <= 0 && $value['bl'] <= 0 && $value['hol'] <= 0) {
+                $required_hours = 480; // 8 hours
             }
 
-            if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5) {
-                if (date('N', strtotime($value['trdate'])) == 5) {
-                    $required_hours = 240;
+            if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5 || $value['ml'] == 0.5 || $value['pl'] == 0.5 || $value['bl'] == 0.5) {
+                if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) == 5) {
+                    $rendered_hours += 270;
                 } else {
-                    $required_hours = 270;
+                    $rendered_hours += 240;
                 }
             }
 
-            $lost_hours = ((int)$required_hours > (int) $rendered_hours) ? (int)$required_hours - (int)$rendered_hours : 0;
+            if ($value['sl'] == 1 || $value['vl'] == 1 || $value['el'] == 1 || $value['ml'] == 1 || $value['pl'] == 1 || $value['bl'] == 1) {
+                if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) !== 5) {
+                    $rendered_hours = 540; // 9 hours
+                } else {
+                    $rendered_hours = 480; // 8 hours
+                }
+            }
+
+            $lost_hours = ((float)$required_hours > (float) $rendered_hours) ? ((float)$required_hours - (float)$rendered_hours) : 0;
 
             if ($rendered_hours > 0) {
-                if ((int)$rendered_hours < (int)($required_hours)) {
-                    if ((int) $lost_hours > 60) {
+                if ((float)$rendered_hours < (float)($required_hours)) {
+                    if ((float) $lost_hours >= 60) {
 
-                        $total_lost = $required_hours - $rendered_hours;
+                        $total_lost = ((float)$required_hours > (float) $rendered_hours) ? ((float)$required_hours - (float)$rendered_hours) : 0;
                         $total_lost = (float) $total_lost / 60;
                         $totalhr = explode('.', $total_lost)[0];
                         $totalmin = explode('.', $total_lost)[1] ?? 0;
 
-                        if ((int) $totalmin > 0) {
-                            $lost_hours = ((int) $totalhr * 60) + (floatval("0." . (string) $totalmin) * 60);
+                        if ((float) $totalmin > 0) {
+                            $lost_hours = ((float) $totalhr * 60) + (floatval("0." . (string) $totalmin) * 60);
                         } else {
-                            $lost_hours = (int) $totalhr * 60;
+                            $lost_hours = (float) $totalhr * 60;
                         }
                     } else {
-                        $lost_hours = (int) $lost_hours;
+                        $lost_hours = (float) $lost_hours;
                     }
                 }
             }
 
-            if ($value['sl'] > 0 || $value['vl'] > 0 || $value['ob'] > 0 || $value['hol'] > 0 || $value['wfh'] == 1 || $value['el'] > 0) {
+            if ($value['sl'] > 0 || $value['vl'] > 0 || $value['hol'] > 0 || $value['wfh'] == 1 || $value['el'] > 0 || $value['ml'] > 0 || $value['pl'] > 0 || $value['bl'] > 0) {
                 $lost_hours = 0;
             }
 
@@ -576,15 +637,22 @@ class TimeLogsCtrl extends Controller
                 }
             }
 
+            //change values of array
+            //remove rd ot
+            //rd and holiday working
+            $rd_hol =  count($filtered_logs) > 0 ? 0 : (($required_logs['no_of_logs'] === 0 ? 1 : 0) + (float) $value['hol']);
+            $discreps = $rd_hol + (float) $value['el'] + (float) $value['absent'] + (float) $value['vl'] + (float) $value['sl'] + (float) $value['ml'] + (float) $value['pl'] + (float) $value['bl']
+                + (float) $value['wfh'];
+
             //others
-            $total_array['total_rendered_hours'] += round((float) $rendered_hours);
-            $total_array['required_rendered_hours'] += round((float) $required_hours);
+            $total_array['total_rendered_hours'] += ((float) $rendered_hours + (float) $excess_hours) > 0 ? (((float) $rendered_hours + (float) $excess_hours) - (float) $lost_hours) : 0;
+            $total_array['required_rendered_hours'] +=  (float) $required_hours;
         }
 
-        $difference = $total_array['required_rendered_hours'] - $total_array['total_rendered_hours'];
+        $difference = $total_array['total_rendered_hours'] - $total_array['required_rendered_hours'];
 
-        $total_array['lost_hours'] = $difference > 0 ? $difference : 0;
-        $total_array['excess_hours'] = $difference < 0 ? $difference * -1 : 0;
+        $total_array['excess_hours'] = ($difference > 0 ? $difference : 0);
+        $total_array['lost_hours'] = $difference < 0 ? $difference * -1 : 0;
 
         return $total_array;
     }
@@ -618,5 +686,67 @@ class TimeLogsCtrl extends Controller
                 return 0;
             }
         }
+    }
+
+    public function fetchDTRCustom()
+    {
+        set_time_limit(0);
+        ini_set('memory_limit', '2G');
+
+        $helper = new HelpersCtrl();
+        $ee = new DataFetchCtrl();
+
+        $month_int = 7;
+
+        $date_periods = $helper->dateRangeHandler(2025, $month_int);
+
+        $all_data = [];
+
+        $employees = EmployeeInformation::select('EmpID')
+            ->where('eRem', '=', 'Active')
+            ->whereIn('Division', ['Eternal Gardens - Head Office', 'Eternal Chapels - Head Office', 'Eternal Gardens - Baesa', 'Eternal Chapels - Baesa', 'Eternal Crematory - Baesa'])
+            ->where('Department', '=', 'MIS')
+            ->orderBy('Wname', 'asc')
+            ->get();
+
+        foreach ($employees as $emp) {
+
+            $employee_id = $emp->EmpID;
+
+            $data = $this->finalizedDtr($employee_id, $date_periods);
+
+            if (count($data->dtr) == 0) {
+                continue;
+            }
+
+            $head = $ee->getEmployeeInformation($employee_id)->getData();
+
+            $head->month = 'July';
+            $head->start_period = $date_periods->start_period;
+            $head->end_period = $date_periods->end_period;
+
+            //compute manager's attendance if == 1 and 2
+            $managers = null;
+
+            if ($head->LevelID <= 2) {
+                //
+                $managers = $this->computeManagersHours($data->dtr, $head);
+            }
+
+            $data = (array) [
+                'head' => $head,
+                'body' => $data->dtr,
+                'time_schedules' => $data->time_id,
+                'remarks' => $data->remarks,
+                'managers' => $managers
+            ];
+
+            $all_data[] = $data;
+        }
+
+        return $all_data;
+
+        $pdf = Pdf::loadView('TimeKeeper.print_tk_multiple_ee', ['all_data' => $all_data,])->setPaper('legal', 'portrait');
+        return $pdf->stream('daily_time_record_for_' . $date_periods->start_period . ' - ' . $date_periods->end_period . ".pdf"); // ->download
     }
 }

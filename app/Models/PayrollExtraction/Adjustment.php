@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class Adjustment extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+    protected $connection = 'sqlsrv';
     protected $table = 'tAdjustment';
     protected $fillable =
     [
@@ -26,4 +26,6 @@ protected $connection = 'sqlsrv';
         'adjnumber',
         'posted',
     ];
+
+    public $timestamps = false;
 }

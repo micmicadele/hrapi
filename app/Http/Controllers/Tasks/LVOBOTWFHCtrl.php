@@ -230,6 +230,7 @@ class LVOBOTWFHCtrl extends Controller
                 $forwardingAppr = (array) [
                     'LV' => LeaveApproval::class,
                     'OBT' => OBApproval::class,
+                    'OBL' => OBApproval::class,
                     'OT' => OTApproval::class,
                     'UT' => UTApproval::class,
                     'CRD' => CRDApproval::class,
@@ -243,8 +244,12 @@ class LVOBOTWFHCtrl extends Controller
                     $approvedModel::whereRaw($query[$request->type]['query'], $query[$request->type]['params'])->update(['is_deleted' => 1]);
                 }
 
-                if (in_array($request->type, (array) ['LV', 'OBT', 'OT', 'WFH', 'UT', 'CRD', 'LTCONSIDERATION'])) {
-                    $forwardingTable::where('RecordNo', '=', $request->RecordNo)->delete();
+                if (in_array($request->type, (array) ['LV', 'OBT', 'OBL', 'OT', 'WFH', 'UT', 'CRD', 'LTCONSIDERATION'])) {
+                    if ($request->type == 'OBL') {
+                        $forwardingTable::where('RecordNo', '=', $request->RecordNo)->where('ForLunch', '=', 1)->delete();
+                    } else {
+                        $forwardingTable::where('RecordNo', '=', $request->RecordNo)->delete();
+                    }
                 }
 
                 $hist_data->update(['is_deleted' => 1]);
@@ -1128,5 +1133,43 @@ class LVOBOTWFHCtrl extends Controller
         } catch (\Exception $e) {
             return response()->json(['message' => 'Something went wrong, ' . $e->getMessage()], 400);
         }
+    }
+
+    public function getFilingDetails($RecordNo, $Type)
+    {
+        $tables = (array) [
+            'LV' => LeaveHist::class,
+            'OBT' => OBApplications::class,
+            'OT' => OTHist::class,
+            'UT' => UTHist::class,
+            'CRD' => ApprovedCRD::class,
+            'OBL' => ApprovedOBL::class,
+            'WFH' => WFHApplications::class,
+            'LTCONSIDERATION' => LateArrivalConsiderationHist::class,
+        ];
+
+        if (!isset($tables[$Type])) {
+            return response()->json(['message' => 'Invalid type provided.'], 400);
+        }
+
+        $histModel = $tables[$Type];
+
+        $data = $histModel::find($RecordNo);
+
+        if (empty($data)) {
+            return response()->json(['message' => 'No existing record found, please try again.'], 400);
+        }
+
+        return response()->json($data);
+    }
+
+    public function updateRecords(Request $request)
+    {
+        return '';
+    }
+
+    public function forwardFiling(Request $request)
+    {
+        return '';
     }
 }
