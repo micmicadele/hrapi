@@ -190,7 +190,7 @@
                                 $particulars = $particulars . ' WORK SUSPENSION';
                             }
 
-                            $early_dismiss = trim($row->is_early_dismiss);
+                            $early_dismiss = trim($row->is_early_dismissal);
                             if ($early_dismiss > 0) {
                                 $particulars = $particulars . ' EARLY DISMISSAL';
                             }
