@@ -357,6 +357,8 @@ class DisciplinaryActionCtrl extends Controller
             'VENTURES' => '5',
             'MORTUARY' => '5',
             'CREMATORY' => '5',
+            'GARDEN PAWS' => '1113',
+            'GARDEN SPRINGS' => '5',
         ];
 
         $signatories = (object) [
