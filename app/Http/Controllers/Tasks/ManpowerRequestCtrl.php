@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tasks;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Libraries\BranchLibrary;
+use App\Models\Libraries\ExecutivePositions;
 use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
 use App\Models\PayrollExtraction\tEmployee;
@@ -416,10 +417,10 @@ class ManpowerRequestCtrl extends Controller
 
         if (!empty($manpower)) {
             $signatories = (object) [
-                'requested_by' => $manpower?->requestby ? $this->getEEDetails($manpower->requestby) : (array) ['Wname' => '', 'Positn' => ''],
-                'check_by' => $manpower?->chkby ? $this->getEEDetails($manpower->chkby) : (array) ['Wname' => '', 'Positn' => ''],
-                'check_by_1' => $manpower?->chkby1 ? $this->getEEDetails($manpower->chkby1) : (array) ['Wname' => '', 'Positn' => ''],
-                'recommending' => $manpower?->recapp ? $this->getEEDetails($manpower->recapp) : (array) ['Wname' => '', 'Positn' => ''],
+                'requested_by' => $manpower?->requestby ? $this->getEEDetails($manpower->requestby, $manpower->Company) : (array) ['Wname' => '', 'Positn' => ''],
+                'check_by' => $manpower?->chkby ? $this->getEEDetails($manpower->chkby, $manpower->Company) : (array) ['Wname' => '', 'Positn' => ''],
+                'check_by_1' => $manpower?->chkby1 ? $this->getEEDetails($manpower->chkby1, $manpower->Company) : (array) ['Wname' => '', 'Positn' => ''],
+                'recommending' => $manpower?->recapp ? $this->getEEDetails($manpower->recapp, $manpower->Company) : (array) ['Wname' => '', 'Positn' => ''],
                 'noted_by' => $this->getEEDetails('MOJICA, EVAN ROJALES'),
             ];
 
@@ -427,21 +428,30 @@ class ManpowerRequestCtrl extends Controller
             return $pdf->stream('MRF#_.' . $mrfID . ".pdf"); // ->download
         }
 
-
         return response()->json(['message' => 'MRF was not found'], 400);
     }
 
-    public function getEEDetails(string $wname)
+    public function getEEDetails(string $wname, $company = '')
     {
         $data = tEmployee::select(
             DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),
             DB::raw('RTRIM(Positn) as Positn'),
+            'LevelID'
         )
             ->where('wname', 'LIKE', '%' . $wname . '%')
             ->first();
 
         if (empty($data)) {
             return (array) ['Wname' => '', 'Positn' => ''];
+        }
+
+        if ($data->LevelID == 1) {
+            $executivePos = ExecutivePositions::select('position')
+                ->where('company', '=', $company)
+                ->where('EmpID', '=', $data->EmpID)
+                ->first();
+
+            $data->Positn = $executivePos?->position ? $executivePos?->position : $data->Positn;
         }
 
         return $data;
