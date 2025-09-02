@@ -774,6 +774,7 @@ Route::resource('libraries/trainors', TrainingDirectoryCtrl::class);
 
 //position
 Route::resource('libraries/position', PositionCtrl::class);
+Route::post('libraries/position/upload-positions', [PositionCtrl::class, 'uploadPositions']);
 Route::post('libraries/position/load-jd', [PositionCtrl::class, 'loadAllExistingJD']);
 
 //position

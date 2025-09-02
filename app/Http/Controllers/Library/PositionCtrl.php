@@ -409,4 +409,70 @@ class PositionCtrl extends Controller
             return response()->json(['message' => $e->getMessage()], 400);
         }
     }
+
+    public function uploadPositions(Request $request)
+    {
+        $helper = new HelpersCtrl();
+
+        $validator = Validator::make($request->all(), [
+            'file' => 'required|mimes:xlsx,xls,csv',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $data_from_excel = $helper->extractExcel($request)->getData();
+
+        $requiredHeaders = [
+            'position',
+            'jobclass',
+        ];
+
+        // Check if data is an array and has at least one row
+        if (!empty($data_from_excel)) {
+            // Assume the first row contains the headers
+            if (is_array($data_from_excel[0])) {
+                // If the first row is an array
+                $headers = array_keys($data_from_excel[0]);
+            } elseif (is_object($data_from_excel[0])) {
+                // If the first row is an object
+                $headers = array_keys(get_object_vars($data_from_excel[0]));
+            } else {
+                // Handle invalid or empty data
+                return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+            }
+
+            // Check if all required headers are present
+            $missingHeaders = array_diff($requiredHeaders, $headers);
+
+            if (!empty($missingHeaders)) {
+                // Handle missing headers
+                return response()->json([
+                    'message' => 'Missing required headers: ' . implode(', ', $missingHeaders),
+                ], 400);
+            }
+
+            foreach ($data_from_excel as $data) {
+                $data_to_save = (array) [
+                    'Positn' => (is_array($data) && isset($data['position'])) ? $data['position'] : (is_object($data) && isset($data->position) ? $data->position : null),
+                    'job_classification' => (is_array($data) && isset($data['jobclass'])) ? $data['jobclass'] : (is_object($data) && isset($data->jobclass) ? $data->jobclass : null),
+                ];
+
+                if ($data_to_save['Positn'] == null) {
+                    continue;
+                }
+
+                $is_existing = $this->checkIfDuplicate($data_to_save['Positn'], 0);
+
+                if ($is_existing) {
+                    Position::where('Positn', '=', $data_to_save['Positn'])
+                        ->update(['job_classification' => $data_to_save['job_classification']]);
+                    continue;
+                }
+
+                Position::create($data_to_save);
+            }
+        }
+    }
 }
