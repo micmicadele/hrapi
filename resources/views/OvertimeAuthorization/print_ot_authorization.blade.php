@@ -45,6 +45,8 @@
             $logo = 'chapels.png';
         } elseif (trim($head->Company) == 'KIA') {
             $logo = 'primelegacy.png';
+        } elseif (trim($head->Company) == 'GARDEN PAWS') {
+            $logo = 'pawcrem.png';
         } else {
             $logo = 'eg_logo.png';
         }

@@ -47,6 +47,8 @@ header('Content-Type: text/html; charset=ISO-8859-1');
         $logo = 'chapels.png';
     } elseif (trim($head->Company) == 'KIA') {
         $logo = 'primelegacy.png';
+    } elseif (trim($head->Company) == 'GARDEN PAWS') {
+        $logo = 'pawcrem.png';
     } else {
         $logo = 'eg_logo.png';
     }
@@ -160,7 +162,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                     {{ $head->datefiled }}
                 </td>
             </tr>
-     
+
             <tr>
                 <td width='200mm' colspan="3" height='15'
                     style="text-align:justify; font-size:12px;font-weight:bold; padding-right: 3mm; margin-top:3mm; margin-bottom:3mm;">
@@ -172,9 +174,9 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                     <p style="padding-left:2mm; word-wrap: normal;">
                         {!! formatDescriptionForBlade($head->description) !!}
                     </p>
-              
+
             </tr>
-        
+
             <tr>
                 <td width='40mm' height='15' style="text-align:left; font-size:13px; font-weight:bold;">Penalty
                     </th>
@@ -207,10 +209,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
         </table>
 
         @if (!empty($second_violation))
-            @if (
-                (int) mb_strlen( $head->description) +
-                    (int) mb_strlen($second_violation->description) >
-                    4000)
+            @if ((int) mb_strlen($head->description) + (int) mb_strlen($second_violation->description) > 4000)
                 <div style="page-break-after:always;"></div>
 
                 <div
