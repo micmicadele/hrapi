@@ -410,7 +410,7 @@ class ManpowerRequestCtrl extends Controller
     public function printManpowerRequest($id)
     {
         $mrfID = str_pad((int) $id, 8, '0', STR_PAD_LEFT);
-        $manpower = ManpowerRequest::select('tmrf.*', 'lbBranch.BrAddress', 'lbBranch.Company')
+        $manpower = ManpowerRequest::select('tmrf.*', 'lbBranch.BrAddress', DB::raw("RTRIM(lbBranch.Company) as Company"))
             ->join('lbBranch', 'lbBranch.BrLoc', '=', 'tmrf.branch')
             ->where('rsno', '=', $mrfID)
             ->first();
@@ -423,7 +423,7 @@ class ManpowerRequestCtrl extends Controller
                 'recommending' => $manpower?->recapp ? $this->getEEDetails($manpower->recapp, $manpower->Company) : (array) ['Wname' => '', 'Positn' => ''],
                 'noted_by' => $this->getEEDetails('MOJICA, EVAN ROJALES'),
             ];
-
+         
             $pdf = Pdf::loadView('MRF.print-mrf', ['head' => $manpower, 'signatories' => $signatories])->setPaper('letter', 'portrait');
             return $pdf->stream('MRF#_.' . $mrfID . ".pdf"); // ->download
         }
@@ -434,6 +434,7 @@ class ManpowerRequestCtrl extends Controller
     public function getEEDetails(string $wname, $company = '')
     {
         $data = tEmployee::select(
+            'EmpID',
             DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),
             DB::raw('RTRIM(Positn) as Positn'),
             'LevelID'
@@ -445,12 +446,12 @@ class ManpowerRequestCtrl extends Controller
             return (array) ['Wname' => '', 'Positn' => ''];
         }
 
-        if ($data->LevelID == 1) {
+        if ((int) $data->LevelID === 1) {
             $executivePos = ExecutivePositions::select('position')
-                ->where('company', '=', $company)
+                ->where('company', '=', trim($company))
                 ->where('EmpID', '=', $data->EmpID)
                 ->first();
-
+        
             $data->Positn = $executivePos?->position ? $executivePos?->position : $data->Positn;
         }
 
