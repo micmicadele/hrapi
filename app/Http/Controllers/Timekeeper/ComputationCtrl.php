@@ -2763,7 +2763,7 @@ class ComputationCtrl extends Controller
                             if ($total_ob_hours <= 24) {
 
                                 // case of mendoza (329) june
-                                if (!$isRestDay || !$isHoliday) {
+                                if ((!$isRestDay || !$isHoliday) && $minRenderedLogs && $requiredMinLog) {
                                     // early ob and overtime
                                     if ($minRenderedLogs > $requiredMinLog) {
                                         if ($ob_time1 < $requiredMinLog) {
@@ -2782,7 +2782,7 @@ class ComputationCtrl extends Controller
                                 }
 
                                 // case of lumanglas (1395) june
-                                if ($isHoliday || $isRestDay) {
+                                if ($isHoliday || $isRestDay && $minRenderedLogs) {
                                     if ($ob_time1 < $minRenderedLogs && $ob_time2 < $maxRenderedLogs) {
                                         if ($ob_time1 < $minRenderedLogs) {
                                             $date1 = $ob_time1;
