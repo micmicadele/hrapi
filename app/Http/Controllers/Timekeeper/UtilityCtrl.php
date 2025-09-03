@@ -302,17 +302,88 @@ class UtilityCtrl extends Controller
 
         foreach ($crd as &$filed) {
             //get timeid meaning
-            $oldTimeID = TimeSchedLibrary::select('descript')
+            $oldTimeID = TimeSchedLibrary::select('*')
                 ->where('timeid', '=', $filed->OldTimeID)
                 ->first();
 
-            $newTimeID = TimeSchedLibrary::select('descript')
+            $newTimeID = TimeSchedLibrary::select('*')
                 ->where('timeid', '=', $filed->NewTimeID)
                 ->first();
 
             //create new column
             $filed->OldTimeID_Desc = !empty($oldTimeID) ? ($oldTimeID->descript . ' - ' . $filed->OldTimeID) : '';
             $filed->NewTimeID_Desc = !empty($newTimeID) ? ($newTimeID->descript . ' - ' . $filed->NewTimeID) : '';
+
+            $timeid1Details = (object) [
+                'mon' => 'Scheduled Rest Day',
+                'tue' => 'Scheduled Rest Day',
+                'wed' => 'Scheduled Rest Day',
+                'thu' => 'Scheduled Rest Day',
+                'fri' => 'Scheduled Rest Day',
+                'sat' => 'Scheduled Rest Day',
+                'sun' => 'Scheduled Rest Day',
+            ];
+
+            $timeid2Details = (object) [
+                'mon' => 'Scheduled Rest Day',
+                'tue' => 'Scheduled Rest Day',
+                'wed' => 'Scheduled Rest Day',
+                'thu' => 'Scheduled Rest Day',
+                'fri' => 'Scheduled Rest Day',
+                'sat' => 'Scheduled Rest Day',
+                'sun' => 'Scheduled Rest Day',
+            ];
+
+            $days = (array) [
+                'mon',
+                'tue',
+                'wed',
+                'thu',
+                'fri',
+                'sat',
+                'sun',
+            ];
+
+            if (!empty($oldTimeID)) {
+
+                foreach ($days as $day) {
+
+                    $day = $day == 'mon' ? '' : $day;
+
+                    $data = (array) [
+                        (is_null($oldTimeID->{'timein' . $day . '1'}) || empty($oldTimeID->{'timein' . $day . '1'})) ? null : date('h:i a', strtotime(str_replace([':AM', ':PM'], '', $oldTimeID->{'timein' . $day . '1'}))),
+                        (is_null($oldTimeID->{'timeout' . $day . '1'}) || empty($oldTimeID->{'timeout' . $day . '1'})) ? null : date('h:i a', strtotime(str_replace([':AM', ':PM'], '', $oldTimeID->{'timeout' . $day . '1'}))),
+                        (is_null($oldTimeID->{'timein' . $day . '2'}) || empty($oldTimeID->{'timein' . $day . '2'})) ? null : date('h:i a', strtotime(str_replace([':AM', ':PM'], '', $oldTimeID->{'timein' . $day . '2'}))),
+                        (is_null($oldTimeID->{'timeout' . $day . '2'}) || empty($oldTimeID->{'timeout' . $day . '2'})) ? null : date('h:i a', strtotime(str_replace([':AM', ':PM'], '', $oldTimeID->{'timeout' . $day . '2'}))),
+                    ];
+
+                    array_filter($data);
+
+                    $timeid1Details->{strtolower($day == '' ? 'mon' : $day)} = count($data) > 0 ? join(' - ', array_filter($data)) : 'Scheduled Rest Day';
+                }
+            }
+
+            if (!empty($newTimeID)) {
+
+                foreach ($days as $day) {
+
+                    $day = $day == 'mon' ? '' : $day;
+
+                    $data = (array) [
+                        (is_null($newTimeID->{'timein' . $day . '1'}) || empty($newTimeID->{'timein' . $day . '1'})) ? null : date('h:i a', strtotime(str_replace([':AM', ':PM'], '', $newTimeID->{'timein' . $day . '1'}))),
+                        (is_null($newTimeID->{'timeout' . $day . '1'}) || empty($newTimeID->{'timeout' . $day . '1'})) ? null : date('h:i a', strtotime(str_replace([':AM', ':PM'], '', $newTimeID->{'timeout' . $day . '1'}))),
+                        (is_null($newTimeID->{'timein' . $day . '2'}) || empty($newTimeID->{'timein' . $day . '2'})) ? null : date('h:i a', strtotime(str_replace([':AM', ':PM'], '', $newTimeID->{'timein' . $day . '2'}))),
+                        (is_null($newTimeID->{'timeout' . $day . '2'}) || empty($newTimeID->{'timeout' . $day . '2'})) ? null : date('h:i a', strtotime(str_replace([':AM', ':PM'], '', $newTimeID->{'timeout' . $day . '2'}))),
+                    ];
+
+                    array_filter($data);
+
+                    $timeid2Details->{strtolower($day == '' ? 'mon' : $day)} = count($data) > 0 ? join(' - ', array_filter($data)) : 'Scheduled Rest Day';
+                }
+            }
+
+            $filed->OldTimeID_Details = $timeid1Details;
+            $filed->NewTimeID_Details = $timeid2Details;
         }
 
         return response()->json($crd);
