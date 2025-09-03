@@ -2736,51 +2736,36 @@ class ComputationCtrl extends Controller
                                 }
                             }
 
+                            $total_ob_hours = 0;
+                            $interval = $ob_time1->diff($ob_time2);
+                            $total_ob_hours = ($interval->days * 24) + $interval->h + ($interval->i / 60);
+
                             // case: jun 12, 2025 - Balinton (1489)
                             // if walang login or logout si ee, official business trip ang basehan ng logs
                             // yung isang log lang ang basehan, dito i-identify if yung only log is logout or login
                             if ($rendered_no_of_logs == 1 && $ob && ($isRestDay || $isHoliday)) {
-                                if ($minRenderedLogs > $ob_time2) {
-                                    $date1 = $ob_time1; // considered as login
-                                    $date2 = $minRenderedLogs; // considered as logout
-                                }
-
-                                if ($minRenderedLogs < $ob_time1) {
-                                    $date1 = $minRenderedLogs; // considered as login
-                                    $date2 = $ob_time2; // considered as logout
-                                }
-                            }
-
-                            // case of lumanglas (1395) june
-                            // early ob and overtime
-                            if (($isHoliday || $isRestDay) && !empty($ob)) {
-                                // early ob
-                                if ($ob_time1 < $minRenderedLogs && $ob_time2 < $maxRenderedLogs) {
-                                    if ($ob_time1 < $minRenderedLogs) {
-                                        $date1 = $ob_time1;
-                                    }
-                                    $date2 = $maxRenderedLogs;
-                                }
-
-                                // late ob
-                                if ($ob_time2 > $maxRenderedLogs) {
-                                    if ($ob_time2 > $maxRenderedLogs && $ob_time1 > $minRenderedLogs) {
-                                        $date2 = $ob_time1;
-                                    }
-                                    $date1 = $minRenderedLogs;
-                                }
-                            }
-
-                            // case of mendoza (329) june
-                            if ((!$isHoliday || !$isRestDay) && $requiredMinLog && !empty($ob)) {
-                                $total_ob_hours = 0;
-                                $interval = $ob_time1->diff($ob_time2);
-                                $total_ob_hours += $interval->d * 24;
-                                $total_ob_hours += $interval->h;
-
                                 if ($total_ob_hours <= 24) {
+                                    if ($minRenderedLogs > $ob_time2) {
+                                        $date1 = $ob_time1; // considered as login
+                                        $date2 = $minRenderedLogs; // considered as logout
+                                    }
+
+                                    if ($minRenderedLogs < $ob_time1) {
+                                        $date1 = $minRenderedLogs; // considered as login
+                                        $date2 = $ob_time2; // considered as logout
+                                    }
+                                } else {
+                                    $date1 = $ot_date1;
+                                    $date2 = $ot_date2;
+                                }
+                            }
+
+                            if ($total_ob_hours <= 24) {
+
+                                // case of mendoza (329) june
+                                if ((!$isRestDay || !$isHoliday) && $minRenderedLogs && $requiredMinLog) {
                                     // early ob and overtime
-                                    if ($minRenderedLogs > $requiredMinLog && !empty($ob)) {
+                                    if ($minRenderedLogs > $requiredMinLog) {
                                         if ($ob_time1 < $requiredMinLog) {
                                             $date1 = $ob_time1;
                                         }
@@ -2788,8 +2773,26 @@ class ComputationCtrl extends Controller
                                     }
 
                                     // late ob and overtime
-                                    if ($maxRenderedLogs < $requiredMaxLog && !empty($ob)) {
+                                    if ($maxRenderedLogs < $requiredMaxLog) {
                                         if ($ob_time2 > $requiredMaxLog) {
+                                            $date2 = $ob_time1;
+                                        }
+                                        $date1 = $minRenderedLogs;
+                                    }
+                                }
+
+                                // case of lumanglas (1395) june
+                                if ($isHoliday || $isRestDay && $minRenderedLogs) {
+                                    if ($ob_time1 < $minRenderedLogs && $ob_time2 < $maxRenderedLogs) {
+                                        if ($ob_time1 < $minRenderedLogs) {
+                                            $date1 = $ob_time1;
+                                        }
+                                        $date2 = $maxRenderedLogs;
+                                    }
+
+                                    // late ob
+                                    if ($ob_time2 > $maxRenderedLogs) {
+                                        if ($ob_time2 > $maxRenderedLogs && $ob_time1 > $minRenderedLogs) {
                                             $date2 = $ob_time1;
                                         }
                                         $date1 = $minRenderedLogs;
