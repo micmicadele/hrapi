@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Timekeeper;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Libraries\ApprovedCRD;
 use App\Models\Libraries\ApprovedLeave;
 use App\Models\Libraries\ApprovedOB;
 use App\Models\Libraries\ApprovedOvertime;
@@ -15,7 +16,10 @@ use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\LVMgt;
 use App\Models\PayrollExtraction\OTDetails;
 use App\Models\PayrollExtraction\TDTRBranch;
+use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\PayrollExtraction\TKRemarks;
+use App\Models\Reports\EditCRDApproval;
+use App\Models\Libraries\TimeSchedLibrary;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DateInterval;
 use DatePeriod;
@@ -139,7 +143,6 @@ class UtilityCtrl extends Controller
 
     public function updateMassLogs(Request $request)
     {
-
         try {
             $helper = new HelpersCtrl();
 
@@ -288,6 +291,75 @@ class UtilityCtrl extends Controller
         return $leave;
     }
 
+    public function fetchCRDEditforApproval(string $employee_id)
+    {
+        $crd = EditCRDApproval::select('table_crd_edit_approval.*', 'tEmployee.Wname', 'tEmployee.PayFreq', 'tEmployee.Division')
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'table_crd_edit_approval.EmpID')
+            ->where('table_crd_edit_approval.forwardto', '=', $employee_id)
+            ->where('table_crd_edit_approval.status', '=', 0)
+            ->orderBy('table_crd_edit_approval.id', 'desc')
+            ->get();
+
+        foreach ($crd as &$filed) {
+            //get timeid meaning
+            $oldTimeID = TimeSchedLibrary::select('descript')
+                ->where('timeid', '=', $filed->OldTimeID)
+                ->first();
+
+            $newTimeID = TimeSchedLibrary::select('descript')
+                ->where('timeid', '=', $filed->NewTimeID)
+                ->first();
+
+            //create new column
+            $filed->OldTimeID_Desc = !empty($oldTimeID) ? ($oldTimeID->descript . ' - ' . $filed->OldTimeID) : '';
+            $filed->NewTimeID_Desc = !empty($newTimeID) ? ($newTimeID->descript . ' - ' . $filed->NewTimeID) : '';
+        }
+
+        return response()->json($crd);
+    }
+
+    public function approveCRDEdit(Request $request)
+    {
+        try {
+            foreach ($request->Data as $value) {
+
+                $request->validate([
+                    'Data' => 'required',
+                    'action' => 'required',
+                ]);
+
+                $id = $value['id'];
+
+                $sched_leave = EditCRDApproval::find($id);
+
+                $status = 0;
+
+                if ($value['action'] == 'Approved') {
+                    $status = 1;
+                } elseif ($value['action'] == 'Disapproved') {
+                    $status = 2;
+                }
+
+                $sched_leave->update(['status' => $status]);
+
+                if ($status == 1) {
+                    //update the crd
+                    ApprovedCRD::where('EmpID', '=', $sched_leave->EmpID)
+                        ->where('RecordNo', '=', $sched_leave->RecordNo)
+                        ->update([
+                            'TimeId1' => $sched_leave->NewTimeID,
+                            'Remarks' => 'Changed Time ID from ' . $sched_leave->OldTimeID . ' to ' . $sched_leave->NewTimeID . ' via CRD Edit Approval by' . $sched_leave->EncodedBy
+                        ]);
+                }
+            }
+
+
+            return response()->json(['message' => 'CRD Applications for editing has been ' . $request->action]);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
     public function setTimeIDforDate(Request $request)
     {
         $history_data = (object) [
@@ -298,6 +370,25 @@ class UtilityCtrl extends Controller
             'transaction_date' => $request->trdate,
         ];
 
+        //check if finalized
+        $is_posted = DTRFinal::select('trdate')
+            ->where('empid', '=', $request->EmpID)
+            ->whereDate('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
+            ->first();
+
+        if (!empty($is_posted)) {
+            return response()->json(['message' => 'Cannot update Time ID. The selected date is already posted.'], 400);
+        }
+
+        $is_finalized = TempDTRFinal::select('trdate')
+            ->where('empid', '=', $request->EmpID)
+            ->whereDate('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
+            ->first();
+
+        if (!empty($is_finalized)) {
+            return response()->json(['message' => 'Cannot update Time ID. The selected date is already finalized.'], 400);
+        }
+
         $validator = Validator::make($request->all(), $this->single_rules, $this->messages);
 
         if ($validator->fails()) {
@@ -307,11 +398,55 @@ class UtilityCtrl extends Controller
         try {
             $helper = new HelpersCtrl();
 
-            $helper->saveTransactionHistory($history_data);
+            //if with filed crd and is approved head straight, else create a for approval first
+            $crd = ApprovedCRD::where('EmpID', '=', $request->EmpID)
+                ->whereDate('Date1', '=', date('Y-m-d', strtotime($request->trdate)))
+                ->where('FinalStatus', '=', 1)
+                ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
+                ->first();
+
+            if (!empty($crd)) {
+                //check if approved file
+                $requestEdit = EditCRDApproval::where('EmpID', '=', $request->EmpID)
+                    ->where('RecordNo', '=', $crd->RecordNo)
+                    ->where('status', '!=', 2)
+                    ->orderBy('id', 'desc')
+                    ->first();
+
+                if (!empty($requestEdit)) {
+                    if ($requestEdit->status == 0) {
+                        return response()->json(['message' => 'Cannot update Time ID. There is an existing request for change of record date pending approval.'], 400);
+                    }
+
+                    if ($requestEdit->NewTimeID == $request->TimeID) {
+                        return response()->json(['message' => 'Cannot update Time ID. The requested Time ID is the same as the approved Time ID.'], 400);
+                    }
+                }
+
+                //if not catched above then go straight to editing
+                EditCRDApproval::create([
+                    'EmpID' => $request->EmpID,
+                    'RecordNo' => $crd->RecordNo,
+                    'OldTimeID' => $crd->TimeId1,
+                    'NewTimeID' => $request->TimeID,
+                    'status' => 0,
+                    'forwardto' => 350,
+                    'EncodedBy' => $request->UserID,
+                ]);
+
+                $history_data->action_type = 'REQUEST FOR CHANGE OF RECORD DATE of employee # ' . $request->EmpID . ' on ' . $request->trdate . ' from ID ' . $crd->TimeId1 . ' to ID ' . $request->TimeID;
+
+                $helper->saveTransactionHistory($history_data);
+
+                return response()
+                    ->json(['message' => "You have successfully sent a request for editing the Time ID!, please wait for approval"]);
+            }
 
             TDTRBranch::where('empid', '=', $request->EmpID)
                 ->whereDate('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
                 ->update(['timeid' => strval($request->TimeID)]);
+
+            $helper->saveTransactionHistory($history_data);
 
             DB::commit();
             return response()
@@ -334,6 +469,26 @@ class UtilityCtrl extends Controller
             'UserID' => $request->UserID,
             'employee' => $request->EmpID,
         ];
+
+
+        //check if finalized
+        $is_posted = DTRFinal::select('trdate')
+            ->where('empid', '=', $request->EmpID)
+            ->whereBetween('trdate', [$request->date_from, $request->date_to])
+            ->first();
+
+        if (!empty($is_posted)) {
+            return response()->json(['message' => 'Cannot update Time ID. The selected date is already posted.'], 400);
+        }
+
+        $is_finalized = TempDTRFinal::select('trdate')
+            ->where('empid', '=', $request->EmpID)
+            ->whereBetween('trdate', [$request->date_from, $request->date_to])
+            ->first();
+
+        if (!empty($is_finalized)) {
+            return response()->json(['message' => 'Cannot update Time ID. The selected date is already finalized.'], 400);
+        }
 
         $validator = Validator::make($request->all(), $this->range_rules, $this->messages);
 
