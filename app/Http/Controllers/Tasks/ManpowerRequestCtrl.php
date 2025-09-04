@@ -455,13 +455,13 @@ class ManpowerRequestCtrl extends Controller
                 'LevelID',
                 'Division',
             )
-                ->where('eRemp', '=', 'Active')
-                ->where('Division', '=', $data->Division)
-                ->where('LevelID', '=', 2)
+                ->where('eRem', '=', 'Active')
+                ->where('Division', '=', trim($data->Division))
+                ->where('LevelID', '<=', 2)
                 ->orderBy('Positn', 'asc')
                 ->first();
 
-            return $manager ? $manager : (array) ['Wname' => '', 'Positn' => ''];
+            return $manager ? $manager : $data;
         }
 
         if ((int) $data->LevelID === 1) {
