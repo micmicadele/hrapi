@@ -82,9 +82,9 @@ Route::group(
         Route::group(
             ['prefix' => '/dashboard'],
             function () {
-                Route::get('/{year}', [AnalyticsCtrl::class, 'fetchHRAnalytics']);
-                Route::get('/retention/{year}', [AnalyticsCtrl::class, 'fetchRetentionRate']);
-            }
+            Route::get('/{year}', [AnalyticsCtrl::class, 'fetchHRAnalytics']);
+            Route::get('/retention/{year}', [AnalyticsCtrl::class, 'fetchRetentionRate']);
+        }
         );
     }
 );
@@ -635,8 +635,8 @@ Route::group(
         Route::get('/get-all/{year}', [TrainingBondCtrl::class, 'getAll']);
         Route::get('/get-details/{year}/{EmpID}', [TrainingBondCtrl::class, 'index']);
         Route::get('/get-bond-details/{uid}', [TrainingBondCtrl::class, 'show']);
-        Route::get('/print-notice/{uid}',  [TrainingBondCtrl::class, 'printNotice']);
-        Route::get('/print-contract/{uid}',  [TrainingBondCtrl::class, 'printContract']);
+        Route::get('/print-notice/{uid}', [TrainingBondCtrl::class, 'printNotice']);
+        Route::get('/print-contract/{uid}', [TrainingBondCtrl::class, 'printContract']);
         Route::post('/save-details', [TrainingBondCtrl::class, 'store']);
         Route::delete('/remove-details/{uid}/{UserID}', [TrainingBondCtrl::class, 'destroy']);
     }
@@ -649,7 +649,7 @@ Route::group(
     function () {
         Route::get('/get-details/{year}/{UserID}', [SkeletalScheduleCtrl::class, 'index']);
         Route::get('/get-form-details/{UserID}', [SkeletalScheduleCtrl::class, 'formData']);
-        Route::get('/print-schedule/{headuid}',  [SkeletalScheduleCtrl::class, 'print']);
+        Route::get('/print-schedule/{headuid}', [SkeletalScheduleCtrl::class, 'print']);
         Route::post('/save-skeletal-details', [SkeletalScheduleCtrl::class, 'store']);
     }
 );
@@ -694,6 +694,7 @@ Route::group(
     ['prefix' => 'tasks/time-logs-extraction'],
     function () {
         Route::post('/extract-and-migrate', [TimeLogsExtractorCtrl::class, 'store']);
+        Route::post('/extract/{brcode}/{dateFrom}/{dateTo}', [TimeLogsExtractorCtrl::class, 'extract']);
     }
 );
 
@@ -868,7 +869,7 @@ Route::group(
         //payco
         Route::get('/paying-company', [LibraryCtrl::class, 'getPayCo']);
         //time id
-        Route::get('/time-schedules',  [LibraryCtrl::class, 'getTimeSched']);
+        Route::get('/time-schedules', [LibraryCtrl::class, 'getTimeSched']);
         //executives
         Route::get('/executives', [LibraryCtrl::class, 'getExecutives']);
         //managers and up

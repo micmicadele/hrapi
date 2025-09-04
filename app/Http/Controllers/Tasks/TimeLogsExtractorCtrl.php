@@ -13,6 +13,29 @@ class TimeLogsExtractorCtrl extends Controller
     /**
      * Display a listing of the resource.
      */
+    public function extract($brcode, $dateFrom, $dateTo)
+    {
+
+        $trasactTime = $trasactTime = TimeLogsNitGen::select('TransactionTime')
+            ->whereRaw('CAST(TransactionTime AS date) <= ?', [$dateTo])
+            ->orderBy('TransactionTime', 'desc')
+            ->first();
+
+        $records = TimeLogsNitGen::select(
+            'UserIDIndex',
+            'TransactionTime',
+            'UserID',
+            'TerminalID',
+            'AuthType'
+        )
+            ->where('UserID', '>', 0)
+            ->whereRaw('CAST(TransactionTime AS date) >= ?', [$dateFrom])
+            ->whereRaw('CAST(TransactionTime AS date) <= ?', [$dateTo])
+            ->orderBy('UserID')
+            ->orderBy('TransactionTime')
+            ->get();
+        return [$brcode, $dateFrom, $dateTo, $trasactTime, $records];
+    }
     public function index()
     {
         //
@@ -42,7 +65,7 @@ class TimeLogsExtractorCtrl extends Controller
                 ->get();
 
             foreach ($nitgen as $key => $logs) {
-                
+
                 if ($key <= 3) {
                     $cols = (array) [
                         0 => 'in1',
