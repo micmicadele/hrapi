@@ -417,13 +417,13 @@ class ManpowerRequestCtrl extends Controller
 
         if (!empty($manpower)) {
             $signatories = (object) [
-                'requested_by' => $manpower?->requestby ? $this->getEEDetails($manpower->requestby, $manpower->Company) : (array) ['Wname' => '', 'Positn' => ''],
+                'requested_by' => $manpower?->requestby ? $this->getEEDetails($manpower->requestby, $manpower->Company, 'requested') : (array) ['Wname' => '', 'Positn' => ''],
                 'check_by' => $manpower?->chkby ? $this->getEEDetails($manpower->chkby, $manpower->Company) : (array) ['Wname' => '', 'Positn' => ''],
                 'check_by_1' => $manpower?->chkby1 ? $this->getEEDetails($manpower->chkby1, $manpower->Company) : (array) ['Wname' => '', 'Positn' => ''],
                 'recommending' => $manpower?->recapp ? $this->getEEDetails($manpower->recapp, $manpower->Company) : (array) ['Wname' => '', 'Positn' => ''],
                 'noted_by' => $this->getEEDetails('MOJICA, EVAN ROJALES'),
             ];
-         
+
             $pdf = Pdf::loadView('MRF.print-mrf', ['head' => $manpower, 'signatories' => $signatories])->setPaper('letter', 'portrait');
             return $pdf->stream('MRF#_.' . $mrfID . ".pdf"); // ->download
         }
@@ -431,13 +431,14 @@ class ManpowerRequestCtrl extends Controller
         return response()->json(['message' => 'MRF was not found'], 400);
     }
 
-    public function getEEDetails(string $wname, $company = '')
+    public function getEEDetails(string $wname, $company = '', $type = '')
     {
         $data = tEmployee::select(
             'EmpID',
             DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),
             DB::raw('RTRIM(Positn) as Positn'),
-            'LevelID'
+            'LevelID',
+            'Division',
         )
             ->where('wname', 'LIKE', '%' . $wname . '%')
             ->first();
@@ -446,12 +447,29 @@ class ManpowerRequestCtrl extends Controller
             return (array) ['Wname' => '', 'Positn' => ''];
         }
 
+        if ($data->LevelID >= 3 && $type === 'requested' && $data->Division != 'Eternal Gardens - Head Office') {
+            $manager = tEmployee::select(
+                'EmpID',
+                DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),
+                DB::raw('RTRIM(Positn) as Positn'),
+                'LevelID',
+                'Division',
+            )
+                ->where('eRem', '=', 'Active')
+                ->where('Division', '=', trim($data->Division))
+                ->where('LevelID', '<=', 2)
+                ->orderBy('Positn', 'asc')
+                ->first();
+
+            return $manager ? $manager : $data;
+        }
+
         if ((int) $data->LevelID === 1) {
             $executivePos = ExecutivePositions::select('position')
                 ->where('company', '=', trim($company))
                 ->where('EmpID', '=', $data->EmpID)
                 ->first();
-        
+
             $data->Positn = $executivePos?->position ? $executivePos?->position : $data->Positn;
         }
 
