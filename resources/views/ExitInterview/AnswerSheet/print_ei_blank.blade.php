@@ -59,7 +59,7 @@
         'MORTUARY' => 'chapels.png',
         'VENTURES' => 'batven.png',
         'KIA' => 'primelegacy.png',
-        'GARDEN' => '',
+        'GARDEN PAWS' => 'pawcrem.png',
     ];
 
     $header = (array) [

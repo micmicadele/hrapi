@@ -11,9 +11,7 @@
         'MORTUARY' => 'chapels.png',
         'VENTURES' => 'batven.png',
         'KIA' => 'primelegacy.png',
-        'GARDEN' => '',
-        'PAW' => '',
-        '' => 'eg_logo.png',
+        'GARDEN PAWS' => 'pawcrem.png',
     ];
 
 @endphp
