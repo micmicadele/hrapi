@@ -1,7 +1,8 @@
   {{-- start component header --}}
   <div style='position:absolute; width:100%; display: flex; margin-top: 0mm'>
       <div>
-          <img src={{ $company_logos[trim($head->CoName)] }} height="60" />
+          <img src={{ isset($company_logos[trim($head->CoName)]) ? $company_logos[trim($head->CoName)] : 'eg_logo.png' }}
+              height="60" />
           <p style="font-size: 11px;!important">{{ trim($head->Address) }}</p>
       </div>
       <div

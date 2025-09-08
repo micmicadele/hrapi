@@ -66,7 +66,7 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
         'MORTUARY' => 'chapels.png',
         'VENTURES' => 'batven.png',
         'KIA' => 'primelegacy.png',
-        'GARDEN' => '',
+        'GARDEN PAWS' => 'pawcrem.png',
     ];
 
 @endphp
@@ -123,7 +123,9 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
 
                 {{-- left side --}}
                 <div style='position:absolute; left:2mm; top:7mm; font-size:18px;'>
-                    <img style="margin: 2px;" src={{ $company_logos[$head->Company] }} height="50" />
+                    <img style="margin: 2px;"
+                        src={{ isset($company_logos[$head->Company]) ? $company_logos[$head->Company] : 'eg_logo.png' }}
+                        height="50" />
                 </div>
 
 
