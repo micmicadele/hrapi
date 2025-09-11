@@ -8,6 +8,7 @@ use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\tEmployee;
 use App\Models\Tasks\TimeLogsNitGen;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class TimeLogsExtractorCtrl extends Controller
@@ -28,25 +29,78 @@ class TimeLogsExtractorCtrl extends Controller
             return response()->json(['message' => 'Failed to establish connection with server, please try again. If issue persists please contact MIS'], 400);
         }
 
-        $transactTime = $this->db_conn->checkDatabaseConnection(new TimeLogsNitGen());
+        $nitgenModel = $this->db_conn->checkDatabaseConnection(new TimeLogsNitGen());
 
-        $transactTime::select('TransactionTime')
+        $dtrBrnachmodel = $this->db_conn->checkDatabaseConnection(new TDTRBranch());
+        $dateNow = Carbon::now()->format('Y-m-d 00:00:00.000');
+        $transactTime = $nitgenModel::select('TransactionTime')
             ->whereRaw('CAST(TransactionTime AS date) <= ?', [$dateTo])
             ->orderBy('TransactionTime', 'desc')
             ->first();
 
         if (
-            is_null($transactTime) || empty
-        ($transactTime->TransactionTime)
+            is_null($transactTime) || empty($transactTime->TransactionTime)
         ) {
             return response()->json([
                 'message' => 'Time keeper not updated from selected date range!'
             ], 400);
         }
+        /// TDTR Branch
+        $tdtRecords = $dtrBrnachmodel::whereBetween('trdate', [$dateFrom, $dateTo])
+            ->whereNotNull('in1')
+            ->whereNotNull('out1')
+            ->whereNotNull('in2')
+            ->whereNotNull('out2')
+            ->where('empid', '0248')
+            ->orderBy('trdate')
+            ->select('empid', 'in1', 'out1', 'in2', 'out2', 'trdate', 'uniqueid')
+            ->get();
+        $notRecorded = [];
+        foreach ($tdtRecords as $records) {
+            $empId = str_pad($records->empid, 4, '0', STR_PAD_LEFT);
+            $in1 = $records->in1;
+            $out1 = $records->out1;
+            $in2 = $records->in2;
+            $out2 = $records->out2;
+            $trdate = $records->trdate;
+            $uniqueid = $records->uniqueid;
+            $authType = $records->AuthType;
+            $terminalId = $records->TerminalID;
 
-        $records = $this->db_conn->checkDatabaseConnection(new TimeLogsNitGen());
+            ///Check logs within nitgen
+            $timesToCheck = [$in1, $out1, $in2, $out2];
 
-        $records::select(
+            foreach ($timesToCheck as $time) {
+
+                if (!$time)
+                    // skip if null
+                    continue;
+
+                $logExists = $nitgenModel::where('UserID', $empId)
+                    ->where('TransactionTime', $time)
+                    ->select('UserIDIndex', 'TerminalID', 'AuthType')
+                    ->exists();
+
+                if (!$logExists) {
+                    $notRecorded[] = [
+                        'UserIDIndex' => 0,
+                        'UserId' => $empId,
+                        'TransactionTime' => $time,
+                        'ServerRecordTime' => $dateNow,
+                        'TerminalID' => 0,
+                        'AuthType' => 0,
+                        'AuthResult' => 0,
+                        'FunctionKey' => 0,
+                        'Reserved' => 0,
+                        'LogType' => 1,
+                        'TempVal' => 0,
+                        'MinIndex' => 0,
+                    ];
+                }
+            }
+        }
+        return $notRecorded;
+        $records = $nitgenModel::select(
             'UserIDIndex',
             'TransactionTime',
             'UserID',
@@ -63,7 +117,6 @@ class TimeLogsExtractorCtrl extends Controller
         if (empty($records)) {
             return response()->json(['message' => 'No record found!'], 400);
         }
-
         $wRecord = [];
         foreach ($records as $record) {
             $userIdIndex = $record->UserIDIndex;
@@ -72,27 +125,27 @@ class TimeLogsExtractorCtrl extends Controller
             $empId = $record->UserID;
             $terminalId = $record->TerminalID;
             $authType = $record->AuthType;
+            $tEmployeeModel = $this->db_conn->checkDatabaseConnection(new tEmployee());
+            $transDate = date('Y-m-d 00:00:00.000', strtotime($dateTime));
 
-            $Wname = $this->db_conn->checkDatabaseConnection(new tEmployee());
-
-            trim($Wname::where('EmpID', $empId)->value('Wname') ?? '');
+            $Wname = trim($tEmployeeModel::where('EmpID', $empId)->value('Wname') ?? '');
 
             if ($Wname == '' || $Wname == null) {
                 $Wname = DB::connection('nitgen')->table('NGAC_USERINFO')->where('ID', $empId)->value('Name');
             }
 
             //Check Data if already posted
-            $branchRecord = $this->db_conn->checkDatabaseConnection(new TDTRBranch());
 
-            $branchRecord::where('EmpID', $empId)
+
+            /// ----------------------------------------------------------------------
+            $branchRecord = $dtrBrnachmodel::where('EmpID', $empId)
                 ->whereRaw('CAST(trdate AS DATE) >= ?', [$dateTime])
                 ->where('posted', 1)
                 ->orderBy('trdate')
                 ->first();
 
             if (!$branchRecord) {
-                $authLogRecord = $this->db_conn->checkDatabaseConnection(new TimeLogsNitGen());
-                $authLogRecord::where('UserID', $userId)
+                $authLogRecord = $nitgenModel::where('UserID', $userId)
                     ->where('TransactionTime', $dateTime)
                     ->first();
                 if (!$authLogRecord) {
@@ -111,7 +164,7 @@ class TimeLogsExtractorCtrl extends Controller
 
                     //     DB::connection('sqlsrv')->beginTransaction();
 
-                    //     $this->db_conn->checkDatabaseConnection(new TimeLogsNitGen())::create([
+                    //     $nitgenModel::create([
                     //         'UserIDIndex' => $userIdIndex,
                     //         'TransactionTime' => $dateTime,
                     //         'UserID' => $userId,
