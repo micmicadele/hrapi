@@ -533,6 +533,14 @@ class HelpersCtrl extends Controller
         return $employees;
     }
 
+
+    // helper to round to nearest .5
+    function roundToHalf($val)
+    {
+        return round($val * 2) / 2;
+    }
+
+
     public function generateVLSL(Request $request)
     {
         $helper = new HelpersCtrl();
@@ -644,38 +652,32 @@ class HelpersCtrl extends Controller
                     //if vl left from last year is greater than 0.5 (usable) then deduct credits from first quarter then the excess will be added to the used to date, also default to 0 if the queries return null
 
 
-                    // helper to round to nearest .5
-                    function roundToHalf($val)
-                    {
-                        return round($val * 2) / 2;
-                    }
-
                     $data_array['VLUsedJanFebMar'] = $used_first_quarter?->used_vl ?? 0;
                     $data_array['VLUsedToDate'] = $used_to_date?->used_vl ?? 0;
 
                     if ($data_array['VLLeftLastYear'] >= 0.5) {
                         if ($data_array['VLLeftLastYear'] >= $data_array['VLUsedJanFebMar']) {
                             // deduct all used credits from last year (in .5 increments)
-                            $deduct = roundToHalf($data_array['VLUsedJanFebMar']);
-                            $data_array['VLLeftLastYear'] = roundToHalf($data_array['VLLeftLastYear'] - $deduct);
+                            $deduct = $this->roundToHalf($data_array['VLUsedJanFebMar']);
+                            $data_array['VLLeftLastYear'] = $this->roundToHalf($data_array['VLLeftLastYear'] - $deduct);
                         } else {
                             // deduct the remaining credits from earned
-                            $deduct = roundToHalf($data_array['VLLeftLastYear']);
-                            $excess = roundToHalf($data_array['VLUsedJanFebMar'] - $deduct);
+                            $deduct = $this->roundToHalf($data_array['VLLeftLastYear']);
+                            $excess = $this->roundToHalf($data_array['VLUsedJanFebMar'] - $deduct);
 
                             $data_array['VLUsedToDate'] += $excess;
                             $data_array['VLLeftLastYear'] = 0;
-                            $data_array['VLUsedJanFebMar'] = roundToHalf($data_array['VLUsedJanFebMar'] - $excess);
+                            $data_array['VLUsedJanFebMar'] = $this->roundToHalf($data_array['VLUsedJanFebMar'] - $excess);
                         }
                     } else {
                         // deduct all used credits to earned
-                        $deduct = roundToHalf($data_array['VLUsedJanFebMar']);
+                        $deduct = $this->roundToHalf($data_array['VLUsedJanFebMar']);
                         $data_array['VLUsedToDate'] += $deduct;
                         $data_array['VLUsedJanFebMar'] = 0;
                     }
 
                     // final balance in .5 increments
-                    $data_array['VLFinal'] = roundToHalf(
+                    $data_array['VLFinal'] = $this->roundToHalf(
                         $data_array['VLEarned'] - ($data_array['VLUsedJanFebMar'] + $data_array['VLUsedToDate'])
                     );
 
