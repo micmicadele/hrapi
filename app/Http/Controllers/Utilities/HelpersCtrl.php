@@ -591,7 +591,7 @@ class HelpersCtrl extends Controller
                     'VLUsedJanFebMar' => 0,
                     (is_array($data) && isset($data['VLREMAINING'])) ? $data['VLREMAINING'] : (is_object($data) && isset($data->VLREMAINING) ? ($data->VLREMAINING != null || $data->VLREMAINING != '' || $data->VLREMAINING != '-' ? (float) $data->VLREMAINING : 0) : 0),
 
-                    // DATA FROM THIS YEAR
+                    // DATA FROM THIS YEARß
                     'VLEarned' => (is_array($data) && isset($data['VLEARNED'])) ? $data['VLEARNED'] : (is_object($data) && isset($data->VLEARNED) ? ($data->VLEARNED != null || $data->VLEARNED != '' || $data->VLEARNED != '-' ? (float) $data->VLEARNED : 0) : 0),
                     'VLUsedToDate' => 0,
                     'VLFinal' => (is_array($data) && isset($data['VLEARNED'])) ? $data['VLEARNED'] : (is_object($data) && isset($data->VLEARNED) ? ($data->VLEARNED != null || $data->VLEARNED != '' || $data->VLEARNED != '-' ? (float) $data->VLEARNED : 0) : 0),
@@ -641,17 +641,14 @@ class HelpersCtrl extends Controller
                         } else {
                             //deduct the remaining credits from earned
                             $excess = round($data_array['VLUsedJanFebMar'] - $data_array['VLLeftLastYear'], 2);
-                            $excess += $data_array['VLUsedToDate'];
+
+                            $data_array['VLUsedToDate'] += $excess;
                             $data_array['VLLeftLastYear'] = 0;
-                            $data_array['VLFinal'] = round($data_array['VLEarned'] - $excess, 2);
                         }
-                    } else {
-                        //deduct all used credits to earned
-                        $data_array['VLFinal'] = round($data_array['VLEarned'] - ($data_array['VLUsedJanFebMar'] + $data_array['VLUsedToDate']), 2);
                     }
 
-
-
+                    //deduct all used credits to earned
+                    $data_array['VLFinal'] = round($data_array['VLEarned'] - ($data_array['VLUsedJanFebMar'] + $data_array['VLUsedToDate']), 2);
 
                     $final[] = $data_array;
                 }
