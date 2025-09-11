@@ -585,11 +585,17 @@ class HelpersCtrl extends Controller
                 $data_array = (array) [
                     'EmpID' => (is_array($data) && isset($data['EmpID'])) ? $data['EmpID'] : (is_object($data) && isset($data->EmpID) ? $data->EmpID : null),
                     'Name' => '',
-                    'VLLeftLastYear' => (is_array($data) && isset($data['VLREMAINING'])) ? $data['VLREMAINING'] : (is_object($data) && isset($data->VLREMAINING) ? (float) $data->VLREMAINING : null),
-                    'VLUsed' => 0,
-                    'VLRemaining' => (is_array($data) && isset($data['VLREMAINING'])) ? $data['VLREMAINING'] : (is_object($data) && isset($data->VLREMAINING) ? (float) $data->VLREMAINING : null),
-                    'VLEarned' => (is_array($data) && isset($data['VLEARNED'])) ? $data['VLEARNED'] : (is_object($data) && isset($data->VLEARNED) ? (float) $data->VLEARNED : null),
-                    'VLFinal' => (is_array($data) && isset($data['VLEARNED'])) ? $data['VLEARNED'] : (is_object($data) && isset($data->VLEARNED) ? (float) $data->VLEARNED : null),
+                    'Division' => '',
+
+                    // DATA FROM LAST YEAR
+                    'VLLeftLastYear' => (is_array($data) && isset($data['VLREMAINING'])) ? $data['VLREMAINING'] : (is_object($data) && isset($data->VLREMAINING) ? ($data->VLREMAINING != null || $data->VLREMAINING != '' || $data->VLREMAINING != '-' ? (float) $data->VLREMAINING : 0) : 0),
+                    'VLUsedJanFebMar' => 0,
+                    (is_array($data) && isset($data['VLREMAINING'])) ? $data['VLREMAINING'] : (is_object($data) && isset($data->VLREMAINING) ? ($data->VLREMAINING != null || $data->VLREMAINING != '' || $data->VLREMAINING != '-' ? (float) $data->VLREMAINING : 0) : 0),
+
+                    // DATA FROM THIS YEAR
+                    'VLEarned' => (is_array($data) && isset($data['VLEARNED'])) ? $data['VLEARNED'] : (is_object($data) && isset($data->VLEARNED) ? ($data->VLEARNED != null || $data->VLEARNED != '' || $data->VLEARNED != '-' ? (float) $data->VLEARNED : 0) : 0),
+                    'VLUsedToDate' => 0,
+                    'VLFinal' => (is_array($data) && isset($data['VLEARNED'])) ? $data['VLEARNED'] : (is_object($data) && isset($data->VLEARNED) ? ($data->VLEARNED != null || $data->VLEARNED != '' || $data->VLEARNED != '-' ? (float) $data->VLEARNED : 0) : 0),
                 ];
 
                 $EmpID = $data_array['EmpID'];
@@ -600,41 +606,48 @@ class HelpersCtrl extends Controller
                         continue; //skip if existing
                     }
 
-                    if ($data_array['VLLeftLastYear'] == '-' || $data_array['VLLeftLastYear'] == null || $data_array['VLLeftLastYear'] == '') {
-                        $data_array['VLRemaining'] = 0;
-                        $data_array['VLLeftLastYear'] = 0;
-                    }
-
-                    $used_vl = AttendanceSummary::selectRaw('empid, wname, COALESCE(SUM(vacation_leave + emergency_leave),0) as used_vl')
-                        ->where('empid', '=', $EmpID)
-                        ->whereIn('pmonth', ['February', 'March', 'April', 'May', 'June', 'July', 'August'])
-                        ->where('pyear', '=', '2025')
-                        ->groupBy('empid', 'wname')
+                    $name = tEmployee::select(DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname)) as Name"), 'Division')
+                        ->where('EmpID', '=', $EmpID)
                         ->first();
 
-                    $data_array['VLUsed'] = $used_vl?->used_vl ?? 0;
-                    $data_array['Name'] = $used_vl?->wname ?? '';
+                    $data_array['Name'] = $name?->Name ?? 'No Name Found';
+                    $data_array['Division'] = trim($name?->Division) ?? 'No Division Found';
 
-                    $used = floatval($used_vl?->used_vl ?? 0);
+                    //credits from this period will be deducted from vl last year and excess will be deducted to earned
+                    $first_quarter = AttendanceSummary::selectRaw('empid, COALESCE(SUM(vacation_leave + emergency_leave),0) as used_vl')
+                        ->where('empid', '=', $EmpID)
+                        ->whereIn('pmonth', ['February', 'March', 'April',])
+                        ->where('pyear', '=', '2025')
+                        ->groupBy('empid')
+                        ->first();
 
-                    if ($data_array['VLRemaining'] >= 0.5) {
-                        // Use last year's remaining first
-                        $data_array['VLRemaining'] -= $used;
-                        $used = max(0, $used - $data_array['VLRemaining']);
-                    } elseif ($data_array['VLRemaining'] < 0) {
-                        // Deduct the negative balance from earned
-                        $data_array['VLEarned'] += $data_array['VLRemaining']; // since it's negative
-                        $data_array['VLRemaining'] = 0;
+                    //will be deducted from earned because this is the actual used to date after april pmonth
+                    $remaining = AttendanceSummary::selectRaw('empid, COALESCE(SUM(vacation_leave + emergency_leave),0) as used_vl')
+                        ->where('empid', '=', $EmpID)
+                        ->whereIn('pmonth', ['May', 'June', 'July', 'August'])
+                        ->where('pyear', '=', '2025')
+                        ->groupBy('empid')
+                        ->first();
+
+                    //used from first quarter that is still valid to be deducted from last year
+                    if ($data_array['VLLeftLastYear'] >= ($first_quarter?->used_vl ?? 0)) {
+                        $data_array['VLLeftLastYear'] = round($data_array['VLLeftLastYear'] - ($first_quarter?->used_vl ?? 0), 2);
+                        $data_array['VLUsedJanFebMar'] = $first_quarter?->used_vl ?? 0;
+
+                        //deduct from earned
+                        $data_array['VLUsedToDate'] = round($remaining?->used_vl ?? 0, 2);
+                        $data_array['VLFinal'] = round($data_array['VLEarned'] - ($remaining?->used_vl ?? 0), 2);
+                    } else {
+                        //deduct all last year and excess will be deducted from earned
+                        $excess = ($first_quarter?->used_vl ?? 0) - $data_array['VLLeftLastYear'];
+                        $data_array['VLUsedJanFebMar'] = $data_array['VLLeftLastYear'];
+                        $data_array['VLLeftLastYear'] = 0;
+
+                        //deduct from earned
+                        $total_used_from_earned = $excess + ($remaining?->used_vl ?? 0);
+                        $data_array['VLUsedToDate'] = round($total_used_from_earned, 2);
+                        $data_array['VLFinal'] = round($data_array['VLEarned'] - $total_used_from_earned, 2);
                     }
-
-                    // Now compute final VL after deductions
-                    $data_array['VLFinal'] = floatval($data_array['VLEarned']) - $used;
-
-
-                    //format to 2 decimal places
-                    $data_array['VLRemaining'] = number_format((float) $data_array['VLRemaining'], 2);
-                    $data_array['VLUsed'] = number_format((float) $data_array['VLUsed'], 2);
-                    $data_array['VLFinal'] = number_format((float) $data_array['VLFinal'], 2);
 
                     $final[] = $data_array;
                 }
