@@ -629,44 +629,27 @@ class HelpersCtrl extends Controller
                         ->first();
 
 
-                    //if vl left from last year is greater than 0.5 (usable) then deduct credits from first quarter then the excess will be added to the used to date
+                    //if vl left from last year is greater than 0.5 (usable) then deduct credits from first quarter then the excess will be added to the used to date, also default to 0 if the queries return null
 
-                    $data_array['VLUsedJanFebMar'] = round((float) $used_first_quarter->used_vl, 2);
+                    $data_array['VLUsedJanFebMar'] = $used_first_quarter?->used_vl ?? 0;
+                    $data_array['VLUsedToDate'] = $used_to_date?->used_vl ?? 0;
 
-                    if ($data_array['VLLeftLastYear'] > 0.5) {
+                    if ($data_array['VLLeftLastYear'] >= 0.5) {
                         if ($data_array['VLLeftLastYear'] >= $data_array['VLUsedJanFebMar']) {
-                            //deduct all from last year
+                            //deduct all used credits from last year
                             $data_array['VLLeftLastYear'] = round($data_array['VLLeftLastYear'] - $data_array['VLUsedJanFebMar'], 2);
-                            $data_array['VLUsedJanFebMar'] = round($data_array['VLUsedJanFebMar'], 2);
                         } else {
-                            //deduct excess to used to date
+                            //deduct the remaining credits from earned
                             $excess = round($data_array['VLUsedJanFebMar'] - $data_array['VLLeftLastYear'], 2);
-                            $data_array['VLUsedJanFebMar'] = round($data_array['VLUsedJanFebMar'] - $excess, 2);
+                            $excess += $data_array['VLUsedToDate'];
                             $data_array['VLLeftLastYear'] = 0;
-
-                            //add excess to used to date
-                            if (!empty($used_to_date)) {
-                                $data_array['VLUsedToDate'] = round((float) $used_to_date->used_vl + $excess, 2);
-                            } else {
-                                $data_array['VLUsedToDate'] = round($excess, 2);
-                            }
+                            $data_array['VLFinal'] = round($data_array['VLEarned'] - $excess, 2);
                         }
                     } else {
-                        //all will be deducted to used to date
-                        if (!empty($used_to_date)) {
-                            $data_array['VLUsedToDate'] = round((float) $used_to_date->used_vl + $data_array['VLUsedJanFebMar'], 2);
-                        } else {
-                            $data_array['VLUsedToDate'] = round($data_array['VLUsedJanFebMar'], 2);
-                        }
+                        //deduct all used credits to earned
+                        $data_array['VLFinal'] = round($data_array['VLEarned'] - ($data_array['VLUsedJanFebMar'] + $data_array['VLUsedToDate']), 2);
+                    }
 
-                        $data_array['VLLeftLastYear'] = 0;
-                        $data_array['VLUsedJanFebMar'] = 0;
-                    }
-                } else {
-                    //no credits from first quarter so all will be deducted from used to date
-                    if (!empty($used_to_date)) {
-                        $data_array['VLUsedToDate'] = round((float) $used_to_date->used_vl, 2);
-                    }
 
 
 
