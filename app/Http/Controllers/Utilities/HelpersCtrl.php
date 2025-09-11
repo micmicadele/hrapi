@@ -584,8 +584,9 @@ class HelpersCtrl extends Controller
 
                 $data_array = (array) [
                     'EmpID' => (is_array($data) && isset($data['EmpID'])) ? $data['EmpID'] : (is_object($data) && isset($data->EmpID) ? $data->EmpID : null),
-                    'VLREMAINING' => (is_array($data) && isset($data['VLREMAINING'])) ? $data['VLREMAINING'] : (is_object($data) && isset($data->VLREMAINING) ? $data->VLREMAINING : null),
+                    'VLFROMLASTYEAR' => (is_array($data) && isset($data['VLREMAINING'])) ? $data['VLREMAINING'] : (is_object($data) && isset($data->VLREMAINING) ? $data->VLREMAINING : null),
                     'USEDVL' => 0,
+                    'VLREMAINING' => (is_array($data) && isset($data['VLREMAINING'])) ? $data['VLREMAINING'] : (is_object($data) && isset($data->VLREMAINING) ? $data->VLREMAINING : null),
                     'REMARKS' => '',
                     'FINALVL' => (is_array($data) && isset($data['VLEARNED'])) ? $data['VLEARNED'] : (is_object($data) && isset($data->VLEARNED) ? $data->VLEARNED : null),
                 ];
