@@ -18,7 +18,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+
+use Illuminate\Support\Facades\Validator;
+
 use Illuminate\Support\Facades\Log;
+
 use Maatwebsite\Excel\Facades\Excel;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
@@ -527,5 +531,94 @@ class HelpersCtrl extends Controller
         }
 
         return $employees;
+    }
+
+
+    public function generateVLSL(Request $request)
+    {
+        $helper = new HelpersCtrl();
+
+        $validator = Validator::make($request->all(), [
+            'file' => 'required|mimes:xlsx,xls,csv',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $data_from_excel = $helper->extractExcel($request)->getData();
+
+        $requiredHeaders = [
+            'EmpID',
+            'VLREMAINING',
+            'VLEARNED'
+        ];
+
+        // Check if data is an array and has at least one row
+        if (!empty($data_from_excel)) {
+            // Assume the first row contains the headers
+            if (is_array($data_from_excel[0])) {
+                // If the first row is an array
+                $headers = array_keys($data_from_excel[0]);
+            } elseif (is_object($data_from_excel[0])) {
+                // If the first row is an object
+                $headers = array_keys(get_object_vars($data_from_excel[0]));
+            } else {
+                // Handle invalid or empty data
+                return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+            }
+
+            // Check if all required headers are present
+            $missingHeaders = array_diff($requiredHeaders, $headers);
+
+            if (!empty($missingHeaders)) {
+                // Handle missing headers
+                return response()->json([
+                    'message' => 'Missing required headers: ' . implode(', ', $missingHeaders),
+                ], 400);
+            }
+
+            $final = [];
+
+            foreach ($data_from_excel as $data) {
+
+                $data_array = (array) [
+                    'EmpID' => (is_array($data) && isset($data['EmpID'])) ? $data['EmpID'] : (is_object($data) && isset($data->EmpID) ? $data->EmpID : null),
+                    'VLREMAINING' => (is_array($data) && isset($data['VLREMAINING'])) ? $data['VLREMAINING'] : (is_object($data) && isset($data->VLREMAINING) ? $data->VLREMAINING : null),
+                    'USEDVL' => 0,
+                    'FINALVL' => (is_array($data) && isset($data['VLEARNED'])) ? $data['VLEARNED'] : (is_object($data) && isset($data->VLEARNED) ? $data->VLEARNED : null),
+                ];
+
+                $EmpID = $data_array['EmpID'];
+
+                if ($EmpID != null) {
+                    if ($data_array['VLREMAINING'] == '-' || $data_array['VLREMAINING'] == null || $data_array['VLREMAINING'] == '') {
+                        $data_array['VLREMAINING'] = 0;
+                    }
+
+                    $used_vl = AttendanceSummary::selectRaw('empid, COALESCE(SUM(vacation_leave + emergency_leave),0) as used_vl')
+                        ->where('empid', '=', $EmpID)
+                        ->whereIn('pmonth', ['February', 'March', 'April'])
+                        ->where('pyear', '=', '2025')
+                        ->groupBy('empid')
+                        ->first();
+
+                    if ($data_array['VLREMAINING'] >= 0.5) {
+                        $data_array['VLREMAINING'] -= floatval($used_vl?->used_vl ?? 0);
+                    }
+
+                    if ($data_array['VLREMAINING'] < 0) {
+                        $data_array['FINALVL'] += $data_array['VLREMAINING'];
+                    }
+
+                    $final[] = $data_array;
+                }
+            }
+
+            return response()->json($final);
+        } else {
+            // Handle empty or invalid data
+            return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+        }
     }
 }
