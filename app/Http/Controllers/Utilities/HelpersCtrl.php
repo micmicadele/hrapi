@@ -14,10 +14,15 @@ use App\Models\PayrollExtraction\PayMaster;
 use App\Models\PayrollExtraction\SMPayMaster;
 use App\Models\PayrollExtraction\tEmployee;
 use DateTime;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+
 use Illuminate\Support\Facades\Validator;
+
+use Illuminate\Support\Facades\Log;
+
 use Maatwebsite\Excel\Facades\Excel;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
@@ -54,11 +59,11 @@ class HelpersCtrl extends Controller
         //define post data
         $pay_year = (int) $pay_year;
 
-        $dates = (object)
-        [
-            'start_period' => '',
-            'end_period' => '',
-        ];
+        $dates = (object) 
+            [
+                'start_period' => '',
+                'end_period' => '',
+            ];
 
         switch ($quarter) {
             case 1: // First quarter (January to March)
@@ -91,7 +96,7 @@ class HelpersCtrl extends Controller
 
         //date range (start and end) on chosen month
         $start_period = date('Y-m-01', strtotime($pay_year . '-' . $pay_month . '-' . '01'));
-        $end_period =  date('Y-m-t', strtotime($start_period));
+        $end_period = date('Y-m-t', strtotime($start_period));
 
         //return object
         return (object) ['start_period' => $start_period, 'end_period' => $end_period];
@@ -361,7 +366,7 @@ class HelpersCtrl extends Controller
                 38 => "38. Do you wish to point out a wrong committed to you in the past by Management, your supervisor or peers, so that it will not be repeated in the future?",
                 39 => "39. If you could tell the president of this company exactly how you feel about the way the department / branch / company, as a whole, is run, what would you tell him?",
             ],
-            'TAGALOG' =>  (array) [
+            'TAGALOG' => (array) [
                 1 => "1. Ano ang dahllan ng iyong pagbibitiw sa trabaho?",
                 2 => "2. Kung may bagong trabaho:",
                 3 => "3. Kailan mo pa naisipang magbitiw sa trabaho?",
@@ -468,7 +473,7 @@ class HelpersCtrl extends Controller
                 ->first();
 
             if (!empty($compiled)) {
-                $val->ending_vl =  round($val->starting_vl - (floatval($compiled->total_vl) + floatval($compiled->total_el)), 2);
+                $val->ending_vl = round($val->starting_vl - (floatval($compiled->total_vl) + floatval($compiled->total_el)), 2);
                 $val->ending_sl = round($val->starting_sl - (floatval($compiled->total_sl)), 2);
 
                 $val->used_vl += round(floatval($compiled->total_vl) + floatval($compiled->total_el), 2);
