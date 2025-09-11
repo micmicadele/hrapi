@@ -584,43 +584,40 @@ class HelpersCtrl extends Controller
 
                 $data_array = (array) [
                     'EmpID' => (is_array($data) && isset($data['EmpID'])) ? $data['EmpID'] : (is_object($data) && isset($data->EmpID) ? $data->EmpID : null),
-                    'VLFROMLASTYEAR' => (is_array($data) && isset($data['VLREMAINING'])) ? $data['VLREMAINING'] : (is_object($data) && isset($data->VLREMAINING) ? (float) $data->VLREMAINING : null),
-                    'USEDVL' => 0,
-                    'VLREMAINING' => (is_array($data) && isset($data['VLREMAINING'])) ? $data['VLREMAINING'] : (is_object($data) && isset($data->VLREMAINING) ? (float) $data->VLREMAINING : null),
-                    'REMARKS' => '',
-                    'VLEARNED' => (is_array($data) && isset($data['VLEARNED'])) ? $data['VLEARNED'] : (is_object($data) && isset($data->VLEARNED) ? (float) $data->VLEARNED : null),
-                    'FINALVLASOFMARCH' => (is_array($data) && isset($data['VLEARNED'])) ? $data['VLEARNED'] : (is_object($data) && isset($data->VLEARNED) ? (float) $data->VLEARNED : null),
+                    'Name' => '',
+                    'VLLeftLastYear' => (is_array($data) && isset($data['VLREMAINING'])) ? $data['VLREMAINING'] : (is_object($data) && isset($data->VLREMAINING) ? (float) $data->VLREMAINING : null),
+                    'VLUsed' => 0,
+                    'VLRemaining' => (is_array($data) && isset($data['VLREMAINING'])) ? $data['VLREMAINING'] : (is_object($data) && isset($data->VLREMAINING) ? (float) $data->VLREMAINING : null),
+                    'VLEarned' => (is_array($data) && isset($data['VLEARNED'])) ? $data['VLEARNED'] : (is_object($data) && isset($data->VLEARNED) ? (float) $data->VLEARNED : null),
+                    'VLFinal' => (is_array($data) && isset($data['VLEARNED'])) ? $data['VLEARNED'] : (is_object($data) && isset($data->VLEARNED) ? (float) $data->VLEARNED : null),
                 ];
 
                 $EmpID = $data_array['EmpID'];
 
                 if ($EmpID != null) {
-                    if ($data_array['VLREMAINING'] == '-' || $data_array['VLREMAINING'] == null || $data_array['VLREMAINING'] == '') {
-                        $data_array['VLREMAINING'] = 0;
+                    if ($data_array['VLLeftLastYear'] == '-' || $data_array['VLLeftLastYear'] == null || $data_array['VLLeftLastYear'] == '') {
+                        $data_array['VLRemaining'] = 0;
+                        $data_array['VLLeftLastYear'] = 0;
                     }
 
-                    $used_vl = AttendanceSummary::selectRaw('empid, COALESCE(SUM(vacation_leave + emergency_leave),0) as used_vl')
+                    $used_vl = AttendanceSummary::selectRaw('empid, wname, COALESCE(SUM(vacation_leave + emergency_leave),0) as used_vl')
                         ->where('empid', '=', $EmpID)
-                        ->whereIn('pmonth', ['February', 'March', 'April'])
+                        ->whereIn('pmonth', ['February', 'March', 'April', 'May', 'June', 'July', 'August'])
                         ->where('pyear', '=', '2025')
-                        ->groupBy('empid')
+                        ->groupBy('empid', 'wname')
                         ->first();
 
-                    if ($data_array['VLREMAINING'] >= 0.5) {
-                        $data_array['VLREMAINING'] -= floatval($used_vl?->used_vl ?? 0);
-                    }
+                    $data_array['VLUsed'] = $used_vl?->used_vl ?? 0;
+                    $data_array['Name'] = $used_vl?->wname ?? '';
 
-                    if ($data_array['VLREMAINING'] < 0) {
-                        $data_array['REMARKS'] = 'OVERUSED BALANCE (REMAINING VS USED FROM JANUARY TO MARCH)';
-                        $data_array['FINALVLASOFMARCH'] += $data_array['VLREMAINING'];
-                    }
 
-                    $data_array['USEDVL'] = $used_vl?->used_vl ?? 0;
+                    $data_array['VLRemaining'] -= floatval($used_vl?->used_vl ?? 0);
+                    $data_array['VLFinal'] += floatval($data_array['VLEarned']) - floatval($data_array['VLRemaining']);
 
                     //format to 2 decimal places
-                    $data_array['VLREMAINING'] = number_format((float) $data_array['VLREMAINING'], 2);
-                    $data_array['USEDVL'] = number_format((float) $data_array['USEDVL'], 2);
-                    $data_array['FINALVLASOFMARCH'] = number_format((float) $data_array['FINALVLASOFMARCH'], 2);
+                    $data_array['VLRemaining'] = number_format((float) $data_array['VLRemaining'], 2);
+                    $data_array['VLUsed'] = number_format((float) $data_array['VLUsed'], 2);
+                    $data_array['VLFinal'] = number_format((float) $data_array['VLFinal'], 2);
 
                     $final[] = $data_array;
                 }
