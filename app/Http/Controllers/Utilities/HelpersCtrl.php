@@ -595,6 +595,11 @@ class HelpersCtrl extends Controller
                 $EmpID = $data_array['EmpID'];
 
                 if ($EmpID != null) {
+                    //check if existing on key on final empid
+                    if (in_array($EmpID, array_column($final, 'EmpID'))) {
+                        continue; //skip if existing
+                    }
+
                     if ($data_array['VLLeftLastYear'] == '-' || $data_array['VLLeftLastYear'] == null || $data_array['VLLeftLastYear'] == '') {
                         $data_array['VLRemaining'] = 0;
                         $data_array['VLLeftLastYear'] = 0;
@@ -610,9 +615,21 @@ class HelpersCtrl extends Controller
                     $data_array['VLUsed'] = $used_vl?->used_vl ?? 0;
                     $data_array['Name'] = $used_vl?->wname ?? '';
 
+                    $used = floatval($used_vl?->used_vl ?? 0);
 
-                    $data_array['VLRemaining'] -= floatval($used_vl?->used_vl ?? 0);
-                    $data_array['VLFinal'] += floatval($data_array['VLEarned']) - floatval($data_array['VLRemaining']);
+                    if ($data_array['VLRemaining'] >= 0.5) {
+                        // Use last year's remaining first
+                        $data_array['VLRemaining'] -= $used;
+                        $used = max(0, $used - $data_array['VLRemaining']);
+                    } elseif ($data_array['VLRemaining'] < 0) {
+                        // Deduct the negative balance from earned
+                        $data_array['VLEarned'] += $data_array['VLRemaining']; // since it's negative
+                        $data_array['VLRemaining'] = 0;
+                    }
+
+                    // Now compute final VL after deductions
+                    $data_array['VLFinal'] = floatval($data_array['VLEarned']) - $used;
+
 
                     //format to 2 decimal places
                     $data_array['VLRemaining'] = number_format((float) $data_array['VLRemaining'], 2);
