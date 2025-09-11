@@ -656,6 +656,7 @@ class HelpersCtrl extends Controller
 
                             $data_array['VLUsedToDate'] += $excess;
                             $data_array['VLLeftLastYear'] = 0;
+                            $data_array['VLUsedJanFebMar'] = round($data_array['VLUsedJanFebMar'] - $excess, 2);
                         }
                     } else {
                         //deduct all used credits to earned
