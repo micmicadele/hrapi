@@ -537,7 +537,7 @@ class HelpersCtrl extends Controller
     // helper to round to nearest .5
     function roundToHalf($val)
     {
-        return round($val * 2) / 2;
+        return floor($val * 2) / 2;
     }
 
 
