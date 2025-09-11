@@ -615,6 +615,11 @@ class HelpersCtrl extends Controller
 
                     $data_array['USEDVL'] = $used_vl?->used_vl ?? 0;
 
+                    //format to 2 decimal places
+                    $data_array['VLREMAINING'] = number_format((float) $data_array['VLREMAINING'], 2);
+                    $data_array['USEDVL'] = number_format((float) $data_array['USEDVL'], 2);
+                    $data_array['FINALVL'] = number_format((float) $data_array['FINALVL'], 2);
+
                     $final[] = $data_array;
                 }
             }
