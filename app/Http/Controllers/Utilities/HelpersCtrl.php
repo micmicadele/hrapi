@@ -533,13 +533,11 @@ class HelpersCtrl extends Controller
         return $employees;
     }
 
-
     // helper to round to nearest .5
     function roundToHalf($val)
     {
         return floor($val * 2) / 2;
     }
-
 
     public function generateVLSL(Request $request)
     {
