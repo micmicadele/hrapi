@@ -534,6 +534,11 @@ class HelpersCtrl extends Controller
     }
 
 
+    function roundToHalf($value)
+    {
+        return floor($value * 2) / 2; // always rounds DOWN to nearest 0.5
+    }
+
     public function generateVLSL(Request $request)
     {
         $helper = new HelpersCtrl();
@@ -629,29 +634,29 @@ class HelpersCtrl extends Controller
                         ->groupBy('empid')
                         ->first();
 
-                    //used from first quarter that is still valid to be deducted from last year
-                    $firstQuarterUsed = floatval($first_quarter?->used_vl ?? 0);
-                    $otherUsed = floatval($remaining?->used_vl ?? 0);
+                    $firstQuarterUsed = $this->roundToHalf(floatval($first_quarter?->used_vl ?? 0));
+                    $otherUsed        = $this->roundToHalf(floatval($remaining?->used_vl ?? 0));
+                    $VLLastYear       = $this->roundToHalf($data_array['VLLeftLastYear']);
 
-                    if ($data_array['VLLeftLastYear'] >= $firstQuarterUsed) {
+                    if ($VLLastYear >= $firstQuarterUsed) {
                         // Last year covers all first quarter usage
                         $data_array['VLUsedJanFebMar'] = $firstQuarterUsed;
-                        $data_array['VLLeftLastYear']  = round($data_array['VLLeftLastYear'] - $firstQuarterUsed, 2);
+                        $data_array['VLLeftLastYear']  = $this->roundToHalf($VLLastYear - $firstQuarterUsed);
 
                         // Only other usage hits earned
                         $usedFromEarned = $otherUsed;
                     } else {
                         // Use up all last year
-                        $data_array['VLUsedJanFebMar'] = $data_array['VLLeftLastYear'];
-                        $excess                        = $firstQuarterUsed - $data_array['VLLeftLastYear'];
+                        $data_array['VLUsedJanFebMar'] = $VLLastYear;
+                        $excess                        = $this->roundToHalf($firstQuarterUsed - $VLLastYear);
                         $data_array['VLLeftLastYear']  = 0;
 
                         // Excess + other usage come from earned
-                        $usedFromEarned = $excess + $otherUsed;
+                        $usedFromEarned = $this->roundToHalf($excess + $otherUsed);
                     }
 
-                    $data_array['VLUsedToDate'] = round($usedFromEarned, 2);
-                    $data_array['VLFinal']      = round($data_array['VLEarned'] - $usedFromEarned, 2);
+                    $data_array['VLUsedToDate'] = $usedFromEarned;
+                    $data_array['VLFinal']      = $this->roundToHalf($data_array['VLEarned'] - $usedFromEarned);
 
 
                     $final[] = $data_array;
