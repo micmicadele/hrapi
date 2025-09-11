@@ -630,24 +630,29 @@ class HelpersCtrl extends Controller
                         ->first();
 
                     //used from first quarter that is still valid to be deducted from last year
-                    if ($data_array['VLLeftLastYear'] >= ($first_quarter?->used_vl ?? 0)) {
-                        $data_array['VLLeftLastYear'] = round($data_array['VLLeftLastYear'] - ($first_quarter?->used_vl ?? 0), 2);
-                        $data_array['VLUsedJanFebMar'] = $first_quarter?->used_vl ?? 0;
+                    $firstQuarterUsed = floatval($first_quarter?->used_vl ?? 0);
+                    $otherUsed = floatval($remaining?->used_vl ?? 0);
 
-                        //deduct from earned
-                        $data_array['VLUsedToDate'] = round($remaining?->used_vl ?? 0, 2);
-                        $data_array['VLFinal'] = round($data_array['VLEarned'] - ($remaining?->used_vl ?? 0), 2);
+                    if ($data_array['VLLeftLastYear'] >= $firstQuarterUsed) {
+                        // Last year covers all first quarter usage
+                        $data_array['VLUsedJanFebMar'] = $firstQuarterUsed;
+                        $data_array['VLLeftLastYear']  = round($data_array['VLLeftLastYear'] - $firstQuarterUsed, 2);
+
+                        // Only other usage hits earned
+                        $usedFromEarned = $otherUsed;
                     } else {
-                        //deduct all last year and excess will be deducted from earned
-                        $excess = ($first_quarter?->used_vl ?? 0) - $data_array['VLLeftLastYear'];
+                        // Use up all last year
                         $data_array['VLUsedJanFebMar'] = $data_array['VLLeftLastYear'];
-                        $data_array['VLLeftLastYear'] = 0;
+                        $excess                        = $firstQuarterUsed - $data_array['VLLeftLastYear'];
+                        $data_array['VLLeftLastYear']  = 0;
 
-                        //deduct from earned
-                        $total_used_from_earned = $excess + ($remaining?->used_vl ?? 0);
-                        $data_array['VLUsedToDate'] = round($total_used_from_earned, 2);
-                        $data_array['VLFinal'] = round($data_array['VLEarned'] - $total_used_from_earned, 2);
+                        // Excess + other usage come from earned
+                        $usedFromEarned = $excess + $otherUsed;
                     }
+
+                    $data_array['VLUsedToDate'] = round($usedFromEarned, 2);
+                    $data_array['VLFinal']      = round($data_array['VLEarned'] - $usedFromEarned, 2);
+
 
                     $final[] = $data_array;
                 }
