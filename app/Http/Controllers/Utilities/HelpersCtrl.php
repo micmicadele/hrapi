@@ -533,12 +533,6 @@ class HelpersCtrl extends Controller
         return $employees;
     }
 
-
-    function roundToHalf($value)
-    {
-        return floor($value * 2) / 2; // always rounds DOWN to nearest 0.5
-    }
-
     public function generateVLSL(Request $request)
     {
         $helper = new HelpersCtrl();
@@ -619,7 +613,7 @@ class HelpersCtrl extends Controller
                     $data_array['Division'] = trim($name?->Division) ?? 'No Division Found';
 
                     //credits from this period will be deducted from vl last year and excess will be deducted to earned
-                    $first_quarter = AttendanceSummary::selectRaw('empid, COALESCE(SUM(vacation_leave + emergency_leave),0) as used_vl')
+                    $used_first_quarter = AttendanceSummary::selectRaw('empid, COALESCE(SUM(vacation_leave + emergency_leave),0) as used_vl')
                         ->where('empid', '=', $EmpID)
                         ->whereIn('pmonth', ['February', 'March', 'April',])
                         ->where('pyear', '=', '2025')
@@ -627,36 +621,53 @@ class HelpersCtrl extends Controller
                         ->first();
 
                     //will be deducted from earned because this is the actual used to date after april pmonth
-                    $remaining = AttendanceSummary::selectRaw('empid, COALESCE(SUM(vacation_leave + emergency_leave),0) as used_vl')
+                    $used_to_date = AttendanceSummary::selectRaw('empid, COALESCE(SUM(vacation_leave + emergency_leave),0) as used_vl')
                         ->where('empid', '=', $EmpID)
                         ->whereIn('pmonth', ['May', 'June', 'July', 'August'])
                         ->where('pyear', '=', '2025')
                         ->groupBy('empid')
                         ->first();
 
-                    $firstQuarterUsed = $this->roundToHalf(floatval($first_quarter?->used_vl ?? 0));
-                    $otherUsed        = $this->roundToHalf(floatval($remaining?->used_vl ?? 0));
-                    $VLLastYear       = $this->roundToHalf($data_array['VLLeftLastYear']);
 
-                    if ($VLLastYear >= $firstQuarterUsed) {
-                        // Last year covers all first quarter usage
-                        $data_array['VLUsedJanFebMar'] = $firstQuarterUsed;
-                        $data_array['VLLeftLastYear']  = $this->roundToHalf($VLLastYear - $firstQuarterUsed);
+                    //if vl left from last year is greater than 0.5 (usable) then deduct credits from first quarter then the excess will be added to the used to date
 
-                        // Only other usage hits earned
-                        $usedFromEarned = $otherUsed;
+                    $data_array['VLUsedJanFebMar'] = round((float) $used_first_quarter->used_vl, 2);
+
+                    if ($data_array['VLLeftLastYear'] > 0.5) {
+                        if ($data_array['VLLeftLastYear'] >= $data_array['VLUsedJanFebMar']) {
+                            //deduct all from last year
+                            $data_array['VLLeftLastYear'] = round($data_array['VLLeftLastYear'] - $data_array['VLUsedJanFebMar'], 2);
+                            $data_array['VLUsedJanFebMar'] = round($data_array['VLUsedJanFebMar'], 2);
+                        } else {
+                            //deduct excess to used to date
+                            $excess = round($data_array['VLUsedJanFebMar'] - $data_array['VLLeftLastYear'], 2);
+                            $data_array['VLUsedJanFebMar'] = round($data_array['VLUsedJanFebMar'] - $excess, 2);
+                            $data_array['VLLeftLastYear'] = 0;
+
+                            //add excess to used to date
+                            if (!empty($used_to_date)) {
+                                $data_array['VLUsedToDate'] = round((float) $used_to_date->used_vl + $excess, 2);
+                            } else {
+                                $data_array['VLUsedToDate'] = round($excess, 2);
+                            }
+                        }
                     } else {
-                        // Use up all last year
-                        $data_array['VLUsedJanFebMar'] = $VLLastYear;
-                        $excess                        = $this->roundToHalf($firstQuarterUsed - $VLLastYear);
-                        $data_array['VLLeftLastYear']  = 0;
+                        //all will be deducted to used to date
+                        if (!empty($used_to_date)) {
+                            $data_array['VLUsedToDate'] = round((float) $used_to_date->used_vl + $data_array['VLUsedJanFebMar'], 2);
+                        } else {
+                            $data_array['VLUsedToDate'] = round($data_array['VLUsedJanFebMar'], 2);
+                        }
 
-                        // Excess + other usage come from earned
-                        $usedFromEarned = $this->roundToHalf($excess + $otherUsed);
+                        $data_array['VLLeftLastYear'] = 0;
+                        $data_array['VLUsedJanFebMar'] = 0;
+                    }
+                } else {
+                    //no credits from first quarter so all will be deducted from used to date
+                    if (!empty($used_to_date)) {
+                        $data_array['VLUsedToDate'] = round((float) $used_to_date->used_vl, 2);
                     }
 
-                    $data_array['VLUsedToDate'] = $usedFromEarned;
-                    $data_array['VLFinal']      = $this->roundToHalf($data_array['VLEarned'] - $usedFromEarned);
 
 
                     $final[] = $data_array;
