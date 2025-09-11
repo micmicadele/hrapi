@@ -588,7 +588,8 @@ class HelpersCtrl extends Controller
                     'USEDVL' => 0,
                     'VLREMAINING' => (is_array($data) && isset($data['VLREMAINING'])) ? $data['VLREMAINING'] : (is_object($data) && isset($data->VLREMAINING) ? (float) $data->VLREMAINING : null),
                     'REMARKS' => '',
-                    'FINALVL' => (is_array($data) && isset($data['VLEARNED'])) ? $data['VLEARNED'] : (is_object($data) && isset($data->VLEARNED) ? (float) $data->VLEARNED : null),
+                    'VLEARNED' => (is_array($data) && isset($data['VLEARNED'])) ? $data['VLEARNED'] : (is_object($data) && isset($data->VLEARNED) ? (float) $data->VLEARNED : null),
+                    'FINALVLASOFMARCH' => (is_array($data) && isset($data['VLEARNED'])) ? $data['VLEARNED'] : (is_object($data) && isset($data->VLEARNED) ? (float) $data->VLEARNED : null),
                 ];
 
                 $EmpID = $data_array['EmpID'];
@@ -611,7 +612,7 @@ class HelpersCtrl extends Controller
 
                     if ($data_array['VLREMAINING'] < 0) {
                         $data_array['REMARKS'] = 'OVERUSED BALANCE (REMAINING VS USED FROM JANUARY TO MARCH)';
-                        $data_array['FINALVL'] += $data_array['VLREMAINING'];
+                        $data_array['FINALVLASOFMARCH'] += $data_array['VLREMAINING'];
                     }
 
                     $data_array['USEDVL'] = $used_vl?->used_vl ?? 0;
@@ -619,7 +620,7 @@ class HelpersCtrl extends Controller
                     //format to 2 decimal places
                     $data_array['VLREMAINING'] = number_format((float) $data_array['VLREMAINING'], 2);
                     $data_array['USEDVL'] = number_format((float) $data_array['USEDVL'], 2);
-                    $data_array['FINALVL'] = number_format((float) $data_array['FINALVL'], 2);
+                    $data_array['FINALVLASOFMARCH'] = number_format((float) $data_array['FINALVLASOFMARCH'], 2);
 
                     $final[] = $data_array;
                 }
