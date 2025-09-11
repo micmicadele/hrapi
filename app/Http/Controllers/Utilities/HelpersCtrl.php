@@ -581,20 +581,32 @@ class HelpersCtrl extends Controller
 
             foreach ($data_from_excel as $data) {
 
-                $data_array = (array) [
-                    'EmpID' => (is_array($data) && isset($data['EmpID'])) ? $data['EmpID'] : (is_object($data) && isset($data->EmpID) ? $data->EmpID : null),
+                $data_array = [
+                    'EmpID' => (is_array($data) && isset($data['EmpID']))
+                        ? $data['EmpID']
+                        : ((is_object($data) && isset($data->EmpID)) ? $data->EmpID : null),
+
                     'Name' => '',
                     'Division' => '',
-
                     // DATA FROM LAST YEAR
-                    'VLLeftLastYear' => (is_array($data) && isset($data['VLREMAINING'])) ? $data['VLREMAINING'] : (is_object($data) && isset($data->VLREMAINING) ? ($data->VLREMAINING != null || $data->VLREMAINING != '' || $data->VLREMAINING != '-' ? (float) $data->VLREMAINING : 0) : 0),
+                    'VLLeftLastYear' => (is_array($data) && isset($data['VLREMAINING']))
+                        ? (float) $data['VLREMAINING']
+                        : ((is_object($data) && isset($data->VLREMAINING))
+                            ? (($data->VLREMAINING !== null && $data->VLREMAINING !== '' && $data->VLREMAINING !== '-') ? (float) $data->VLREMAINING : 0)
+                            : 0),
                     'VLUsedJanFebMar' => 0,
-                    (is_array($data) && isset($data['VLREMAINING'])) ? $data['VLREMAINING'] : (is_object($data) && isset($data->VLREMAINING) ? ($data->VLREMAINING != null || $data->VLREMAINING != '' || $data->VLREMAINING != '-' ? (float) $data->VLREMAINING : 0) : 0),
-
-                    // DATA FROM THIS YEARß
-                    'VLEarned' => (is_array($data) && isset($data['VLEARNED'])) ? $data['VLEARNED'] : (is_object($data) && isset($data->VLEARNED) ? ($data->VLEARNED != null || $data->VLEARNED != '' || $data->VLEARNED != '-' ? (float) $data->VLEARNED : 0) : 0),
+                    // DATA FROM THIS YEAR
+                    'VLEarned' => (is_array($data) && isset($data['VLEARNED']))
+                        ? (float) $data['VLEARNED']
+                        : ((is_object($data) && isset($data->VLEARNED))
+                            ? (($data->VLEARNED !== null && $data->VLEARNED !== '' && $data->VLEARNED !== '-') ? (float) $data->VLEARNED : 0)
+                            : 0),
                     'VLUsedToDate' => 0,
-                    'VLFinal' => (is_array($data) && isset($data['VLEARNED'])) ? $data['VLEARNED'] : (is_object($data) && isset($data->VLEARNED) ? ($data->VLEARNED != null || $data->VLEARNED != '' || $data->VLEARNED != '-' ? (float) $data->VLEARNED : 0) : 0),
+                    'VLFinal' => (is_array($data) && isset($data['VLEARNED']))
+                        ? (float) $data['VLEARNED']
+                        : ((is_object($data) && isset($data->VLEARNED))
+                            ? (($data->VLEARNED !== null && $data->VLEARNED !== '' && $data->VLEARNED !== '-') ? (float) $data->VLEARNED : 0)
+                            : 0),
                 ];
 
                 $EmpID = $data_array['EmpID'];
@@ -645,6 +657,10 @@ class HelpersCtrl extends Controller
                             $data_array['VLUsedToDate'] += $excess;
                             $data_array['VLLeftLastYear'] = 0;
                         }
+                    } else {
+                        //deduct all used credits to earned
+                        $data_array['VLUsedToDate'] += $data_array['VLUsedJanFebMar'];
+                        $data_array['VLUsedJanFebMar'] = 0;
                     }
 
                     //deduct all used credits to earned
