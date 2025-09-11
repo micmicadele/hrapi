@@ -59,11 +59,11 @@ class HelpersCtrl extends Controller
         //define post data
         $pay_year = (int) $pay_year;
 
-        $dates = (object) 
-            [
-                'start_period' => '',
-                'end_period' => '',
-            ];
+        $dates = (object)
+        [
+            'start_period' => '',
+            'end_period' => '',
+        ];
 
         switch ($quarter) {
             case 1: // First quarter (January to March)
@@ -586,6 +586,7 @@ class HelpersCtrl extends Controller
                     'EmpID' => (is_array($data) && isset($data['EmpID'])) ? $data['EmpID'] : (is_object($data) && isset($data->EmpID) ? $data->EmpID : null),
                     'VLREMAINING' => (is_array($data) && isset($data['VLREMAINING'])) ? $data['VLREMAINING'] : (is_object($data) && isset($data->VLREMAINING) ? $data->VLREMAINING : null),
                     'USEDVL' => 0,
+                    'REMARKS' => '',
                     'FINALVL' => (is_array($data) && isset($data['VLEARNED'])) ? $data['VLEARNED'] : (is_object($data) && isset($data->VLEARNED) ? $data->VLEARNED : null),
                 ];
 
@@ -608,8 +609,11 @@ class HelpersCtrl extends Controller
                     }
 
                     if ($data_array['VLREMAINING'] < 0) {
+                        $data_array['REMARKS'] = 'OVERUSED BALANCE (REMAINING VS USED FROM JANUARY TO MARCH)';
                         $data_array['FINALVL'] += $data_array['VLREMAINING'];
                     }
+
+                    $data_array['USEDVL'] = $used_vl?->used_vl ?? 0;
 
                     $final[] = $data_array;
                 }
