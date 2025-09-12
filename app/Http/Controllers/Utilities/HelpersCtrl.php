@@ -646,9 +646,7 @@ class HelpersCtrl extends Controller
                         ->groupBy('empid')
                         ->first();
 
-
                     //if vl left from last year is greater than 0.5 (usable) then deduct credits from first quarter then the excess will be added to the used to date, also default to 0 if the queries return null
-
 
                     $data_array['VLUsedJanFebMar'] = $used_first_quarter?->used_vl ?? 0;
                     $data_array['VLUsedToDate'] = $used_to_date?->used_vl ?? 0;
@@ -657,7 +655,7 @@ class HelpersCtrl extends Controller
                         if ($data_array['VLLeftLastYear'] >= $data_array['VLUsedJanFebMar']) {
                             // deduct all used credits from last year (in .5 increments)
                             $deduct = $this->roundToHalf($data_array['VLUsedJanFebMar']);
-                            $data_array['VLLeftLastYear'] = $this->roundToHalf($data_array['VLLeftLastYear'] - $deduct);
+                            $data_array['VLLeftLastYear'] = $data_array['VLLeftLastYear'] - $deduct;
                         } else {
                             // deduct the remaining credits from earned
                             $deduct = $this->roundToHalf($data_array['VLLeftLastYear']);
