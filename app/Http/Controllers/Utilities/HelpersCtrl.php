@@ -18,7 +18,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+
+use Illuminate\Support\Facades\Validator;
+
 use Illuminate\Support\Facades\Log;
+
 use Maatwebsite\Excel\Facades\Excel;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
@@ -55,11 +59,11 @@ class HelpersCtrl extends Controller
         //define post data
         $pay_year = (int) $pay_year;
 
-        $dates = (object) 
-            [
-                'start_period' => '',
-                'end_period' => '',
-            ];
+        $dates = (object)
+        [
+            'start_period' => '',
+            'end_period' => '',
+        ];
 
         switch ($quarter) {
             case 1: // First quarter (January to March)
@@ -527,5 +531,161 @@ class HelpersCtrl extends Controller
         }
 
         return $employees;
+    }
+
+    // helper to round to nearest .5
+    function roundToHalf($val)
+    {
+        return floor($val * 2) / 2;
+    }
+
+    public function generateVLSL(Request $request)
+    {
+        $helper = new HelpersCtrl();
+
+        $validator = Validator::make($request->all(), [
+            'file' => 'required|mimes:xlsx,xls,csv',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $data_from_excel = $helper->extractExcel($request)->getData();
+
+        $requiredHeaders = [
+            'EmpID',
+            'VLREMAINING',
+            'VLEARNED'
+        ];
+
+        // Check if data is an array and has at least one row
+        if (!empty($data_from_excel)) {
+            // Assume the first row contains the headers
+            if (is_array($data_from_excel[0])) {
+                // If the first row is an array
+                $headers = array_keys($data_from_excel[0]);
+            } elseif (is_object($data_from_excel[0])) {
+                // If the first row is an object
+                $headers = array_keys(get_object_vars($data_from_excel[0]));
+            } else {
+                // Handle invalid or empty data
+                return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+            }
+
+            // Check if all required headers are present
+            $missingHeaders = array_diff($requiredHeaders, $headers);
+
+            if (!empty($missingHeaders)) {
+                // Handle missing headers
+                return response()->json([
+                    'message' => 'Missing required headers: ' . implode(', ', $missingHeaders),
+                ], 400);
+            }
+
+            $final = [];
+
+            foreach ($data_from_excel as $data) {
+
+                $data_array = [
+                    'EmpID' => (is_array($data) && isset($data['EmpID']))
+                        ? $data['EmpID']
+                        : ((is_object($data) && isset($data->EmpID)) ? $data->EmpID : null),
+
+                    'Name' => '',
+                    'Division' => '',
+                    // DATA FROM LAST YEAR
+                    'VLLeftLastYear' => (is_array($data) && isset($data['VLREMAINING']))
+                        ? (float) $data['VLREMAINING']
+                        : ((is_object($data) && isset($data->VLREMAINING))
+                            ? (($data->VLREMAINING !== null && $data->VLREMAINING !== '' && $data->VLREMAINING !== '-') ? (float) $data->VLREMAINING : 0)
+                            : 0),
+                    'VLUsedJanFebMar' => 0,
+                    // DATA FROM THIS YEAR
+                    'VLEarned' => (is_array($data) && isset($data['VLEARNED']))
+                        ? (float) $data['VLEARNED']
+                        : ((is_object($data) && isset($data->VLEARNED))
+                            ? (($data->VLEARNED !== null && $data->VLEARNED !== '' && $data->VLEARNED !== '-') ? (float) $data->VLEARNED : 0)
+                            : 0),
+                    'VLUsedToDate' => 0,
+                    'VLFinal' => (is_array($data) && isset($data['VLEARNED']))
+                        ? (float) $data['VLEARNED']
+                        : ((is_object($data) && isset($data->VLEARNED))
+                            ? (($data->VLEARNED !== null && $data->VLEARNED !== '' && $data->VLEARNED !== '-') ? (float) $data->VLEARNED : 0)
+                            : 0),
+                ];
+
+                $EmpID = $data_array['EmpID'];
+
+                if ($EmpID != null) {
+                    //check if existing on key on final empid
+                    if (in_array($EmpID, array_column($final, 'EmpID'))) {
+                        continue; //skip if existing
+                    }
+
+                    $name = tEmployee::select(DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname)) as Name"), 'Division')
+                        ->where('EmpID', '=', $EmpID)
+                        ->first();
+
+                    $data_array['Name'] = $name?->Name ?? 'No Name Found';
+                    $data_array['Division'] = trim($name?->Division) ?? 'No Division Found';
+
+                    //credits from this period will be deducted from vl last year and excess will be deducted to earned
+                    $used_first_quarter = AttendanceSummary::selectRaw('empid, COALESCE(SUM(vacation_leave + emergency_leave),0) as used_vl')
+                        ->where('empid', '=', $EmpID)
+                        ->whereIn('pmonth', ['February', 'March', 'April',])
+                        ->where('pyear', '=', '2025')
+                        ->groupBy('empid')
+                        ->first();
+
+                    //will be deducted from earned because this is the actual used to date after april pmonth
+                    $used_to_date = AttendanceSummary::selectRaw('empid, COALESCE(SUM(vacation_leave + emergency_leave),0) as used_vl')
+                        ->where('empid', '=', $EmpID)
+                        ->whereIn('pmonth', ['May', 'June', 'July', 'August'])
+                        ->where('pyear', '=', '2025')
+                        ->groupBy('empid')
+                        ->first();
+
+
+                    //if vl left from last year is greater than 0.5 (usable) then deduct credits from first quarter then the excess will be added to the used to date, also default to 0 if the queries return null
+
+
+                    $data_array['VLUsedJanFebMar'] = $used_first_quarter?->used_vl ?? 0;
+                    $data_array['VLUsedToDate'] = $used_to_date?->used_vl ?? 0;
+
+                    if ($data_array['VLLeftLastYear'] >= 0.5) {
+                        if ($data_array['VLLeftLastYear'] >= $data_array['VLUsedJanFebMar']) {
+                            // deduct all used credits from last year (in .5 increments)
+                            $deduct = $this->roundToHalf($data_array['VLUsedJanFebMar']);
+                            $data_array['VLLeftLastYear'] = $this->roundToHalf($data_array['VLLeftLastYear'] - $deduct);
+                        } else {
+                            // deduct the remaining credits from earned
+                            $deduct = $this->roundToHalf($data_array['VLLeftLastYear']);
+                            $excess = $this->roundToHalf($data_array['VLUsedJanFebMar'] - $deduct);
+
+                            $data_array['VLUsedToDate'] += $excess;
+                            $data_array['VLLeftLastYear'] = 0;
+                            $data_array['VLUsedJanFebMar'] = $this->roundToHalf($data_array['VLUsedJanFebMar'] - $excess);
+                        }
+                    } else {
+                        // deduct all used credits to earned
+                        $deduct = $this->roundToHalf($data_array['VLUsedJanFebMar']);
+                        $data_array['VLUsedToDate'] += $deduct;
+                        $data_array['VLUsedJanFebMar'] = 0;
+                    }
+
+                    // final balance in .5 increments
+                    $data_array['VLFinal'] =
+                        $data_array['VLEarned'] - ($data_array['VLUsedJanFebMar'] + $data_array['VLUsedToDate']);
+
+                    $final[] = $data_array;
+                }
+            }
+
+            return response()->json($final);
+        } else {
+            // Handle empty or invalid data
+            return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+        }
     }
 }

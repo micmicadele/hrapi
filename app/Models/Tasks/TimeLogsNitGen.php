@@ -12,5 +12,19 @@ class TimeLogsNitGen extends Model
     protected $connection = 'nitgen';
     protected $table = 'NGAC_AUTHLOG';
 
+    protected $fillable = [
+        'UserIDIndex',
+        'TransactionTime',
+        'UserID',
+        'TerminalID',
+        'AuthType',
+        'AuthResult',
+        'FunctionKey',
+        'ServerRecordTime',
+        'Reserved',
+        'LogType',
+        'TempValue',
+        'MinIndex'
+    ];
     public $timestamps = false;
 }
