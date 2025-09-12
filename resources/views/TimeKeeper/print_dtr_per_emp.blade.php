@@ -67,7 +67,8 @@
             {{-- left side --}}
             <div style='position:absolute; left:2mm; top:7mm; font-size:18px;'>
                 <img style="margin: 2px;"
-                    src={{ isset($company_logos[$head->Company]) ? $company_logos[$head->Company] : 'eg_logo.png' }}height="50" />
+                    src={{ isset($company_logos[$head->Company]) ? $company_logos[$head->Company] : 'eg_logo.png' }}
+                    height="50" />
             </div>
 
 

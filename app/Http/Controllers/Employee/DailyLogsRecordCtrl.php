@@ -43,7 +43,7 @@ class DailyLogsRecordCtrl extends Controller
         $head->end_period = $date_periods->end_period;
 
         $data = $this->processDTR($EmpID, $date_periods);
-
+        return $data;
         $pdf = Pdf::loadView('TimeKeeper.print_dtr_per_emp', ['head' => $head, 'data' => $data])->setPaper('legal', 'portrait');
         return $pdf->stream('daily-time-record-per-emp-.' . $EmpID . ".pdf"); // ->download
     }
@@ -99,11 +99,12 @@ class DailyLogsRecordCtrl extends Controller
 
         $helper = new HelpersCtrl();
         $data_fetch = new DataFetchCtrl();
+        $timekeeper = new ComputationCtrl();
 
         //check if there is finalized data
         $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
 
-        if (!empty($is_finalized)) {
+        if (!empty($is_finalized) && count($is_finalized?->rows) > 0) {
             return $is_finalized;
         }
 
@@ -212,16 +213,16 @@ class DailyLogsRecordCtrl extends Controller
                 ];
 
                 //computations
-                $overtime = $this->computeOverTime($tr_date, $required_logs, $rendered_logs, $filed_ob, $holiday['is_holiday'], $filed_ot, $filed_wfh, $employee_details, $ee_leave);
+                $overtime = $timekeeper->computeOverTime($tr_date, $required_logs, $rendered_logs, $filed_ob, $holiday['is_holiday'], $filed_ot, $filed_wfh, $employee_details, $ee_leave);
                 $overtime_code = ($overtime > 0) ? $data_fetch->getOTCodes($required_logs, $holiday) : 0;
-                $late = $this->computeLates($employee_details, $holiday, $rendered_logs, $required_logs, $filed_ob);
-                $undertime = $this->computeUnderTime($employee_details, $required_logs, $holiday, $rendered_logs, $filed_wfh, $filed_time_adjustment, $filed_business_lunch, $filed_ot, $filed_ob);
+                $late = $timekeeper->computeLates($employee_details, $holiday, $rendered_logs, $required_logs, $filed_ob);
+                $undertime = $timekeeper->computeUnderTime($employee_details, $required_logs, $holiday, $rendered_logs, $filed_wfh, $filed_time_adjustment, $filed_business_lunch, $filed_ot, $filed_ob);
 
-                $flexi_time = $this->computeFlexiTime($required_logs, $rendered_logs, $filed_ob, $isFlexi, $holiday['is_holiday']);
+                $flexi_time = $timekeeper->computeFlexiTime($required_logs, $rendered_logs, $filed_ob, $isFlexi, $holiday['is_holiday']);
 
-                $night_differential = $this->computeNightDiff($tr_date, $employee_details, $rendered_logs, $required_logs, $filed_ob, $filed_ot_desc_nd, $holiday['is_holiday'], $isFlexi);
+                $night_differential = $timekeeper->computeNightDiff($tr_date, $employee_details, $rendered_logs, $required_logs, $filed_ob, $filed_ot_desc_nd, $holiday['is_holiday'], $isFlexi);
 
-                $total_hours_rendered = $this->getTotalHours($rendered_logs['min_and_max_logs']);
+                $total_hours_rendered = $timekeeper->getTotalHours($rendered_logs['min_and_max_logs']);
 
                 //OBT SL VL EL
                 $obt = $data_fetch->computeBusinessTrip($employee_details, $filed_ob, $rendered_logs, $tr_date);
@@ -242,7 +243,7 @@ class DailyLogsRecordCtrl extends Controller
                 $work_from_home = $data_fetch->computeWFH($filed_wfh, $required_logs, $employee_details);
 
                 //absent
-                $absent = $this->computeAbsent($tr_date, $employee_details, $required_logs, $rendered_logs, $filed_time_adjustment, $rendered_suspension, $isFlexi, $holiday['is_holiday'], $filed_ob, $filed_ot);
+                $absent = $timekeeper->computeAbsent($tr_date, $employee_details, $required_logs, $rendered_logs, $filed_time_adjustment, $rendered_suspension, $isFlexi, $holiday['is_holiday'], $filed_ob, $filed_ot);
 
                 if (trim($employee_details->eStatus) === 'Probationary') {
                     $bereavement_leave = 0;
@@ -730,30 +731,30 @@ class DailyLogsRecordCtrl extends Controller
                     "in2Loc" => $rendered_logs['dtr_info']->in2brcode ? "[" . substr(trim($rendered_logs['dtr_info']->in2brcode), 8) . "]" : '',
                     "out2Loc" => $rendered_logs['dtr_info']->out2brcode ? "[" . substr(trim($rendered_logs['dtr_info']->out2brcode), 8) . "]" : '',
                     "trdate" => $tr_date,
-                    "late" => $this->formatNumbers($late),
-                    "ut" => $this->formatNumbers($undertime),
+                    "late" => $timekeeper->formatNumbers($late),
+                    "ut" => $timekeeper->formatNumbers($undertime),
                     "otcode" => ($overtime > 0) ? $overtime_code : 0,
-                    "ot" => $this->formatNumbers($overtime),
+                    "ot" => $timekeeper->formatNumbers($overtime),
                     "otInfo" => $filed_ot, // Newly Added Jp
-                    "nd" => $this->formatNumbers($night_differential),
-                    "absent" => $this->formatNumbers($absent),
-                    "sl" => $this->formatNumbers($sick_leave),
+                    "nd" => $timekeeper->formatNumbers($night_differential),
+                    "absent" => $timekeeper->formatNumbers($absent),
+                    "sl" => $timekeeper->formatNumbers($sick_leave),
                     "slInfo" => $slInfo,
                     "noSL" => $noSL,
-                    "el" => $this->formatNumbers($emergency_leave),
+                    "el" => $timekeeper->formatNumbers($emergency_leave),
                     "elInfo" => $elInfo,
                     "noEL" => $noEL,
-                    "vl" => $this->formatNumbers($vacation_leave),
+                    "vl" => $timekeeper->formatNumbers($vacation_leave),
                     "vlInfo" => $vlInfo,
                     "noVL" => $noVL,
-                    "bl" => $this->formatNumbers($bereavement_leave),
+                    "bl" => $timekeeper->formatNumbers($bereavement_leave),
                     "blInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'BEREAVEMENT'), // Newly Added Jp
-                    "pl" => $employee_details->Sex == 'Male' ? $this->formatNumbers($pm_ternity_leave) : 0,
-                    "ml" => $employee_details->Sex == 'Female' ? $this->formatNumbers($pm_ternity_leave) : 0,
-                    "sus" => $this->formatNumbers($suspension),
-                    "ob" => $this->formatNumbers($obt),
+                    "pl" => $employee_details->Sex == 'Male' ? $timekeeper->formatNumbers($pm_ternity_leave) : 0,
+                    "ml" => $employee_details->Sex == 'Female' ? $timekeeper->formatNumbers($pm_ternity_leave) : 0,
+                    "sus" => $timekeeper->formatNumbers($suspension),
+                    "ob" => $timekeeper->formatNumbers($obt),
                     "obInfo" => [$filed_ob], // Newly Added Jp
-                    "wfh" => $this->formatNumbers($work_from_home),
+                    "wfh" => $timekeeper->formatNumbers($work_from_home),
                     "wfhInfo" => $filed_wfh, // Newly Added Jp
                     "timeid" => $rendered_logs['dtr_info']->timeid,
                     "hol" => (float) $holiday['is_holiday'] == true ? 1 : 0,
@@ -973,5 +974,7 @@ class DailyLogsRecordCtrl extends Controller
 
             return (object) ['rows' => $final_array, 'is_finalized' => 1];
         }
+
+        return (object) ['rows' => [], 'is_finalized' => 0];
     }
 }
