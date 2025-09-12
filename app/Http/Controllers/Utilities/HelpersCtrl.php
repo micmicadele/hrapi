@@ -674,7 +674,7 @@ class HelpersCtrl extends Controller
 
                     // final balance in .5 increments
                     $data_array['VLFinal'] =
-                        $data_array['VLEarned'] - ($data_array['VLUsedJanFebMar'] + $data_array['VLUsedToDate']);
+                        $data_array['VLEarned'] - $data_array['VLUsedToDate'];
 
                     $final[] = $data_array;
                 }
