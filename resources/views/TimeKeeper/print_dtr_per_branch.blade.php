@@ -135,8 +135,9 @@
                         </tr>
 
 
-                        @foreach ($data->rows as $row)
+                        @foreach ($data->rows as $dt)
                             @php
+                                $row = (object) $dt;
 
                                 $particulars = '';
 
