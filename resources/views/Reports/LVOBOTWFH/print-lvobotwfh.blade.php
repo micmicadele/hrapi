@@ -156,8 +156,8 @@
                     @php
                         $total_rows++;
 
-                        if (strlen($details->particulars) > 55) {
-                            $total_rows++;
+                        if (strlen($details->particulars) > 20) {
+                            $total_rows += max(1, ceil(strlen($details->particulars) / 21));
                         }
 
                     @endphp
