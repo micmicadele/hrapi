@@ -124,6 +124,7 @@
                     <tr>
                         <td width='28mm' height='15' style=" text-align:center; font-size:12px; ">
                             {{ date('F d, Y', strtotime($details->date_filed)) }}
+                    
                         </td>
                         <td width='41mm' height='15' style=" text-align:center; font-size:12px; ">
                             {{ $details->first_date }} </br>
@@ -156,13 +157,13 @@
                     @php
                         $total_rows++;
 
-                        if (strlen($details->particulars) > 20) {
+                        if (strlen($details->particulars) >= 20) {
                             $total_rows += max(1, ceil(strlen($details->particulars) / 21));
                         }
 
                     @endphp
 
-                    @if ($total_rows == 15)
+                    @if ($total_rows == 35)
                         @php
                             $total_rows = 0;
                         @endphp
