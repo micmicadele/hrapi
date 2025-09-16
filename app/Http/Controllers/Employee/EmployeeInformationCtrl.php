@@ -276,6 +276,27 @@ class EmployeeInformationCtrl extends Controller
                     ->orWhere('pagIBIGMP2acctno', $request->pagIBIGMP2acctno)
                     ->orWhere('PhilHealthID', $request->PhilHealthID);
             })
+            // where not null the fields above
+            ->where(function ($query) use ($request) {
+                if (!is_null($request->atmAcctNum)) {
+                    $query->whereNotNull('atmAcctNum');
+                }
+                if (!is_null($request->SSSNo)) {
+                    $query->whereNotNull('SSSNo');
+                }
+                if (!is_null($request->TIN)) {
+                    $query->whereNotNull('TIN');
+                }
+                if (!is_null($request->PAGNo)) {
+                    $query->whereNotNull('PAGNo');
+                }
+                if (!is_null($request->pagIBIGMP2acctno)) {
+                    $query->whereNotNull('pagIBIGMP2acctno');
+                }
+                if (!is_null($request->PhilHealthID)) {
+                    $query->whereNotNull('PhilHealthID');
+                }
+            })
             ->where('EmpID', '!=', $request->EmpID)
             ->first();
 
@@ -470,6 +491,26 @@ class EmployeeInformationCtrl extends Controller
                     ->orWhere('PAGNo', $request->PAGNo)
                     ->orWhere('pagIBIGMP2acctno', $request->pagIBIGMP2acctno)
                     ->orWhere('PhilHealthID', $request->PhilHealthID);
+            })
+            ->where(function ($query) use ($request) {
+                if (!is_null($request->atmAcctNum)) {
+                    $query->whereNotNull('atmAcctNum');
+                }
+                if (!is_null($request->SSSNo)) {
+                    $query->whereNotNull('SSSNo');
+                }
+                if (!is_null($request->TIN)) {
+                    $query->whereNotNull('TIN');
+                }
+                if (!is_null($request->PAGNo)) {
+                    $query->whereNotNull('PAGNo');
+                }
+                if (!is_null($request->pagIBIGMP2acctno)) {
+                    $query->whereNotNull('pagIBIGMP2acctno');
+                }
+                if (!is_null($request->PhilHealthID)) {
+                    $query->whereNotNull('PhilHealthID');
+                }
             })
             ->where('EmpID', '!=', $request->EmpID)
             ->first();
