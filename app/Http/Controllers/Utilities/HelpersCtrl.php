@@ -641,7 +641,7 @@ class HelpersCtrl extends Controller
                     //will be deducted from earned because this is the actual used to date after april pmonth
                     $used_to_date = AttendanceSummary::selectRaw('empid, COALESCE(SUM(vacation_leave + emergency_leave),0) as used_vl')
                         ->where('empid', '=', $EmpID)
-                        ->whereIn('pmonth', ['May', 'June', 'July', 'August'])
+                        ->whereIn('pmonth', ['May', 'June', 'July', 'August', 'September'])
                         ->where('pyear', '=', '2025')
                         ->groupBy('empid')
                         ->first();
@@ -650,6 +650,7 @@ class HelpersCtrl extends Controller
 
                     $data_array['VLUsedJanFebMar'] = $used_first_quarter?->used_vl ?? 0;
                     $data_array['VLUsedToDate'] = $used_to_date?->used_vl ?? 0;
+                    $carried_over = 0;
 
                     if ($data_array['VLLeftLastYear'] >= 0.5) {
                         if ($data_array['VLLeftLastYear'] >= $data_array['VLUsedJanFebMar']) {
@@ -667,7 +668,8 @@ class HelpersCtrl extends Controller
                         }
                     } elseif ($data_array['VLLeftLastYear'] < 0) {
                         // if last year is negative, deduct that from final later
-                        $data_array['NegativeCarryOver'] = $this->roundToHalf(abs($data_array['VLLeftLastYear']));
+                        $data_array['VLLeftLastYear'] = 0;
+                        $carried_over = (abs($data_array['VLLeftLastYear']));
                     } else {
                         // deduct all used credits to earned
                         $deduct = $this->roundToHalf($data_array['VLUsedJanFebMar']);
@@ -679,8 +681,8 @@ class HelpersCtrl extends Controller
                     $data_array['VLFinal'] = $data_array['VLEarned'] - $data_array['VLUsedToDate'];
 
                     // deduct negative carry over if exists
-                    if (!empty($data_array['NegativeCarryOver'])) {
-                        $data_array['VLFinal'] -= $data_array['NegativeCarryOver'];
+                    if ($carried_over > 0) {
+                        $data_array['VLFinal'] -= $carried_over;
                     }
 
                     $final[] = $data_array;
