@@ -268,36 +268,26 @@ class EmployeeInformationCtrl extends Controller
 
         //check if an employee with the same atm,sss,tin,pagibig, philhealth, mp2 exists
         $duplicateID = EmployeeInformation::select('EmpID', 'Wname')
-            ->where(function ($query) use ($request) {
-                $query->where('atmAcctNum', $request->atmAcctNum)
-                    ->orWhere('SSSNo', $request->SSSNo)
-                    ->orWhere('TIN', $request->TIN)
-                    ->orWhere('PAGNo', $request->PAGNo)
-                    ->orWhere('pagIBIGMP2acctno', $request->pagIBIGMP2acctno)
-                    ->orWhere('PhilHealthID', $request->PhilHealthID);
-            })
-            // where not null the fields above
-            ->where(function ($query) use ($request) {
-                if (!is_null($request->atmAcctNum)) {
-                    $query->whereNotNull('atmAcctNum');
-                }
-                if (!is_null($request->SSSNo)) {
-                    $query->whereNotNull('SSSNo');
-                }
-                if (!is_null($request->TIN)) {
-                    $query->whereNotNull('TIN');
-                }
-                if (!is_null($request->PAGNo)) {
-                    $query->whereNotNull('PAGNo');
-                }
-                if (!is_null($request->pagIBIGMP2acctno)) {
-                    $query->whereNotNull('pagIBIGMP2acctno');
-                }
-                if (!is_null($request->PhilHealthID)) {
-                    $query->whereNotNull('PhilHealthID');
-                }
-            })
             ->where('EmpID', '!=', $request->EmpID)
+            ->where(function ($query) use ($request) {
+                $fields = [
+                    'atmAcctNum'       => $request->atmAcctNum,
+                    'SSSNo'            => $request->SSSNo,
+                    'TIN'              => $request->TIN,
+                    'PAGNo'            => $request->PAGNo,
+                    'pagIBIGMP2acctno' => $request->pagIBIGMP2acctno,
+                    'PhilHealthID'     => $request->PhilHealthID,
+                ];
+
+                foreach ($fields as $column => $value) {
+                    if (!empty($value)) {
+                        $query->orWhere(function ($sub) use ($column, $value) {
+                            $sub->where($column, $value)
+                                ->whereNotNull($column);
+                        });
+                    }
+                }
+            })
             ->first();
 
         if (!empty($duplicateID) && $request->override == 0) {
@@ -482,37 +472,27 @@ class EmployeeInformationCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        //check if an employee with the same atm,sss,tin,pagibig, philhealth, mp2 exists
         $duplicateID = EmployeeInformation::select('EmpID', 'Wname')
-            ->where(function ($query) use ($request) {
-                $query->where('atmAcctNum', $request->atmAcctNum)
-                    ->orWhere('SSSNo', $request->SSSNo)
-                    ->orWhere('TIN', $request->TIN)
-                    ->orWhere('PAGNo', $request->PAGNo)
-                    ->orWhere('pagIBIGMP2acctno', $request->pagIBIGMP2acctno)
-                    ->orWhere('PhilHealthID', $request->PhilHealthID);
-            })
-            ->where(function ($query) use ($request) {
-                if (!is_null($request->atmAcctNum)) {
-                    $query->whereNotNull('atmAcctNum');
-                }
-                if (!is_null($request->SSSNo)) {
-                    $query->whereNotNull('SSSNo');
-                }
-                if (!is_null($request->TIN)) {
-                    $query->whereNotNull('TIN');
-                }
-                if (!is_null($request->PAGNo)) {
-                    $query->whereNotNull('PAGNo');
-                }
-                if (!is_null($request->pagIBIGMP2acctno)) {
-                    $query->whereNotNull('pagIBIGMP2acctno');
-                }
-                if (!is_null($request->PhilHealthID)) {
-                    $query->whereNotNull('PhilHealthID');
-                }
-            })
             ->where('EmpID', '!=', $request->EmpID)
+            ->where(function ($query) use ($request) {
+                $fields = [
+                    'atmAcctNum'       => $request->atmAcctNum,
+                    'SSSNo'            => $request->SSSNo,
+                    'TIN'              => $request->TIN,
+                    'PAGNo'            => $request->PAGNo,
+                    'pagIBIGMP2acctno' => $request->pagIBIGMP2acctno,
+                    'PhilHealthID'     => $request->PhilHealthID,
+                ];
+
+                foreach ($fields as $column => $value) {
+                    if (!empty($value)) {
+                        $query->orWhere(function ($sub) use ($column, $value) {
+                            $sub->where($column, $value)
+                                ->whereNotNull($column);
+                        });
+                    }
+                }
+            })
             ->first();
 
         if (!empty($duplicateID) && $request->override == 0) {

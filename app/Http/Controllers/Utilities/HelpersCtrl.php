@@ -655,7 +655,7 @@ class HelpersCtrl extends Controller
                         if ($data_array['VLLeftLastYear'] >= $data_array['VLUsedJanFebMar']) {
                             // deduct all used credits from last year (in .5 increments)
                             $deduct = $this->roundToHalf($data_array['VLUsedJanFebMar']);
-                            $data_array['VLLeftLastYear'] = $data_array['VLLeftLastYear'] - $deduct;
+                            $data_array['VLLeftLastYear'] -= $deduct;
                         } else {
                             // deduct the remaining credits from earned
                             $deduct = $this->roundToHalf($data_array['VLLeftLastYear']);
@@ -665,6 +665,9 @@ class HelpersCtrl extends Controller
                             $data_array['VLLeftLastYear'] = 0;
                             $data_array['VLUsedJanFebMar'] = $this->roundToHalf($data_array['VLUsedJanFebMar'] - $excess);
                         }
+                    } elseif ($data_array['VLLeftLastYear'] < 0) {
+                        // if last year is negative, deduct that from final later
+                        $data_array['NegativeCarryOver'] = $this->roundToHalf(abs($data_array['VLLeftLastYear']));
                     } else {
                         // deduct all used credits to earned
                         $deduct = $this->roundToHalf($data_array['VLUsedJanFebMar']);
@@ -673,8 +676,12 @@ class HelpersCtrl extends Controller
                     }
 
                     // final balance in .5 increments
-                    $data_array['VLFinal'] =
-                        $data_array['VLEarned'] - $data_array['VLUsedToDate'];
+                    $data_array['VLFinal'] = $data_array['VLEarned'] - $data_array['VLUsedToDate'];
+
+                    // deduct negative carry over if exists
+                    if (!empty($data_array['NegativeCarryOver'])) {
+                        $data_array['VLFinal'] -= $data_array['NegativeCarryOver'];
+                    }
 
                     $final[] = $data_array;
                 }
