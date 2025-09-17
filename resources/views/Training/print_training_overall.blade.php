@@ -71,7 +71,7 @@
                     <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"></strong>
                     </td>
                 </tr>
-               
+
             </table>
         </footer>
         <div>
@@ -89,7 +89,7 @@
                             <span style="font-size: small; font-weight:bold">
                                 {{ $head->event_name }}
                             </span>
-          
+
                         </td>
                     </tr>
                 </table>
@@ -136,12 +136,13 @@
                             Score:
                         </td>
                     </tr>
-                    <tr >
+                    <tr>
 
-                        <td style="text-align:left!important; border: 1px solid black; font-size: 15px!important; font-weight:bold; padding:2px " colspan="2">
+                        <td style="text-align:left!important; border: 1px solid black; font-size: 15px!important; font-weight:bold; padding:2px "
+                            colspan="2">
                             I. Objective:
                         </td>
-                      
+
                     </tr>
                     {{-- group 1 --}}
                     <tr style="font-size: 13px!important;   border: 1px solid black; ">
@@ -171,12 +172,13 @@
                             {{ $head->g1q3 }}
                         </td>
                     </tr>
-                    <tr >
+                    <tr>
 
-                        <td style="text-align:left!important; border: 1px solid black; font-size: 15px!important; font-weight:bold; padding:2px " colspan="2">
+                        <td style="text-align:left!important; border: 1px solid black; font-size: 15px!important; font-weight:bold; padding:2px "
+                            colspan="2">
                             II. Program:
                         </td>
-                      
+
                     </tr>
 
                     <tr style="font-size: 13px!important;   border: 1px solid black; ">
@@ -197,7 +199,7 @@
                         <td style="border: 1px solid black;">
                             {{ $head->g2q2 }}
                         </td>
-                    </tr>   
+                    </tr>
 
                     <tr style="font-size: 13px!important;   border: 1px solid black; ">
 
@@ -210,12 +212,13 @@
                     </tr>
 
                     {{-- 3rd --}}
-                    <tr >
+                    <tr>
 
-                        <td style="text-align:left!important; border: 1px solid black; font-size: 15px!important; font-weight:bold; padding:2px " colspan="2">
+                        <td style="text-align:left!important; border: 1px solid black; font-size: 15px!important; font-weight:bold; padding:2px "
+                            colspan="2">
                             III. Hosts:
                         </td>
-                      
+
                     </tr>
 
                     <tr style="font-size: 13px!important;   border: 1px solid black; ">
@@ -236,7 +239,7 @@
                         <td style="border: 1px solid black;">
                             {{ $head->g3q2 }}
                         </td>
-                    </tr>   
+                    </tr>
 
                     <tr style="font-size: 13px!important;   border: 1px solid black; ">
 
@@ -248,12 +251,13 @@
                         </td>
                     </tr>
                     {{-- 4th --}}
-                    <tr >
+                    <tr>
 
-                        <td style="text-align:left!important; border: 1px solid black; font-size: 15px!important; font-weight:bold; padding:2px " colspan="2">
+                        <td style="text-align:left!important; border: 1px solid black; font-size: 15px!important; font-weight:bold; padding:2px "
+                            colspan="2">
                             IV. Venue & Accomodation:
                         </td>
-                      
+
                     </tr>
 
                     <tr style="font-size: 13px!important;   border: 1px solid black; ">
@@ -274,7 +278,7 @@
                         <td style="border: 1px solid black;">
                             {{ $head->g4q2 }}
                         </td>
-                    </tr>   
+                    </tr>
 
                     <tr style="font-size: 13px!important;   border: 1px solid black; ">
 
@@ -295,12 +299,13 @@
                         </td>
                     </tr>
                     {{-- 5th --}}
-                    <tr >
+                    <tr>
 
-                        <td style="text-align:left!important; border: 1px solid black; font-size: 15px!important; font-weight:bold; padding:2px " colspan="2">
+                        <td style="text-align:left!important; border: 1px solid black; font-size: 15px!important; font-weight:bold; padding:2px "
+                            colspan="2">
                             V. Food:
                         </td>
-                      
+
                     </tr>
 
                     <tr style="font-size: 13px!important;   border: 1px solid black; ">
@@ -321,24 +326,25 @@
                         <td style="border: 1px solid black;">
                             {{ $head->g5q2 }}
                         </td>
-                    </tr>   
+                    </tr>
 
                     {{-- comments --}}
-                    <tr >
+                    <tr>
 
-                        <td style="text-align:left!important; border: 1px solid black; font-size: 15px!important; font-weight:bold; padding:2px " colspan="2">
+                        <td style="text-align:left!important; border: 1px solid black; font-size: 15px!important; font-weight:bold; padding:2px "
+                            colspan="2">
                             Additional Comments and Feedback:
                         </td>
-                      
+
                     </tr>
                     <tr style="font-size: 13px!important;   border: 1px solid black; ">
 
                         <td style="border: 1px solid black; text-align:left!important; padding-left:2px;"
                             colspan="2">
-                        
+
                             <ul>
                                 @foreach ($head->all_comments as $val)
-                                    <li>{{$val['comments']}}</li>
+                                    <li>{{ $val['comments'] }}</li>
                                 @endforeach
                             </ul>
                         </td>
