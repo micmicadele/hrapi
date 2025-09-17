@@ -269,7 +269,7 @@ class TrainingBondCtrl extends Controller
 
     public function getCompanyApprover($company)
     {
-        $approver = ExecutivePositions::where('company', $company)
+        $approver = ExecutivePositions::where('company', trim($company))
             ->orderBy('EmpID', 'asc')
             ->first();
 
