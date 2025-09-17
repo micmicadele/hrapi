@@ -225,7 +225,7 @@ class TrainingBondCtrl extends Controller
             'tSemAttend.*',
             DB::raw('convert(varchar, CAST(tSemAttend.StartBond as date), 23) as BondStart'),
             DB::raw('convert(varchar, CAST(tSemAttend.EndBond as date), 23) as BondEnd'),
-            'lbBranch.Company',
+            DB::raw('RTRIM(lbBranch.Company) as Company'),
         )
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSemAttend.EmpID')
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
@@ -250,7 +250,7 @@ class TrainingBondCtrl extends Controller
             'tSemAttend.*',
             DB::raw('convert(varchar, CAST(tSemAttend.StartBond as date), 23) as BondStart'),
             DB::raw('convert(varchar, CAST(tSemAttend.EndBond as date), 23) as BondEnd'),
-            'lbBranch.Company',
+            DB::raw('RTRIM(lbBranch.Company) as Company'),
         )
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSemAttend.EmpID')
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
