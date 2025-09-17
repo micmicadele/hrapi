@@ -30,7 +30,7 @@
         if ($company == 'KIA') {
             return 'PLMI';
         } elseif ($company == 'VENTURES') {
-            return 'BVMPC';
+            return 'BVPMC';
         } elseif ($company == 'MORTUARY') {
             return 'ECMC';
         } elseif ($company == 'GARDEN PAWS') {
