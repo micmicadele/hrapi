@@ -670,7 +670,7 @@ class HelpersCtrl extends Controller
                         // if last year is negative, deduct that from final later
                         $carried_over = (abs($data_array['VLLeftLastYear']));
                         $deduct = $this->roundToHalf($data_array['VLUsedJanFebMar']);
-                        $data_array['VLUsedToDate'] += $deduct;
+                        $data_array['VLUsedToDate'] += $deduct + $carried_over;
                         $data_array['VLLeftLastYear'] = 0;
                         $data_array['VLUsedJanFebMar'] = 0;
                     } else {
