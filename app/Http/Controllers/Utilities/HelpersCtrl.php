@@ -623,7 +623,7 @@ class HelpersCtrl extends Controller
                         continue; //skip if existing
                     }
 
-                    if (in_array($EmpID, [1470, 1253, 997])) {
+                    if (in_array($EmpID, [1470, 1253, 997, 1253])) {
                         $data_array['VLLeftLastYear'] += 7;
                     }
 
