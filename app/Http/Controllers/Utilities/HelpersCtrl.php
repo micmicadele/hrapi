@@ -668,10 +668,10 @@ class HelpersCtrl extends Controller
                         }
                     } elseif ($data_array['VLLeftLastYear'] < 0) {
                         // if last year is negative, deduct that from final later
-                        $data_array['VLLeftLastYear'] = 0;
                         $carried_over = (abs($data_array['VLLeftLastYear']));
                         $deduct = $this->roundToHalf($data_array['VLUsedJanFebMar']);
                         $data_array['VLUsedToDate'] += $deduct;
+                        $data_array['VLLeftLastYear'] = 0;
                         $data_array['VLUsedJanFebMar'] = 0;
                     } else {
                         // deduct all used credits to earned
