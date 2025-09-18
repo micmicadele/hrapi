@@ -623,6 +623,10 @@ class HelpersCtrl extends Controller
                         continue; //skip if existing
                     }
 
+                    if (in_array($EmpID, [1470, 1253, 997])) {
+                        $data_array['VLLeftLastYear'] += 7;
+                    }
+
                     $name = tEmployee::select(DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname)) as Name"), 'Division')
                         ->where('EmpID', '=', $EmpID)
                         ->first();
