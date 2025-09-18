@@ -668,7 +668,7 @@ class HelpersCtrl extends Controller
                         }
                     } elseif ($data_array['VLLeftLastYear'] < 0) {
                         // if last year is negative, deduct that from final later
-                        $carried_over = (abs($data_array['VLLeftLastYear']));
+                        $carried_over = abs($data_array['VLLeftLastYear']);
                         $deduct = $this->roundToHalf($data_array['VLUsedJanFebMar']);
                         $data_array['VLUsedToDate'] += $deduct + $carried_over;
                         $data_array['VLLeftLastYear'] = 0;
@@ -682,11 +682,6 @@ class HelpersCtrl extends Controller
 
                     // final balance in .5 increments
                     $data_array['VLFinal'] = $data_array['VLEarned'] - $data_array['VLUsedToDate'];
-
-                    // deduct negative carry over if exists
-                    if ($carried_over > 0) {
-                        $data_array['VLFinal'] -= $carried_over;
-                    }
 
                     $final[] = $data_array;
                 }
