@@ -61,7 +61,7 @@ class LVOBOTWFHCtrl extends Controller
         $query = EmployeeInformation::select('EmpID', DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),)
             ->where('EmpID', '<', 4000);
 
-        if (trim($user_details->Department) == 'HRMD') {
+        if (trim($user_details->Department) == 'HRMD' || $user_details->EmpID == 4003) {
             $employees = $query
                 ->orderBy('Wname', 'asc')
                 ->get();
@@ -79,7 +79,6 @@ class LVOBOTWFHCtrl extends Controller
                     ->get();
             }
         } else {
-
             $employees = $query
                 ->where('eRem', '=', 'Active')
                 ->where('EmpID', '=', $UserID)
