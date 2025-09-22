@@ -44,7 +44,6 @@ use Illuminate\Support\Facades\Validator;
 class LVOBOTWFHCtrl extends Controller
 {
 
-
     public function getEmployees($UserID)
     {
         $util = new HelpersCtrl();
@@ -61,11 +60,11 @@ class LVOBOTWFHCtrl extends Controller
         $query = EmployeeInformation::select('EmpID', DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),)
             ->where('EmpID', '<', 4000);
 
-        if (trim($user_details->Department) == 'HRMD' || (int) $user_details->EmpID == 4003) {
+        if (trim($user_details->Department) == 'HRMD' || (int) $UserID == 4003) {
             $employees = $query
                 ->orderBy('Wname', 'asc')
                 ->get();
-        } elseif ($user_details->LevelID <= 2) {
+        } elseif ($user_details->LevelID <= 2 && (int) $UserID != 4003) {
             if ($user_details->Division != 'Eternal Gardens - Head Office') {
                 $Division = explode('-', $user_details->Division);
                 $employees = $query
