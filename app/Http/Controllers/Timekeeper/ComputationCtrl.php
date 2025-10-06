@@ -654,7 +654,6 @@ class ComputationCtrl extends Controller
                         $late = 0;
                     }
 
-
                     // Handle different types of leave
                     $leave_types = [
                         'pm_ternity_leave' => $pm_ternity_leave,
@@ -3786,7 +3785,8 @@ class ComputationCtrl extends Controller
 
         if ($rendered_logs['no_of_logs'] > 1) {
             if ($renderedHours <= (int) ($this->getTotalHours($time_id_details['min_and_max_logs']) - 3)) {
-                if ($renderedHours >= 0 && $renderedHours < 3) {
+                //changed to < 2 becuase sometimes time in is no exact example 1447 sept 29 12:46 - 3:02
+                if ($renderedHours >= 0 && $renderedHours < 2) {
                     $absent = 1;
                 } else {
                     $absent = 0.5;
@@ -4028,11 +4028,19 @@ class ComputationCtrl extends Controller
             return 0;
         }
 
-        $date1 = $logs['min'];
-        $date2 = $logs['max'];
+        $date1 = $logs['min'] instanceof DateTime
+            ? clone $logs['min']
+            : new DateTime($logs['min']['date']);
+
+        $date2 = $logs['max'] instanceof DateTime
+            ? clone $logs['max']
+            : new DateTime($logs['max']['date']);
 
         $interval = $date1->diff($date2);
-        return $interval->format('%h');
+        // Combine days and hours into a single total hour count
+        $totalHours = ($interval->days * 24) + $interval->h;
+
+        return $totalHours;
     }
 
     public function computeMinutes($base_time, $end_time, $type)

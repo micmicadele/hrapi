@@ -1097,9 +1097,10 @@ class LVOBOTWFHCtrl extends Controller
             return response()->json(['message' => 'No existing record found, please try again.'], 400);
         }
 
-        if ($ob_data->ArvDate != null || $ob_data->ArvDate != '') {
-            return response()->json(['message' => 'You can no longer print this form, Arrival date has already been set.'], 400);
-        }
+        // October 6 2025 - 10 AM pina tanggal ni labli
+        // if ($ob_data->ArvDate != null || $ob_data->ArvDate != '') {
+        //     return response()->json(['message' => 'You can no longer print this form, Arrival date has already been set.'], 400);
+        // }
 
         $employee_details = EmployeeInformation::selectRaw("RTRIM(tEmployee.Wname) as Wname, RTRIM(tEmployee.Positn) as Position, RTRIM(tEmployee.Department) as Department, lbBranch.Company, lbBranch.BrLoc, lbBranch.BrAddress")
             ->leftJoin('lbBranch', 'tEmployee.Division', '=', 'lbBranch.BrLoc')
