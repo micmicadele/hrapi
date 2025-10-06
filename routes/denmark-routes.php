@@ -82,9 +82,9 @@ Route::group(
         Route::group(
             ['prefix' => '/dashboard'],
             function () {
-            Route::get('/{year}', [AnalyticsCtrl::class, 'fetchHRAnalytics']);
-            Route::get('/retention/{year}', [AnalyticsCtrl::class, 'fetchRetentionRate']);
-        }
+                Route::get('/{year}', [AnalyticsCtrl::class, 'fetchHRAnalytics']);
+                Route::get('/retention/{year}', [AnalyticsCtrl::class, 'fetchRetentionRate']);
+            }
         );
     }
 );
@@ -836,7 +836,7 @@ Route::group(
         //training and eval
         Route::post('/get-branch-employees', [LibraryCtrl::class, 'getEmployeesOfMultiBranch']);
         Route::post('/extract-excel-file', [HelpersCtrl::class, 'extractExcel']);
-        Route::post('/extract-lv-excel-and-fix', [HelpersCtrl::class, 'generateVLSL']);
+        Route::post('/upload-vl', [HelpersCtrl::class, 'uploadVL']);
         //payrolladj
         Route::get('/adjustment-types', [PayrollAdjustmentCtrl::class, 'getAdjustmentTypes']);
         Route::get('/overtime-types', [PayrollAdjustmentCtrl::class, 'getOvertimeTypes']);

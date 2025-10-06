@@ -539,6 +539,86 @@ class HelpersCtrl extends Controller
         return floor($val * 2) / 2;
     }
 
+    public function uploadVL(Request $request)
+    {
+        $helper = new HelpersCtrl();
+
+        $validator = Validator::make($request->all(), [
+            'file' => 'required|mimes:xlsx,xls,csv',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $data_from_excel = $helper->extractExcel($request)->getData();
+
+        $requiredHeaders = [
+            'EmpID',
+            'VLEarned',
+            'VLUsedToDate',
+            'VLFinal'
+        ];
+
+        // Check if data is an array and has at least one row
+        if (!empty($data_from_excel)) {
+            // Assume the first row contains the headers
+            if (is_array($data_from_excel[0])) {
+                // If the first row is an array
+                $headers = array_keys($data_from_excel[0]);
+            } elseif (is_object($data_from_excel[0])) {
+                // If the first row is an object
+                $headers = array_keys(get_object_vars($data_from_excel[0]));
+            } else {
+                // Handle invalid or empty data
+                return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+            }
+
+            // Check if all required headers are present
+            $missingHeaders = array_diff($requiredHeaders, $headers);
+
+            if (!empty($missingHeaders)) {
+                // Handle missing headers
+                return response()->json([
+                    'message' => 'Missing required headers: ' . implode(', ', $missingHeaders),
+                ], 400);
+            }
+
+            DB::connection('sqlsrv')->beginTransaction();
+            try {
+                foreach ($data_from_excel as $data) {
+                    $EmpID = is_array($data) ? $data['EmpID'] : $data->EmpID;
+                    $VLEarned = is_array($data) ? (float) $data['VLEarned'] : (float) $data->VLEarned;
+                    $VLUsedToDate = is_array($data) ? (float) $data['VLUsedToDate'] : (float) $data->VLUsedToDate;
+                    $VLFinal = is_array($data) ? (float) $data['VLFinal'] : (float) $data->VLFinal;
+
+                    if ($EmpID != null) {
+                        LeaveHistory::where(
+                            'empid',
+                            '=',
+                            $EmpID
+                        )
+                            ->where('nyear', 2025)
+                            ->update(
+                                [
+                                    'vlearned' => round((float) $VLEarned, 2),
+                                    'vlused' => round((float)$VLUsedToDate, 2),
+                                    'vlbalance' => round((float)$VLFinal, 2),
+                                ]
+                            );
+                    }
+                }
+                DB::connection('sqlsrv')->commit();
+            } catch (QueryException $e) {
+                DB::connection('sqlsrv')->rollBack();
+                Log::error("Failed to update or create LeaveHistory: " . $e->getMessage());
+                return response()->json(['message' => "Failed to update or create LeaveHistory for EmpID {$EmpID}"], 500);
+            }
+
+            return response()->json(['message' => 'Leave History has been updated! ']);
+        }
+    }
+
     public function generateVLSL(Request $request)
     {
         $helper = new HelpersCtrl();
