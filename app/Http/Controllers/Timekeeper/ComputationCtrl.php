@@ -193,7 +193,6 @@ class ComputationCtrl extends Controller
                     $curr_row->update(['posted' => 1]);
                 }
 
-
                 EarlyDismissal::where('branch', '=', trim($request->division))
                     ->whereBetween(DB::raw('CAST(dateDismiss as date)'), [$date_periods->start_period, $date_periods->end_period])
                     ->where('status', '!=', 2)

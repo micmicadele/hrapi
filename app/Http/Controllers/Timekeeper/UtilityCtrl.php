@@ -486,7 +486,7 @@ class UtilityCtrl extends Controller
 
                 if (!empty($requestEdit)) {
                     if ($requestEdit->status == 0) {
-                        return response()->json(['message' => 'Cannot update Time ID. There is an existing request for change of record date pending approval.'], 400);
+                        return response()->json(['message' => 'Cannot update Time ID. There is an existing request for change of record date pending for approval.'], 400);
                     }
 
                     if ($requestEdit->NewTimeID == $request->TimeID) {
