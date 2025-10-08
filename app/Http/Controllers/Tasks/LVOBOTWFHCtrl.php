@@ -1222,6 +1222,10 @@ class LVOBOTWFHCtrl extends Controller
                     return response()->json(['message' => 'No existing record found, please try again.'], 400);
                 }
 
+                if ($hist->forwardto == 0) {
+                    return response()->json(['message' => 'Current approver is already the final approver, cannot forward anymore.'], 400);
+                }
+
                 $approver = $hist->forwardto;
 
                 //check if current approver is already final approver on next_approver
