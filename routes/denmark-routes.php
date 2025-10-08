@@ -369,6 +369,7 @@ Route::group(
         Route::post('/check-for-violation', [LVOBOTWFHCtrl::class, 'checkIfForDA']);
         Route::post('/save-manual-filing', [LVOBOTWFHCtrl::class, 'saveFiledApplication']);
         Route::post('/set-arrival-date', [LVOBOTWFHCtrl::class, 'setOBArrivalDate']);
+        Route::post('/forward-filing', [LVOBOTWFHCtrl::class, 'forwardFiling']);
         Route::post('/review-filing', [LVOBOTWFHCtrl::class, 'checkIfDataIsValid']);
     }
 );

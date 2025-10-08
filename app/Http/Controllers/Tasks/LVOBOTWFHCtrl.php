@@ -1169,6 +1169,81 @@ class LVOBOTWFHCtrl extends Controller
 
     public function forwardFiling(Request $request)
     {
-        return '';
+        $tables = (array) [
+            'hist' => (array) [
+                'LV' => LeaveHist::class,
+                'OBT' => OBApplications::class,
+                'OT' => OTHist::class,
+                'UT' => UTHist::class,
+                'CRD' => ApprovedCRD::class,
+                'OBL' => ApprovedOBL::class,
+                'WFH' => WFHApplications::class,
+                'LTCONSIDERATION' => LateArrivalConsiderationHist::class,
+            ],
+            'approval' => (array)    [
+                'LV' => LeaveApproval::class,
+                'OBT' => OBApproval::class,
+                'OT' => OTApproval::class,
+                'OBL' => OBApproval::class,
+                'UT' => UTApproval::class,
+                'CRD' => CRDApproval::class,
+                'WFH' => WFHApproval::class,
+                'LTCONSIDERATION' => LateArrivalConsiderationApproval::class,
+            ],
+        ];
+
+        $request->validate([
+            'Data' => 'required',
+        ]);
+
+        try {
+            foreach ($request->Data as $value) {
+
+                $approver_details = EmployeeEnrollment::select('Supervisor', 'Manager', 'Executive1', 'Executive2', 'Executive3')
+                    ->where('EmpId', '=', $value['EmpId'])
+                    ->first();
+
+                $next_approver = (array) [
+                    $approver_details->Supervisor => $approver_details->Manager != 0 ? $approver_details->Manager : null,
+                    $approver_details->Manager => $approver_details->Executive1 != 0 ?  $approver_details->Executive1 : null,
+                    $approver_details->Executive1 => $approver_details->Executive2 != 0 ? $approver_details->Executive2 : null,
+                    $approver_details->Executive2 => $approver_details->Executive3 != 0 ? $approver_details->Executive3 : null,
+                    $approver_details->Executive3 => null,
+                ];
+
+                $id = $value['RecordNo'];
+
+                $histModel = $tables['hist'][$request->type];
+                $approvalModel = $tables['approval'][$request->type];
+
+                $hist = $histModel::find($id);
+
+                if (empty($hist)) {
+                    return response()->json(['message' => 'No existing record found, please try again.'], 400);
+                }
+
+                $approver = $hist->forwardto;
+
+                //check if current approver is already final approver on next_approver
+                if (!isset($next_approver[$approver])) {
+                    return response()->json(['message' => 'Current approver is already the final approver, cannot forward anymore.'], 400);
+                }
+
+                $forwardTo = $next_approver[$approver] ?? 350;
+
+                //get which level of approver is this in the next approver array
+                $approver_level = array_search($approver, array_keys($next_approver)) + 1;
+
+                $hist->update(['forwardto' => $forwardTo, 'Approved' . $approver_level => $request->UserID, 'appr' . $approver_level . 'date' => date('Y-m-d'), 'LastApprover' => "Forwarded on " . date('F d Y h:iA') . " by " . $request->UserID]);
+
+                $approvalModel::where('RecordNo', '=', $id)
+                    ->where('EmpId', '=', $value['EmpId'])
+                    ->update(['DateForwarded' => date('Y-m-d'), 'ApproverID' => $forwardTo, 'ApprLevel' => $approver_level + 1]);
+            }
+
+            return response()->json(['message' => 'Selected HR Filing requests has been forwarded.']);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
     }
 }
