@@ -818,13 +818,9 @@ class HelpersCtrl extends Controller
 
             $leave = LVMgt::selectRaw('LvType, NumDays')
                 ->where('empid', '=', $employee->EmpID)
-                ->where('is_deleted', '=', 0)
+                ->where(DB::raw('COALESCE(is_deleted,0)'), '=', 0)
                 ->whereBetween('dFrom', ['2023-07-01', '2024-06-30'])
                 ->get();
-
-            if ($employee->EmpID == 397) {
-                return $leave;
-            }
 
             $total_leave = 0;
 
