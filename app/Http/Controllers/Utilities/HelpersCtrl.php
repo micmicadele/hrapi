@@ -783,10 +783,10 @@ class HelpersCtrl extends Controller
     {
         $final_arr = [];
 
-        $employees = EmployeeInformation::select('EmpID', 'Wname', 'Division', 'Positn', 'dHired', 'dob')
+        $employees = EmployeeInformation::select('EmpID', 'Wname', 'Division', 'Positn', 'dHired', 'dob', 'LevelID')
             ->where('EmpID', '<', 4000)
             ->where('eRem', 'Active')
-            ->where('dHired', '<=', '2023-07-01')
+            ->where('dHired', '<=', '2024-07-01')
             ->where('LevelID', '>', 2)
             ->orderBy('Wname', 'asc')
             ->get();
@@ -795,9 +795,10 @@ class HelpersCtrl extends Controller
         foreach ($employees as $employee) {
             $data = (array) [
                 'Name' => trim($employee->Wname),
+                'Rank' => (int) $employee->LevelID == 3 ? 'Supervisor' : 'Rank & File',
                 'DateHired' => $employee->dHired ? (new DateTime($employee->dHired))->format('Y-m-d') : 'Not Defined',
                 'Age' => $employee->dob ? (new DateTime($employee->dob))->diff(new DateTime())->y : 0,
-                'LengthOfService' => $employee->dHired ? $this->getInfoBetweenDate($employee->dHired, '2024-06-30')->format('%y years, %m months') : 'Not Defined',
+                'LengthOfService' => $employee->dHired ? $this->getInfoBetweenDate($employee->dHired, '2025-06-30')->format('%y years, %m months') : 'Not Defined',
                 'Branch' => trim($employee->Division),
                 'Position' => trim($employee->Positn),
                 'TotalTardiness' => 0,
@@ -807,7 +808,7 @@ class HelpersCtrl extends Controller
 
             $getTotals = DTRFinal::selectRaw('SUM(late) as total_tardiness')
                 ->where('empid', '=', $employee->EmpID)
-                ->whereBetween('trdate', ['2023-07-01', '2024-06-30'])
+                ->whereBetween('trdate', ['2024-07-01', '2025-06-30'])
                 ->first();
 
             if (floatval($getTotals->total_tardiness) > 60) {
@@ -819,7 +820,7 @@ class HelpersCtrl extends Controller
             $leave = LVMgt::selectRaw('LvType, NumDays')
                 ->where('empid', '=', $employee->EmpID)
                 ->where(DB::raw('COALESCE(is_deleted,0)'), '=', 0)
-                ->whereBetween('dFrom', ['2023-07-01', '2024-06-30'])
+                ->whereBetween('dFrom', ['2024-07-01', '2025-06-30'])
                 ->get();
 
             $total_leave = 0;
@@ -861,7 +862,7 @@ class HelpersCtrl extends Controller
             //if with da
             $with_da = EmployeeViolations::select('empid')
                 ->where('empid', '=', $employee->EmpID)
-                ->whereBetween('vdate', ['2023-07-01', '2024-06-30'])
+                ->whereBetween('vdate', ['2024-07-01', '2025-06-30'])
                 ->where('cancel', '=', 0)
                 ->first();
 
