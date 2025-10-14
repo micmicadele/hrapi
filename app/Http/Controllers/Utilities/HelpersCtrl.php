@@ -821,7 +821,11 @@ class HelpersCtrl extends Controller
                 ->where('is_deleted', '=', 0)
                 ->whereBetween('dFrom', ['2023-07-01', '2024-06-30'])
                 ->get();
-            return $leave;
+
+            if ($employee->EmpID == 397) {
+                return $leave;
+            }
+
             $total_leave = 0;
 
             foreach ($leave as $lv) {
