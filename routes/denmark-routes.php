@@ -904,12 +904,12 @@ Route::group(
 
 
 // qrcode
-// Route::group(
-//     ['prefix' => 'tools'],
-//     function () {
-//         Route::post('/function', [HelpersCtrl::class, 'loadLeaveLedger']);
-//     }
-// );
+Route::group(
+    ['prefix' => 'tools'],
+    function () {
+        Route::post('/function', [HelpersCtrl::class, 'extractBestInAttendance']);
+    }
+);
 
 Route::group(
     ['prefix' => 'excel'],

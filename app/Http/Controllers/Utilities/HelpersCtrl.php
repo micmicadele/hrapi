@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Utilities;
 
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Employee\EmployeeViolations;
 use App\Models\Libraries\LBUsers;
 use App\Models\Libraries\LeaveHistory;
 use App\Models\Other\HistoryTracker;
@@ -776,5 +777,100 @@ class HelpersCtrl extends Controller
             // Handle empty or invalid data
             return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
         }
+    }
+
+    public function extractBestInAttendance(Request $request)
+    {
+        $final_arr = [];
+
+        $employees = EmployeeInformation::select('EmpID', 'Wname', 'Division', 'Positn', 'dHired', 'dob')
+            ->where('EmpID', '<', 4000)
+            ->where('eRem', 'Active')
+            ->where('dHired', '<=', '2023-07-01')
+            ->orderBy('Wname', 'asc')
+            ->get();
+
+        //check records for anomalies
+        foreach ($employees as $employee) {
+            $data = (array) [
+                'Name' => trim($employee->Wname),
+                'DateHired' => $employee->dHired ? (new DateTime($employee->dHired))->format('Y-m-d') : 'Not Defined',
+                'Age' => $employee->dob ? (new DateTime($employee->dob))->diff(new DateTime())->y : 0,
+                'LengthOfService' => $employee->dHired ? $this->getInfoBetweenDate($employee->dHired, '2024-06-30')->format('%y years, %m months') : 'Not Defined',
+                'Branch' => trim($employee->Division),
+                'Position' => trim($employee->Positn),
+                'TotalTardiness' => 0,
+                'TotalSL' => 0,
+                'TotalEL' => 0,
+            ];
+
+            $getTotals = DTRFinal::selectRaw('SUM(tardiness) as total_tardiness')
+                ->where('empid', '=', $employee->EmpID)
+                ->whereBetween('trdate', ['2023-07-01', '2024-06-30'])
+                ->first();
+
+            if (floatval($getTotals->total_tardiness) > 60) {
+                continue; //skip if has tardiness
+            }
+
+            $data['TotalTardiness'] = round(floatval($getTotals->total_tardiness), 2);
+
+            $leave = LVMgt::selectRaw('LvType, NumDays')
+                ->where('empid', '=', $employee->EmpID)
+                ->where('is_deleted', '=', 0)
+                ->whereBetween('dFrom', ['2023-07-01', '2024-06-30'])
+                ->groupBy('LvType')
+                ->get();
+
+            $total_leave = 0;
+
+            foreach ($leave as $lv) {
+                if (in_array($lv->LvType, ['SICK LEAVE'])) {
+                    $data['TotalSL'] += floatval($lv->NumDays);
+                }
+
+                //emergency leave
+                if (in_array($lv->LvType, ['EMERGENCY LEAVE'])) {
+                    $data['TotalEL'] += floatval($lv->NumDays);
+                }
+
+                //check if with long vacation
+                if (in_array($lv->LvType, ['VACATION LEAVE', 'MATERNITY LEAVE'])) {
+                    $total_leave += floatval($lv->NumDays);
+
+                    if ((float) $lv->NumDays > 5) {
+                        continue 2; //skip if with more than 5 days of vl and ml
+                    }
+                }
+            }
+
+            if ((float) $data['TotalSL'] > 5) {
+                continue; //skip if with more than 5 days of sl and el
+            }
+
+            //round to 2
+            $data['TotalSL'] = round((float) $data['TotalSL'], 2);
+
+            if ((float) $data['TotalEL'] > 1) {
+                continue; //skip if with more than 5 days of sl and el
+            }
+            //round to 2
+            $data['TotalEL'] = round((float) $data['TotalEL'], 2);
+
+            //if with da
+            $with_da = EmployeeViolations::select('empid')
+                ->where('empid', '=', $employee->EmpID)
+                ->whereBetween('vdate', ['2023-07-01', '2024-06-30'])
+                ->where('cancel', '=', 0)
+                ->first();
+
+            if (!empty($with_da)) {
+                continue; //skip if has da
+            }
+
+            $final_arr[] = $data;
+        }
+
+        return $final_arr;
     }
 }

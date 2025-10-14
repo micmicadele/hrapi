@@ -600,7 +600,6 @@ class DataFetchCtrl extends Controller
 
     public function getRequiredLogs(string $tr_date, object $ee_info, object $dtr_info)
     {
-
         $date = new DateTime($tr_date);
 
         $no_of_logs = 0;

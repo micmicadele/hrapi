@@ -23,6 +23,7 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
     }
 }
 ?>
+
 <html lang="en">
 <meta charset="UTF-8">
 <title>FINALIZED DTR - PER EMPLOYEE</title>
@@ -422,7 +423,6 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                         @endforeach
                     </table>
                 </div>
-
             </header>
 
             <div id="table-container" style="position: relative; top:175mm; bottom:0mm; width:205mm; ">
@@ -764,10 +764,7 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                         </tr>
                     @endif
                 </table>
-
-
             </div>
-
 
             <footer style="page-break-after: {{ $page_break }};">
                 <table class='page_footer' style='width: 100%; font-size:15px; '>

@@ -424,7 +424,6 @@ class UtilityCtrl extends Controller
                 }
             }
 
-
             return response()->json(['message' => 'CRD Applications for editing has been ' . $request->action]);
         } catch (QueryException $e) {
             return response()->json(['error' => $e->getMessage()], 500);
@@ -540,7 +539,6 @@ class UtilityCtrl extends Controller
             'UserID' => $request->UserID,
             'employee' => $request->EmpID,
         ];
-
 
         //check if finalized
         $is_posted = DTRFinal::select('trdate')
