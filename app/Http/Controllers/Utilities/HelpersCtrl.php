@@ -787,6 +787,7 @@ class HelpersCtrl extends Controller
             ->where('EmpID', '<', 4000)
             ->where('eRem', 'Active')
             ->where('dHired', '<=', '2023-07-01')
+            ->where('LevelID', '<', 2)
             ->orderBy('Wname', 'asc')
             ->get();
 
@@ -820,7 +821,7 @@ class HelpersCtrl extends Controller
                 ->where('is_deleted', '=', 0)
                 ->whereBetween('dFrom', ['2023-07-01', '2024-06-30'])
                 ->get();
-
+            return $leave;
             $total_leave = 0;
 
             foreach ($leave as $lv) {
@@ -829,7 +830,7 @@ class HelpersCtrl extends Controller
                 }
 
                 //emergency leave
-                if (trim($lv->LvType) == ['EMERGENCY LEAVE']) {
+                if (trim($lv->LvType) == 'EMERGENCY LEAVE') {
                     $data['TotalEL'] += floatval($lv->NumDays);
                 }
 
