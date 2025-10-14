@@ -787,7 +787,7 @@ class HelpersCtrl extends Controller
             ->where('EmpID', '<', 4000)
             ->where('eRem', 'Active')
             ->where('dHired', '<=', '2023-07-01')
-            ->where('LevelID', '<', 2)
+            ->where('LevelID', '>', 2)
             ->orderBy('Wname', 'asc')
             ->get();
 
