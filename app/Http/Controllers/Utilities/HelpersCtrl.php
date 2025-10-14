@@ -804,7 +804,7 @@ class HelpersCtrl extends Controller
                 'TotalEL' => 0,
             ];
 
-            $getTotals = DTRFinal::selectRaw('SUM(tardiness) as total_tardiness')
+            $getTotals = DTRFinal::selectRaw('SUM(late) as total_tardiness')
                 ->where('empid', '=', $employee->EmpID)
                 ->whereBetween('trdate', ['2023-07-01', '2024-06-30'])
                 ->first();
