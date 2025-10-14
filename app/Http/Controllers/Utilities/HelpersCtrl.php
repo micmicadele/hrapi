@@ -824,17 +824,17 @@ class HelpersCtrl extends Controller
             $total_leave = 0;
 
             foreach ($leave as $lv) {
-                if (in_array($lv->LvType, ['SICK LEAVE'])) {
+                if (trim($lv->LvType) == 'SICK LEAVE') {
                     $data['TotalSL'] += floatval($lv->NumDays);
                 }
 
                 //emergency leave
-                if (in_array($lv->LvType, ['EMERGENCY LEAVE'])) {
+                if (trim($lv->LvType) == ['EMERGENCY LEAVE']) {
                     $data['TotalEL'] += floatval($lv->NumDays);
                 }
 
                 //check if with long vacation
-                if (in_array($lv->LvType, ['VACATION LEAVE', 'MATERNITY LEAVE'])) {
+                if (trim($lv->LvType) == 'VACATION LEAVE' || trim($lv->LvType) == 'MATERNITY LEAVE') {
                     $total_leave += floatval($lv->NumDays);
 
                     if ((float) $lv->NumDays > 5) {
@@ -853,6 +853,7 @@ class HelpersCtrl extends Controller
             if ((float) $data['TotalEL'] > 1) {
                 continue; //skip if with more than 5 days of sl and el
             }
+
             //round to 2
             $data['TotalEL'] = round((float) $data['TotalEL'], 2);
 
