@@ -819,7 +819,6 @@ class HelpersCtrl extends Controller
                 ->where('empid', '=', $employee->EmpID)
                 ->where('is_deleted', '=', 0)
                 ->whereBetween('dFrom', ['2023-07-01', '2024-06-30'])
-                ->groupBy('LvType')
                 ->get();
 
             $total_leave = 0;
