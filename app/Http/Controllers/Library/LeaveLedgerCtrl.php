@@ -52,6 +52,11 @@ class LeaveLedgerCtrl extends Controller
             DB::raw('RTRIM(tEmployee.PayFreq) as PayFreq'),
             DB::raw("SUM(COALESCE($table.vlearned, 0)) as Earned_VL"),
             DB::raw("SUM(COALESCE($table.slearned, 0)) as Earned_SL"),
+            DB::raw("SUM(COALESCE($table.vlused, 0)) as Used_VL"),
+            DB::raw("SUM(COALESCE($table.slused, 0)) as Used_SL"),
+            DB::raw("SUM(COALESCE($table.vlbalance, 0)) as Remaining_VL"),
+            DB::raw("SUM(COALESCE($table.slbalance, 0)) as Remaining_SL"),
+
         )
             ->leftJoin($table, $table . '.empid', '=', 'tEmployee.EmpID')
             ->where($table . '.nyear', '=', $request->year);
@@ -65,16 +70,16 @@ class LeaveLedgerCtrl extends Controller
             ->get();
 
         foreach ($data as &$value) {
-            $used_leave = $this->getUserLeave($request->year, $value['EmpID']);
+            // $used_leave = $this->getUserLeave($request->year, $value['EmpID']);
 
-            $earned_vl  = $value['Earned_VL'] ? $value['Earned_VL'] : 0;
-            $earned_sl = $value['Earned_SL'] ? $value['Earned_SL'] : 0;
+            // $earned_vl  = $value['Earned_VL'] ? $value['Earned_VL'] : 0;
+            // $earned_sl = $value['Earned_SL'] ? $value['Earned_SL'] : 0;
 
-            $value['Used_VL'] = floatval($used_leave->sum_vl);
-            $value['Used_SL'] = floatval($used_leave->sum_sl);
+            // $value['Used_VL'] = floatval($used_leave->sum_vl);
+            // $value['Used_SL'] = floatval($used_leave->sum_sl);
 
-            $value['Remaining_VL'] = floatval($earned_vl) - (floatval($used_leave->sum_vl));
-            $value['Remaining_SL'] = floatval($earned_sl) - (floatval($used_leave->sum_sl));
+            // $value['Remaining_VL'] = floatval($earned_vl) - (floatval($used_leave->sum_vl));
+            // $value['Remaining_SL'] = floatval($earned_sl) - (floatval($used_leave->sum_sl));
 
             $value['used_leave'] = $this->getDetailed($value['EmpID'], $request->year);
         }
