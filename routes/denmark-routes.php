@@ -338,10 +338,10 @@ Route::group(
 Route::group(
     ['prefix' => 'reports/finalized-dtr'],
     function () {
-        Route::get('/print-range/{empid}/{start_date}/{end_date}', [TimeLogsCtrl::class, 'printRange']);
-        Route::get('/print/{empid}/{month}/{year}', [TimeLogsCtrl::class, 'printLogs']);
+        Route::post('/print-range/{empid}/{start_date}/{end_date}', [TimeLogsCtrl::class, 'printRange']);
+        Route::post('/print/{empid}/{month}/{year}', [TimeLogsCtrl::class, 'printLogs']);
         Route::get('/get-cutoff/{empid}', [TimeLogsCtrl::class, 'getCutOff']);
-        Route::get('/print-all/{empid}', [TimeLogsCtrl::class, 'printAllLogs']);
+        Route::post('/print-all/{empid}', [TimeLogsCtrl::class, 'printAllLogs']);
         // Route::get('/print-cus', [TimeLogsCtrl::class, 'fetchDTRCustom']);
     }
 );
@@ -713,7 +713,7 @@ Route::group(
     ['prefix' => 'utility/dtr'],
     function () {
         Route::get('/get-refinalization-requests/{month}/{year}', [AttendanceSummaryCtrl::class, 'fetchAllRequests']);
-        Route::get('/print-tmane-report/{month}/{year}/{UserID}', [AttendanceSummaryCtrl::class, 'getTMANEReport']);
+        Route::post('/print-tmane-report/{month}/{year}/{UserID}', [AttendanceSummaryCtrl::class, 'getTMANEReport']);
         Route::get('/absences-report/{month}/{year}/{UserID}', [AttendanceSummaryCtrl::class, 'getAbsencesReport']);
         Route::get('/breakDown/{EmpID}/{year}', [ThirteenthMonthAttendance::class, 'showBreakdown']);
         Route::get('/yearlySummary/{year}', [ThirteenthMonthAttendance::class, 'getYearlySummary']);
