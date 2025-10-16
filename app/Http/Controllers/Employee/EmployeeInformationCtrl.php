@@ -570,7 +570,7 @@ class EmployeeInformationCtrl extends Controller
     {
         $history_data = (object) [
             'program_name' => 'HRv2',
-            'action_type' => 'Change contribution status of ' . $EmpID . ' to ' . $request->eSSSstat . ' and pagibig-' . $request->sect,
+            'action_type' => 'Change contribution status of ' . $EmpID . ' to ' . $request->eSSSstat . ' and sect to = ' . $request->sect,
             'UserID' => $request->UserID,
         ];
 
