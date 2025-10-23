@@ -67,6 +67,7 @@ use App\Http\Controllers\Tasks\TrainingAndEvaluation;
 use App\Http\Controllers\Timekeeper\UtilityCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Http\Controllers\Library\EarlyDismissalController;
+use App\Http\Controllers\Payroll\ProRateComputationCtrl;
 use App\Http\Controllers\Tasks\ELExemptController;
 use Illuminate\Support\Facades\Route;
 
@@ -282,6 +283,15 @@ Route::group(
         Route::patch('/update/{id}', [ScheduledLeaveCtrl::class, 'update']);
         // Route::delete('/delete-schedule/{id}', [ScheduledLeaveCtrl::class, 'delete']);
         Route::patch('/approve', [ScheduledLeaveCtrl::class, 'approveSchedLeaveRequest']);
+    }
+);
+
+//pro rate
+Route::group(
+    ['prefix' => 'employee/pro-rate'],
+    function () {
+        Route::get('/print', [ProRateComputationCtrl::class, 'printDetails']);
+        Route::post('/save', [ProRateComputationCtrl::class, 'store']);
     }
 );
 

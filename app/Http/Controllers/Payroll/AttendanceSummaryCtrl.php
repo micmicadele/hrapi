@@ -337,7 +337,6 @@ class AttendanceSummaryCtrl extends Controller
                     'Saturday' => is_null($time_schedule->timeinsat1) && is_null($time_schedule->timeoutsat1) ? 6 : 10,
                 ];
 
-
                 if ($rest_day->Sunday == $today) {
                     $rest_days = 0;
                     $total_rest_days++;
