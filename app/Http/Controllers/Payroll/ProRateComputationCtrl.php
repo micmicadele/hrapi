@@ -22,7 +22,7 @@ class ProRateComputationCtrl extends Controller
     public function index(Request $request)
     {
         $validate = Validator::make($request->all(), [
-            'UserID' => 'required|string',
+            'UserID' => 'required',
         ], [
             'UserID.required' => 'You are not authorized, please try logging in again.',
         ]);
@@ -31,7 +31,7 @@ class ProRateComputationCtrl extends Controller
             return response()->json(['message' => $validate->errors()->first()], 422);
         }
 
-        $data = ProRate::select('RTRIM(tEmployee.Wname) as Wname, RTRIM(tEmployee.Division) as Division, tEmployee.PayCo, tProRate.*')
+        $data = ProRate::selectRaw('RTRIM(tEmployee.Wname) as Wname, RTRIM(tEmployee.Division) as Division, tEmployee.PayCo, tProRate.*')
             ->leftJoin('tEmployee', 'tProRate.EmpID', '=', 'tEmployee.EmpID')
             ->where('tEmployee.eRem', 'Active')
             ->orderBy('tProRate.uid', 'desc')
@@ -43,8 +43,8 @@ class ProRateComputationCtrl extends Controller
     public function show(Request $request)
     {
         $validate = Validator::make($request->all(), [
-            'uid' => 'required|string|exists:tProRate,uid',
-            'UserID' => 'required|string',
+            'uid' => 'required|exists:tProRate,uid',
+            'UserID' => 'required',
         ], [
             'uid.required' => 'ID is required',
             'uid.exists' => 'Record not found',
@@ -55,7 +55,7 @@ class ProRateComputationCtrl extends Controller
             return response()->json(['message' => $validate->errors()->first()], 422);
         }
 
-        $details = ProRate::select('RTRIM(tEmployee.Wname) as Wname, RTRIM(tEmployee.Division) as Division, tEmployee.PayCo, tEmployee.LevelID, tEmployee.eRem, tProRate.*')
+        $details = ProRate::selectRaw('RTRIM(tEmployee.Wname) as Wname, RTRIM(tEmployee.Division) as Division, tEmployee.PayCo, tEmployee.LevelID, RTRIM(tEmployee.eRem) as eRem, tEmployee.PayFreq, tProRate.*')
             ->leftJoin('tEmployee', 'tProRate.EmpID', '=', 'tEmployee.EmpID')
             ->where('tProRate.uid', $request->uid)
             ->first();
@@ -64,7 +64,7 @@ class ProRateComputationCtrl extends Controller
             return response()->json(['message' => 'Record not found.'], 404);
         }
 
-        if ($details->eRem != 'Active') {
+        if (trim($details->eRem) != 'Active') {
             return response()->json(['message' => 'Employee is not active.'], 403);
         }
 
@@ -82,14 +82,18 @@ class ProRateComputationCtrl extends Controller
             $details->NewSalary = 0; //hide salary info
         }
 
+        //format date to proper
+        $details->EffectiveDate = date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $details->EffectiveDate)));
+        $details->CutoffDate = date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $details->CutoffDate)));
+
         return response()->json($details);
     }
 
     public function fetchEmployeeDetails(Request $request)
     {
         $validate = Validator::make($request->all(), [
-            'EmpID' => 'required|string|exists:tEmployee,EmpID',
-            'UserID' => 'required|string',
+            'EmpID' => 'required|exists:tEmployee,EmpID',
+            'UserID' => 'required',
         ], [
             'EmpID.required' => 'Employee ID is required',
             'EmpID.exists' => 'Employee not found',
@@ -100,16 +104,16 @@ class ProRateComputationCtrl extends Controller
             return response()->json(['message' => $validate->errors()->first()], 422);
         }
 
-        $eeDetails = EmployeeInformation::selectRaw('RTRIM(tEmployee.Wname) as Wname, RTRIM(tEmployee.Division) as Division, tEmployee.PayCo, tEmployee.eRem, tEmployee.LevelID, tEmployee.PayFreq, zxBSAmt.BSAmt')
+        $eeDetails = EmployeeInformation::selectRaw('RTRIM(tEmployee.Wname) as Wname, RTRIM(tEmployee.Division) as Division, tEmployee.PayCo, RTRIM(tEmployee.eRem) as eRem, tEmployee.LevelID, tEmployee.PayFreq, zxBSAmt.BSAmt as OldSalary')
             ->leftJoin('zxBSAmt', 'tEmployee.EmpID', '=', 'zxBSAmt.EmpID')
-            ->where('EmpID', $request->EmpID)
+            ->where('tEmployee.EmpID', $request->EmpID)
             ->first();
 
         if (empty($eeDetails)) {
             return response()->json(['message' => 'Employee details not found.'], 404);
         }
 
-        if ($eeDetails->eRem != 'Active') {
+        if (trim($eeDetails->eRem) != 'Active') {
             return response()->json(['message' => 'Employee is not active.'], 403);
         }
 
@@ -120,7 +124,7 @@ class ProRateComputationCtrl extends Controller
 
         //if level id of current user is less than or equal to employee level id lower is the higher rank
         if ($currentUser?->LevelID > $eeDetails->LevelID) {
-            $eeDetails->BSAmt = 0; //hide salary info
+            $eeDetails->OldSalary = 0; //hide salary info
         }
 
         return response()->json($eeDetails);
@@ -130,22 +134,37 @@ class ProRateComputationCtrl extends Controller
     public function store(Request $request)
     {
         $validate = Validator::make($request->all(), [
-            'EmpID' => 'required|string|exists:tEmployee,EmpID',
-            'UserID' => 'required|string',
+            'EmpID' => 'required|exists:tEmployee,EmpID',
+            'NewSalary' => 'required|numeric|min:0',
+            'EffectiveDate' => 'required|date',
+            'CutoffDate' => 'required|date',
+            'UserID' => 'required',
         ], [
             'EmpID.required' => 'Employee ID is required',
             'EmpID.exists' => 'Employee not found',
             'UserID.required' => 'You are not authorized, please try logging in again.',
+            'NewSalary.required' => 'New salary is required',
+            'NewSalary.numeric' => 'New salary must be a number',
+            'NewSalary.min' => 'New salary must be at least 0',
+            'EffectiveDate.required' => 'Effective date is required',
+            'EffectiveDate.date' => 'Effective date is not a valid date',
+            'CutoffDate.required' => 'Cutoff date is required',
+            'CutoffDate.date' => 'Cutoff date is not a valid date',
+
         ]);
 
         if ($validate->fails()) {
             return response()->json(['message' => $validate->errors()->first()], 422);
         }
 
-        $isDuplicate = $this->checkIfDuplicate($request->EmpID, $request->EffectiveDate);
+        $isDuplicate = $this->checkIfDuplicate($request->EmpID, $request->EffectiveDate, $request->uid ?? null);
 
         if ($isDuplicate) {
             return response()->json(['message' => 'A pro-rate record for this employee with the same effective date already exists.'], 409);
+        }
+
+        if ((float) $request->oldSalary <= (float) $request->NewSalary) {
+            return response()->json(['message' => 'New salary must be greater than old salary.'], 422);
         }
 
         //save data
@@ -165,17 +184,18 @@ class ProRateComputationCtrl extends Controller
             $this->generateReport($request);
 
             DB::connection('sqlsrv')->commit();
-            return response()->json(['status' => 'success', 'message' => 'Data saved successfully'], 200);
+            return response()->json(['message' => 'Data saved successfully'], 200);
         } catch (\Exception $e) {
             DB::connection('sqlsrv')->rollBack();
             return response()->json(['status' => 'error', 'message' => $e->getMessage()], 500);
         }
     }
 
-    private function checkIfDuplicate($EmpID, $EffectiveDate)
+    private function checkIfDuplicate($EmpID, $EffectiveDate, $uid)
     {
         $existing = ProRate::where('EmpID', $EmpID)
             ->whereDate('EffectiveDate', $EffectiveDate)
+            ->where('uid', '!=', $uid ?? 0)
             ->first();
 
         return !empty($existing);
@@ -185,6 +205,11 @@ class ProRateComputationCtrl extends Controller
     {
         //fetch all attendance summary then all adjustment of OT LATE ND UT and Absences
         $periods = $this->periodRange($data->EffectiveDate, $data->CutoffDate);
+
+        //delete existing details first
+        ProRateDetails::where('headuid', $data?->uid)->delete();
+        ProRateOvertime::where('headuid', $data?->uid)->delete();
+        ProRateSalary::where('headuid', $data?->uid)->delete();
 
         foreach ($periods as $period) {
             //process each period
@@ -253,25 +278,20 @@ class ProRateComputationCtrl extends Controller
         }
     }
 
-    public function printDetails()
+    public function printDetails(Request $request)
     {
-        // $validate = Validator::make($request->all(), [
-        //     'uid' => 'required|string|exists:tProRate,uid',
-        //     'UserID' => 'required|string',
-        // ], [
-        //     'uid.required' => 'ID is required',
-        //     'uid.exists' => 'Record not found',
-        //     'UserID.required' => 'You are not authorized, please try logging in again.',
-        // ]);
+        $validate = Validator::make($request->all(), [
+            'uid' => 'required|exists:tProRate,uid',
+            'UserID' => 'required|string',
+        ], [
+            'uid.required' => 'ID is required',
+            'uid.exists' => 'Record not found',
+            'UserID.required' => 'You are not authorized, please try logging in again.',
+        ]);
 
-        // if ($validate->fails()) {
-        //     return response()->json(['message' => $validate->errors()->first()], 422);
-        // }
-
-        $request = (object) [
-            'uid' => 1,
-            'UserID' => 1,
-        ];
+        if ($validate->fails()) {
+            return response()->json(['message' => $validate->errors()->first()], 422);
+        }
 
         //fetch details
         $details = ProRate::selectRaw('RTRIM(tEmployee.Wname) as Wname, RTRIM(tEmployee.Division) as Division, tEmployee.PayCo, tEmployee.PayFreq, tEmployee.LevelID, tProRate.*')

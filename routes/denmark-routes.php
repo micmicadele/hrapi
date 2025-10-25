@@ -290,8 +290,11 @@ Route::group(
 Route::group(
     ['prefix' => 'employee/pro-rate'],
     function () {
-        Route::get('/print', [ProRateComputationCtrl::class, 'printDetails']);
+        Route::post('/dashboard', [ProRateComputationCtrl::class, 'index']);
+        Route::post('/print', [ProRateComputationCtrl::class, 'printDetails']);
+        Route::post('/fetch', [ProRateComputationCtrl::class, 'fetchEmployeeDetails']);
         Route::post('/save', [ProRateComputationCtrl::class, 'store']);
+        Route::post('/show', [ProRateComputationCtrl::class, 'show']);
     }
 );
 
