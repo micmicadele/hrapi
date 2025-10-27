@@ -190,6 +190,10 @@ class OrganizationalChartCtrl extends Controller
                     }
                 } catch (QueryException $e) {
                     DB::rollBack();
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Error: ' . $e->getMessage(),
+                    ]);
                 }
 
                 DB::commit();
@@ -244,7 +248,7 @@ class OrganizationalChartCtrl extends Controller
             "tEmployee.EmpID as empid,
             CONCAT(RTRIM(tEmployee.Lname), ', ', RTRIM(tEmployee.Fname), ' ', LEFT(tEmployee.Mname,1), '.' ) as Name,
             RTRIM(tEmployee.Positn) as Position,
-            tLBT_Users.Supervisor as col,
+            COALESCE(tLBT_Users.Supervisor,0) as col,
             tEmployee.LevelID as row,
             RTRIM(tEmployee.job_classification) as job_classification,
             tEmployee.img_src,
