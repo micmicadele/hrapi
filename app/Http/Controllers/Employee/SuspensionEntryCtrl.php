@@ -110,6 +110,10 @@ class SuspensionEntryCtrl extends Controller
         $current_sus_dates = implode(',', $new_suspension_dates);
         $all_suspension_dates = implode(',', $request->susDates);
 
+        if ($current_sus_dates == '') {
+            return response()->json(['message' => 'No new suspension dates to file.'], 400);
+        }
+
         $data = (array) [
             'DateFiled' => date('Y-m-d'),
             'susDates' => $current_sus_dates,
