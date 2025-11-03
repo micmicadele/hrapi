@@ -748,7 +748,17 @@ class ComputationCtrl extends Controller
                             $absent -= 0.5;
                         }
                     }
+
+                    // means, nag leave ka pero wala kang credits
+                    // dahil nag-zero na $emergency_leave, $sick_leave, $vacation_leave sa itaas
+                    // dapat mag-check ng noSL noVL noEL as temporary value na nag leave si employee -krbs
+                    if (($noVL == 1 || $noSL == 1 || $noEL == 1) && $absent >= 0.5) {
+                        $late = 0;
+                        $undertime = 0;
+                    }
                 }
+
+
 
                 // Adjust absent value based on total logs
                 if ($total_hours_rendered < 8 && $total_hours_rendered >= 6) {
