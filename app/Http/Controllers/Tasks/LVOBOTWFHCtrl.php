@@ -1229,7 +1229,7 @@ class LVOBOTWFHCtrl extends Controller
                         ->where('EmpId', '=', $value['EmpId'])
                         ->first();
 
-                    if (empty($next_approver)) {
+                    if (empty($approvalModel)) {
                         return response()->json(['message' => 'Current approver is already the final approver, cannot forward anymore.'], 400);
                     } else {
                         $hist->forwardto = $approvalModel->ApproverID;
