@@ -1224,16 +1224,16 @@ class LVOBOTWFHCtrl extends Controller
 
                 if ($hist->forwardto == 0) {
                     //check 4app lv
-                    $approvalModel::select('ApproverID')
+                    $apprData = $approvalModel::select('ApproverID')
                         ->where('RecordNo', '=', $id)
                         ->where('EmpId', '=', $value['EmpId'])
                         ->first();
 
-                    if (empty($approvalModel)) {
+                    if (empty($apprData)) {
                         return response()->json(['message' => 'Current approver is already the final approver, cannot forward anymore.'], 400);
-                    } else {
-                        $hist->forwardto = $approvalModel->ApproverID;
                     }
+
+                    $hist->forwardto = $apprData->ApproverID;
                 }
 
                 $approver = $hist->forwardto;
