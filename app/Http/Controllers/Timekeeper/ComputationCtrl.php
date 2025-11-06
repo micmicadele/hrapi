@@ -2790,20 +2790,24 @@ class ComputationCtrl extends Controller
                                 }
 
                                 // case of lumanglas (1395) june
-                                if ($isHoliday || $isRestDay && $minRenderedLogs) {
-                                    if ($ob_time1 < $minRenderedLogs && $ob_time2 < $maxRenderedLogs) {
-                                        if ($ob_time1 < $minRenderedLogs) {
-                                            $date1 = $ob_time1;
-                                        }
-                                        $date2 = $maxRenderedLogs;
-                                    }
+                                if (($isHoliday || $isRestDay) && ($minRenderedLogs && $maxRenderedLogs)) {
 
-                                    // late ob
-                                    if ($ob_time2 > $maxRenderedLogs) {
-                                        if ($ob_time2 > $maxRenderedLogs && $ob_time1 > $minRenderedLogs) {
-                                            $date2 = $ob_time1;
+                                    if ($minRenderedLogs != $maxRenderedLogs) {
+                                        // early ob
+                                        if ($ob_time1 < $minRenderedLogs && $ob_time2 < $maxRenderedLogs) {
+                                            if ($ob_time1 < $minRenderedLogs) {
+                                                $date1 = $ob_time1;
+                                            }
+                                            $date2 = $maxRenderedLogs;
                                         }
-                                        $date1 = $minRenderedLogs;
+
+                                        // late ob
+                                        if ($ob_time2 > $maxRenderedLogs) {
+                                            if ($ob_time2 > $maxRenderedLogs && $ob_time1 > $minRenderedLogs) {
+                                                $date2 = $ob_time1;
+                                            }
+                                            $date1 = $minRenderedLogs;
+                                        }
                                     }
                                 }
                             }
