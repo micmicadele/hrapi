@@ -72,6 +72,7 @@ class ThirteenthMonthAttendance extends Controller
                 'days_worked',
                 'pay_month',
                 'pay_year',
+                'suspensions',
                 'absences',
                 'vacation_leave',
                 'sick_leave',
@@ -216,8 +217,8 @@ class ThirteenthMonthAttendance extends Controller
             $level_id = (int) $emp['LevelID'];
 
             $total = AttendanceSummaryThirtheent::select(
-                DB::raw('SUM(days_worked) as days_worked'), 
-                DB::raw('SUM(absences) as absences'), 
+                DB::raw('SUM(days_worked) as days_worked'),
+                DB::raw('SUM(absences) as absences'),
                 DB::raw('SUM(suspensions) as suspensions'),
                 DB::raw('SUM(vacation_leave) as vacation_leave'),
                 DB::raw('SUM(sick_leave) as sick_leave'),
@@ -381,9 +382,9 @@ class ThirteenthMonthAttendance extends Controller
                     ];
 
                     //create imaginary table then fetch correct values
-                    $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh 
-                    FROM DTRFinal 
-                    WHERE empid = ? 
+                    $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh
+                    FROM DTRFinal
+                    WHERE empid = ?
                     AND trdate BETWEEN ? AND ?) as unique_entries"))
                         ->select(
                             DB::raw("SUM(wsus) as sum_wsus"),
@@ -403,9 +404,9 @@ class ThirteenthMonthAttendance extends Controller
                         ->first();
 
                     if (empty($sum_val)) {
-                        $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh 
-                        FROM tempDTRFinal 
-                        WHERE empid = ? 
+                        $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh
+                        FROM tempDTRFinal
+                        WHERE empid = ?
                         AND trdate BETWEEN ? AND ?) as unique_entries"))
                             ->select(
                                 DB::raw("SUM(wsus) as sum_wsus"),
