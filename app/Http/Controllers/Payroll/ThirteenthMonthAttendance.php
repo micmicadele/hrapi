@@ -116,7 +116,17 @@ class ThirteenthMonthAttendance extends Controller
                     $final_details->$property_name = new stdClass();
                 }
 
-                $final_details->$property_name = $breakdown['days_worked'];
+                $final_details->$property_name = $breakdown['suspensions'];
+
+                $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-suspensions';
+
+                // Check if the property exists, and if not, create it
+                if (!property_exists($final_details, $property_name)) {
+                    $final_details->$property_name = new stdClass();
+                }
+
+                $final_details->$property_name = $breakdown['suspensions'];
+
 
                 // Create a dynamic property name
                 $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-el';
@@ -161,6 +171,7 @@ class ThirteenthMonthAttendance extends Controller
                 if (!property_exists($final_details, $property_name)) {
                     $final_details->$property_name = new stdClass();
                 }
+
                 $final_details->$property_name = $breakdown['maternity_leave'];
                 // Create a dynamic property name
                 $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-bl';
@@ -169,6 +180,7 @@ class ThirteenthMonthAttendance extends Controller
                 if (!property_exists($final_details, $property_name)) {
                     $final_details->$property_name = new stdClass();
                 }
+
                 $final_details->$property_name = $breakdown['bereavement_leave'];
             }
 
