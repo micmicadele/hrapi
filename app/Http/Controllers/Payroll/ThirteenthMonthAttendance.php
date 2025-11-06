@@ -72,6 +72,7 @@ class ThirteenthMonthAttendance extends Controller
                 'days_worked',
                 'pay_month',
                 'pay_year',
+                'suspensions',
                 'absences',
                 'vacation_leave',
                 'sick_leave',
@@ -115,7 +116,17 @@ class ThirteenthMonthAttendance extends Controller
                     $final_details->$property_name = new stdClass();
                 }
 
-                $final_details->$property_name = $breakdown['days_worked'];
+                $final_details->$property_name = $breakdown['suspensions'];
+
+                $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-suspensions';
+
+                // Check if the property exists, and if not, create it
+                if (!property_exists($final_details, $property_name)) {
+                    $final_details->$property_name = new stdClass();
+                }
+
+                $final_details->$property_name = $breakdown['suspensions'];
+
 
                 // Create a dynamic property name
                 $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-el';
@@ -160,6 +171,7 @@ class ThirteenthMonthAttendance extends Controller
                 if (!property_exists($final_details, $property_name)) {
                     $final_details->$property_name = new stdClass();
                 }
+
                 $final_details->$property_name = $breakdown['maternity_leave'];
                 // Create a dynamic property name
                 $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-bl';
@@ -168,6 +180,7 @@ class ThirteenthMonthAttendance extends Controller
                 if (!property_exists($final_details, $property_name)) {
                     $final_details->$property_name = new stdClass();
                 }
+
                 $final_details->$property_name = $breakdown['bereavement_leave'];
             }
 
@@ -216,8 +229,8 @@ class ThirteenthMonthAttendance extends Controller
             $level_id = (int) $emp['LevelID'];
 
             $total = AttendanceSummaryThirtheent::select(
-                DB::raw('SUM(days_worked) as days_worked'), 
-                DB::raw('SUM(absences) as absences'), 
+                DB::raw('SUM(days_worked) as days_worked'),
+                DB::raw('SUM(absences) as absences'),
                 DB::raw('SUM(suspensions) as suspensions'),
                 DB::raw('SUM(vacation_leave) as vacation_leave'),
                 DB::raw('SUM(sick_leave) as sick_leave'),
@@ -381,9 +394,9 @@ class ThirteenthMonthAttendance extends Controller
                     ];
 
                     //create imaginary table then fetch correct values
-                    $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh 
-                    FROM DTRFinal 
-                    WHERE empid = ? 
+                    $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh
+                    FROM DTRFinal
+                    WHERE empid = ?
                     AND trdate BETWEEN ? AND ?) as unique_entries"))
                         ->select(
                             DB::raw("SUM(wsus) as sum_wsus"),
@@ -403,9 +416,9 @@ class ThirteenthMonthAttendance extends Controller
                         ->first();
 
                     if (empty($sum_val)) {
-                        $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh 
-                        FROM tempDTRFinal 
-                        WHERE empid = ? 
+                        $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh
+                        FROM tempDTRFinal
+                        WHERE empid = ?
                         AND trdate BETWEEN ? AND ?) as unique_entries"))
                             ->select(
                                 DB::raw("SUM(wsus) as sum_wsus"),

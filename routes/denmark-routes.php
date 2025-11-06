@@ -811,7 +811,10 @@ Route::resource('libraries/department', DepartmentCtrl::class);
 Route::group(
     ['prefix' => 'libraries/time-schedule'],
     function () {
-        Route::resource('', TimeSchedCtrl::class);
+        Route::get('', [TimeSchedCtrl::class, 'index']);
+        Route::post('', [TimeSchedCtrl::class, 'store']);
+        Route::get('/{id}', [TimeSchedCtrl::class, 'show']);
+        Route::patch('/{id}', [TimeSchedCtrl::class, 'update']);
         Route::patch('/change-status/{id}', [TimeSchedCtrl::class, 'changeStatus']);
     }
 );

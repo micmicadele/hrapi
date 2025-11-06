@@ -131,6 +131,10 @@ class HelpersCtrl extends Controller
         $d1 = new DateTime($date1);
         $d2 = new DateTime($date2);
 
+        //set time to 00:00 both to avoid time diff
+        $d1->setTime(0, 0, 0);
+        $d2->setTime(0, 0, 0);
+
         $diff = $d2->diff($d1);
 
         return $diff;
