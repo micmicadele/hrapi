@@ -128,6 +128,15 @@ class ThirteenthMonthAttendance extends Controller
                 $final_details->$property_name = $breakdown['suspensions'];
 
 
+                $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-absences';
+
+                // Check if the property exists, and if not, create it
+                if (!property_exists($final_details, $property_name)) {
+                    $final_details->$property_name = new stdClass();
+                }
+
+                $final_details->$property_name = $breakdown['absences'];
+
                 // Create a dynamic property name
                 $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-el';
 
