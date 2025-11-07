@@ -13,8 +13,6 @@ use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\Tasks\EmployeeEnrollment;
-use DateTime;
-use Exception;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
