@@ -11,6 +11,7 @@ use App\Models\Other\HistoryTracker;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\LVMgt;
+use App\Models\PayrollExtraction\OTDetails;
 use App\Models\PayrollExtraction\PayMaster;
 use App\Models\PayrollExtraction\SMPayMaster;
 use App\Models\PayrollExtraction\tEmployee;
@@ -544,7 +545,7 @@ class HelpersCtrl extends Controller
         return floor($val * 2) / 2;
     }
 
-    public function uploadVL(Request $request)
+    public function getAdjustments(Request $request)
     {
         $helper = new HelpersCtrl();
 
@@ -559,10 +560,11 @@ class HelpersCtrl extends Controller
         $data_from_excel = $helper->extractExcel($request)->getData();
 
         $requiredHeaders = [
-            'EmpID',
-            'VLEarned',
-            'VLUsedToDate',
-            'VLFinal'
+            'empid',
+            'name',
+            'division',
+            'previous',
+            'new'
         ];
 
         // Check if data is an array and has at least one row
@@ -591,29 +593,63 @@ class HelpersCtrl extends Controller
 
             DB::connection('sqlsrv')->beginTransaction();
             try {
-                foreach ($data_from_excel as $data) {
-                    $EmpID = is_array($data) ? $data['EmpID'] : $data->EmpID;
-                    $VLEarned = is_array($data) ? (float) $data['VLEarned'] : (float) $data->VLEarned;
-                    $VLUsedToDate = is_array($data) ? (float) $data['VLUsedToDate'] : (float) $data->VLUsedToDate;
-                    $VLFinal = is_array($data) ? (float) $data['VLFinal'] : (float) $data->VLFinal;
+                $newArr = [];
 
-                    if ($EmpID != null) {
-                        LeaveHistory::where(
-                            'empid',
-                            '=',
-                            $EmpID
-                        )
-                            ->where('nyear', 2025)
-                            ->update(
-                                [
-                                    'vlearned' => round((float) $VLEarned, 2),
-                                    'vlused' => round((float)$VLUsedToDate, 2),
-                                    'vlbalance' => round((float)$VLFinal, 2),
-                                ]
-                            );
+                foreach ($data_from_excel as $data) {
+                    $EmpID = is_array($data) ? $data['empid'] : $data->empid;
+                    $Name = is_array($data) ? $data['name'] : $data->name;
+                    $Division = is_array($data) ? $data['division'] : $data->division;
+                    $Previous = is_array($data) ? (float) $data['previous'] : (float) $data->previous;
+                    $New = is_array($data) ? (float) $data['new'] : (float) $data->new;
+
+                    if ($EmpID == null) {
+                        continue; //skip if no empid
                     }
+
+                    $nonOT = AttendanceSummary::selectRaw('SUM(late) as lates, SUM(undertime) as undertime, SUM(night_diff) as nd')
+                        ->where('empid', '=', $EmpID)
+                        ->where('pmonth', '=', 'November')
+                        ->where('pyear', '=', '2025')
+                        ->first();
+
+
+                    $overtime = OTDetails::select('under_8', 'excess_8', 'ot_code')
+                        ->where('empid', '=', $EmpID)
+                        ->where('pmonth', '=', 'November')
+                        ->where('pyear', '=', '2025')
+                        ->get();
+
+                    $regularOTUnder8 = 0;
+                    $restDayOTUnder8 = 0;
+                    $regularOTOver8 = 0;
+                    $restDayOTOver8 = 0;
+
+                    foreach ($overtime as $ot) {
+                        if (in_array($ot->ot_code, ['1', 1])) {
+                            $regularOTUnder8 += (float) $ot->under_8;
+                            $regularOTOver8 += (float) $ot->excess_8;
+                        } elseif (in_array($ot->ot_code, ['2', 2])) {
+                            $restDayOTUnder8 += (float) $ot->under_8;
+                            $restDayOTOver8 += (float) $ot->excess_8;
+                        }
+                    }
+
+                    $newArr[] = [
+                        'EmpID' => $EmpID,
+                        'Name' => $Name,
+                        'Division' => $Division,
+                        'LatesMINS' => (float) $nonOT->lates,
+                        'UndertimeMINS' => (float) $nonOT->undertime,
+                        'NightDiffMINS' => (float) $nonOT->nd,
+                        'RegularOTMINSUnder8' => $regularOTUnder8,
+                        'RestDayOTMINSUnder8' => $restDayOTUnder8,
+                        'RegulatOTMINSOver8' => $regularOTOver8,
+                        'RestDayOTMINSOver8' => $restDayOTOver8,
+                    ];
                 }
+
                 DB::connection('sqlsrv')->commit();
+                return $newArr;
             } catch (QueryException $e) {
                 DB::connection('sqlsrv')->rollBack();
                 Log::error("Failed to update or create LeaveHistory: " . $e->getMessage());
