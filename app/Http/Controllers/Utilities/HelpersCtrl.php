@@ -14,6 +14,7 @@ use App\Models\PayrollExtraction\LVMgt;
 use App\Models\PayrollExtraction\OTDetails;
 use App\Models\PayrollExtraction\PayMaster;
 use App\Models\PayrollExtraction\SMPayMaster;
+use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\PayrollExtraction\tEmployee;
 use DateTime;
 use Illuminate\Database\Eloquent\Model;
@@ -599,11 +600,18 @@ class HelpersCtrl extends Controller
                     $EmpID = is_array($data) ? $data['empid'] : $data->empid;
                     $Name = is_array($data) ? $data['name'] : $data->name;
                     $Division = is_array($data) ? $data['division'] : $data->division;
-                    $Previous = is_array($data) ? (float) $data['previous'] : (float) $data->previous;
-                    $New = is_array($data) ? (float) $data['new'] : (float) $data->new;
+
 
                     if ($EmpID == null) {
                         continue; //skip if no empid
+                    }
+
+                    $info = EmployeeInformation::select('EmpID', 'PayFreq')
+                        ->where('EmpID', '=', $EmpID)
+                        ->first();
+
+                    if (empty($info)) {
+                        continue; //skip if no empid found
                     }
 
                     $nonOT = AttendanceSummary::selectRaw('SUM(late) as lates, SUM(undertime) as undertime, SUM(night_diff) as nd')
@@ -613,10 +621,10 @@ class HelpersCtrl extends Controller
                         ->first();
 
 
-                    $overtime = OTDetails::select('under_8', 'excess_8', 'ot_code')
+                    $overtime = TempDTRFinal::select('ot', 'otcode')
                         ->where('empid', '=', $EmpID)
-                        ->where('pmonth', '=', 'November')
-                        ->where('pyear', '=', '2025')
+                        ->whereBetween(DB::raw('CAST(trdate as date)'), ['2025-10-01', '2025-10-04'])
+                        ->orderBy('trdate', 'asc')
                         ->get();
 
                     $regularOTUnder8 = 0;
@@ -625,12 +633,18 @@ class HelpersCtrl extends Controller
                     $restDayOTOver8 = 0;
 
                     foreach ($overtime as $ot) {
-                        if (in_array($ot->ot_code, ['1', 1])) {
-                            $regularOTUnder8 += (float) $ot->under_8;
-                            $regularOTOver8 += (float) $ot->excess_8;
-                        } elseif (in_array($ot->ot_code, ['2', 2])) {
-                            $restDayOTUnder8 += (float) $ot->under_8;
-                            $restDayOTOver8 += (float) $ot->excess_8;
+                        $under = (float) $ot->ot;
+                        $excess = 0;
+                        if ($under > 480) {
+                            $excess = $under - 480;
+                            $under = 480;
+                        }
+                        if (in_array($ot->otcode, ['1', 1])) {
+                            $regularOTUnder8 += $under;
+                            $regularOTOver8 += $excess;
+                        } elseif (in_array($ot->otcode, ['2', 2])) {
+                            $restDayOTUnder8 += $under;
+                            $restDayOTOver8 += $excess;
                         }
                     }
 
@@ -638,6 +652,7 @@ class HelpersCtrl extends Controller
                         'EmpID' => $EmpID,
                         'Name' => $Name,
                         'Division' => $Division,
+                        'PayFreq' => $info->PayFreq,
                         'LatesMINS' => (float) $nonOT->lates,
                         'UndertimeMINS' => (float) $nonOT->undertime,
                         'NightDiffMINS' => (float) $nonOT->nd,
