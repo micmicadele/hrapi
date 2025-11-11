@@ -116,7 +116,7 @@ class ThirteenthMonthAttendance extends Controller
                     $final_details->$property_name = new stdClass();
                 }
 
-                $final_details->$property_name = $breakdown['suspensions'];
+                $final_details->$property_name = $breakdown['days_worked'];
 
                 $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-suspensions';
 
