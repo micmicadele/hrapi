@@ -614,14 +614,7 @@ class HelpersCtrl extends Controller
                         continue; //skip if no empid found
                     }
 
-                    $nonOT = AttendanceSummary::selectRaw('SUM(late) as lates, SUM(undertime) as undertime, SUM(night_diff) as nd')
-                        ->where('empid', '=', $EmpID)
-                        ->where('pmonth', '=', 'November')
-                        ->where('pyear', '=', '2025')
-                        ->first();
-
-
-                    $overtime = TempDTRFinal::select('ot', 'otcode')
+                    $overtime = TempDTRFinal::select('late', 'ut', 'nd', 'ot', 'otcode')
                         ->where('empid', '=', $EmpID)
                         ->whereBetween(DB::raw('CAST(trdate as date)'), ['2025-10-01', '2025-10-04'])
                         ->orderBy('trdate', 'asc')
@@ -631,8 +624,15 @@ class HelpersCtrl extends Controller
                     $restDayOTUnder8 = 0;
                     $regularOTOver8 = 0;
                     $restDayOTOver8 = 0;
+                    $late = 0;
+                    $ut = 0;
+                    $nd = 0;
 
                     foreach ($overtime as $ot) {
+                        $late += (float) $ot->late;
+                        $ut += (float) $ot->ut;
+                        $nd += (float) $ot->nd;
+
                         $under = (float) $ot->ot;
                         $excess = 0;
                         if ($under > 480) {
@@ -653,9 +653,9 @@ class HelpersCtrl extends Controller
                         'Name' => $Name,
                         'Division' => $Division,
                         'PayFreq' => $info->PayFreq,
-                        'LatesMINS' => (float) $nonOT->lates,
-                        'UndertimeMINS' => (float) $nonOT->undertime,
-                        'NightDiffMINS' => (float) $nonOT->nd,
+                        'LatesMINS' =>  $late,
+                        'UndertimeMINS' =>  $ut,
+                        'NightDiffMINS' =>  $nd,
                         'RegularOTMINSUnder8' => $regularOTUnder8,
                         'RestDayOTMINSUnder8' => $restDayOTUnder8,
                         'RegulatOTMINSOver8' => $regularOTOver8,
