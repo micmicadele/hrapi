@@ -572,7 +572,7 @@ Route::group(
         Route::get('/print/blank-form/{UserID}', [BoxToolsCtrl::class, 'printBlankForm']);
         Route::get('/evaluators/{headid}', [BoxToolsCtrl::class, 'showToBeEvaluated']);
         Route::post('/save', [BoxToolsCtrl::class, 'store']);
-        Route::patch('/post/{id}', [BoxToolsCtrl::class, 'postAssessment']);
+        Route::patch('/post/{id}/{continueAction}', [BoxToolsCtrl::class, 'postAssessment']);
         Route::patch('/update/{headid}', [BoxToolsCtrl::class, 'update']);
     }
 );
