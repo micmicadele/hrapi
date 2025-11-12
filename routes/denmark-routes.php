@@ -852,7 +852,7 @@ Route::group(
         Route::get('/notifications/dashboard/{empid}/{type}', [NotificationsCtrl::class, 'index']);
         //training and eval
         Route::post('/get-branch-employees', [LibraryCtrl::class, 'getEmployeesOfMultiBranch']);
-        Route::post('/extract-excel-file', [HelpersCtrl::class, 'extractExcel']);
+        Route::post('/extract-adjustment', [HelpersCtrl::class, 'uploadAdjustments']);
         Route::post('/message-blast', [HelpersCtrl::class, 'loadMessage']);
         //payrolladj
         Route::get('/adjustment-types', [PayrollAdjustmentCtrl::class, 'getAdjustmentTypes']);
