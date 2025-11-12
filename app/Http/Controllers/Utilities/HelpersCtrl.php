@@ -1008,13 +1008,13 @@ class HelpersCtrl extends Controller
 
                     $per = $name?->PayFreq == 'Monthly' ? 'month' : 'day';
 
-                    $message = "\nDear " . ucwords(strtolower(trim($name?->Name))) . ",\n
-                    Effective November 1, 2025, a merit increase and salary adjustment in your salary has been approved as follows:\n
-                    From: P " . number_format(floatval($oldSalary?->BSAmt), 2) . " per " . $per . "\n
-                    To: P " . number_format(floatval($salary), 2) . " per " . $per . "\n
-                    Amount of Adjustment: P " . number_format(floatval($salary) - floatval($oldSalary?->BSAmt), 2) . " " . $per . "\n \n
+                    $message = "\rDear " . ucwords(strtolower(trim($name?->Name))) . ",\r
+                    Effective November 1, 2025, a merit increase and salary adjustment in your salary has been approved as follows:\r
+                    From: P " . number_format(floatval($oldSalary?->BSAmt), 2) . " per " . $per . "\r
+                    To: P " . number_format(floatval($salary), 2) . " per " . $per . "\r
+                    Amount of Adjustment: P " . number_format(floatval($salary) - floatval($oldSalary?->BSAmt), 2) . " " . $per . "\r \r
 
-                    Thank you!\n -
+                    Thank you!\r -
                     Management.";
 
                     $lb_id = (array) [
