@@ -17,6 +17,7 @@ use App\Models\PayrollExtraction\SMPayMaster;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\PayrollExtraction\tEmployee;
 use DateTime;
+use Exception;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -929,5 +930,115 @@ class HelpersCtrl extends Controller
         }
 
         return $final_arr;
+    }
+
+    public function loadMessage(Request $request)
+    {
+        $helper = new HelpersCtrl();
+
+        $validator = Validator::make($request->all(), [
+            'file' => 'required|mimes:xlsx,xls,csv',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $data_from_excel = $helper->extractExcel($request)->getData();
+
+        $requiredHeaders = [
+            'empid',
+            'salary',
+        ];
+
+        // Check if data is an array and has at least one row
+        if (!empty($data_from_excel)) {
+            // Assume the first row contains the headers
+            if (is_array($data_from_excel[0])) {
+                // If the first row is an array
+                $headers = array_keys($data_from_excel[0]);
+            } elseif (is_object($data_from_excel[0])) {
+                // If the first row is an object
+                $headers = array_keys(get_object_vars($data_from_excel[0]));
+            } else {
+                // Handle invalid or empty data
+                return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+            }
+
+            // Check if all required headers are present
+            $missingHeaders = array_diff($requiredHeaders, $headers);
+
+            if (!empty($missingHeaders)) {
+                // Handle missing headers
+                return response()->json([
+                    'message' => 'Missing required headers: ' . implode(', ', $missingHeaders),
+                ], 400);
+            }
+
+            $final = [];
+
+            try {
+
+                foreach ($data_from_excel as $data) {
+
+
+                    $EmpID = is_array($data) ? $data['empid'] : $data->empid;
+
+                    if ($EmpID != 1347) {
+                        continue; //skip if not empid 1347
+                    }
+
+                    $salary = is_array($data) ? $data['salary'] : $data->salary;
+
+                    if ($EmpID == null) {
+                        continue; //skip if no empid
+                    }
+
+                    $name = EmployeeInformation::select(DB::raw("RTRIM(Fname) as Name"))
+                        ->where('EmpID', '=', $EmpID)
+                        ->first();
+
+                    $oldSalary = DB::connection('sqlsrv')->table('zxBSAmt_old')
+                        ->select('zxBSAmt_old.BSAmt')
+                        ->where('zxBSAmt_old.EmpID', '=', $EmpID)
+                        ->orderBy('zxBSAmt_old.SalID', 'desc')
+                        ->first();
+
+                    $message = "Dear \"" . $name?->Name . "\",\n
+                Effective November 1, 2025, a merit increase and salary adjustment in your salary has been approved as follows:\n
+                From: P " . number_format(floatval($oldSalary?->BSAmt), 2) . " / month or day\n
+                To: P " . number_format(floatval($salary), 2) . " / month or day\n
+                Amount of Adjustment: P " . number_format(floatval($salary) - floatval($oldSalary?->BSAmt), 2) . " month or day\n
+                \n
+                Thank you!\n
+                Management.";
+
+                    $lb_id = (array) [
+                        'id1' => 350,
+                        'id2' => $EmpID
+                    ];
+
+                    $saveConvo = DB::connection('sqlsrv')->table('SysDev.lb_pm')
+                        ->insert($lb_id);
+
+                    $lb_pm[] = (array) [
+                        'lb_uid' => $saveConvo?->uid ?? null,
+                        'sender' => 350,
+                        'msg' => $message,
+                        'msgsent' => date('Y-m-d H:i:s'),
+                    ];
+
+                    DB::connection('sqlsrv')->table('SysDev.tbl_pm')
+                        ->insert($lb_pm);
+                }
+
+                DB::connection('sqlsrv')->commit();
+                return response()->json($final);
+            } catch (Exception $e) {
+                DB::connection('sqlsrv')->rollBack();
+                Log::error("Failed to update or create LeaveHistory: " . $e->getMessage());
+                return response()->json(['message' => "Failed to update or create LeaveHistory for EmpID {$EmpID}"], 500);
+            }
+        }
     }
 }
