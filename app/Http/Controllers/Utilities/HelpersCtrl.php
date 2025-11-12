@@ -1021,6 +1021,7 @@ class HelpersCtrl extends Controller
                     $saveConvo = DB::connection('sqlsrv')->table('SysDev.dbo.lb_pm')
                         ->insert($lb_id);
 
+                    return $saveConvo;
                     $lb_pm[] = (array) [
                         'lb_uid' => $saveConvo?->uid ?? null,
                         'sender' => 350,
