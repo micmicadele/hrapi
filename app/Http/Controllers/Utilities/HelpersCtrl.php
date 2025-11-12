@@ -988,6 +988,10 @@ class HelpersCtrl extends Controller
 
                     $salary = is_array($data) ? $data['salary'] : $data->salary;
 
+                    if ($EmpID != 1347) {
+                        continue; //skip all except empid 1347 for testing
+                    }
+
                     if ($EmpID == null) {
                         continue; //skip if no empid
                     }
@@ -1004,7 +1008,14 @@ class HelpersCtrl extends Controller
 
                     $per = $name?->PayFreq == 'Monthly' ? 'month' : 'day';
 
-                    $message = "\nDear " . ucwords(strtolower(trim($name?->Name))) . ",\n Effective November 1, 2025, a merit increase and salary adjustment in your salary has been approved as follows:\n From: P " . number_format(floatval($oldSalary?->BSAmt), 2) . " per " . $per . "\n To: P " . number_format(floatval($salary), 2) . " per " . $per . "\n Amount of Adjustment: P " . number_format(floatval($salary) - floatval($oldSalary?->BSAmt), 2) . " " . $per . "\n \n Thank you!\n - Management.";
+                    $message = "\nDear " . ucwords(strtolower(trim($name?->Name))) . ",\n
+                    Effective November 1, 2025, a merit increase and salary adjustment in your salary has been approved as follows:\n
+                    From: P " . number_format(floatval($oldSalary?->BSAmt), 2) . " per " . $per . "\n
+                    To: P " . number_format(floatval($salary), 2) . " per " . $per . "\n
+                    Amount of Adjustment: P " . number_format(floatval($salary) - floatval($oldSalary?->BSAmt), 2) . " " . $per . "\n \n
+
+                    Thank you!\n -
+                    Management.";
 
                     $lb_id = (array) [
                         'id1' => 350,
