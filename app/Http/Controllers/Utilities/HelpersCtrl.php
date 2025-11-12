@@ -997,7 +997,7 @@ class HelpersCtrl extends Controller
                         continue; //skip if no empid
                     }
 
-                    $name = EmployeeInformation::select(DB::raw("RTRIM(Fname) as Name"))
+                    $name = EmployeeInformation::select(DB::raw("RTRIM(Fname) as Name"), 'PayFreq')
                         ->where('EmpID', '=', $EmpID)
                         ->first();
 
@@ -1007,7 +1007,9 @@ class HelpersCtrl extends Controller
                         ->orderBy('zxBSAmt_old.SalID', 'desc')
                         ->first();
 
-                    $message = "\nDear " . $name?->Name . ",\n Effective November 1, 2025, a merit increase and salary adjustment in your salary has been approved as follows:\n From: P " . number_format(floatval($oldSalary?->BSAmt), 2) . " / month or day\n To: P " . number_format(floatval($salary), 2) . " / month or day\n Amount of Adjustment: P " . number_format(floatval($salary) - floatval($oldSalary?->BSAmt), 2) . " month or day\n \n Thank you!\n Management.";
+                    $per = $name?->PayFreq == 'Monthly' ? 'month' : 'day';
+
+                    $message = "\nDear " . $name?->Name . ",\n Effective November 1, 2025, a merit increase and salary adjustment in your salary has been approved as follows:\n From: ₱ " . number_format(floatval($oldSalary?->BSAmt), 2) . " /" . $per . "\n To: ₱ " . number_format(floatval($salary), 2) . " /" . $per . "\n Amount of Adjustment: ₱ " . number_format(floatval($salary) - floatval($oldSalary?->BSAmt), 2) . "" . $per . "\n \n Thank you!\n - Management.";
 
                     $lb_id = (array) [
                         'id1' => 350,
