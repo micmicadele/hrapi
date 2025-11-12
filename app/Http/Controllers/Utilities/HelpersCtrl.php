@@ -1007,14 +1007,7 @@ class HelpersCtrl extends Controller
                         ->orderBy('zxBSAmt_old.SalID', 'desc')
                         ->first();
 
-                    $message = 'Dear "' . $name?->Name . '",<br><br>
-                    Effective November 1, 2025, a merit increase and salary adjustment in your salary has been approved as follows:<br><br>
-                    From: P ' . number_format(floatval($oldSalary?->BSAmt), 2) . ' / month or day<br>
-                    To: P ' . number_format(floatval($salary), 2) . ' / month or day<br>
-                    Amount of Adjustment: P ' . number_format(floatval($salary) - floatval($oldSalary?->BSAmt), 2) . ' month or day<br><br>
-                    Thank you!<br>
-                    Management.';
-
+                    $message = "\nDear " . $name?->Name . ",\n Effective November 1, 2025, a merit increase and salary adjustment in your salary has been approved as follows:\n From: P " . number_format(floatval($oldSalary?->BSAmt), 2) . " / month or day\n To: P " . number_format(floatval($salary), 2) . " / month or day\n Amount of Adjustment: P " . number_format(floatval($salary) - floatval($oldSalary?->BSAmt), 2) . " month or day\n \n Thank you!\n Management.";
 
                     $lb_id = (array) [
                         'id1' => 350,
