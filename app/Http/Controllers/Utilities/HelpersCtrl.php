@@ -8,6 +8,8 @@ use App\Models\Employee\EmployeeViolations;
 use App\Models\Libraries\LBUsers;
 use App\Models\Libraries\LeaveHistory;
 use App\Models\Other\HistoryTracker;
+use App\Models\Others\LBPrivateMessage;
+use App\Models\Others\TBLPrivateMessage;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\LVMgt;
@@ -977,6 +979,7 @@ class HelpersCtrl extends Controller
 
             $final = [];
 
+            DB::connection('sysdev')->beginTransaction();
             try {
 
                 foreach ($data_from_excel as $data) {
@@ -1018,10 +1021,8 @@ class HelpersCtrl extends Controller
                         'id2' => $EmpID
                     ];
 
-                    $saveConvo = DB::connection('sqlsrv')->table('SysDev.dbo.lb_pm')
-                        ->insert($lb_id);
+                    $saveConvo = LBPrivateMessage::create($lb_id);
 
-                    return $saveConvo;
                     $lb_pm[] = (array) [
                         'lb_uid' => $saveConvo?->uid ?? null,
                         'sender' => 350,
@@ -1029,14 +1030,13 @@ class HelpersCtrl extends Controller
                         'msgsent' => date('Y-m-d H:i:s'),
                     ];
 
-                    DB::connection('sqlsrv')->table('SysDev.dbo.tbl_pm')
-                        ->insert($lb_pm);
+                    TBLPrivateMessage::insert($lb_pm);
                 }
 
-                DB::connection('sqlsrv')->commit();
+                DB::connection('sysdev')->commit();
                 return response()->json($final);
             } catch (Exception $e) {
-                DB::connection('sqlsrv')->rollBack();
+                DB::connection('sysdev')->rollBack();
                 Log::error("Failed to update or create: " . $e->getMessage());
                 return response()->json(['message' => $e->getMessage()], 500);
             }
