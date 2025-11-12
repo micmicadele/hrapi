@@ -1036,8 +1036,8 @@ class HelpersCtrl extends Controller
                 return response()->json($final);
             } catch (Exception $e) {
                 DB::connection('sqlsrv')->rollBack();
-                Log::error("Failed to update or create LeaveHistory: " . $e->getMessage());
-                return response()->json(['message' => "Failed to update or create LeaveHistory for EmpID {$EmpID}"], 500);
+                Log::error("Failed to update or create: " . $e->getMessage());
+                return response()->json(['message' => $e->getMessage()], 500);
             }
         }
     }
