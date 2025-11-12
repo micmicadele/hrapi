@@ -853,7 +853,7 @@ Route::group(
         //training and eval
         Route::post('/get-branch-employees', [LibraryCtrl::class, 'getEmployeesOfMultiBranch']);
         Route::post('/extract-excel-file', [HelpersCtrl::class, 'extractExcel']);
-        Route::post('/extract-wage-order', [HelpersCtrl::class, 'getAdjustments']);
+        Route::post('/message-blast', [HelpersCtrl::class, 'loadMessage']);
         //payrolladj
         Route::get('/adjustment-types', [PayrollAdjustmentCtrl::class, 'getAdjustmentTypes']);
         Route::get('/overtime-types', [PayrollAdjustmentCtrl::class, 'getOvertimeTypes']);
