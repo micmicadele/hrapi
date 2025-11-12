@@ -348,8 +348,8 @@ class ThirteenthMonthAttendance extends Controller
         DB::connection('sqlsrv')->beginTransaction();
         try {
             foreach ($period as $dt) {
-                $real_pay_month = date('F', strtotime('+1 month', $dt->format("Y-m-d")));
-                $real_pay_year = date('Y', strtotime('+1 month', $dt->format("Y-m-d")));
+                $real_pay_month = date('F', strtotime('+1 month ' . $dt->format("Y-m-d")));
+                $real_pay_year = date('Y', strtotime('+1 month ' .  $dt->format("Y-m-d")));
 
                 $pay_month_name = date('F', strtotime($dt->format("Y-m-d")));
                 $year = date('Y', strtotime($dt->format("Y-m-d")));
