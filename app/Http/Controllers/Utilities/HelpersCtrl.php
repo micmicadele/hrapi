@@ -1018,7 +1018,7 @@ class HelpersCtrl extends Controller
                         'id2' => $EmpID
                     ];
 
-                    $saveConvo = DB::connection('sqlsrv')->table('SysDev.lb_pm')
+                    $saveConvo = DB::connection('sqlsrv')->table('SysDev.dbo.lb_pm')
                         ->insert($lb_id);
 
                     $lb_pm[] = (array) [
@@ -1028,7 +1028,7 @@ class HelpersCtrl extends Controller
                         'msgsent' => date('Y-m-d H:i:s'),
                     ];
 
-                    DB::connection('sqlsrv')->table('SysDev.tbl_pm')
+                    DB::connection('sqlsrv')->table('SysDev.dbo.tbl_pm')
                         ->insert($lb_pm);
                 }
 
