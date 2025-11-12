@@ -10,11 +10,13 @@ use App\Models\Libraries\LeaveHistory;
 use App\Models\Other\HistoryTracker;
 use App\Models\Others\LBPrivateMessage;
 use App\Models\Others\TBLPrivateMessage;
+use App\Models\PayrollExtraction\Adjustment;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\LVMgt;
 use App\Models\PayrollExtraction\OTDetails;
 use App\Models\PayrollExtraction\PayMaster;
+use App\Models\PayrollExtraction\SMAdjustment;
 use App\Models\PayrollExtraction\SMPayMaster;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\PayrollExtraction\tEmployee;
@@ -1008,13 +1010,13 @@ class HelpersCtrl extends Controller
 
                     $per = $name?->PayFreq == 'Monthly' ? 'month' : 'day';
 
-                    $message = "\rDear " . ucwords(strtolower(trim($name?->Name))) . ",\r
+                    $message = "\rDear " . ucwords(strtolower(trim($name?->Name))) . ",\r\r
                     Effective November 1, 2025, a merit increase and salary adjustment in your salary has been approved as follows:\r
                     From: P " . number_format(floatval($oldSalary?->BSAmt), 2) . " per " . $per . "\r
                     To: P " . number_format(floatval($salary), 2) . " per " . $per . "\r
                     Amount of Adjustment: P " . number_format(floatval($salary) - floatval($oldSalary?->BSAmt), 2) . " " . $per . "\r \r
 
-                    Thank you!\r -
+                    Thank you!\r
                     Management.";
 
                     $lb_id = (array) [
@@ -1022,7 +1024,13 @@ class HelpersCtrl extends Controller
                         'id2' => $EmpID
                     ];
 
-                    $saveConvo = LBPrivateMessage::create($lb_id);
+                    $saveConvo = LBPrivateMessage::where('id1', '=', 350)
+                        ->where('id2', '=', $EmpID)
+                        ->first();
+
+                    if (empty($saveConvo)) {
+                        $saveConvo = LBPrivateMessage::create($lb_id);
+                    }
 
                     $lb_pm[] = (array) [
                         'lb_uid' => $saveConvo?->uid ?? null,
@@ -1040,6 +1048,95 @@ class HelpersCtrl extends Controller
                 DB::connection('sysdev')->rollBack();
                 Log::error("Failed to update or create: " . $e->getMessage());
                 return response()->json(['message' => $e->getMessage()], 500);
+            }
+        }
+    }
+
+    public function uploadAdjustments(Request $request)
+    {
+        $helper = new HelpersCtrl();
+
+        $validator = Validator::make($request->all(), [
+            'file' => 'required|mimes:xlsx,xls,csv',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $data_from_excel = $helper->extractExcel($request)->getData();
+
+        $requiredHeaders = [
+            'empid',
+            'adjamount',
+        ];
+
+        // Check if data is an array and has at least one row
+        if (!empty($data_from_excel)) {
+            // Assume the first row contains the headers
+            if (is_array($data_from_excel[0])) {
+                // If the first row is an array
+                $headers = array_keys($data_from_excel[0]);
+            } elseif (is_object($data_from_excel[0])) {
+                // If the first row is an object
+                $headers = array_keys(get_object_vars($data_from_excel[0]));
+            } else {
+                // Handle invalid or empty data
+                return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+            }
+
+            // Check if all required headers are present
+            $missingHeaders = array_diff($requiredHeaders, $headers);
+
+            if (!empty($missingHeaders)) {
+                // Handle missing headers
+                return response()->json([
+                    'message' => 'Missing required headers: ' . implode(', ', $missingHeaders),
+                ], 400);
+            }
+
+            $final = [];
+
+            foreach ($data_from_excel as $data) {
+                $EmpID = is_array($data) ? $data['empid'] : $data->empid;
+
+                //check payfreq
+                $ee_details = EmployeeInformation::select('PayFreq')
+                    ->where('EmpID', '=', $EmpID)
+                    ->first();
+
+                if (empty($ee_details)) {
+                    continue; //skip if no empid found
+                }
+
+                $adjamount = is_array($data) ? (float) $data['adjamount'] : (float) $data->adjamount;
+
+                if ($EmpID == null) {
+                    continue; //skip if no empid
+                }
+
+                if ($adjamount == 0) {
+                    continue; //skip if no adjustment
+                }
+
+                $data_array = [
+                    'empid' => $EmpID,
+                    'adjid' => 7,
+                    'tax' => 0,
+                    'descript' => 'Wage Order Adjustment',
+                    'amt' =>  $adjamount,
+                    'minday' => 0,
+                    'pmonth' => 'November',
+                    'pyear' => 2025,
+                    'EffectivityDate' => '2025-11-01',
+                    'remarks' => 'Wage Order Adjustment 2025-11-12'
+                ];
+
+                if ($ee_details->PayFreq == 'Monthly') {
+                    Adjustment::create($data_array);
+                } else {
+                    SMAdjustment::create($data_array + ['startperiod' => '2025-11-01', 'endperiod' => '2025-11-30']);
+                }
             }
         }
     }
