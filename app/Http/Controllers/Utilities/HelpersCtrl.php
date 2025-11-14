@@ -990,9 +990,9 @@ class HelpersCtrl extends Controller
 
                     $salary = is_array($data) ? $data['salary'] : $data->salary;
 
-                    if ($EmpID != 1347) {
-                        continue; //skip all except empid 1347 for testing
-                    }
+                    // if ($EmpID != 1347) {
+                    //     continue; //skip all except empid 1347 for testing
+                    // }
 
                     if ($EmpID == null) {
                         continue; //skip if no empid
