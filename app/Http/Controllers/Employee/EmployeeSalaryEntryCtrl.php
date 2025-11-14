@@ -287,24 +287,30 @@ class EmployeeSalaryEntryCtrl extends Controller
 
                 $EmpID = $data_array['EmpID'];
 
-                if ($EmpID != null) {
-                    $bs_amt = ZXBSAmt::find($EmpID);
+                if ($EmpID == null) {
+                    continue;
+                }
 
-                    if (!empty($bs_amt)) {
-                        //save history of updating
-                        SalaryHistory::create([
-                            'EmpID' => $bs_amt->EmpID,
-                            'BSAmt' => $bs_amt->BSAmt,
-                            'ECOLA' => $bs_amt->ECOLA,
-                            'AllowT' => $bs_amt->AllowT,
-                            'TShield' => $bs_amt->TShield,
-                            'GPTD' => $bs_amt->GPTD,
-                            'GROSS' => $bs_amt->GROSS,
-                            'WTTD' => $bs_amt->WTTD,
-                        ]);
+                $bs_amt = ZXBSAmt::find($EmpID);
 
-                        $bs_amt->update(['BSAmt' => round(str_replace(',', '', trim($data_array['BSAmt'])), 2)]);
-                    }
+                $isOverride = false;
+
+                $isOverride = $request->has('isOverride') ? $request->input('isOverride') : true;
+
+                if (!empty($bs_amt) || !$isOverride) {
+                    //save history of updating
+                    SalaryHistory::create([
+                        'EmpID' => $bs_amt->EmpID,
+                        'BSAmt' => $bs_amt->BSAmt,
+                        'ECOLA' => $bs_amt->ECOLA,
+                        'AllowT' => $bs_amt->AllowT,
+                        'TShield' => $bs_amt->TShield,
+                        'GPTD' => $bs_amt->GPTD,
+                        'GROSS' => $bs_amt->GROSS,
+                        'WTTD' => $bs_amt->WTTD,
+                    ]);
+
+                    $bs_amt->update(['BSAmt' => round(str_replace(',', '', trim($data_array['BSAmt'])), 2)]);
                 }
             }
 
