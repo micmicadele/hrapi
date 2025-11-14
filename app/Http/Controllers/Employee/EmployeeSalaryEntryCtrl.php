@@ -295,7 +295,7 @@ class EmployeeSalaryEntryCtrl extends Controller
 
                 $isOverride = false;
 
-                $isOverride = $request->has('isOverride') ? $request->input('isOverride') : false;
+                $isOverride = $request->has('isOverride') ? $request->input('isOverride') : true;
 
                 if (!empty($bs_amt) || !$isOverride) {
                     //save history of updating
