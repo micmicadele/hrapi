@@ -101,7 +101,6 @@ class ThirteenthMonthAttendance extends Controller
                     (float) $total->bereavement_leave +
                     (float) $total->paternity_leave +
                     (float) $total->maternity_leave +
-                    (float) $total->paternity_leave +
                     (float) $total->sick_leave +
                     (float) $total->vacation_leave,
                 'total_suspensions' => (float) $total->suspensions,

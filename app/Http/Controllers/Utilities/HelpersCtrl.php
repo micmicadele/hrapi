@@ -981,8 +981,8 @@ class HelpersCtrl extends Controller
 
             $final = [];
 
-            DB::connection('sysdev')->beginTransaction();
             try {
+                DB::connection('sysdev')->beginTransaction();
 
                 foreach ($data_from_excel as $data) {
 
