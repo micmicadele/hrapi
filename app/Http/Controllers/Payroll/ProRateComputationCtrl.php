@@ -163,7 +163,7 @@ class ProRateComputationCtrl extends Controller
             return response()->json(['message' => 'A pro-rate record for this employee with the same effective date already exists.'], 409);
         }
 
-        if ((float) $request->oldSalary <= (float) $request->NewSalary) {
+        if ((float) $request->oldSalary >= (float) $request->NewSalary) {
             return response()->json(['message' => 'New salary must be greater than old salary.'], 422);
         }
 
@@ -222,7 +222,7 @@ class ProRateComputationCtrl extends Controller
             $particulars = 0;
 
             //attendance summary fetch lates,nd,ut
-            $details = AttendanceSummary::selectRaw('SUM(days_work) as particulars, SUM(late) as lates, SUM(night_diff) as nightdiff, SUM(undertime) as undertime')
+            $details = AttendanceSummary::selectRaw('SUM(days_work) as particulars, SUM(late) as lates, SUM(night_diff) as nightdiff, SUM(undertime) as undertime, SUM(absent) as absents, SUM(suspension) as suspensions')
                 ->where('empid', $data->EmpID)
                 ->where('pmonth', $payMonth)
                 ->where('pyear', $payYear)
@@ -233,6 +233,8 @@ class ProRateComputationCtrl extends Controller
                     'headuid' => $data->uid,
                     'paymonth' => $month,
                     'payyear' => $year,
+                    'absences' => $details->absents ?? 0,
+                    'suspensions' => $details->suspensions ?? 0,
                     'lates' => $details->lates ?? 0,
                     'nightdiff' => $details->nightdiff ?? 0,
                     'undertime' => $details->undertime ?? 0,
@@ -318,15 +320,7 @@ class ProRateComputationCtrl extends Controller
             ->orderBy('uid', 'asc')
             ->get();
 
-        //computed values
-        $computed = [
-            'overtime' => $this->computeOvertimeSummary($details->overtimeDetails, $details),
-            'basic' => $this->computeBasicDetails($details->salaryDetails, $details),
-            'ltnd' => $this->computeOthers($details->otherDetails, $details),
-            'ut' => $this->computeOthers($details->otherDetails, $details), //same as lates and nd
-        ];
-
-        $pdf = Pdf::loadView('ProRate.print_pro_rate', ['head' => $details, 'computed' => $computed, 'preparedby' => $request->UserID])->setPaper('letter', 'portrait');
+        $pdf = Pdf::loadView('ProRate.print_pro_rate', ['head' => $details, 'preparedby' => $request->UserID])->setPaper('letter', 'portrait');
         return $pdf->stream('PRORATE_REPORT_.' . $details->EmpID . '_' . date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $details->EffectiveDate))) . ".pdf");
     }
 

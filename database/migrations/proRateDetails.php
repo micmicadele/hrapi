@@ -16,6 +16,8 @@ return new class extends Migration
             $table->string('headuid');
             $table->string('paymonth');
             $table->string('payyear');
+            $table->float('absences')->default(0);
+            $table->float('suspensions')->default(0);
             $table->float('lates')->default(0);
             $table->float('nightdiff')->default(0);
             $table->float('undertime')->default(0);

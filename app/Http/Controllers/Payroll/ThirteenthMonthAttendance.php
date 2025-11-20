@@ -358,7 +358,7 @@ class ThirteenthMonthAttendance extends Controller
                     tSummOfAttendance.empid,
                     tSummOfAttendance.division,
                     tEmployee.PayFreq,
-                    (tSummOfAttendance.days_work + tSummOfAttendance.official_business + tSummOfAttendance.work_from_home) as total_dw,
+                    (tSummOfAttendance.days_work + tSummOfAttendance.official_business + tSummOfAttendance.work_from_home + tSummOfAttendance.unrendered_LH + tSummOfAttendance.rendered_LH) as total_dw,
                     tSummOfAttendance.absent,
                     tSummOfAttendance.suspension,
                     tSummOfAttendance.vacation_leave,
