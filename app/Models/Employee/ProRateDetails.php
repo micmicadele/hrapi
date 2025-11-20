@@ -15,6 +15,8 @@ class ProRateDetails extends Model
         'headuid',
         'paymonth',
         'payyear',
+        'absences',
+        'suspensions',
         'lates',
         'nightdiff',
         'undertime',
