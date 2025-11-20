@@ -28,7 +28,7 @@
 
         .bg {
             /* The image used */
-            background-image: url("cert-bg.png");
+            /* background-image: url("cert-bg.png"); */
             /* Full height */
             height: 100%;
 
@@ -99,6 +99,46 @@
             width: auto;
             height: auto;
         }
+
+        /* Tree structure styles */
+        .org-tree-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+            width: 100%;
+        }
+
+        .team-container {
+            border: 2px solid #03b6fc;
+            border-radius: 15px;
+            padding: 20px;
+            background-color: #f9f9f9;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            margin: 10px;
+        }
+
+        .supervisor-section {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #03b6fc;
+        }
+
+        .employee-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .employee-card {
+            text-align: center;
+            padding: 10px;
+            border-radius: 10px;
+            background-color: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
     </style>
 </head>
 
@@ -122,211 +162,330 @@
             <!-- header -->
             @include('OrgChart.component.header')
 
-            <div style="text-align: center; width: 275mm; padding: 5px; margin-top: 200px;">
+            <div style="text-align: center; width: 275mm; padding: 5px; margin-top: 140px;">
 
-                {{-- THIS IS INITIALIZATION --}}
+                {{-- BUILD HIERARCHICAL TREE STRUCTURE --}}
                 @php
-                    $prev_rank = '';
-                    $data_count = 0;
+                    // Build tree structure from flat data
+                    $orgTree = [];
+                    $employeeData = [];
+
+                    // First, create a lookup array for all employees
+                    foreach ($head['cols'] as $employee) {
+                        $employeeData[$employee['empid']] = $employee;
+                    }
+
+                    // Group employees by hierarchy level and supervisor
+                    $hierarchy = [];
+                    foreach ($head['cols'] as $employee) {
+                        $level = $employee['row'];
+                        $supervisor = $employee['col'];
+
+                        if (!isset($hierarchy[$level])) {
+                            $hierarchy[$level] = [];
+                        }
+                        if (!isset($hierarchy[$level][$supervisor])) {
+                            $hierarchy[$level][$supervisor] = [];
+                        }
+                        $hierarchy[$level][$supervisor][] = $employee;
+                    }
+
+                    // Sort levels
+                    ksort($hierarchy);
                 @endphp
 
-                <table width="100%" style="border-collapse: separate; border-spacing: 5px; margin-top:10px; ">
-                    @foreach ($rows as $row)
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 30px;">
+                    {{-- Render each hierarchy level --}}
+                    @php
+                        $previousLevelTitle = '';
+                        $isFirstLevel = true;
+                    @endphp
+
+                    @foreach ($hierarchy as $level => $supervisors)
                         @php
-                            // THIS WILL DIVIDE THE DATA INTO TWO PER ARRAY FOR PAGING PURPOSES
-                            $row_chunk = $row->row->toArray();
-
-                            if (count($row_chunk) > 2) {
-                                $data_chunk = array_chunk($row_chunk, 2);
-                            } else {
-                                $data_chunk = [$row_chunk];
-                            }
-
-                            // THIS WILL COUNT THE CHUNKED DATA THAT USE FOR DATA COUNTING PER PAGE
-                            $total_visor = count($data_chunk);
+                            $currentLevelTitle =
+                                collect($head['rows'])->where('row', $level)->first()['title'] ?? 'Level ' . $level;
                         @endphp
 
-                        {{-- STARTS TO PRINT THE DIVIDED CHUNK --}}
-                        @foreach ($data_chunk as $chunk)
-                            {{-- CUT THE PAGE PER CHUNK --}}
-                            @if ($data_count < $total_visor && !empty($prev_rank))
-                                @include('OrgChart.component.page-cut')
-                            @endif
+                        {{-- Add page break if level title changed and it's not the first level --}}
+                        @if (!$isFirstLevel && $currentLevelTitle !== $previousLevelTitle)
+                            <div style="page-break-before: always;"></div>
+                        @endif
 
-                            {{-- CHECK IF PREVRANK IF EMPTY, THEN ASSIGN NEW RANK --}}
-                            @if (empty($prev_rank))
-                                @php $prev_rank = $ranks[$row->level]; @endphp
-                            @endif
+                        <div style="width: 100%; margin-bottom: 40px;">
+                            {{-- Level Title --}}
+                            <div style="text-align: center; margin-bottom: 20px;">
+                                <h3
+                                    style="font-family: 'Courier New', Courier, monospace; font-size: 1.2em; margin: 0; padding: 10px; background-color: #f0f0f0; border-radius: 5px;">
+                                    {{ $currentLevelTitle }}
+                                </h3>
+                            </div>
 
-                            {{-- INC.  --}}
-                            @php $data_count++; @endphp
+                            {{-- Display supervisors and their teams --}}
+                            <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 30px;">
+                                @foreach ($supervisors as $supervisorId => $employees)
+                                    <div
+                                        style="border: 2px solid #03b6fc; border-radius: 15px; padding: 20px; background-color: #f9f9f9; min-width: 300px; max-width: 500px;">
 
-                            @if ($data_count >= $total_visor)
-                                @php $data_count = 0 @endphp
-                            @endif
-
-                            <!-- Rank Title -->
-                            <tr>
-                                <th colspan="2" style="text-align: center; padding: 10px;">
-                                    <b style="font-size: 1.2em; font-family: 'Courier New', Courier, monospace;">
-                                        {{ $ranks[$row->level] }}
-                                    </b>
-                                </th>
-                            </tr>
-
-                            <!-- Supervisors  -->
-                            <tr>
-                                @foreach ($chunk as $visor)
-                                    <td style="padding: 5px; text-align: center;"
-                                        colspan="{{ count($chunk) == 1 ? '2' : '1' }}">
-                                        <div>
-                                            <img src="{{ $visor['img_visor'] ?? 'placeholder.png' }}"
-                                                alt="{{ $visor['Supervisor'] }}" height="50" width="50"
-                                                style="border-radius: 50%; object-fit: cover; margin-bottom: 10px;" />
-                                        </div>
-                                    </td>
-                                @endforeach
-                            </tr>
-
-                            <!-- Team Members  -->
-                            <tr>
-                                @foreach ($chunk as $visor)
-                                    {{-- @if (count($visor['under']) < 5)
-                                        @foreach ($visor['under'] as $under)
-                                            <td style="padding: 5px; text-align: center;"
-                                                colspan="{{ count($chunk) == 1 ? '2' : '1' }}">
-                                                <div style="margin-bottom: 5px;">
-                                                    <img src="{{ $under['img_src'] ?? 'placeholder.png' }}"
-                                                        alt="Team Member Image" height="75" width="75"
-                                                        style="border-radius: 50%; object-fit: cover; display: block; margin: 0 auto;" />
-                                                    <div style="font-size: 0.6em; color: #53dd57; font-weight: bold;">
-                                                        {{ $under['name'] }}
-                                                    </div>
-                                                    <div class="chip" style="font-size: 0.5em; color: white;">
-                                                        {{ $under['position'] }}
-                                                    </div>
+                                        {{-- Show supervisor info if exists --}}
+                                        @if (isset($employeeData[$supervisorId]))
+                                            @php $supervisor = $employeeData[$supervisorId]; @endphp
+                                            <div
+                                                style="text-align: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #03b6fc;">
+                                                <div style="margin-bottom: 10px;">
+                                                    <img src="{{ 'placeholder.png' }}" alt="{{ $supervisor['Name'] }}"
+                                                        height="80" width="80"
+                                                        style="border-radius: 50%; object-fit: cover; border: 3px solid #03b6fc;" />
                                                 </div>
-                                            </td>
-                                        @endforeach
-                                    @else --}}
-                                    @if (count($visor['under']) < 10)
-                                        @php $under_counter = 0; @endphp
-                                        <td style="padding: 5px; vertical-align: top;"
-                                            colspan="{{ count($chunk) == 1 ? '2' : '1' }}">
-                                            <table width="100%" style="top: 0; position:relative;">
-                                                @php $under_counter = 0; @endphp
-                                                @foreach ($visor['under'] as $under)
-                                                    @if ($under_counter % 3 == 0)
-                                                        <tr>
-                                                    @endif
+                                                <div
+                                                    style="font-size: 0.8em; font-weight: bold; color: #333; margin-bottom: 5px;">
+                                                    {{ $supervisor['Name'] }}
+                                                </div>
+                                                <div class="chip"
+                                                    style="font-size: 0.7em; color: white; margin-bottom: 5px;">
+                                                    {{ $supervisor['Position'] }}
+                                                </div>
+                                                @if ($supervisor['job_classification'])
+                                                    <div style="font-size: 0.6em; color: red; font-weight: bold;">
+                                                        ({{ $supervisor['job_classification'] }})
+                                                    </div>
+                                                @endif
+                                            </div>
+                                        @endif
 
-                                                    <td style="padding: 5px; text-align: center;">
-                                                        <div style="margin-bottom: 5px;">
-                                                            <img src="{{ $under['img_src'] ?? 'placeholder.png' }}"
-                                                                alt="Team Member Image" height="60" width="60"
-                                                                style="border-radius: 50%; object-fit: cover; display: block; margin: 0 auto;" />
-                                                            <div
-                                                                style="font-size: 0.6em; color: #53dd57; font-weight: bold;">
-                                                                {{ $under['name'] }}
-                                                            </div>
+                                        {{-- Show team members in vertical columns with dynamic sizing --}}
+                                        @php
+                                            // Group employees by job classification
+                                            $employeesByClassification = [];
+                                            foreach ($employees as $employee) {
+                                                $classification = $employee['job_classification'] ?? 'Unclassified';
+                                                if (!isset($employeesByClassification[$classification])) {
+                                                    $employeesByClassification[$classification] = [];
+                                                }
+                                                $employeesByClassification[$classification][] = $employee;
+                                            }
+                                            // Sort classifications
+                                            ksort($employeesByClassification);
 
+                                            // Set maximum rows to 5
+                                            $maxRows = 5;
+
+                                            // Determine sizing based on employee counts
+                                            $totalEmployees = array_sum(array_map('count', $employeesByClassification));
+                                            $avgEmployeesPerClass = $totalEmployees / count($employeesByClassification);
+                                        @endphp
+
+                                        {{-- Create table with dynamic sizing based on employee count --}}
+                                        <table style="width: 100%; border-collapse: collapse; margin-top: 8px;">
+                                            {{-- Header row with job classifications --}}
+                                            <thead>
+                                                <tr>
+                                                    @foreach ($employeesByClassification as $classification => $classEmployees)
+                                                        @php
+                                                            $employeeCount = count($classEmployees);
+                                                            // Dynamic sizing based on employee count
+                                                            if ($employeeCount < 3) {
+                                                                $headerPadding = '3px';
+                                                                $headerFont = '0.5em';
+                                                                $countFont = '0.4em';
+                                                            } elseif ($employeeCount == 5) {
+                                                                $headerPadding = '6px';
+                                                                $headerFont = '0.7em';
+                                                                $countFont = '0.6em';
+                                                            } else {
+                                                                $headerPadding = '4px';
+                                                                $headerFont = '0.6em';
+                                                                $countFont = '0.5em';
+                                                            }
+                                                        @endphp
+                                                        <th
+                                                            style="border: 2px solid #03b6fc; background-color: #03b6fc; color: white; padding: {{ $headerPadding }}; text-align: center; font-size: {{ $headerFont }}; font-weight: bold; vertical-align: middle; width: {{ 100 / count($employeesByClassification) }}%;">
+                                                            {{ $classification }}
+                                                            <br>
+                                                            <span
+                                                                style="font-size: {{ $countFont }}; font-weight: normal;">({{ $employeeCount }})</span>
+                                                        </th>
+                                                    @endforeach
+                                                </tr>
+                                            </thead>
+
+                                            {{-- Body rows with employees stacked vertically (max 5 rows) --}}
+                                            <tbody>
+                                                @for ($row = 0; $row < $maxRows; $row++)
+                                                    <tr>
+                                                        @foreach ($employeesByClassification as $classification => $classEmployees)
                                                             @php
-                                                                $length = strlen($under['position']);
+                                                                $employeeCount = count($classEmployees);
+                                                                // Enhanced dynamic sizing for optimal print layout
+                                                                if ($employeeCount == 1) {
+                                                                    // Single employee - compact but readable
+                                                                    $cellPadding = '3px';
+                                                                    $photoSize = 28;
+                                                                    $nameFont = '0.38em';
+                                                                    $posFont = '0.28em';
+                                                                    $nameMB = '2px';
+                                                                    $photoMB = '2px';
+                                                                    $chipPadding = '2px 3px';
+                                                                    $emptyHeight = '45px';
+                                                                    $charLimit = 16;
+                                                                } elseif ($employeeCount == 2) {
+                                                                    // Two employees - balanced spacing
+                                                                    $cellPadding = '4px';
+                                                                    $photoSize = 30;
+                                                                    $nameFont = '0.4em';
+                                                                    $posFont = '0.3em';
+                                                                    $nameMB = '3px';
+                                                                    $photoMB = '3px';
+                                                                    $chipPadding = '2px 3px';
+                                                                    $emptyHeight = '48px';
+                                                                    $charLimit = 17;
+                                                                } elseif ($employeeCount == 3) {
+                                                                    // Three employees - optimal for print without too much empty space
+                                                                    $cellPadding = '4px';
+                                                                    $photoSize = 32;
+                                                                    $nameFont = '0.42em';
+                                                                    $posFont = '0.32em';
+                                                                    $nameMB = '3px';
+                                                                    $photoMB = '3px';
+                                                                    $chipPadding = '3px 4px';
+                                                                    $emptyHeight = '52px';
+                                                                    $charLimit = 18;
+                                                                } elseif ($employeeCount == 4) {
+                                                                    // Four employees - slightly more compact to prevent overcrowding
+                                                                    $cellPadding = '5px';
+                                                                    $photoSize = 33;
+                                                                    $nameFont = '0.43em';
+                                                                    $posFont = '0.33em';
+                                                                    $nameMB = '3px';
+                                                                    $photoMB = '3px';
+                                                                    $chipPadding = '3px 4px';
+                                                                    $emptyHeight = '55px';
+                                                                    $charLimit = 19;
+                                                                } elseif ($employeeCount == 5) {
+                                                                    // Five employees - maximum efficiency, no empty space
+                                                                    $cellPadding = '5px';
+                                                                    $photoSize = 34;
+                                                                    $nameFont = '0.44em';
+                                                                    $posFont = '0.34em';
+                                                                    $nameMB = '4px';
+                                                                    $photoMB = '4px';
+                                                                    $chipPadding = '3px 4px';
+                                                                    $emptyHeight = '58px';
+                                                                    $charLimit = 20;
+                                                                } else {
+                                                                    // More than 5 employees - very compact
+                                                                    $cellPadding = '3px';
+                                                                    $photoSize = 26;
+                                                                    $nameFont = '0.36em';
+                                                                    $posFont = '0.26em';
+                                                                    $nameMB = '2px';
+                                                                    $photoMB = '2px';
+                                                                    $chipPadding = '2px 3px';
+                                                                    $emptyHeight = '42px';
+                                                                    $charLimit = 15;
+                                                                }
                                                             @endphp
+                                                            <td
+                                                                style="border: 1px solid #03b6fc; padding: {{ $cellPadding }}; text-align: center; vertical-align: top; background-color: white;">
+                                                                @if (isset($classEmployees[$row]))
+                                                                    @php $employee = $classEmployees[$row]; @endphp
 
-                                                            <div class="chip"
-                                                                style="font-size: 0.5em; color: white; padding:4px;">
-                                                                @php
-                                                                    $max_length =
-                                                                        $length > 35 ? 25 : ($length > 25 ? 25 : 100);
+                                                                    {{-- Employee photo --}}
+                                                                    <div style="margin-bottom: {{ $photoMB }};">
+                                                                        <img src="{{ 'placeholder.png' }}"
+                                                                            alt="{{ $employee['Name'] }}"
+                                                                            height="{{ $photoSize }}"
+                                                                            width="{{ $photoSize }}"
+                                                                            style="border-radius: 50%; object-fit: cover; border: 1px solid #03b6fc;" />
+                                                                    </div>
 
-                                                                    $position_lines = wordwrap(
-                                                                        $under['position'],
-                                                                        $max_length,
-                                                                        "\n",
-                                                                    );
-                                                                @endphp
-                                                                {!! nl2br(e($position_lines)) !!}
-                                                                @if ($under['job_classification'])
-                                                                    <br />
-                                                                    <span style="color: red;">
-                                                                        ({!! $under['job_classification'] !!})
-                                                                    </span>
+                                                                    {{-- Employee name --}}
+                                                                    <div
+                                                                        style="font-size: {{ $nameFont }}; font-weight: bold; color: #333; margin-bottom: {{ $nameMB }}; min-height: 1.2em; display: flex; align-items: center; justify-content: center; word-wrap: break-word; overflow-wrap: break-word; line-height: 1.0;">
+                                                                        {{ $employee['Name'] }}
+                                                                    </div>
+
+                                                                    {{-- Employee position --}}
+                                                                    @php
+                                                                        // Smart word wrapping - keep words together, cut if too long overall
+                                                                        $position = $employee['Position'];
+
+                                                                        // If position fits in one line, keep it as is
+                                                                        if (strlen($position) <= $charLimit) {
+                                                                            $positionLines = $position;
+                                                                        } else {
+                                                                            // Position is too long, try to fit words together first
+                                                                            $words = explode(' ', $position);
+                                                                            $lines = [];
+                                                                            $currentLine = '';
+
+                                                                            foreach ($words as $word) {
+                                                                                $testLine = empty($currentLine)
+                                                                                    ? $word
+                                                                                    : $currentLine . ' ' . $word;
+
+                                                                                // If adding this word fits within the limit
+                                                                                if (strlen($testLine) <= $charLimit) {
+                                                                                    $currentLine = $testLine;
+                                                                                } else {
+                                                                                    // Current line is full, save it and start new line
+                                                                                    if (!empty($currentLine)) {
+                                                                                        $lines[] = $currentLine;
+                                                                                        $currentLine = $word;
+                                                                                    } else {
+                                                                                        // Single word is too long, we need to cut it
+                                                                                        $lines[] = substr(
+                                                                                            $word,
+                                                                                            0,
+                                                                                            $charLimit,
+                                                                                        );
+                                                                                        $remaining = substr(
+                                                                                            $word,
+                                                                                            $charLimit,
+                                                                                        );
+                                                                                        $currentLine = $remaining;
+                                                                                    }
+                                                                                }
+                                                                            }
+
+                                                                            // Add the last line if not empty
+                                                                            if (!empty($currentLine)) {
+                                                                                $lines[] = $currentLine;
+                                                                            }
+
+                                                                            $positionLines = implode("\n", $lines);
+                                                                        }
+                                                                    @endphp
+
+                                                                    <div class="chip"
+                                                                        style="font-size: {{ $posFont }}; color: white; padding: {{ $chipPadding }}; margin-bottom: 1px; min-height: 1.2em; display: flex; align-items: center; justify-content: center; word-wrap: break-word; overflow-wrap: break-word; line-height: 1.0;">
+                                                                        {!! nl2br(e($positionLines)) !!}
+                                                                    </div>
+                                                                @else
+                                                                    {{-- Empty cell with dynamic height --}}
+                                                                    <div style="height: {{ $emptyHeight }};"></div>
                                                                 @endif
-                                                            </div>
-
-                                                        </div>
-                                                    </td>
-
-                                                    @php $under_counter++; @endphp
-
-                                                    @if ($under_counter % 3 == 0)
-                                                    @endif
-                                                @endforeach
-
-                                                @if ($under_counter % 3 != 0)
-                                                @endif
-                                            </table>
-                                        </td>
-                                    @else
-                                        @php $under_counter = 0; @endphp
-                                        <td style="vertical-align: top;" colspan="{{ count($chunk) == 1 ? '2' : '1' }}">
-                                            <table width="100%" height="100%">
-                                                @php $under_counter = 0; @endphp
-                                                @foreach ($visor['under'] as $under)
-                                                    @if ($under_counter % 4 == 0)
-                                                        <tr>
-                                                    @endif
-
-                                                    <td style="padding: 5px; text-align: center;">
-                                                        <div style="margin-bottom: 5px;">
-                                                            <img src="{{ $under['img_src'] ?? 'placeholder.png' }}"
-                                                                alt="Team Member Image" height="40" width="40"
-                                                                style="border-radius: 50%; object-fit: cover; display: block; margin: 0 auto;" />
-                                                            <div
-                                                                style="font-size: 0.5em; color: #53dd57; font-weight: bold;">
-                                                                {{ $under['name'] }}
-                                                            </div>
-
-                                                            @php
-                                                                $length = strlen($under['position']);
-                                                            @endphp
-
-                                                            <div class="{{ $length > 22 ? 'chip2' : 'chip1' }}"
-                                                                style="font-size: 0.5em; color: white; padding:4px;">
-                                                                @php
-                                                                    $max_length = $length > 22 ? 22 : 100;
-
-                                                                    $position_lines = wordwrap(
-                                                                        $under['position'],
-                                                                        $max_length,
-                                                                        "\n",
-                                                                    );
-                                                                @endphp
-                                                                {!! nl2br(e($position_lines)) !!} <span style="color: red;">
-                                                                    ({!! $under['job_classification'] !!})
-                                                                </span>
-                                                            </div>
-
-                                                        </div>
-                                                    </td>
-
-                                                    @php $under_counter++; @endphp
-
-                                                    @if ($under_counter % 4 == 0)
-                                                    @endif
-                                                @endforeach
-
-                                                @if ($under_counter % 4 != 0)
-                                                @endif
-                                            </table>
-                                        </td>
-                                    @endif
+                                                            </td>
+                                                        @endforeach
+                                                    </tr>
+                                                @endfor
+                                            </tbody>
+                                        </table> {{-- Team count --}}
+                                        <div
+                                            style="text-align: center; margin-top: 15px; font-size: 0.7em; color: #666;">
+                                            Total Team Members: {{ count($employees) }}
+                                        </div>
+                                    </div>
                                 @endforeach
-                            </tr>
-                        @endforeach
+                            </div>
+                        </div>
+
+                        @php
+                            $previousLevelTitle = $currentLevelTitle;
+                            $isFirstLevel = false;
+                        @endphp
                     @endforeach
-                </table>
+                </div>
             </div>
         </div>
     </page>
