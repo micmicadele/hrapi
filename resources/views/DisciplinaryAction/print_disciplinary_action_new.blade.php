@@ -65,6 +65,11 @@ header('Content-Type: text/html; charset=ISO-8859-1');
             "\r" => '<br/>',
         ];
 
+        // Replace peso symbol with P
+        $description = str_replace('₱', 'P', $description);
+        // make font-size consistent
+        $description = preg_replace('/font-size:\s*[\d.]+/', 'font-size: 13', $description);
+
         return str_replace(array_keys($replacements), array_values($replacements), trim($description));
     }
 @endphp
@@ -178,11 +183,15 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                     <p style="padding-left: 2mm; text-indent: 5mm; text-align: justify;">
                         {!! formatDescriptionForBlade($head->description) !!}
                     </p>
+                </td>
             </tr>
+
             @php
                 $broken_page_from_first = false;
             @endphp
-            @if (mb_strlen($head->description) >= 8000)
+
+            {{-- lower the count of characters to 2000 to trigger page break --}}
+            @if (mb_strlen($head->description) >= 2000)
                 @php
                     $broken_page_from_first = true;
                 @endphp
@@ -196,6 +205,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
         </div>
         <table width="100%" style="border: 1px dotted black;">
             @endif
+
             <tr>
                 <td width='40mm' height='15' style="text-align:left; font-size:13px; font-weight:bold;">
                     Violation </td>
@@ -206,7 +216,6 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                 </td>
             </tr>
 
-
             <tr>
                 <td width='40mm' height='15' style="text-align:left; font-size:13px; font-weight:bold;">Penalty
                 </td>
@@ -216,7 +225,6 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                     {{ $head->penalty }}
                 </td>
             </tr>
-
 
             <tr>
                 <td width='40mm' height='15' style="text-align:left; font-size:13px; font-weight:bold;">
@@ -281,7 +289,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                         <p style="padding-left: 2mm; text-indent: 5mm; text-align: justify;">
                             {!! formatDescriptionForBlade($second_violation->description) !!}
                         </p>
-
+                    </td>
                 </tr>
 
                 <tr>
