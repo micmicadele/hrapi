@@ -463,7 +463,11 @@ class ThirteenthMonthAttendance extends Controller
 
                     $processedDTR = $attendance_summary->getDTRrecords($employee_id, $date_periods, $sum_val, $employee_details, false);
 
-                    return $processedDTR;
+                    if (!isset($processedDTR['bereavement_leave'])) {
+
+                        return $processedDTR;
+                    }
+
                     // //cut off and employee details
                     $final_data = [
                         'EmpID' => $employee_id,
