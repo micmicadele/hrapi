@@ -383,6 +383,10 @@ class AttendanceSummaryCtrl extends Controller
                             if (trim($data->Branch) == trim($employee_details->division) || $data->Branch == null) {
                                 $holiday_type = trim($data->HolType);
 
+                                if ($sus > 0) {
+                                    continue;
+                                }
+
                                 if ($holiday_type == "Legal") {
                                     $legal_holiday += 1;
                                 } elseif ($holiday_type == "Special") {

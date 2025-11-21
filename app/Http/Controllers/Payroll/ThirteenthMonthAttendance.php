@@ -331,6 +331,8 @@ class ThirteenthMonthAttendance extends Controller
     {
         set_time_limit(0);
 
+        $attendance_summary = new AttendanceSummaryCtrl();
+
         //assume 2 pay_months where 1 is start of month and other is last day of month
         $start_period = new DateTime($request->pay_from);
         $start_period->modify('first day of this month');
@@ -353,26 +355,36 @@ class ThirteenthMonthAttendance extends Controller
                 $pay_month_name = date('F', strtotime($dt->format("Y-m-d")));
                 $year = date('Y', strtotime($dt->format("Y-m-d")));
 
+                $pay_month_name = date('F', strtotime($dt->format("Y-m-d")));
+                $year = date('Y', strtotime($dt->format("Y-m-d")));
+                $date_periods = $this->dateRangeHandler($dt->format("Y-m-d"));
+
+                $total_days_of_month = date('t', strtotime($date_periods->start_period));
+
                 //fetch finalized data from tk to extract attendance summary
-                $emp_included = AttendanceSummary::selectRaw("
-                    tSummOfAttendance.empid,
-                    tSummOfAttendance.division,
-                    tEmployee.PayFreq,
-                    (tSummOfAttendance.days_work + tSummOfAttendance.official_business + tSummOfAttendance.work_from_home + tSummOfAttendance.unrendered_LH + tSummOfAttendance.rendered_LH) as total_dw,
-                    tSummOfAttendance.absent,
-                    tSummOfAttendance.suspension,
-                    tSummOfAttendance.vacation_leave,
-                    tSummOfAttendance.emergency_leave,
-                    tSummOfAttendance.sick_leave,
-                    tSummOfAttendance.bereavement_leave,
-                    tSummOfAttendance.maternity_leave,
-                    tSummOfAttendance.paternity_leave
-                    ")
-                    ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSummOfAttendance.EmpID')
-                    ->where('pmonth', '=', $real_pay_month)
-                    ->where('pyear', '=', $real_pay_year)
-                    ->orderBy('tEmployee.Wname', 'asc')
+                $emp_included = DTRFinal::select('DtrFinal.empid', 'tEmployee.PayFreq', 'tEmployee.PayCo', 'tEmployee.dHired', 'tEmployee.division', 'tEmployee.TimeID', 'zxbsamt.bsamt')
+                    ->join('tEmployee', 'tEmployee.EmpID', '=', 'DtrFinal.empid')
+                    ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee.EmpID')
+                    ->where('tEmployee.PayFreq', '=', $request->PayFreq)
+                    ->where('tEmployee.eRem', '=', 'Active')
+                    ->whereBetween('DtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
+                    ->where('tEmployee.EmpID', '<', 4000)
+                    ->distinct('DtrFinal.empid')
+                    ->orderBy('DtrFinal.empid', 'asc')
                     ->get();
+
+                if (count($emp_included) == 0) {
+                    $emp_included = TempDTRFinal::select('tempDtrFinal.empid', 'tEmployee.PayFreq', 'tEmployee.PayCo', 'tEmployee.dHired', 'tEmployee.division', 'tEmployee.TimeID', 'zxbsamt.bsamt')
+                        ->join('tEmployee', 'tEmployee.EmpID', '=', 'tempDtrFinal.empid')
+                        ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee.EmpID')
+                        ->where('tEmployee.PayFreq', '=', $request->PayFreq)
+                        ->where('tEmployee.eRem', '=', 'Active')
+                        ->whereBetween('tempDtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
+                        ->where('tEmployee.EmpID', '<', 4000)
+                        ->distinct('tempDtrFinal.empid')
+                        ->orderBy('tempDtrFinal.empid', 'asc')
+                        ->get();
+                }
 
                 //empty data
                 if (count($emp_included) <= 0) {
@@ -385,12 +397,54 @@ class ThirteenthMonthAttendance extends Controller
                     $employee_id = trim($emp->empid);
                     $division = trim($emp->division);
 
-                    AttendanceSummaryThirtheent::where('pay_month', '=', $pay_month_name)
-                        ->where('crediting_year', '=', $crediting_year)
-                        ->where('EmpID', '=', $employee_id)
-                        ->delete();
+                    $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh
+                    FROM DTRFinal
+                    WHERE empid = ?
+                    AND trdate BETWEEN ? AND ?) as unique_entries"))
+                        ->select(
+                            DB::raw("SUM(wsus) as sum_wsus"),
+                            DB::raw("SUM(ob) as sum_ob"),
+                            DB::raw("SUM(sus) as sum_sus"),
+                            DB::raw("SUM(absent) as sum_absent"),
+                            DB::raw("SUM(hol) as sum_hol"),
+                            DB::raw("SUM(el) as sum_el"),
+                            DB::raw("SUM(vl) as sum_vl"),
+                            DB::raw("SUM(sl) as sum_sl"),
+                            DB::raw("SUM(bl) as sum_bl"),
+                            DB::raw("SUM(pl) as sum_pl"),
+                            DB::raw("SUM(ml) as sum_ml"),
+                            DB::raw("SUM(wfh) as sum_wfh")
+                        )
+                        ->setBindings([$employee_id, $date_periods->start_period, $date_periods->end_period])
+                        ->first();
 
-                    //cut off and employee details
+                    if (empty($sum_val)) {
+                        $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh
+                        FROM tempDTRFinal
+                        WHERE empid = ?
+                        AND trdate BETWEEN ? AND ?) as unique_entries"))
+                            ->select(
+                                DB::raw("SUM(wsus) as sum_wsus"),
+                                DB::raw("SUM(ob) as sum_ob"),
+                                DB::raw("SUM(sus) as sum_sus"),
+                                DB::raw("SUM(absent) as sum_absent"),
+                                DB::raw("SUM(hol) as sum_hol"),
+                                DB::raw("SUM(el) as sum_el"),
+                                DB::raw("SUM(vl) as sum_vl"),
+                                DB::raw("SUM(sl) as sum_sl"),
+                                DB::raw("SUM(bl) as sum_bl"),
+                                DB::raw("SUM(pl) as sum_pl"),
+                                DB::raw("SUM(ml) as sum_ml"),
+                                DB::raw("SUM(wfh) as sum_wfh")
+                            )
+                            ->setBindings([$employee_id, $date_periods->start_period, $date_periods->end_period])
+                            ->first();
+                    }
+
+                    $processedDTR = $attendance_summary->getDTRrecords($employee_id, $date_periods, $sum_val, $emp, false);
+
+
+                    // //cut off and employee details
                     $final_data = [
                         'EmpID' => $employee_id,
                         'division' => $division,
@@ -398,17 +452,22 @@ class ThirteenthMonthAttendance extends Controller
                         'crediting_year' => $crediting_year,
                         'pay_year' => $year,
                         'pay_month' => $pay_month_name,
-                        'days_worked' =>  $emp->total_dw >= 0 ? $emp->total_dw : 0,
-                        'absences' =>  $emp->absent ? $emp->absent : 0,
-                        'suspensions' =>  $emp->suspension ? $emp->suspension : 0,
-                        'vacation_leave' =>  $emp->vacation_leave ? $emp->vacation_leave : 0,
-                        'sick_leave' =>  $emp->sick_leave ? $emp->sick_leave : 0,
-                        'paternity_leave' => $emp->paternity_leave ? $emp->paternity_leave : 0,
-                        'maternity_leave' => $emp->maternity_leave ? $emp->maternity_leave : 0,
-                        'bereavement_leave' =>  $emp->bereavement_leave ? $emp->bereavement_leave : 0,
-                        'emergency_leave' =>  $emp->emergency_leave ? $emp->emergency_leave : 0,
+                        'days_worked' =>  $processedDTR['days_work'] >= 0 ? ($processedDTR['days_work'] + $processedDTR['official_business'] + $processedDTR['rendered_LH'] + $processedDTR['unrendered_LH']) : 0,
+                        'absences' =>  $processedDTR['absent'] ? $processedDTR['absent'] : 0,
+                        'suspensions' =>  $processedDTR['suspension'] ? $processedDTR['suspension'] : 0,
+                        'vacation_leave' =>  $processedDTR['vacation_leave'] ? $processedDTR['vacation_leave'] : 0,
+                        'sick_leave' =>  $processedDTR['sick_leave'] ? $processedDTR['sick_leave'] : 0,
+                        'paternity_leave' => $processedDTR['paternity_leave'] ? $processedDTR['paternity_leave'] : 0,
+                        'maternity_leave' => $processedDTR['maternity_leave'] ? $processedDTR['maternity_leave'] : 0,
+                        'bereavement_leave' =>  $processedDTR['bereavement_leave'] ? $processedDTR['bereavement_leave '] : 0,
+                        'emergency_leave' =>  $processedDTR['emergency_leave'] ? $processedDTR['emergency_leave'] : 0,
                         'updated_by' => 'MIS AUTO 2025-11-12 2PM',
                     ];
+
+                    AttendanceSummaryThirtheent::where('pay_month', '=', $pay_month_name)
+                        ->where('crediting_year', '=', $crediting_year)
+                        ->where('EmpID', '=', $employee_id)
+                        ->delete();
 
                     $attendance = AttendanceSummaryThirtheent::where('pay_year', '=', $year)
                         ->where('pay_month', '=', $pay_month_name)
