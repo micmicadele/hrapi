@@ -409,61 +409,71 @@ class ThirteenthMonthAttendance extends Controller
                     $employee_id = trim($emp->empid);
                     $division = trim($emp->division);
 
-                    $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, late, nd, ut, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh
-                    FROM DTRFinal
-                    WHERE empid = ?
-                    AND trdate BETWEEN ? AND ?) as unique_entries"))
+                    $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, late, otcode, timeid, hol, nd, ut, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh
+                        FROM tempDTRFinal
+                        WHERE empid = ?
+                        AND trdate BETWEEN ? AND ?) as unique_entries"))
                         ->select(
-                            DB::raw("SUM(wsus) as sum_wsus"),
-                            DB::raw("SUM(ob) as sum_ob"),
-                            DB::raw("SUM(sus) as sum_sus"),
-                            DB::raw("SUM(late) as sum_late"),
-                            DB::raw("SUM(nd) as sum_nd"),
-                            DB::raw("SUM(ut) as sum_ut"),
-                            DB::raw("SUM(absent) as sum_absent"),
-                            DB::raw("SUM(hol) as sum_hol"),
-                            DB::raw("SUM(el) as sum_el"),
-                            DB::raw("SUM(vl) as sum_vl"),
-                            DB::raw("SUM(sl) as sum_sl"),
-                            DB::raw("SUM(bl) as sum_bl"),
-                            DB::raw("SUM(pl) as sum_pl"),
-                            DB::raw("SUM(ml) as sum_ml"),
-                            DB::raw("SUM(wfh) as sum_wfh")
+                            'empid',
+                            'trdate',
+                            'timeid',
+                            'otcode',
+                            'hol',
+                            'wsus',
+                            'ob',
+                            'late',
+                            'nd',
+                            'ut',
+                            'sus',
+                            'absent',
+                            'el',
+                            'vl',
+                            'sl',
+                            'bl',
+                            'pl',
+                            'ml',
+                            'wfh',
                         )
                         ->setBindings([$employee_id, $date_periods->start_period, $date_periods->end_period])
-                        ->first();
+                        ->orderBy('trdate', 'asc')
+                        ->get();
 
                     if (empty($sum_val)) {
-                        $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, late, nd, ut, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh
+                        $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, late, otcode, timeid, hol, nd, ut, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh
                         FROM tempDTRFinal
                         WHERE empid = ?
                         AND trdate BETWEEN ? AND ?) as unique_entries"))
                             ->select(
-                                DB::raw("SUM(wsus) as sum_wsus"),
-                                DB::raw("SUM(ob) as sum_ob"),
-                                DB::raw("SUM(sus) as sum_sus"),
-                                DB::raw("SUM(late) as sum_late"),
-                                DB::raw("SUM(nd) as sum_nd"),
-                                DB::raw("SUM(ut) as sum_ut"),
-                                DB::raw("SUM(absent) as sum_absent"),
-                                DB::raw("SUM(hol) as sum_hol"),
-                                DB::raw("SUM(el) as sum_el"),
-                                DB::raw("SUM(vl) as sum_vl"),
-                                DB::raw("SUM(sl) as sum_sl"),
-                                DB::raw("SUM(bl) as sum_bl"),
-                                DB::raw("SUM(pl) as sum_pl"),
-                                DB::raw("SUM(ml) as sum_ml"),
-                                DB::raw("SUM(wfh) as sum_wfh")
+                                'empid',
+                                'trdate',
+                                'timeid',
+                                'otcode',
+                                'hol',
+                                'wsus',
+                                'ob',
+                                'late',
+                                'nd',
+                                'ut',
+                                'sus',
+                                'absent',
+                                'el',
+                                'vl',
+                                'sl',
+                                'bl',
+                                'pl',
+                                'ml',
+                                'wfh',
                             )
                             ->setBindings([$employee_id, $date_periods->start_period, $date_periods->end_period])
-                            ->first();
+                            ->orderBy('trdate', 'asc')
+                            ->get();
                     }
 
                     $employee_details = (object) ['empid' => $employee_id, 'time_id' => $emp->TimeID, 'wname' => trim($emp->Wname), 'pay_freq' => trim($emp->PayFreq), 'pyear' => trim($year), 'pmonth' => trim($pay_month_name), 'total_days' => $total_days_of_month, 'division' => trim($division), 'month_number' => $monthInt, 'date_periods' => $date_periods];
 
                     $processedDTR = $attendance_summary->getDTRrecords($employee_id, $date_periods, $sum_val, $employee_details, false);
 
-                    // //cut off and employee details
+                    //cut off and employee details
                     $final_data = [
                         'EmpID' => $employee_id,
                         'division' => $division,
@@ -471,7 +481,7 @@ class ThirteenthMonthAttendance extends Controller
                         'crediting_year' => $crediting_year,
                         'pay_year' => $year,
                         'pay_month' => $pay_month_name,
-                        'days_worked' =>  $processedDTR['days_work'] >= 0 ? ($processedDTR['days_work'] + $processedDTR['official_business'] + $processedDTR['rendered_LH'] + $processedDTR['unrendered_LH']) : 0,
+                        'days_worked' =>  $processedDTR['days_work'] > 0 ? ($processedDTR['days_work'] + $processedDTR['official_business'] + $processedDTR['rendered_LH'] + $processedDTR['unrendered_LH']) : 0,
                         'absences' =>  $processedDTR['absent'] ? $processedDTR['absent'] : 0,
                         'suspensions' =>  $processedDTR['suspension'] ? $processedDTR['suspension'] : 0,
                         'vacation_leave' =>  $processedDTR['vacation_leave'] ? $processedDTR['vacation_leave'] : 0,
