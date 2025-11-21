@@ -18,6 +18,36 @@ use Illuminate\Support\Facades\Validator;
 
 class OrganizationalChartCtrl extends Controller
 {
+
+    protected $jobClassificationOrder = [
+        'm6' => 1,
+        'm5' => 2,
+        'm4' => 3,
+        'm3' => 4,
+        'm2' => 5,
+        'm1' => 6,
+        's5' => 7,
+        's4' => 8,
+        's3' => 9,
+        's2' => 10,
+        's1' => 11,
+        'a5' => 12,
+        'a4' => 13,
+        'a3' => 14,
+        'a2' => 15,
+        'a1' => 16,
+        'c4' => 17,
+        'c3' => 18,
+        'c2' => 19,
+        'c1' => 20,
+        'd5' => 21,
+        'd4' => 22,
+        'd3' => 23,
+        'd2' => 24,
+        'd1' => 25,
+    ];
+
+
     protected $rules = [
         'org_name' => ['required'],
         'Branches' => ['required'],
@@ -86,6 +116,7 @@ class OrganizationalChartCtrl extends Controller
 
     public function getOrganizationData($head_uid)
     {
+
         $head = OrgChartHead::where('status', '=', 0)
             ->where('head_uid', '=', $head_uid)
             ->first();
@@ -112,6 +143,34 @@ class OrganizationalChartCtrl extends Controller
                 ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee.EmpID')
                 ->where('tEmployee.eRem', '=', 'Active')
                 ->where('table_org_chart_cols.head_uid', '=', $head_uid)
+                ->orderByRaw("CASE 
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm6' THEN 1
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm5' THEN 2
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm4' THEN 3
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm3' THEN 4
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm2' THEN 5
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm1' THEN 6
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 's5' THEN 7
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 's4' THEN 8
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 's3' THEN 9
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 's2' THEN 10
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 's1' THEN 11
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'a5' THEN 12
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'a4' THEN 13
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'a3' THEN 14
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'a2' THEN 15
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'a1' THEN 16
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'c4' THEN 17
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'c3' THEN 18
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'c2' THEN 19
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'c1' THEN 20
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd5' THEN 21
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd4' THEN 22
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd3' THEN 23
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd2' THEN 24
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd1' THEN 25
+                    ELSE 999 
+                END")
                 ->orderBy('tEmployee.Wname', 'asc')
                 ->get();
 
@@ -264,6 +323,34 @@ class OrganizationalChartCtrl extends Controller
 
         $employees = $employee_data->orderBy('tEmployee.job_classification', 'asc')
             ->orderBy('tEmployee.Wname', 'asc')
+            ->orderBy("CASE
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm6' THEN 1
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm5' THEN 2
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm4' THEN 3
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm3' THEN 4
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm2' THEN 5
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm1' THEN 6
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 's5' THEN 7
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 's4' THEN 8
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 's3' THEN 9
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 's2' THEN 10
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 's1' THEN 11
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'a5' THEN 12
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'a4' THEN 13
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'a3' THEN 14
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'a2' THEN 15
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'a1' THEN 16
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'c4' THEN 17
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'c3' THEN 18
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'c2' THEN 19
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'c1' THEN 20
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd5' THEN 21
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd4' THEN 22
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd3' THEN 23
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd2' THEN 24
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd1' THEN 25
+                    ELSE 999
+                END")
             ->get();
 
         if (count($employees) == 0 || count($row_data) == 0) {
@@ -340,7 +427,82 @@ class OrganizationalChartCtrl extends Controller
 
 
         $pdf = Pdf::loadView('OrgChart.print-org-chart2', ['head' => $head, 'rows' => $row_data])->setPaper('letter', 'landscape');
-        return $pdf->stream('Organizational_Chart_' . $uid . '_pdf');
+        return $pdf->stream('Organizational_Chart_' . $uid . '.pdf');
+    }
+
+    public function printOrganizationalChart1($uid)
+    {
+        set_time_limit(0);
+        ini_set('memory_limit', '2G');
+
+        $head = OrgChartHead::where('status', '=', 0)
+            ->where('head_uid', '=', $uid)
+            ->first();
+
+        if (empty($head)) {
+            return response()->json(['message' => 'No Data Found, Failed to Print!'], 400);
+        }
+
+        $row_data = OrgChartRow::select('row', 'title')
+            ->where('head_uid', '=', $uid)
+            ->orderBy('row', 'asc')
+            ->get();
+
+        $employees = OrgChartCol::selectRaw(
+            "tEmployee.EmpID as empid,
+                CONCAT(RTRIM(tEmployee.Lname), ', ', RTRIM(tEmployee.Fname), ' ', LEFT(tEmployee.Mname,1), '.' ) as Name,
+                RTRIM(tEmployee.Positn) as Position,
+                table_org_chart_cols.col,
+                table_org_chart_cols.row,
+                RTRIM(tEmployee.job_classification) as job_classification,
+                (SELECT img_src from tEmployee where EmpID = tLBT_Users.Supervisor) as img_visor,
+                tEmployee.img_src"
+        )
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'table_org_chart_cols.employee_id')
+            ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee.EmpID')
+            ->where('tEmployee.eRem', '=', 'Active')
+            ->where('table_org_chart_cols.head_uid', '=', $uid)
+            ->orderByRaw("CASE 
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm6' THEN 1
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm5' THEN 2
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm4' THEN 3
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm3' THEN 4
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm2' THEN 5
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm1' THEN 6
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 's5' THEN 7
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 's4' THEN 8
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 's3' THEN 9
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 's2' THEN 10
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 's1' THEN 11
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'a5' THEN 12
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'a4' THEN 13
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'a3' THEN 14
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'a2' THEN 15
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'a1' THEN 16
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'c4' THEN 17
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'c3' THEN 18
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'c2' THEN 19
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'c1' THEN 20
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd5' THEN 21
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd4' THEN 22
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd3' THEN 23
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd2' THEN 24
+                    WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd1' THEN 25
+                    ELSE 999 
+                END")
+            ->orderBy('tEmployee.Wname', 'asc')
+            ->get();
+
+
+        $head->rows = $row_data;
+        $head->cols = $employees;
+
+
+        // return $head;
+
+        $pdf = Pdf::loadView('OrgChart.print-org-chart', ['head' => $head])
+            ->setPaper('letter', 'landscape');
+        return $pdf->stream("Organizational_Chart_{$uid}_pdf");
     }
 
     public function getEmployeesForSelection()
