@@ -409,7 +409,7 @@ class ThirteenthMonthAttendance extends Controller
                     $employee_id = trim($emp->empid);
                     $division = trim($emp->division);
 
-                    $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, late, otcode, timeid, hol, nd, ut, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh
+                    $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, late, otcode, timeid, nd, ut, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh
                         FROM tempDTRFinal
                         WHERE empid = ?
                         AND trdate BETWEEN ? AND ?) as unique_entries"))
@@ -439,7 +439,7 @@ class ThirteenthMonthAttendance extends Controller
                         ->get();
 
                     if (empty($sum_val)) {
-                        $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, late, otcode, timeid, hol, nd, ut, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh
+                        $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, late, otcode, timeid, nd, ut, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh
                         FROM tempDTRFinal
                         WHERE empid = ?
                         AND trdate BETWEEN ? AND ?) as unique_entries"))
