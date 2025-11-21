@@ -365,6 +365,7 @@ class ThirteenthMonthAttendance extends Controller
 
                 $pay_month_name = date('F', strtotime($dt->format("Y-m-d")));
                 $year = date('Y', strtotime($dt->format("Y-m-d")));
+                $monthInt = date('m', strtotime($dt->format("Y-m-d")));
 
                 $pay_month_name = date('F', strtotime($dt->format("Y-m-d")));
                 $year = date('Y', strtotime($dt->format("Y-m-d")));
@@ -373,7 +374,7 @@ class ThirteenthMonthAttendance extends Controller
                 $total_days_of_month = date('t', strtotime($date_periods->start_period));
 
                 //fetch finalized data from tk to extract attendance summary
-                $emp_included = DTRFinal::select('DtrFinal.empid', 'tEmployee.PayFreq', 'tEmployee.PayCo', 'tEmployee.dHired', 'tEmployee.division', 'tEmployee.TimeID', 'zxbsamt.bsamt')
+                $emp_included = DTRFinal::select('DtrFinal.empid', 'tEmployee.Wname', 'tEmployee.PayFreq', 'tEmployee.PayCo', 'tEmployee.dHired', 'tEmployee.division', 'tEmployee.TimeID', 'zxbsamt.bsamt')
                     ->join('tEmployee', 'tEmployee.EmpID', '=', 'DtrFinal.empid')
                     ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee.EmpID')
                     ->where('tEmployee.PayFreq', '=', $request->PayFreq)
@@ -385,7 +386,7 @@ class ThirteenthMonthAttendance extends Controller
                     ->get();
 
                 if (count($emp_included) == 0) {
-                    $emp_included = TempDTRFinal::select('tempDtrFinal.empid', 'tEmployee.PayFreq', 'tEmployee.PayCo', 'tEmployee.dHired', 'tEmployee.division', 'tEmployee.TimeID', 'zxbsamt.bsamt')
+                    $emp_included = TempDTRFinal::select('tempDtrFinal.empid', 'tEmployee.Wname', 'tEmployee.PayFreq', 'tEmployee.PayCo', 'tEmployee.dHired', 'tEmployee.division', 'tEmployee.TimeID', 'zxbsamt.bsamt')
                         ->join('tEmployee', 'tEmployee.EmpID', '=', 'tempDtrFinal.empid')
                         ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee.EmpID')
                         ->where('tEmployee.PayFreq', '=', $request->PayFreq)
@@ -458,7 +459,9 @@ class ThirteenthMonthAttendance extends Controller
                             ->first();
                     }
 
-                    $processedDTR = $attendance_summary->getDTRrecords($employee_id, $date_periods, $sum_val, $emp, false);
+                    $employee_details = (object) ['empid' => $employee_id, 'time_id' => $emp->TimeID, 'wname' => trim($emp->Wname), 'pay_freq' => trim($emp->PayFreq), 'pyear' => trim($year), 'pmonth' => trim($pay_month_name), 'total_days' => $total_days_of_month, 'division' => trim($division), 'month_number' => $monthInt, 'date_periods' => $date_periods];
+
+                    $processedDTR = $attendance_summary->getDTRrecords($employee_id, $date_periods, $sum_val, $employee_details, false);
                     return $processedDTR;
                     // //cut off and employee details
                     $final_data = [
