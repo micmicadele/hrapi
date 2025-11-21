@@ -402,6 +402,19 @@ class DisciplinaryActionCtrl extends Controller
         return response()->json($violations);
     }
 
+    private function dateRangeHandler($pay_year, $pay_month)
+    {
+        //define post data
+        $pay_year = (int) $pay_year;
+
+        //date range (start and end) on chosen month
+        $start_period = date('Y-m-01', strtotime($pay_year . '-' . $pay_month . '-' . '01'));
+        $end_period = date('Y-m-t', strtotime($start_period));
+
+        //return object
+        return (object) ['start_period' => $start_period, 'end_period' => $end_period];
+    }
+
     public function extractForDA(Request $request)
     {
         set_time_limit(0);
