@@ -408,7 +408,7 @@ class ThirteenthMonthAttendance extends Controller
                     $employee_id = trim($emp->empid);
                     $division = trim($emp->division);
 
-                    $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh
+                    $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, late, nd, ut, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh
                     FROM DTRFinal
                     WHERE empid = ?
                     AND trdate BETWEEN ? AND ?) as unique_entries"))
@@ -416,6 +416,9 @@ class ThirteenthMonthAttendance extends Controller
                             DB::raw("SUM(wsus) as sum_wsus"),
                             DB::raw("SUM(ob) as sum_ob"),
                             DB::raw("SUM(sus) as sum_sus"),
+                            DB::raw("SUM(late) as sum_late"),
+                            DB::raw("SUM(nd) as sum_nd"),
+                            DB::raw("SUM(ut) as sum_ut"),
                             DB::raw("SUM(absent) as sum_absent"),
                             DB::raw("SUM(hol) as sum_hol"),
                             DB::raw("SUM(el) as sum_el"),
@@ -430,7 +433,7 @@ class ThirteenthMonthAttendance extends Controller
                         ->first();
 
                     if (empty($sum_val)) {
-                        $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh
+                        $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, late, nd, ut, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh
                         FROM tempDTRFinal
                         WHERE empid = ?
                         AND trdate BETWEEN ? AND ?) as unique_entries"))
@@ -438,6 +441,9 @@ class ThirteenthMonthAttendance extends Controller
                                 DB::raw("SUM(wsus) as sum_wsus"),
                                 DB::raw("SUM(ob) as sum_ob"),
                                 DB::raw("SUM(sus) as sum_sus"),
+                                DB::raw("SUM(late) as sum_late"),
+                                DB::raw("SUM(nd) as sum_nd"),
+                                DB::raw("SUM(ut) as sum_ut"),
                                 DB::raw("SUM(absent) as sum_absent"),
                                 DB::raw("SUM(hol) as sum_hol"),
                                 DB::raw("SUM(el) as sum_el"),
