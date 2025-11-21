@@ -747,6 +747,7 @@ class ThirteenthMonthAttendance extends Controller
 
             //get rest day based on time id
             if ($absent <= 0.5) {
+
                 $time_schedule = TimeSchedLibrary::where('timeid', '=', $dtr->timeid)->first();
 
                 if (empty($time_schedule)) {
@@ -786,16 +787,18 @@ class ThirteenthMonthAttendance extends Controller
                     $total_rest_days++;
                 }
 
-
                 //HOLIDAY WORK
-                //if inside holiday, deduct ob,wfh,rd count
-                if ($is_holiday >= 1) {
+                //if inside holiday, deduct ob,wfh,rd,sus count
+                if ($is_holiday >= 1 && $sus <= 0) {
+
                     if ($ob > 0) {
                         $total_ob -= $ob;
                     }
+
                     if ($wfh > 0) {
                         $total_wfh -= $wfh;
                     }
+
                     if ($rest_days == $today) {
                         $total_rest_days -= 1;
                     }
@@ -821,7 +824,9 @@ class ThirteenthMonthAttendance extends Controller
                     }
                 } else {
                     //deduct total rest day if employee has ot today
-                    if ($rest_days == $today && ($ot_code == 2 || $ot_code == 4 || $ot_code == 5 || $ot_code == 8)) {
+                    if ($rest_days == $today && $sus > 0) {
+                        $total_rest_days = $total_rest_days;
+                    } elseif ($rest_days == $today && ($ot_code == 2 || $ot_code == 4 || $ot_code == 5 || $ot_code == 8)) {
                         //if ob is 0.5
                         if ($ob >= 0.5) {
                             $total_rest_days -= $ob;
@@ -831,19 +836,35 @@ class ThirteenthMonthAttendance extends Controller
                     } elseif ($rest_days == $today && $ob >= 0.5) {
                         $total_rest_days -= $ob;
                     }
+
+                    if ($ob >= 0.5 && $wfh >= 0.5) {
+                        if ($ob == 1 && $wfh == 1) {
+                            $total_ob -= 1;
+                        }
+
+                        if ($ob == 0.5 && $wfh == 0.5) {
+                            $total_ob -= 0.5;
+                        }
+                    }
                 }
             }
             //end loop
         }
 
-        $special_holiday -=  $ot_rendered['special_ot'];
-        $legal_holiday -=  $ot_rendered['legal_ot'];
+        $special_holiday -= $ot_rendered['special_ot'];
+        $legal_holiday -= $ot_rendered['legal_ot'];
 
-        $discreps = $sum_val->sum_absent +  $sum_val->sum_sus +  $total_rest_days
-            +  $sum_val->sum_vl + $sum_val->sum_el +  $sum_val->sum_sl  +  $sum_val->sum_bl +  $sum_val->sum_ml +
-            $sum_val->sum_pl + $special_holiday + $legal_holiday + $sum_val->sum_wsus +  $ot_rendered['special_ot']
-            +  $ot_rendered['legal_ot'] +  $ot_rendered['rd_ot'] +  $ot_rendered['rd_less_8_ot'] +  $ot_rendered['special_less_8_ot']
-            +  $ot_rendered['legal_less_8_ot'];
+        $less_8_discreps = 0;
+
+        //remove issue:
+        // if (trim($employee_details->pay_freq) == 'Semi-Monthly') {
+        //     $less_8_discreps = $ot_rendered['rd_less_8_ot'] + $ot_rendered['legal_less_8_ot']  + $ot_rendered['special_less_8_ot'];
+        // }
+
+        $discreps = $sum_val->sum_absent + $total_ob + $sum_val->sum_sus + $total_rest_days +
+            $sum_val->sum_vl + $sum_val->sum_el + $sum_val->sum_sl + $sum_val->sum_bl + $total_wfh + $sum_val->sum_ml +
+            $sum_val->sum_pl + $special_holiday + $legal_holiday + $ot_rendered['legal_ot'] + $ot_rendered['special_ot'] +
+            $ot_rendered['rd_ot'] + $less_8_discreps;
 
         //add up total days worked
         $total_days_worked = (float) $employee_details->total_days - (float) $discreps;
