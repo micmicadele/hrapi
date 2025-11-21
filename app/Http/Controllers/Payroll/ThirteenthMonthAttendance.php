@@ -463,11 +463,6 @@ class ThirteenthMonthAttendance extends Controller
 
                     $processedDTR = $attendance_summary->getDTRrecords($employee_id, $date_periods, $sum_val, $employee_details, false);
 
-                    if (!isset($processedDTR['bereavement_leave'])) {
-
-                        return $processedDTR;
-                    }
-
                     // //cut off and employee details
                     $final_data = [
                         'EmpID' => $employee_id,
@@ -483,7 +478,7 @@ class ThirteenthMonthAttendance extends Controller
                         'sick_leave' =>  $processedDTR['sick_leave'] ? $processedDTR['sick_leave'] : 0,
                         'paternity_leave' => $processedDTR['paternity_leave'] ? $processedDTR['paternity_leave'] : 0,
                         'maternity_leave' => $processedDTR['maternity_leave'] ? $processedDTR['maternity_leave'] : 0,
-                        'bereavement_leave' => $processedDTR['bereavement_leave'] ? $processedDTR['bereavement_leave '] : 0,
+                        'bereavement_leave' => $processedDTR['bereavement_leave'] ? $processedDTR['bereavement_leave'] : 0,
                         'emergency_leave' =>  $processedDTR['emergency_leave'] ? $processedDTR['emergency_leave'] : 0,
                         'updated_by' => 'MIS AUTO 2025-11-12 2PM',
                     ];
