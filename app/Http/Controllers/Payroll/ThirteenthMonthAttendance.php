@@ -327,6 +327,17 @@ class ThirteenthMonthAttendance extends Controller
         return response()->json(['message' => 'No Data'], 400);
     }
 
+    private function dateRangeHandler($date)
+    {
+        //define post data
+        //date range (start and end) on chosen month
+        $start_period = date('Y-m-01', strtotime($date));
+        $end_period = date('Y-m-t', strtotime($start_period));
+
+        //return object
+        return (object) ['start_period' => $start_period, 'end_period' => $end_period];
+    }
+
     public function extractionOfThirteenthMonth(Request $request)
     {
         set_time_limit(0);
