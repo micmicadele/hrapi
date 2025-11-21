@@ -378,6 +378,76 @@ class OrganizationalChartCtrl extends Controller
             ->orderBy('row', 'asc')
             ->get();
 
+        foreach ($row_data as &$value) {
+
+            $Level = $value->row;
+            $value->level = $Level;
+
+            //set
+            $employees = OrgChartCol::select(
+                DB::raw("table_org_chart_cols.col as Supervisor"),
+                DB::raw("(SELECT img_src from tEmployee where EmpID = table_org_chart_cols.col) as img_visor")
+            )
+                ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'table_org_chart_cols.col')
+                ->where('tEmployee.eRem', '=', 'Active')
+                ->where('table_org_chart_cols.row', '=', $Level)
+                ->where('table_org_chart_cols.head_uid', '=', $uid)
+                ->distinct('table_org_chart_cols.col')
+                ->get();
+
+            if ($Level == 1) {
+                foreach ($employees as &$ee) {
+                    $image = EmployeeInformation::select('img_src')
+                        ->where('EmpID', '=', 5)
+                        ->first();
+                    $ee->img_visor = $image->img_src;
+                }
+            }
+
+            $value->row = $employees;
+
+            foreach ($value->row as &$employees_under) {
+                $under = OrgChartCol::select(
+                    DB::raw("RTRIM(CONCAT(Lname, ', ', Fname, ' ', LEFT(Mname,1), '.')) as name"),
+                    DB::raw("RTRIM(tEmployee.Positn) as position"),
+                    DB::raw("RTRIM(tEmployee.job_classification) as job_classification"),
+                    "img_src",
+                )
+                    ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'table_org_chart_cols.employee_id')
+                    ->where('head_uid', '=', $uid)
+                    ->where('row', '=', $Level)
+                    ->where('col', '=', $employees_under->Supervisor)
+                    ->orderBy('tEmployee.job_classification', 'desc')
+                    ->orderBy('tEmployee.wname', 'asc')
+                    ->get();
+
+                $employees_under->under = $under;
+            }
+        }
+
+
+        $pdf = Pdf::loadView('OrgChart.print-org-chart2', ['head' => $head, 'rows' => $row_data])->setPaper('letter', 'landscape');
+        return $pdf->stream('Organizational_Chart_' . $uid . '.pdf');
+    }
+
+    public function printOrganizationalChart1($uid)
+    {
+        set_time_limit(0);
+        ini_set('memory_limit', '2G');
+
+        $head = OrgChartHead::where('status', '=', 0)
+            ->where('head_uid', '=', $uid)
+            ->first();
+
+        if (empty($head)) {
+            return response()->json(['message' => 'No Data Found, Failed to Print!'], 400);
+        }
+
+        $row_data = OrgChartRow::select('row', 'title')
+            ->where('head_uid', '=', $uid)
+            ->orderBy('row', 'asc')
+            ->get();
+
         $employees = OrgChartCol::selectRaw(
             "tEmployee.EmpID as empid,
                 CONCAT(RTRIM(tEmployee.Lname), ', ', RTRIM(tEmployee.Fname), ' ', LEFT(tEmployee.Mname,1), '.' ) as Name,
