@@ -462,7 +462,7 @@ class ThirteenthMonthAttendance extends Controller
                     $employee_details = (object) ['empid' => $employee_id, 'time_id' => $emp->TimeID, 'wname' => trim($emp->Wname), 'pay_freq' => trim($emp->PayFreq), 'pyear' => trim($year), 'pmonth' => trim($pay_month_name), 'total_days' => $total_days_of_month, 'division' => trim($division), 'month_number' => $monthInt, 'date_periods' => $date_periods];
 
                     $processedDTR = $attendance_summary->getDTRrecords($employee_id, $date_periods, $sum_val, $employee_details, false);
-                    return $processedDTR;
+
                     // //cut off and employee details
                     $final_data = [
                         'EmpID' => $employee_id,
