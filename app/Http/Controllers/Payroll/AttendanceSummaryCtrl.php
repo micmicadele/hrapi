@@ -182,52 +182,7 @@ class AttendanceSummaryCtrl extends Controller
     {
         $dtr_records = TempDTRFinal::where('empid', '=', $employee_id)
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
-            ->orderBy('trdate', 'asc')
-            ->get();
-
-        if (count($dtr_records) == 0) {
-            DTRFinal::select(
-                'empid',
-                'in1',
-                'out1',
-                'in2',
-                'out2',
-                'trdate',
-                'late',
-                'ut',
-                'otcode',
-                'ot',
-                'nd',
-                'absent',
-                'sl',
-                'el',
-                'vl',
-                'bl',
-                'pl',
-                'ml',
-                'ob',
-                'wfh',
-                'sus',
-                'timeid',
-                'hol',
-                'pmonth',
-                'pyear',
-                'Remarks',
-                'Excused',
-                'Notes',
-                'total_ot_hrs',
-                'holcode',
-                'holhours',
-                'wsus',
-                'slw',
-                'status'
-            )
-                ->where('empid', '=', $employee_id)
-                ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
-                ->orderBy('trdate', 'asc')
-                ->distinct()
-                ->get();
-        }
+            ->orderBy('trdate', 'asc')->get();
 
         $additional_data = $this->getDaysWorked($dtr_records, $sum_val, $employee_details, $date_periods, $is_new_hire);
 
