@@ -804,15 +804,11 @@ class ThirteenthMonthAttendance extends Controller
                     }
 
                     //check holiday type
-                    if (!empty($holiday)) {
+                    if (!empty($holiday) && $sus == 0) {
                         //loop through holidays and check if local or national
                         foreach ($holiday as $data) {
                             if (trim($data->Branch) == trim($employee_details->division) || $data->Branch == null) {
                                 $holiday_type = trim($data->HolType);
-
-                                if ($sus > 0) {
-                                    continue;
-                                }
 
                                 if ($holiday_type == "Legal") {
                                     $legal_holiday += 1;
@@ -876,10 +872,10 @@ class ThirteenthMonthAttendance extends Controller
             'crediting_year' => $employee_details->crediting_year,
             'pay_year' => $employee_details->pay_year,
             'pay_month' => $employee_details->pay_month,
-            'days_worked' =>  $total_days_worked >= 0 ? ($total_days_worked + $legal_holiday + $ot_rendered['legal_ot'] + $total_ob) : 0,
+            'days_worked' => ($total_days_worked + $legal_holiday + $ot_rendered['legal_ot'] + $total_ob),
             'absences' =>  $sum_val->sum_absent ? $sum_val->sum_absent : 0,
             'suspensions' =>  $sum_val->sum_sus ? $sum_val->sum_sus : 0,
-            'vacation_leave' =>  $sum_val->sum_vl || $sum_val->sum_el ? $sum_val->sum_vl + $sum_val->sum_el : 0,
+            'vacation_leave' =>  $sum_val->sum_vl ? $sum_val->sum_vl  : 0,
             'sick_leave' =>  $sum_val->sum_sl ? $sum_val->sum_sl : 0,
             'paternity_leave' => $sum_val->sum_pl ? $sum_val->sum_pl : 0,
             'maternity_leave' => $sum_val->sum_ml ? $sum_val->sum_ml : 0,
