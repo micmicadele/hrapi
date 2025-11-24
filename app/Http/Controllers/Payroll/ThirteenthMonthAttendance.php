@@ -804,7 +804,7 @@ class ThirteenthMonthAttendance extends Controller
                     }
 
                     //check holiday type
-                    if (!empty($holiday) && $sus == 0) {
+                    if (count($holiday) > 0) {
                         //loop through holidays and check if local or national
                         foreach ($holiday as $data) {
                             if (trim($data->Branch) == trim($employee_details->division) || $data->Branch == null) {
@@ -821,7 +821,7 @@ class ThirteenthMonthAttendance extends Controller
                 } else {
                     //deduct total rest day if employee has ot today
                     if ($rest_days == $today && $sus > 0) {
-                        $total_rest_days = $total_rest_days;
+                        $total_rest_days -= $sus;
                     } elseif ($rest_days == $today && ($ot_code == 2 || $ot_code == 4 || $ot_code == 5 || $ot_code == 8)) {
                         //if ob is 0.5
                         if ($ob >= 0.5) {
