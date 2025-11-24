@@ -741,6 +741,7 @@ class ThirteenthMonthAttendance extends Controller
             $holiday = $this->getHolidays($dtr->trdate);
             $absent = (float) $dtr->absent;
             $ot_code = (int) $dtr->otcode;
+            $ot_minutes = (int) $dtr->ot;
             $ob = (float) $dtr->ob;
             $wfh = (float) $dtr->wfh;
             $sus = (float) $dtr->sus;
@@ -822,14 +823,14 @@ class ThirteenthMonthAttendance extends Controller
                     //deduct total rest day if employee has ot today
                     if ($rest_days == $today && $sus >= 0.5) {
                         $total_rest_days -= $sus;
-                    } elseif ($rest_days == $today && ($ot_code == 2 || $ot_code == 4 || $ot_code == 5 || $ot_code == 8)) {
+                    } elseif ($rest_days == $today && ($ot_code == 2 || $ot_code == 4 || $ot_code == 5 || $ot_code == 8) && $ot_minutes >= 480) {
                         //if ob is 0.5
                         if ($ob >= 0.5) {
                             $total_rest_days -= $ob;
                         } else {
                             $total_rest_days -= 1;
                         }
-                    } elseif ($rest_days == $today && $ob >= 0.5) {
+                    } elseif ($rest_days == $today && $ob >= 0.5 && $ot_minutes > 0) {
                         $total_rest_days -= $ob;
                     }
 
