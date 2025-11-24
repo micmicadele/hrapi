@@ -789,7 +789,7 @@ class ThirteenthMonthAttendance extends Controller
 
                 //HOLIDAY WORK
                 //if inside holiday, deduct ob,wfh,rd,sus count
-                if ($is_holiday >= 1 && $sus <= 0) {
+                if (($is_holiday >= 1) && $sus <= 0) {
 
                     if ($ob > 0) {
                         $total_ob -= $ob;
@@ -807,7 +807,7 @@ class ThirteenthMonthAttendance extends Controller
                     if (count($holiday) > 0) {
                         //loop through holidays and check if local or national
                         foreach ($holiday as $data) {
-                            if (trim($data->Branch) == trim($employee_details->division) || $data->Branch == null) {
+                            if ((trim($data->Branch) == trim($employee_details->division)) || $data->Branch == null) {
                                 $holiday_type = trim($data->HolType);
 
                                 if ($holiday_type == "Legal") {
