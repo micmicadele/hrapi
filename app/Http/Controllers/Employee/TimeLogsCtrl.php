@@ -124,6 +124,7 @@ class TimeLogsCtrl extends Controller
     public function printRange(string $employee_id, string $start_date, string $end_date)
     {
         set_time_limit(0);
+        ini_set('memory_limit', '2G');
         $helper = new HelpersCtrl();
         $ee = new DataFetchCtrl();
         $final_array = (array) [];

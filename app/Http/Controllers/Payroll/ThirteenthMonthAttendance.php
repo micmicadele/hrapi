@@ -748,13 +748,13 @@ class ThirteenthMonthAttendance extends Controller
             $wfh = (float) $dtr->wfh;
             $sus = (float) $dtr->sus;
 
-            $trdate = $dtr->trdate;
+            $trdate = strtotime(str_replace([':AM', ':PM'], '', $dtr->trdate));
 
             //check if temporary branch assignment
             $tempo = TemporaryBranchAssignment::where('EmpID', $employee_details->empid)
                 ->where(function ($query) use ($trdate) {
                     $query->whereNull('To')
-                        ->orWhere('To', '>=', date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $trdate))));
+                        ->orWhere('To', '>=', date('Y-m-d', $trdate));
                 })
                 ->first();
 
@@ -856,13 +856,7 @@ class ThirteenthMonthAttendance extends Controller
                     }
 
                     if ($ob >= 0.5 && $wfh >= 0.5) {
-                        if ($ob == 1 && $wfh == 1) {
-                            $total_ob -= 1;
-                        }
-
-                        if ($ob == 0.5 && $wfh == 0.5) {
-                            $total_ob -= 0.5;
-                        }
+                        $total_ob -= $wfh;
                     }
                 }
             }
