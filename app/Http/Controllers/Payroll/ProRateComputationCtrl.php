@@ -150,7 +150,6 @@ class ProRateComputationCtrl extends Controller
             'EffectiveDate.date' => 'Effective date is not a valid date',
             'CutoffDate.required' => 'Cutoff date is required',
             'CutoffDate.date' => 'Cutoff date is not a valid date',
-
         ]);
 
         if ($validate->fails()) {
@@ -190,7 +189,6 @@ class ProRateComputationCtrl extends Controller
             return response()->json(['status' => 'error', 'message' => $e->getMessage()], 500);
         }
     }
-
     private function checkIfDuplicate($EmpID, $EffectiveDate, $uid)
     {
         $existing = ProRate::where('EmpID', $EmpID)
