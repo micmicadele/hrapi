@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Payroll;
 
 use App\Http\Controllers\Controller;
+use App\Models\Employee\TemporaryBranchAssignment;
 use App\Models\Libraries\Holiday;
 use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Other\HistoryTracker;
@@ -730,11 +731,12 @@ class ThirteenthMonthAttendance extends Controller
         //get overtime
         $ot_rendered = $this->getOvertimeRendered($employee_details->empid, $date_periods);
 
+
+        $real_division = $employee_details->division;
         //loop through employee's dtr to review final summary of attendance
         foreach ($dtr_records as $dtr) {
             //used to set current rest day (to avoid nesting inside of multiple if else)
             $rest_days = 10;
-
             //data from dtr
             $today = date("w", strtotime($dtr->trdate));
             $is_holiday = (int) $dtr->hol;
@@ -745,6 +747,28 @@ class ThirteenthMonthAttendance extends Controller
             $ob = (float) $dtr->ob;
             $wfh = (float) $dtr->wfh;
             $sus = (float) $dtr->sus;
+
+            $trdate = $dtr->trdate;
+
+            //check if temporary branch assignment
+            $tempo = TemporaryBranchAssignment::where('EmpID', $employee_details->empid)
+                ->where(function ($query) use ($trdate) {
+                    $query->whereNull('To')
+                        ->orWhere('To', '>=', date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $trdate))));
+                })
+                ->first();
+
+            if (!empty($tempo)) {
+                $employee_details->division = $tempo->Division;
+            } else {
+                $employee_details->division = $real_division;
+            }
+
+            foreach ($holiday as $data) {
+                if ((trim($data->Branch) == trim($employee_details->division)) || $data->Branch == null) {
+                    $is_holiday = 1;
+                }
+            }
 
             //get rest day based on time id
             if ($absent <= 0.5) {
@@ -804,18 +828,15 @@ class ThirteenthMonthAttendance extends Controller
                         $total_rest_days -= 1;
                     }
 
-                    //check holiday type
-                    if (count($holiday) > 0) {
-                        //loop through holidays and check if local or national
-                        foreach ($holiday as $data) {
-                            if ((trim($data->Branch) == trim($employee_details->division)) || $data->Branch == null) {
-                                $holiday_type = trim($data->HolType);
+                    //loop through holidays and check if local or national
+                    foreach ($holiday as $data) {
+                        if ((trim($data->Branch) == trim($employee_details->division)) || $data->Branch == null) {
+                            $holiday_type = trim($data->HolType);
 
-                                if ($holiday_type == "Legal") {
-                                    $legal_holiday += 1;
-                                } elseif ($holiday_type == "Special") {
-                                    $special_holiday += 1;
-                                }
+                            if ($holiday_type == "Legal") {
+                                $legal_holiday += 1;
+                            } elseif ($holiday_type == "Special") {
+                                $special_holiday += 1;
                             }
                         }
                     }

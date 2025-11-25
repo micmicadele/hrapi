@@ -166,8 +166,10 @@ class ProRateComputationCtrl extends Controller
             return response()->json(['message' => 'New salary must be greater than old salary.'], 422);
         }
 
-        //save data
-        DB::connection('sqlsrv')->beginTransaction();
+        if (strtotime($request->EffectiveDate) >= strtotime($request->CutoffDate))
+
+            //save data
+            DB::connection('sqlsrv')->beginTransaction();
         try {
             //data saving logic here
             $data = ProRate::updateOrCreate(
@@ -226,25 +228,28 @@ class ProRateComputationCtrl extends Controller
                 ->where('pyear', $payYear)
                 ->first();
 
-            if (!empty($details)) {
-                ProRateDetails::create([
-                    'headuid' => $data->uid,
-                    'paymonth' => $month,
-                    'payyear' => $year,
-                    'absences' => $details->absents ?? 0,
-                    'suspensions' => $details->suspensions ?? 0,
-                    'lates' => $details->lates ?? 0,
-                    'nightdiff' => $details->nightdiff ?? 0,
-                    'undertime' => $details->undertime ?? 0,
-                ]);
-
-                //add particulars to add
-                if ($data->PayFreq == 'Monthly') {
-                    $particulars = 1;
-                } else {
-                    $particulars += (float) $details->particulars;
-                }
+            if (empty($details)) {
+                continue;
             }
+            
+            ProRateDetails::create([
+                'headuid' => $data->uid,
+                'paymonth' => $month,
+                'payyear' => $year,
+                'absences' => $details->absents ?? 0,
+                'suspensions' => $details->suspensions ?? 0,
+                'lates' => $details->lates ?? 0,
+                'nightdiff' => $details->nightdiff ?? 0,
+                'undertime' => $details->undertime ?? 0,
+            ]);
+
+            //add particulars to add
+            if ($data->PayFreq == 'Monthly') {
+                $particulars = 1;
+            } else {
+                $particulars += (float) $details->particulars;
+            }
+
 
             //fetch overtime
             $overtime = OTDetails::selectRaw("SUM(under_8) as less8, SUM(excess_8) as greater8, ot_code as otcode")
