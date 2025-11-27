@@ -47,7 +47,6 @@ class OrganizationalChartCtrl extends Controller
         'd1' => 25,
     ];
 
-
     protected $rules = [
         'org_name' => ['required'],
         'Branches' => ['required'],
@@ -128,13 +127,14 @@ class OrganizationalChartCtrl extends Controller
                 ->orderBy('row', 'asc')
                 ->get();
 
-            //set
+            // set
             $employees = OrgChartCol::selectRaw(
                 "tEmployee.EmpID as empid,
                 CONCAT(RTRIM(tEmployee.Lname), ', ', RTRIM(tEmployee.Fname), ' ', LEFT(tEmployee.Mname,1), '.' ) as Name,
                 RTRIM(tEmployee.Positn) as Position,
                 table_org_chart_cols.col,
                 table_org_chart_cols.row,
+                tEmployee.dHired,
                 RTRIM(tEmployee.job_classification) as job_classification,
                 (SELECT img_src from tEmployee where EmpID = tLBT_Users.Supervisor) as img_visor,
                 tEmployee.img_src"
@@ -171,6 +171,7 @@ class OrganizationalChartCtrl extends Controller
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd1' THEN 25
                     ELSE 999 
                 END")
+                ->orderBy('tEmployee.dHired', 'asc')
                 ->orderBy('tEmployee.Wname', 'asc')
                 ->get();
 
@@ -311,6 +312,7 @@ class OrganizationalChartCtrl extends Controller
             tEmployee.LevelID as row,
             RTRIM(tEmployee.job_classification) as job_classification,
             tEmployee.img_src,
+            tEmployee.dHired,
             (SELECT img_src from tEmployee where EmpID = tLBT_Users.Supervisor) as img_visor"
         )
             ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee.EmpID')
@@ -322,7 +324,7 @@ class OrganizationalChartCtrl extends Controller
         }
 
         $employees = $employee_data->orderBy('tEmployee.job_classification', 'asc')
-            ->orderBy('tEmployee.Wname', 'asc')
+            ->orderBy('tEmployee.dHired', 'asc')
             ->orderBy("CASE
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm6' THEN 1
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm5' THEN 2
@@ -351,6 +353,7 @@ class OrganizationalChartCtrl extends Controller
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd1' THEN 25
                     ELSE 999
                 END")
+            ->orderBy('tEmployee.Wname', 'asc')
             ->get();
 
         if (count($employees) == 0 || count($row_data) == 0) {
@@ -383,7 +386,7 @@ class OrganizationalChartCtrl extends Controller
             $Level = $value->row;
             $value->level = $Level;
 
-            //set
+            // set
             $employees = OrgChartCol::select(
                 DB::raw("table_org_chart_cols.col as Supervisor"),
                 DB::raw("(SELECT img_src from tEmployee where EmpID = table_org_chart_cols.col) as img_visor")
@@ -417,7 +420,34 @@ class OrganizationalChartCtrl extends Controller
                     ->where('head_uid', '=', $uid)
                     ->where('row', '=', $Level)
                     ->where('col', '=', $employees_under->Supervisor)
-                    ->orderBy('tEmployee.job_classification', 'desc')
+                    ->orderByRaw("CASE 
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm6' THEN 1
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm5' THEN 2
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm4' THEN 3
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm3' THEN 4
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm2' THEN 5
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm1' THEN 6
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 's5' THEN 7
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 's4' THEN 8
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 's3' THEN 9
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 's2' THEN 10
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 's1' THEN 11
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'a5' THEN 12
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'a4' THEN 13
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'a3' THEN 14
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'a2' THEN 15
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'a1' THEN 16
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'c4' THEN 17
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'c3' THEN 18
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'c2' THEN 19
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'c1' THEN 20
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd5' THEN 21
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd4' THEN 22
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd3' THEN 23
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd2' THEN 24
+                        WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd1' THEN 25
+                        ELSE 999 
+                    END")
                     ->orderBy('tEmployee.wname', 'asc')
                     ->get();
 
@@ -454,6 +484,7 @@ class OrganizationalChartCtrl extends Controller
                 RTRIM(tEmployee.Positn) as Position,
                 table_org_chart_cols.col,
                 table_org_chart_cols.row,
+                tEmployee.dHired,
                 RTRIM(tEmployee.job_classification) as job_classification,
                 (SELECT img_src from tEmployee where EmpID = tLBT_Users.Supervisor) as img_visor,
                 tEmployee.img_src"
@@ -490,17 +521,16 @@ class OrganizationalChartCtrl extends Controller
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd1' THEN 25
                     ELSE 999 
                 END")
+            ->orderBy('tEmployee.dHired', 'asc')
             ->orderBy('tEmployee.Wname', 'asc')
             ->get();
-
 
         $head->rows = $row_data;
         $head->cols = $employees;
 
-
         // return $head;
 
-        $pdf = Pdf::loadView('OrgChart.print-org-chart', ['head' => $head])
+        $pdf = Pdf::loadView('OrgChart.print-org-chart-3', ['head' => $head])
             ->setPaper('letter', 'landscape');
         return $pdf->stream("Organizational_Chart_{$uid}_pdf");
     }

@@ -135,6 +135,28 @@
             ->values()
             ->toArray();
 
+        function imgStyle($cols, $row, $col)
+        {
+            return 'width: ' .
+                (count(filteredColumns($cols, $row, $col)) > 4 ? '50px' : '84px') .
+                ';' .
+                'border-radius: 50%; ';
+        }
+
+        function formatPosition($position)
+        {
+            if (!$position) {
+                return '';
+            }
+
+            $words = preg_split('/\s+/', trim($position));
+            if (count($words) <= 1) {
+                return $position;
+            }
+
+            return $words[0] . "\n" . implode(' ', array_slice($words, 1));
+        }
+
         $counter = 1;
     @endphp
 
@@ -145,7 +167,7 @@
             @include('OrgChart.component.header')
 
             @foreach ($head->rows as $row_index => $row)
-                <div style="text-align: center; width: 275mm; padding: 5px; margin-top: 200px;">
+                <div style="text-align: center; width: 100%; padding: 5px; margin-top: 200px;">
 
                     @if ($row_index > 0)
                         <div style="page-break-before: always;"></div>
@@ -160,34 +182,55 @@
                                 <tr style="text-center">
 
                                     @if (count(filteredColumns($head->cols, $row['row'], $col['col'])) > 0)
-                                        <h1 style="margin-left:24px">
-                                            {{ count(filteredColumns($head->cols, $row['row'], $col['col'])) }}
-                                        </h1>
+                                        <td>
+                                            <table style="width:100%; border:1px solid blue;">
+                                                <tr>
+                                                    <td>
+                                                        <img style="{{ imgStyle($head->cols, $row['row'], $col['col']) }}"
+                                                            src="{{ $col['img_visor'] }}" alt="supervisor" />
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    @foreach (filteredColumns($head->cols, $row['row'], $col['col']) as $jobClass => $employees)
+                                                        <p>{{ $jobClass }}</p>
 
-                                        <img style="width: {{ count(filteredColumns($head->cols, $row['row'], $col['col'])) > 4 ? '50px' : '84px' }};"
-                                            src="{{ $col['img_visor'] }}" alt="supervisor" />
-
-                                        @foreach (filteredColumns($head->cols, $row['row'], $col['col']) as $jobClass => $employees)
-                                            <td>
-                                                <p>{{ $jobClass }}</p>
-
-                                                @foreach ($employees as $employee)
-                                                    @if (count($employees) > 4)
-                                                        <div class="chip2">
-                                                            {{ $employee['Name'] }}
-                                                        </div>
-                                                    @elseif (count($employees) > 2)
-                                                        <div class="chip1">
-                                                            {{ $employee['Name'] }}
-                                                        </div>
-                                                    @else
-                                                        <div class="chip">
-                                                            {{ $employee['Name'] }}
-                                                        </div>
-                                                    @endif
-                                                @endforeach
-                                            </td>
-                                        @endforeach
+                                                        @foreach ($employees as $employee)
+                                                            <div>
+                                                                @if (count($employees) > 4)
+                                                                    <img src="{{ $employee['img_src'] }}" alt="employee"
+                                                                        style="{{ imgStyle($head->cols, $row['row'], $col['col']) }}">
+                                                                    <div class="chip2">
+                                                                        {{ $employee['Name'] }}
+                                                                    </div>
+                                                                    <div class="chip">
+                                                                        {{ formatPosition($employee['Position']) }}
+                                                                    </div>
+                                                                @elseif (count($employees) > 2)
+                                                                    <img src="{{ $employee['img_src'] }}" alt="employee"
+                                                                        style="{{ imgStyle($head->cols, $row['row'], $col['col']) }}">
+                                                                    <span class="chip1">
+                                                                        {{ $employee['Name'] }}
+                                                                    </span>
+                                                                    <div class="chip">
+                                                                        {{ formatPosition($employee['Position']) }}
+                                                                    </div>
+                                                                @else
+                                                                    <img src="{{ $employee['img_src'] }}"
+                                                                        alt="employee"
+                                                                        style="{{ imgStyle($head->cols, $row['row'], $col['col']) }}">
+                                                                    <div class="chip">
+                                                                        {{ $employee['Name'] }}
+                                                                    </div>
+                                                                    <div class="chip">
+                                                                        {{ formatPosition($employee['Position']) }}
+                                                                    </div>
+                                                                @endif
+                                                            </div>
+                                                        @endforeach
+                                                    @endforeach
+                                                </tr>
+                                            </table>
+                                        </td>
                                     @endif
                                 </tr>
                             </table>

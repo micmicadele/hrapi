@@ -152,6 +152,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                     </td>
                 </tr>
             </table>
+        </div>
     </header>
 
     <div id="table-container" style="position: relative; top:37mm; bottom:0mm; width:200mm;">
@@ -191,7 +192,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
             @endphp
 
             {{-- lower the count of characters to 2000 to trigger page break --}}
-            @if (mb_strlen($head->description) >= 2000)
+            @if (mb_strlen($head->description) >= 4000)
                 @php
                     $broken_page_from_first = true;
                 @endphp

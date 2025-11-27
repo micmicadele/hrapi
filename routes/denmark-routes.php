@@ -581,7 +581,7 @@ Route::group(
 Route::group(
     ['prefix' => 'tasks/organizational-chart'],
     function () {
-        Route::get('/print-organizational-chart/{uid}', [OrganizationalChartCtrl::class, 'printOrganizationalChart']);
+        Route::get('/print-organizational-chart/{uid}', [OrganizationalChartCtrl::class, 'printOrganizationalChart1']);
         Route::get('/show-job-description/{employee_id}', [OrganizationalChartCtrl::class, 'getJobDescription']);
         Route::get('/show/{head_uid}', [OrganizationalChartCtrl::class, 'getOrganizationData']);
         Route::get('/employee-list', [OrganizationalChartCtrl::class, 'getEmployeesForSelection']);
