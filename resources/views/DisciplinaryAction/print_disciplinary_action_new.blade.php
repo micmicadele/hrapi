@@ -191,7 +191,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
             @endphp
 
             {{-- lower the count of characters to 2000 to trigger page break --}}
-            @if (mb_strlen($head->description) >= 2000)
+            @if (mb_strlen($head->description) >= 3000)
                 @php
                     $broken_page_from_first = true;
                 @endphp
@@ -249,7 +249,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
         @if (!empty($second_violation))
             @if (
                 (int) mb_strlen($head->description) + (int) mb_strlen($second_violation->description) >=
-                    ($broken_page_from_first == false ? 4000 : 8000))
+                    ($broken_page_from_first == false ? 6000 : 12000))
                 <div style="page-break-after:always;"></div>
 
                 <div

@@ -295,8 +295,8 @@ class EmployeeInformationCtrl extends Controller
         }
 
         DB::connection('sqlsrv')->beginTransaction();
-        try {
 
+        try {
             $data = EmployeeInformation::updateOrCreate(
                 ['EmpID' => $request->EmpID],
                 $request->only($this->tEmployee)
@@ -309,8 +309,8 @@ class EmployeeInformationCtrl extends Controller
 
             //add to previous record
             PreviousEmployeeRecord::create(
-                ['EmpID' => $request->EmpID],
-                $request->only($this->tEmployee)
+                ['EmpID' => $request->EmpID] +
+                    $request->only($this->tEmployee)
             );
 
             EmployeeEducation::updateOrCreate(

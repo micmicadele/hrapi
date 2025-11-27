@@ -105,6 +105,7 @@ class EmployeeInformation extends Model
         'email_payslip',
         'img_src',
         'job_classification',
+        'soloParentStatus',
     ];
 
     public $timestamps = false;
