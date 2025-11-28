@@ -159,6 +159,8 @@
                 return '';
             }
 
+            $position = strtoupper($position);
+
             return nl2br(e(wordwrap($position, $maxLength, "\n")));
         }
 
@@ -213,6 +215,22 @@
                                                                 ]
                                                             )
                                                         </td>
+                                                    @elseif($filter_count == 2)
+                                                        @foreach (filteredColumns($head->cols, $row['row'], $col['col']) as $jobClass => $employees)
+                                                            <td style="text-align: center;">
+                                                                <span style="text-align: center; margin-top: 8px;"
+                                                                    class="chip">
+                                                                    {{ $jobClass }}
+                                                                </span>
+
+                                                                @include('OrgChart.component.max-ten', [
+                                                                    'employees' => $employees,
+                                                                    'head' => $head,
+                                                                    'row' => $row,
+                                                                    'col' => $col,
+                                                                ])
+                                                            </td>
+                                                        @endforeach
                                                     @else
                                                         @foreach (filteredColumns($head->cols, $row['row'], $col['col']) as $jobClass => $employees)
                                                             <td style="text-align: center;">
