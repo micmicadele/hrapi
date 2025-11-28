@@ -295,7 +295,10 @@ class EmployeeInformationCtrl extends Controller
         }
 
         DB::connection('sqlsrv')->beginTransaction();
+
         try {
+
+            $request['soloParentStatus'] = $request['soloParentStatus'] === true ? 1 : 0;
 
             $data = EmployeeInformation::updateOrCreate(
                 ['EmpID' => $request->EmpID],
@@ -309,8 +312,8 @@ class EmployeeInformationCtrl extends Controller
 
             //add to previous record
             PreviousEmployeeRecord::create(
-                ['EmpID' => $request->EmpID],
-                $request->only($this->tEmployee)
+                ['EmpID' => $request->EmpID] +
+                    $request->only($this->tEmployee)
             );
 
             EmployeeEducation::updateOrCreate(
@@ -407,6 +410,7 @@ class EmployeeInformationCtrl extends Controller
 
         $primary_data->YearsInService = $service_data->y > 0 ? ($service_data->y . ' year(s) and ' . $service_data->m . ' month(s)') : $service_data->m . ' month(s)';
         $primary_data->CurrentAge = $birth_data->y . ' year(s) old';
+        $primary_data->soloParentStatus = $primary_data->soloParentStatus == 1 ? true : false;
 
         $primary_data->TempBranch = !is_null($temporaryBranch) ? $temporaryBranch->Division : 'Not Assigned';
 
@@ -506,6 +510,8 @@ class EmployeeInformationCtrl extends Controller
             if (empty($employee_primary_data)) {
                 return response()->json(['message' => 'Employee does not exist!'], 400);
             }
+
+            $request['soloParentStatus'] = $request['soloParentStatus'] === true ? 1 : 0;
 
             PreviousEmployeeRecord::create($employee_primary_data->toArray());
 

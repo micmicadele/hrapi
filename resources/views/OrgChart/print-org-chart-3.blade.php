@@ -43,6 +43,16 @@
             color: #333;
         }
 
+        .name1 {
+            font-size: 12px;
+            color: #333;
+        }
+
+        .name2 {
+            font-size: 11px;
+            color: #333;
+        }
+
         .chip {
             padding: 0 12px;
             font-size: 12px;
@@ -64,7 +74,7 @@
         /* FOR MEDIUM ARRAY DATA */
         .chip1 {
             padding: 0 12px;
-            font-size: 10px;
+            font-size: 9.5px;
             line-height: 12px;
             border-radius: 16px;
             background-color: #03b6fc;
@@ -143,18 +153,13 @@
                 'border-radius: 50%; ';
         }
 
-        function formatPosition($position)
+        function formatPosition($position, $maxLength = 15)
         {
             if (!$position) {
                 return '';
             }
 
-            $words = preg_split('/\s+/', trim($position));
-            if (count($words) <= 1) {
-                return $position;
-            }
-
-            return $words[0] . "\n" . implode(' ', array_slice($words, 1));
+            return nl2br(e(wordwrap($position, $maxLength, "\n")));
         }
 
         $counter = 1;
@@ -179,51 +184,52 @@
 
                         @foreach ($uniqueCols as $col)
                             <table style="width:100%; border: 1px solid red; text-align: center;">
+                                @php
+                                    $filter_count = count(filteredColumns($head->cols, $row['row'], $col['col']));
+                                @endphp
                                 <tr>
-                                    @if (count(filteredColumns($head->cols, $row['row'], $col['col'])) > 0)
+                                    @if ($filter_count > 0)
                                         <h1>
-                                            {{-- {{ count(filteredColumns($head->cols, $row['row'], $col['col'])) }} --}}
+                                            {{-- {{ $filter_count }} --}}
                                             {{-- {{ print_r($col) }} --}}
                                         </h1>
                                         <td style="vertical-align: top; text-align: center;">
                                             <table style="width:100%; border:1px solid blue; text-align: center;">
                                                 <tr>
-                                                    <td style="text-align: center;">
+                                                    <td style="text-align: center;" colspan="{{ $filter_count }}">
                                                         <img style="{{ imgStyle($head->cols, $row['row'], $col['col']) }}"
                                                             src="{{ $col['img_visor'] }}" alt="supervisor" />
                                                     </td>
                                                 </tr>
                                                 <tr>
-                                                    <td style="text-align: center;">
-                                                        @foreach (filteredColumns($head->cols, $row['row'], $col['col']) as $jobClass => $employees)
-                                                            <span style="text-align: center; margin-top: 8px;"
-                                                                class="chip">
-                                                                {{ $jobClass }}
-                                                            </span>
-                                                            @if (count($employees) > 4)
-                                                                @include('OrgChart.component.max-ten', [
-                                                                    'employees' => $employees,
+                                                    @if ($filter_count == 1)
+                                                        <td style="text-align: center;">
+                                                            @include(
+                                                                'OrgChart.component.vertical-emp-one-jc',
+                                                                [
                                                                     'head' => $head,
                                                                     'row' => $row,
                                                                     'col' => $col,
-                                                                ])
-                                                            @elseif(count($employees) > 10)
+                                                                ]
+                                                            )
+                                                        </td>
+                                                    @else
+                                                        @foreach (filteredColumns($head->cols, $row['row'], $col['col']) as $jobClass => $employees)
+                                                            <td style="text-align: center;">
+                                                                <span style="text-align: center; margin-top: 8px;"
+                                                                    class="chip">
+                                                                    {{ $jobClass }}
+                                                                </span>
+
                                                                 @include('OrgChart.component.max-more', [
                                                                     'employees' => $employees,
                                                                     'head' => $head,
                                                                     'row' => $row,
                                                                     'col' => $col,
                                                                 ])
-                                                            @else
-                                                                @include('OrgChart.component.max-four', [
-                                                                    'employees' => $employees,
-                                                                    'head' => $head,
-                                                                    'row' => $row,
-                                                                    'col' => $col,
-                                                                ])
-                                                            @endif
+                                                            </td>
                                                         @endforeach
-                                                    </td>
+                                                    @endif
                                                 </tr>
                                             </table>
                                         </td>
