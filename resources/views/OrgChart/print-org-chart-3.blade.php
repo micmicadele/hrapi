@@ -39,7 +39,7 @@
         }
 
         .name {
-            font-size: 48px;
+            font-size: 13px;
             color: #333;
         }
 
@@ -173,61 +173,57 @@
                         <div style="page-break-before: always;"></div>
                     @endif
 
-                    <p>{{ $ranks[$row['row']] }}</p>
+                    <h6>{{ $ranks[$row['row']] }}</h6>
 
                     <div class="row justify-center">
 
                         @foreach ($uniqueCols as $col)
-                            <table style="border: 1px solid red">
-                                <tr style="text-center">
-
+                            <table style="width:100%; border: 1px solid red; text-align: center;">
+                                <tr>
                                     @if (count(filteredColumns($head->cols, $row['row'], $col['col'])) > 0)
-                                        <td>
-                                            <table style="width:100%; border:1px solid blue;">
+                                        <h1>
+                                            {{-- {{ count(filteredColumns($head->cols, $row['row'], $col['col'])) }} --}}
+                                            {{-- {{ print_r($col) }} --}}
+                                        </h1>
+                                        <td style="vertical-align: top; text-align: center;">
+                                            <table style="width:100%; border:1px solid blue; text-align: center;">
                                                 <tr>
-                                                    <td>
+                                                    <td style="text-align: center;">
                                                         <img style="{{ imgStyle($head->cols, $row['row'], $col['col']) }}"
                                                             src="{{ $col['img_visor'] }}" alt="supervisor" />
                                                     </td>
                                                 </tr>
                                                 <tr>
-                                                    @foreach (filteredColumns($head->cols, $row['row'], $col['col']) as $jobClass => $employees)
-                                                        <p>{{ $jobClass }}</p>
-
-                                                        @foreach ($employees as $employee)
-                                                            <div>
-                                                                @if (count($employees) > 4)
-                                                                    <img src="{{ $employee['img_src'] }}" alt="employee"
-                                                                        style="{{ imgStyle($head->cols, $row['row'], $col['col']) }}">
-                                                                    <div class="chip2">
-                                                                        {{ $employee['Name'] }}
-                                                                    </div>
-                                                                    <div class="chip">
-                                                                        {{ formatPosition($employee['Position']) }}
-                                                                    </div>
-                                                                @elseif (count($employees) > 2)
-                                                                    <img src="{{ $employee['img_src'] }}" alt="employee"
-                                                                        style="{{ imgStyle($head->cols, $row['row'], $col['col']) }}">
-                                                                    <span class="chip1">
-                                                                        {{ $employee['Name'] }}
-                                                                    </span>
-                                                                    <div class="chip">
-                                                                        {{ formatPosition($employee['Position']) }}
-                                                                    </div>
-                                                                @else
-                                                                    <img src="{{ $employee['img_src'] }}"
-                                                                        alt="employee"
-                                                                        style="{{ imgStyle($head->cols, $row['row'], $col['col']) }}">
-                                                                    <div class="chip">
-                                                                        {{ $employee['Name'] }}
-                                                                    </div>
-                                                                    <div class="chip">
-                                                                        {{ formatPosition($employee['Position']) }}
-                                                                    </div>
-                                                                @endif
-                                                            </div>
+                                                    <td style="text-align: center;">
+                                                        @foreach (filteredColumns($head->cols, $row['row'], $col['col']) as $jobClass => $employees)
+                                                            <span style="text-align: center; margin-top: 8px;"
+                                                                class="chip">
+                                                                {{ $jobClass }}
+                                                            </span>
+                                                            @if (count($employees) > 4)
+                                                                @include('OrgChart.component.max-ten', [
+                                                                    'employees' => $employees,
+                                                                    'head' => $head,
+                                                                    'row' => $row,
+                                                                    'col' => $col,
+                                                                ])
+                                                            @elseif(count($employees) > 10)
+                                                                @include('OrgChart.component.max-more', [
+                                                                    'employees' => $employees,
+                                                                    'head' => $head,
+                                                                    'row' => $row,
+                                                                    'col' => $col,
+                                                                ])
+                                                            @else
+                                                                @include('OrgChart.component.max-four', [
+                                                                    'employees' => $employees,
+                                                                    'head' => $head,
+                                                                    'row' => $row,
+                                                                    'col' => $col,
+                                                                ])
+                                                            @endif
                                                         @endforeach
-                                                    @endforeach
+                                                    </td>
                                                 </tr>
                                             </table>
                                         </td>
