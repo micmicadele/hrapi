@@ -148,9 +148,15 @@
         function imgStyle($cols, $row, $col)
         {
             return 'width: ' .
-                (count(filteredColumns($cols, $row, $col)) > 4 ? '50px' : '84px') .
-                ';' .
-                'border-radius: 50%; ';
+                (count(filteredColumns($cols, $row, $col)) > 4 ? '40px' : '74px') .
+                '; border-radius: 50%; ';
+        }
+
+        function visorImg($cols, $row, $col)
+        {
+            return 'width: ' .
+                (count(filteredColumns($cols, $row, $col)) > 4 ? '30px' : '64px') .
+                '; border-radius: 50%; ';
         }
 
         function formatPosition($position, $maxLength = 15)
@@ -199,13 +205,14 @@
                                             <table style="width:100%; border:1px solid blue; text-align: center;">
                                                 <tr>
                                                     <td style="text-align: center;" colspan="{{ $filter_count }}">
-                                                        <img style="{{ imgStyle($head->cols, $row['row'], $col['col']) }}"
-                                                            src="{{ $col['img_visor'] }}" alt="supervisor" />
+                                                        <img style="{{ visorImg($head->cols, $row['row'], $col['col']) }}"
+                                                            src="{{ 'placeholder.png' }}" alt="supervisor" />
                                                     </td>
                                                 </tr>
-                                                <tr>
+                                                <tr style="vertical-align: middle; text-align: center;" align="center">
                                                     @if ($filter_count == 1)
                                                         <td style="text-align: center;">
+                                                            a
                                                             @include(
                                                                 'OrgChart.component.vertical-emp-one-jc',
                                                                 [
@@ -217,7 +224,7 @@
                                                         </td>
                                                     @elseif($filter_count == 2)
                                                         @foreach (filteredColumns($head->cols, $row['row'], $col['col']) as $jobClass => $employees)
-                                                            <td style="text-align: center;">
+                                                            <td style="text-align: center;">b
                                                                 <span style="text-align: center; margin-top: 8px;"
                                                                     class="chip">
                                                                     {{ $jobClass }}
@@ -233,19 +240,31 @@
                                                         @endforeach
                                                     @else
                                                         @foreach (filteredColumns($head->cols, $row['row'], $col['col']) as $jobClass => $employees)
-                                                            <td style="text-align: center;">
-                                                                <span style="text-align: center; margin-top: 8px;"
-                                                                    class="chip">
-                                                                    {{ $jobClass }}
-                                                                </span>
-
-                                                                @include('OrgChart.component.max-more', [
-                                                                    'employees' => $employees,
-                                                                    'head' => $head,
-                                                                    'row' => $row,
-                                                                    'col' => $col,
-                                                                ])
-                                                            </td>
+                                                            <table align="center"
+                                                                style="width:100%; border:1px solid green; vertical-align: middle; margin-bottom: 10px; text-align: center;">
+                                                                <tr style="text-align: center;">
+                                                                    <td
+                                                                        colspan="{{ count($employees->unique('empid')) }}">
+                                                                        c
+                                                                        <span
+                                                                            style="text-align: center; margin-top: 8px;"
+                                                                            class="chip">
+                                                                            {{ $jobClass }}
+                                                                        </span>
+                                                                    </td>
+                                                                </tr>
+                                                                <tr>
+                                                                    @include(
+                                                                        'OrgChart.component.max-more',
+                                                                        [
+                                                                            'employees' => $employees,
+                                                                            'head' => $head,
+                                                                            'row' => $row,
+                                                                            'col' => $col,
+                                                                        ]
+                                                                    )
+                                                                </tr>
+                                                            </table>
                                                         @endforeach
                                                     @endif
                                                 </tr>
