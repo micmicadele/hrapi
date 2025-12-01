@@ -347,7 +347,7 @@ class LibraryCtrl extends Controller
     {
         date_default_timezone_set("Asia/Singapore");
 
-        $start = date('Y-m-t', strtotime('last day of the previous month'));
+        $start = date('Y-m-t', strtotime('last day of -1 month'));
         $end = date('Y-m-d', strtotime('last day of +1 month'));
 
         $query = DB::table('lbHolCal')
