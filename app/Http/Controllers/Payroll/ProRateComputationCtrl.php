@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Payroll;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\ProRate;
 use App\Models\Employee\ProRateDetails;
@@ -14,6 +15,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
 class ProRateComputationCtrl extends Controller
@@ -23,33 +25,142 @@ class ProRateComputationCtrl extends Controller
     {
         $validate = Validator::make($request->all(), [
             'UserID' => 'required',
+            'dateFrom' => 'nullable|date',
+            'dateTo' => 'nullable|date',
         ], [
             'UserID.required' => 'You are not authorized, please try logging in again.',
+            'dateFrom.date' => 'Date From is not a valid date',
+            'dateTo.date' => 'Date To is not a valid date',
         ]);
 
         if ($validate->fails()) {
             return response()->json(['message' => $validate->errors()->first()], 422);
         }
 
-        $data = ProRate::selectRaw('RTRIM(tEmployee.Wname) as Wname, RTRIM(tEmployee.Division) as Division, tEmployee.PayCo, tProRate.*')
+        $query = ProRate::selectRaw('RTRIM(tEmployee.Wname) as Wname, RTRIM(tEmployee.Division) as Division, tEmployee.PayCo, tProRate.*')
             ->leftJoin('tEmployee', 'tProRate.EmpID', '=', 'tEmployee.EmpID')
-            ->where('tEmployee.eRem', 'Active')
-            ->orderBy('tProRate.uid', 'desc')
+            ->where('tEmployee.eRem', 'Active');
+
+        if (!empty($request->dateFrom) && !empty($request->dateTo)) {
+            $query->whereBetween(DB::raw('CAST(tProRate.EffectiveDate AS DATE)'), [$request->dateFrom, $request->dateTo]);
+        }
+
+        $data = $query->orderBy('tProRate.uid', 'desc')
             ->get();
 
         return response()->json($data);
     }
 
+    public function extractExcelFile(Request $request)
+    {
+        //similar to index but export to excel
+        $helper = new HelpersCtrl();
+
+        $validator = Validator::make($request->all(), [
+            'file' => 'required|mimes:xlsx,xls,csv',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $data_from_excel = $helper->extractExcel($request)->getData();
+
+        $requiredHeaders = [
+            'empid',
+            'newsalary',
+            'effectivitydate',
+            'cutoffdate',
+        ];
+
+        // Check if data is an array and has at least one row
+        if (!empty($data_from_excel)) {
+            // Assume the first row contains the headers
+            if (is_array($data_from_excel[0])) {
+                // If the first row is an array
+                $headers = array_keys($data_from_excel[0]);
+            } elseif (is_object($data_from_excel[0])) {
+                // If the first row is an object
+                $headers = array_keys(get_object_vars($data_from_excel[0]));
+            } else {
+                // Handle invalid or empty data
+                return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+            }
+
+            // Check if all required headers are present
+            $missingHeaders = array_diff($requiredHeaders, $headers);
+
+            if (!empty($missingHeaders)) {
+                // Handle missing headers
+                return response()->json([
+                    'message' => 'Missing required headers: ' . implode(', ', $missingHeaders),
+                ], 400);
+            }
+
+            DB::connection('sqlsrv')->beginTransaction();
+
+            try {
+                $with_discrep = [];
+
+                $newArr = [
+                    'empid',
+                    'newsalary',
+                    'effectivitydate',
+                    'cutoffdate',
+                ];
+
+                foreach ($data_from_excel as $data) {
+
+                    $data_to_insert = [
+                        'EmpID' => $data->empid,
+                        'NewSalary' => $data->newsalary,
+                        'EffectiveDate' => $data->effectivitydate,
+                        'CutoffDate' => $data->cutoffdate,
+                    ];
+
+                    //process each row
+                    if ((float) $data->newsalary < (float) $data->oldsalary) {
+                        $with_discrep[] = $data + ['reason' => 'New salary must be greater than old salary.'];
+                        continue;
+                    }
+
+                    if (strtotime($data->effectivitydate) >= strtotime($data->cutoffdate)) {
+                        $with_discrep[] = $data + ['reason' => 'Cutoff date must be after effective date.'];
+                        continue;
+                    }
+
+                    //generate report
+                    $this->generateReport($data);
+                }
+
+                DB::connection('sqlsrv')
+                    ->commit();
+
+                return $newArr;
+            } catch (\Exception $e) {
+                DB::connection('sqlsrv')
+                    ->rollBack();
+
+                Log::error("Failed to update or create Pro Rate Extraction: " . $e->getMessage());
+                return response()->json(['message' => $e->getMessage()], 500);
+            }
+        }
+    }
+
     public function show(Request $request)
     {
-        $validate = Validator::make($request->all(), [
-            'uid' => 'required|exists:tProRate,uid',
-            'UserID' => 'required',
-        ], [
-            'uid.required' => 'ID is required',
-            'uid.exists' => 'Record not found',
-            'UserID.required' => 'You are not authorized, please try logging in again.',
-        ]);
+        $validate = Validator::make(
+            $request->all(),
+            [
+                'uid' => 'required|exists:tProRate,uid',
+                'UserID' => 'required',
+            ],
+            [
+                'uid.required' => 'ID is required',
+                'uid.exists' => 'Record not found',
+                'UserID.required' => 'You are not authorized, please try logging in again.',
+            ]
+        );
 
         if ($validate->fails()) {
             return response()->json(['message' => $validate->errors()->first()], 422);
@@ -75,6 +186,10 @@ class ProRateComputationCtrl extends Controller
         $currentUser = EmployeeInformation::select('LevelID')
             ->where('EmpID', $request->UserID)
             ->first();
+
+        if (empty($currentUser)) {
+            return response()->json(['message' => 'You are not authorized, please try logging in again.'], 403);
+        }
 
         //if level id of current user is less than or equal to employee level id lower is the higher rank
         if ($currentUser?->LevelID > $details->LevelID) {
@@ -122,6 +237,10 @@ class ProRateComputationCtrl extends Controller
             ->where('EmpID', $request->UserID)
             ->first();
 
+        if (empty($currentUser)) {
+            return response()->json(['message' => 'You are not authorized, please try logging in again.'], 403);
+        }
+
         //if level id of current user is less than or equal to employee level id lower is the higher rank
         if ($currentUser?->LevelID > $eeDetails->LevelID) {
             $eeDetails->OldSalary = 0; //hide salary info
@@ -162,14 +281,16 @@ class ProRateComputationCtrl extends Controller
             return response()->json(['message' => 'A pro-rate record for this employee with the same effective date already exists.'], 409);
         }
 
-        if ((float) $request->oldSalary >= (float) $request->NewSalary) {
+        if ((float) $request->NewSalary < (float) $request->OldSalary) {
             return response()->json(['message' => 'New salary must be greater than old salary.'], 422);
         }
 
-        if (strtotime($request->EffectiveDate) >= strtotime($request->CutoffDate))
+        if (strtotime($request->EffectiveDate) >= strtotime($request->CutoffDate)) {
+            return response()->json(['message' => 'Cutoff date must be after effective date.'], 422);
+        }
 
-            //save data
-            DB::connection('sqlsrv')->beginTransaction();
+        //save data
+        DB::connection('sqlsrv')->beginTransaction();
         try {
             //data saving logic here
             $data = ProRate::updateOrCreate(
@@ -191,6 +312,7 @@ class ProRateComputationCtrl extends Controller
             return response()->json(['status' => 'error', 'message' => $e->getMessage()], 500);
         }
     }
+
     private function checkIfDuplicate($EmpID, $EffectiveDate, $uid)
     {
         $existing = ProRate::where('EmpID', $EmpID)
@@ -217,8 +339,8 @@ class ProRateComputationCtrl extends Controller
             $month = $period['month'];
             $year = $period['year'];
             //pay month and pay year + 1 month to current
-            $payMonth = date('F', strtotime($date_periods->start . ' +1 month'));
-            $payYear = date('Y', strtotime($date_periods->start . ' +1 month'));
+            $payMonth = date('F', strtotime(str_replace([':AM', ':PM'], '', $date_periods->start) . ' +1 month'));
+            $payYear = date('Y', strtotime(str_replace([':AM', ':PM'], '', $date_periods->start) . ' +1 month'));
             $particulars = 0;
 
             //attendance summary fetch lates,nd,ut
@@ -231,7 +353,7 @@ class ProRateComputationCtrl extends Controller
             if (empty($details)) {
                 continue;
             }
-            
+
             ProRateDetails::create([
                 'headuid' => $data->uid,
                 'paymonth' => $month,
@@ -249,7 +371,6 @@ class ProRateComputationCtrl extends Controller
             } else {
                 $particulars += (float) $details->particulars;
             }
-
 
             //fetch overtime
             $overtime = OTDetails::selectRaw("SUM(under_8) as less8, SUM(excess_8) as greater8, ot_code as otcode")

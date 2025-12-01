@@ -290,6 +290,7 @@ Route::group(
 Route::group(
     ['prefix' => 'employee/pro-rate'],
     function () {
+        Route::post('/upload-excel', [ProRateComputationCtrl::class, 'extractExcelFile']);
         Route::post('/dashboard', [ProRateComputationCtrl::class, 'index']);
         Route::post('/print', [ProRateComputationCtrl::class, 'printDetails']);
         Route::post('/fetch', [ProRateComputationCtrl::class, 'fetchEmployeeDetails']);
