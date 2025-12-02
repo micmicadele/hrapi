@@ -940,7 +940,7 @@ class ComputationCtrl extends Controller
                     'wsus' => (!is_null($work_suspension) && $rendered_logs['no_of_logs'] == 0 && $overtime == 0) ? 1 : 0,
                     'is_rest_day' => (
                         $required_logs['no_of_logs'] === 0) && (is_null($work_suspension)) ? 1 : 0,
-                    'is_work_sus' => is_null($work_suspension) ? 0 : 1,
+                    'is_work_sus' => (!is_null($work_suspension) && $rendered_logs['no_of_logs'] == 0 && $overtime == 0) ? 1 : 0,
                     'is_early_dismissal' => !empty($early_dismissal) ? 1 : 0,
                     'is_business_lunch' => $business_lunch,
                     "next_day_out" => $required_logs['schedule']->NextDayLogOut,
