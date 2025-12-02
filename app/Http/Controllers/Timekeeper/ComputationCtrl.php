@@ -938,7 +938,7 @@ class ComputationCtrl extends Controller
                     // changed work sus reading to dtr, changed december 02, 2025
                     'worksus' => (is_null($work_suspension) && $rendered_logs['no_of_logs'] > 0 && $overtime > 0) ? 0 : 1,
                     'wsus' => (is_null($work_suspension) && $rendered_logs['no_of_logs'] > 0 && $overtime > 0) ? 0 : 1,
-                    'is_rest_day' => ($required_logs['no_of_logs'] === 0 && empty($work_suspension) && $overtime > 0) ? 1 : 0,
+                    'is_rest_day' => ($required_logs['no_of_logs'] === 0 && empty($work_suspension) && $overtime == 0) ? 1 : 0,
                     'is_work_sus' => is_null($work_suspension) ? 0 : 1,
                     'is_early_dismissal' => !empty($early_dismissal) ? 1 : 0,
                     'is_business_lunch' => $business_lunch,
@@ -1179,7 +1179,7 @@ class ComputationCtrl extends Controller
                     "Remarks" => trim($data_fetch->getTKRemarks($value['empid'], $value['trdate'])?->remarks),
                     // changed work sus reading to dtr, changed december 02, 2025
                     'worksus' => (float) $value['worksus'],
-                    'is_rest_day' => ($required_logs['no_of_logs'] === 0 && empty($work_suspension) && $value['ot'] > 0) ? 1 : 0,
+                    'is_rest_day' => ($required_logs['no_of_logs'] === 0 && empty($work_suspension) && $value['ot'] == 0) ? 1 : 0,
                     'is_work_sus' => (is_null($work_suspension) && $rendered_logs['no_of_logs'] > 0 && $value['ot'] > 0) ? 0 : 1,
                     'is_early_dismissal' => !empty($early_dismissal) ? 1 : 0,
                     'is_business_lunch' => is_null($filed_business_lunch) ? 0 : 1,
