@@ -325,7 +325,7 @@ class OrganizationalChartCtrl extends Controller
 
         $employees = $employee_data->orderBy('tEmployee.job_classification', 'asc')
             ->orderBy('tEmployee.dHired', 'asc')
-            ->orderBy("CASE
+            ->orderByRaw("CASE
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm6' THEN 1
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm5' THEN 2
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm4' THEN 3
