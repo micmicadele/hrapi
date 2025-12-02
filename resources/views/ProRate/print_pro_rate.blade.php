@@ -79,7 +79,7 @@
         <header>
             <div
                 style='color:#222222; text-align:left; position:absolute; width:210mm; height:8mm; left:0mm; top:15mm; border:solid 0px; background:#e0dede; font-size:18px;'>
-                <b style="margin-left: 10mm;">PRO RATE DETAILED REPORT</b>
+                <b style="margin-left: 10mm;">PRO RATE DETAILED REPORT {{ $head->posted == 1 ? '(POSTED)' : '' }}</b>
             </div>
         </header>
 
