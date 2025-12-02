@@ -413,7 +413,6 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                         @endforeach
                     </table>
                 </div>
-
             </header>
 
             <div id="table-container" style="position: relative; top:175mm; bottom:0mm; width:205mm; ">

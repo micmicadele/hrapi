@@ -319,9 +319,11 @@ class ComputationCtrl extends Controller
                     $employee_details->TimeID = $filed_crd->TimeId1;
                 }
 
+                $work_suspension = $data_fetch->getWorkSuspension($tr_date, $employee_details->Division);
+
                 //dtr info
                 $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_details);
-                $required_logs = $data_fetch->getRequiredLogs($tr_date, $employee_details, $rendered_logs['dtr_info']);
+                $required_logs = $data_fetch->getRequiredLogs($tr_date, $employee_details, $rendered_logs['dtr_info'], $work_suspension);
 
                 if (!empty($filed_crd)) {
                     if (!str_contains($rendered_logs['dtr_info']->Remarks, 'Change Rest Day')) {
@@ -332,6 +334,7 @@ class ComputationCtrl extends Controller
                 $isFlexi = $required_logs['schedule']->isFlexi;
 
                 $isNextDayLogOut = $required_logs['schedule']->NextDayLogOut;
+
                 // case: 1587- ANDRES, JONELLE GONZALES jan 27th 2025
                 // not just check schedule if next dayout, also check if rendered logs is nextday out
                 $nextday_rendered_out = $required_logs['min_and_max_logs']['max'] && $required_logs['min_and_max_logs']['max']->format('Y-m-d') != $tr_date;
@@ -339,8 +342,6 @@ class ComputationCtrl extends Controller
                 //filings, holidays, dismissals, adjustments etc
                 $early_dismissal = $data_fetch->getDismissal($tr_date, $employee_details->Division);
                 $holiday = $data_fetch->getHoliday($tr_date, $employee_details->Division);
-
-                $work_suspension = $data_fetch->getWorkSuspension($tr_date, $employee_details->Division);
 
                 $filed_time_adjustment = $data_fetch->approvedTimeAdjustment($employee_details->EmpID, $tr_date);
                 $filed_ot = $data_fetch->getOvertime($tr_date, $employee_details->EmpID, $nextday_rendered_out);
@@ -368,9 +369,15 @@ class ComputationCtrl extends Controller
                     'el' => $total_emergency_leave,
                 ];
 
+
+                // cancel out work sus when in ot
+                // $work_suspension = ($overtime > 0 || $rendered_logs['no_of_logs'] > 0) ? null : $work_suspension;
+
                 //computations
                 $overtime = $this->computeOverTime($tr_date, $required_logs, $rendered_logs, $filed_ob, $holiday['is_holiday'], $filed_ot, $filed_wfh, $employee_details, $ee_leave);
-                $overtime_code = ($overtime > 0) ? $data_fetch->getOTCodes($required_logs, $holiday) : 0;
+
+                $overtime_code = ($overtime > 0) ? $data_fetch->getOTCodes($required_logs, $holiday, $work_suspension) : 0;
+
                 $late = $this->computeLates($employee_details, $holiday, $rendered_logs, $required_logs, $filed_ob);
                 $undertime = $this->computeUnderTime($employee_details, $required_logs, $holiday, $rendered_logs, $filed_wfh, $filed_time_adjustment, $filed_business_lunch, $filed_ot, $filed_ob);
 
@@ -928,9 +935,10 @@ class ComputationCtrl extends Controller
                     "pmonth" => $pay_month_and_year->modify('first day of next month')->format('F'),
                     "pyear" => $pay_month_and_year->modify('first day of next month')->format('Y'),
                     "Remarks" => $rendered_logs['dtr_info']?->Remarks,
-                    'worksus' => is_null($work_suspension) ? 0 : 1,
-                    'wsus' => is_null($work_suspension) ? 0 : 1,
-                    'is_rest_day' => $required_logs['no_of_logs'] === 0 ? 1 : 0,
+                    // changed work sus reading to dtr, changed december 02, 2025
+                    'worksus' => (is_null($work_suspension) && $rendered_logs['no_of_logs'] > 0 && $overtime > 0) ? 0 : 1,
+                    'wsus' => (is_null($work_suspension) && $rendered_logs['no_of_logs'] > 0 && $overtime > 0) ? 0 : 1,
+                    'is_rest_day' => ($required_logs['no_of_logs'] === 0 && empty($work_suspension) && $overtime > 0) ? 1 : 0,
                     'is_work_sus' => is_null($work_suspension) ? 0 : 1,
                     'is_early_dismissal' => !empty($early_dismissal) ? 1 : 0,
                     'is_business_lunch' => $business_lunch,
@@ -1101,11 +1109,11 @@ class ComputationCtrl extends Controller
                 $employee_details = $data_fetch->getEmployeeInformation($employee_id)->getData();
                 $early_dismissal = $data_fetch->getDismissal($value['trdate'], $employee_details->Division);
                 $rendered_logs = $data_fetch->getRenderedLogs($value['trdate'], $employee_details);
-                $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, $rendered_logs['dtr_info']);
+                $work_suspension = $data_fetch->getWorkSuspension($value['trdate'], $employee_details->Division);
+                $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, $rendered_logs['dtr_info'], $work_suspension);
                 $filed_business_lunch = $data_fetch->getBusinessLunch($value['trdate'], $employee_details->EmpID);
                 $isNextDayLogOut = $required_logs['schedule']->NextDayLogOut;
                 $filed_ot = $data_fetch->getOvertime($value['trdate'], $employee_details->EmpID, $isNextDayLogOut);
-                $work_suspension = $data_fetch->getWorkSuspension($value['trdate'], $employee_details->Division);
                 $filed_wfh = $data_fetch->getWFH($employee_details->EmpID, $value['trdate']);
                 $filed_ob = $data_fetch->getBusinessTrip($employee_details->EmpID, $value['trdate'], $employee_details->LevelID);
 
@@ -1169,9 +1177,10 @@ class ComputationCtrl extends Controller
                     "pmonth" => $value['pmonth'],
                     "pyear" => $value['pyear'],
                     "Remarks" => trim($data_fetch->getTKRemarks($value['empid'], $value['trdate'])?->remarks),
+                    // changed work sus reading to dtr, changed december 02, 2025
                     'worksus' => (float) $value['worksus'],
-                    'is_rest_day' => $required_logs['no_of_logs'] === 0 ? 1 : 0,
-                    'is_work_sus' => is_null($work_suspension) ? 0 : 1,
+                    'is_rest_day' => ($required_logs['no_of_logs'] === 0 && empty($work_suspension) && $value['ot'] > 0) ? 1 : 0,
+                    'is_work_sus' => (is_null($work_suspension) && $rendered_logs['no_of_logs'] > 0 && $value['ot'] > 0) ? 0 : 1,
                     'is_early_dismissal' => !empty($early_dismissal) ? 1 : 0,
                     'is_business_lunch' => is_null($filed_business_lunch) ? 0 : 1,
                     "next_day_out" => $required_logs['schedule']->NextDayLogOut,
