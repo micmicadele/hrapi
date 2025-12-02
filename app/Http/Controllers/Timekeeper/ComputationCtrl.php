@@ -936,8 +936,8 @@ class ComputationCtrl extends Controller
                     "pyear" => $pay_month_and_year->modify('first day of next month')->format('Y'),
                     "Remarks" => $rendered_logs['dtr_info']?->Remarks,
                     // changed work sus reading to dtr, changed december 02, 2025
-                    'worksus' => (is_null($work_suspension) && $rendered_logs['no_of_logs'] > 0 && $overtime > 0) ? 0 : 1,
-                    'wsus' => (is_null($work_suspension) && $rendered_logs['no_of_logs'] > 0 && $overtime > 0) ? 0 : 1,
+                    'worksus' => (!is_null($work_suspension) && $rendered_logs['no_of_logs'] == 0 && $overtime == 0) ? 1 : 0,
+                    'wsus' => (!is_null($work_suspension) && $rendered_logs['no_of_logs'] == 0 && $overtime == 0) ? 1 : 0,
                     'is_rest_day' => (
                         $required_logs['no_of_logs'] === 0) ? 1 : 0,
                     'is_work_sus' => is_null($work_suspension) ? 0 : 1,
@@ -1182,7 +1182,7 @@ class ComputationCtrl extends Controller
                     'worksus' => (float) $value['worksus'],
                     'is_rest_day' => (
                         $required_logs['no_of_logs'] === 0) ? 1 : 0,
-                    'is_work_sus' => (is_null($work_suspension) && $rendered_logs['no_of_logs'] > 0 && $value['ot'] > 0) ? 0 : 1,
+                    'is_work_sus' => (!is_null($work_suspension) && $rendered_logs['no_of_logs'] == 0 && $value['ot'] == 0) ? 1 : 0,
                     'is_early_dismissal' => !empty($early_dismissal) ? 1 : 0,
                     'is_business_lunch' => is_null($filed_business_lunch) ? 0 : 1,
                     "next_day_out" => $required_logs['schedule']->NextDayLogOut,
