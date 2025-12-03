@@ -64,7 +64,7 @@ class EmployeeInformationExtractorCtrl extends Controller
 
         $history_data = (object) [
             'program_name' => 'HRv2',
-            'action_type' => 'Extract Information for ' . $request->Branches,
+            'action_type' => 'Extract Information for ' . ($request->Branches == '' ? 'All Branches' : $request->Branches),
             'UserID' => $request->EmpID,
         ];
 
@@ -79,19 +79,42 @@ class EmployeeInformationExtractorCtrl extends Controller
 
         try {
 
+            //get level id of current user
+
+            $user = EmployeeInformation::select('LevelID')
+                ->where('EmpID', '=', $request->userID)
+                ->first();
+
+            if (empty($user)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized Access!'
+                ]);
+            }
+
             $helper = new HelpersCtrl();
 
             $helper->saveTransactionHistory($history_data);
 
-            $employee_primary_data = EmployeeInformation::select('LevelID', 'Division', 'PayCo', 'wname', 'Positn', 'dHired', 'separatedate', 'TIN', 'HAddr')
-                ->where('Division', '=', $request->Branches)
-                ->where('EmpID', '<=', 3000)
-                ->orderBy('wname')
+            $query = EmployeeInformation::select('tEmployee.LevelID', 'tEmployee.Division', 'tEmployee.PayCo', 'tEmployee.wname', 'tEmployee.Positn', 'tEmployee.dHired', 'tEmployee.separatedate', 'tEmployee.TIN', 'tEmployee.HAddr', 'ZXBSAmt.BSAmt', 'tEmployee.LevelID')
+                ->leftJoin('ZXBSAmt', 'tEmployee.EmpID', '=', 'ZXBSAmt.EmpID')
+                ->where('tEmployee.EmpID', '<=', 4000)
+                ->where('tEmployee.eRem', '=', $request->active);
+
+            if ($request->Branches != '') {
+                $query->where('tEmployee.Branch', '=', $request->Branches);
+            }
+
+            $employee_primary_data = $query->orderBy('tEmployee.wname')
                 ->get();
 
             foreach ($employee_primary_data as $value) {
 
                 $years = $helper->getInfoBetweenDate($value['dHired'], isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : date('Y-m-d'));
+
+                if ($user->LevelID > $value['LevelID']) {
+                    $value['BSAmt'] = 0.00;
+                }
 
                 $data = (array) [
                     'Division' => trim($value['Division']),
@@ -104,6 +127,7 @@ class EmployeeInformationExtractorCtrl extends Controller
                     'Level' => $value['LevelID'] ? $level[(int) $value['LevelID']] : 'Not Defined',
                     'TIN' => trim($value['TIN']) ? '#' . $value['TIN'] : 'Not Defined',
                     'HAddr' => trim($value['HAddr']) ? $value['HAddr'] : 'Not Defined',
+                    'Salary' => $request->params == 'With Salary' ? number_format($value['BSAmt'], 2, '.', ',') : 0.00,
                 ];
 
 
