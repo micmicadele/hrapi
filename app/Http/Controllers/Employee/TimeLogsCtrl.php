@@ -386,8 +386,10 @@ class TimeLogsCtrl extends Controller
         $data_fetch = new DataFetchCtrl();
 
         foreach ($data as $value) {
+            $work_suspension = $data_fetch->getWorkSuspension($value['trdate'], $employee_details->Division);
 
-            $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, (object) $value);
+            $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, (object) $value, $work_suspension);
+
             $official_business_trip = $data_fetch->getBusinessTrip($employee_details->EmpID, $value['trdate'], $employee_details->LevelID);
 
             $trdate = date('Y-m-d', strtotime($value['trdate']));

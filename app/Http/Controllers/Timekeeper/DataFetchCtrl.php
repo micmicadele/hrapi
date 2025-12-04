@@ -600,7 +600,7 @@ class DataFetchCtrl extends Controller
         return $time_id?->isFlexi == 1 ? true : false;
     }
 
-    public function getRequiredLogs(string $tr_date, object $ee_info, object $dtr_info)
+    public function getRequiredLogs(string $tr_date, object $ee_info, object $dtr_info, $work_suspension)
     {
         $date = new DateTime($tr_date);
 
@@ -612,6 +612,17 @@ class DataFetchCtrl extends Controller
             'LOG3' => null,
             'LOG4' => null,
         ];
+
+        if (!empty($work_suspension)) {
+            return (array) ['is_required' => false, 'min_and_max_logs' => ['max' => 0, 'min' => 0], 'no_of_logs' => 0, 'requiredLogs' => $requiredLogs, 'schedule' => (object) [
+                'in1' => null,
+                'out1' => null,
+                'in2' => null,
+                'out2' => null,
+                'NextDayLogOut' => 0,
+                'isFlexi' => 0,
+            ]];
+        }
 
         $schedule = $this->getSchedule($dtr_info->timeid, $date->format('Y-m-d'));
 
@@ -1063,7 +1074,7 @@ class DataFetchCtrl extends Controller
         return $columns;
     }
 
-    public function getOTCodes($requiredLogs, $holiday)
+    public function getOTCodes($requiredLogs, $holiday, $work_suspension)
     {
         /**
          *  OT Code Table
@@ -1088,6 +1099,8 @@ class DataFetchCtrl extends Controller
             $sum += ($requiredLogs['is_required']) ? 0 : 2;
             $sum += ($holiday['details']->HolType == 'Legal') ? 3 : 0;
             $sum += ($holiday['details']->HolType == 'Special') ? 6 : 0;
+        } else if (!empty($work_suspension)) {
+            $sum += 1;
         } else {
             $sum += ($requiredLogs['no_of_logs'] > 0) ? 1 : 2;
         }

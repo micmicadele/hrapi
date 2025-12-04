@@ -171,8 +171,10 @@ class DailyLogsRecordCtrl extends Controller
                 }
 
                 //dtr info
+
+                $work_suspension = $data_fetch->getWorkSuspension($tr_date, $employee_details->Division);
                 $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_details);
-                $required_logs = $data_fetch->getRequiredLogs($tr_date, $employee_details, $rendered_logs['dtr_info']);
+                $required_logs = $data_fetch->getRequiredLogs($tr_date, $employee_details, $rendered_logs['dtr_info'], $work_suspension);
 
                 $isFlexi = $required_logs['schedule']->isFlexi;
 
@@ -184,7 +186,6 @@ class DailyLogsRecordCtrl extends Controller
                 //filings, holidays, dismissals, adjustments etc
                 $early_dismissal = $data_fetch->getDismissal($tr_date, $employee_details->Division);
                 $holiday = $data_fetch->getHoliday($tr_date, $employee_details->Division);
-                $work_suspension = $data_fetch->getWorkSuspension($tr_date, $employee_details->Division);
 
                 $filed_time_adjustment = $data_fetch->approvedTimeAdjustment($employee_details->EmpID, $tr_date);
                 $filed_ot = $data_fetch->getOvertime($tr_date, $employee_details->EmpID, $nextday_rendered_out);
@@ -214,7 +215,7 @@ class DailyLogsRecordCtrl extends Controller
 
                 //computations
                 $overtime = $timekeeper->computeOverTime($tr_date, $required_logs, $rendered_logs, $filed_ob, $holiday['is_holiday'], $filed_ot, $filed_wfh, $employee_details, $ee_leave);
-                $overtime_code = ($overtime > 0) ? $data_fetch->getOTCodes($required_logs, $holiday) : 0;
+                $overtime_code = ($overtime > 0) ? $data_fetch->getOTCodes($required_logs, $holiday, $work_suspension) : 0;
                 $late = $timekeeper->computeLates($employee_details, $holiday, $rendered_logs, $required_logs, $filed_ob);
                 $undertime = $timekeeper->computeUnderTime($employee_details, $required_logs, $holiday, $rendered_logs, $filed_wfh, $filed_time_adjustment, $filed_business_lunch, $filed_ot, $filed_ob);
 
@@ -911,12 +912,13 @@ class DailyLogsRecordCtrl extends Controller
             foreach ($dtr_details as $value) {
                 $employee_details = $data_fetch->getEmployeeInformation($employee_id)->getData();
                 $early_dismissal = $data_fetch->getDismissal($value['trdate'], $employee_details->Division);
+
+                $work_suspension = $data_fetch->getWorkSuspension($value['trdate'], $employee_details->Division);
                 $rendered_logs = $data_fetch->getRenderedLogs($value['trdate'], $employee_details);
-                $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, $rendered_logs['dtr_info']);
+                $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, $rendered_logs['dtr_info'], $work_suspension);
                 $filed_business_lunch = $data_fetch->getBusinessLunch($value['trdate'], $employee_details->EmpID);
                 $isNextDayLogOut = $required_logs['schedule']->NextDayLogOut;
                 $filed_ot = $data_fetch->getOvertime($value['trdate'], $employee_details->EmpID, $isNextDayLogOut);
-                $work_suspension = $data_fetch->getWorkSuspension($value['trdate'], $employee_details->Division);
                 $filed_wfh = $data_fetch->getWFH($employee_details->EmpID, $value['trdate']);
                 $filed_ob = $data_fetch->getBusinessTrip($employee_details->EmpID, $value['trdate'], $employee_details->LevelID);
 

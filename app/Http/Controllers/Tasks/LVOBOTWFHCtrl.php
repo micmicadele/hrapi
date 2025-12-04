@@ -849,7 +849,9 @@ class LVOBOTWFHCtrl extends Controller
                 ->where('trdate', '=', date('Y-m-d', strtotime($request->Date1)))
                 ->first();
 
-            $getRequiredLogs = $data_fetch->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0]);
+            $work_suspension = $data_fetch->getWorkSuspension($request->Date1, $employee->Division);
+
+            $getRequiredLogs = $data_fetch->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0], $work_suspension);
 
             if ($getRequiredLogs['is_required']) {
                 return response()->json(['message' => 'Selected scheduled rest day is not valid, this date is registered as regular working day, please check and try again'], 400);
@@ -940,7 +942,9 @@ class LVOBOTWFHCtrl extends Controller
                     ->where('trdate', '=', date('Y-m-d', strtotime($request->Date1)))
                     ->first();
 
-                $getRequiredLogs = $data_fetch->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0]);
+                $work_suspension = $data_fetch->getWorkSuspension($request->Date1, $employee->Division);
+
+                $getRequiredLogs = $data_fetch->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0], $work_suspension);
 
                 $request['TimeId1'] = $getRequiredLogs['schedule']->timeid;
 
