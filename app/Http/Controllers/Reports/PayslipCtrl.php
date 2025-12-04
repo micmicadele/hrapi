@@ -288,6 +288,10 @@ class PayslipCtrl extends Controller
             ->where('tSummOfAttendance.pyear', $data->pay_year)
             ->first();
 
+        if (empty($additional_details)) {
+            return response()->json(['message' => 'No attendance summary found!']);
+        }
+
         $basic_pay = $additional_details?->BSAmt ? $additional_details->BSAmt : 0;
 
         if ($pay_frequency == 'Monthly') {
@@ -455,6 +459,10 @@ class PayslipCtrl extends Controller
                 ->where('tSummOfAttendance.pmonth', $data->pay_month)
                 ->where('tSummOfAttendance.pyear', $data->pay_year)
                 ->first();
+
+            if (empty($additional_details)) {
+                continue;
+            }
 
             $basic_pay = $additional_details->BSAmt;
 
