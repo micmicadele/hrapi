@@ -288,7 +288,7 @@ class PayslipCtrl extends Controller
             ->where('tSummOfAttendance.pyear', $data->pay_year)
             ->first();
 
-        $basic_pay = $additional_details->BSAmt;
+        $basic_pay = $additional_details?->BSAmt ? $additional_details->BSAmt : 0;
 
         if ($pay_frequency == 'Monthly') {
             $daily_rate = floatval(($basic_pay * 12) / 365);
