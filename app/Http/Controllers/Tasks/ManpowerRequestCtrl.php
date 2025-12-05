@@ -440,10 +440,11 @@ class ManpowerRequestCtrl extends Controller
             'LevelID',
             'Division',
         )
-            ->where('wname', 'LIKE', '%' . $wname . '%')
-            ->where('eRem', '=', 'Active');
+            ->where('wname', 'LIKE', '%' . $wname . '%');
 
-        $data = $query->first();
+        $data = $query
+            ->orderBy('EmpID', 'desc')
+            ->first();
 
         if (empty($data)) {
             return (array) ['Wname' => '', 'Positn' => ''];
