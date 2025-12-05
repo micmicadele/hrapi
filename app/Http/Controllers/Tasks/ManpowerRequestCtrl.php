@@ -433,15 +433,17 @@ class ManpowerRequestCtrl extends Controller
 
     public function getEEDetails(string $wname, $company = '', $type = '')
     {
-        $data = tEmployee::select(
+        $query = tEmployee::select(
             'EmpID',
-            DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),
+            DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ', LEFT(Mname,1), '.') as Wname"),
             DB::raw('RTRIM(Positn) as Positn'),
             'LevelID',
             'Division',
         )
             ->where('wname', 'LIKE', '%' . $wname . '%')
-            ->first();
+            ->orWhere(DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ', LEFT(Mname,1), '.')"), 'LIKE', '%' . $wname . '%');
+
+        $data = $query->first();
 
         if (empty($data)) {
             return (array) ['Wname' => '', 'Positn' => ''];
