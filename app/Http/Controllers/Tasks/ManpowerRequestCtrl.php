@@ -441,7 +441,7 @@ class ManpowerRequestCtrl extends Controller
             'Division',
         )
             ->where('wname', 'LIKE', '%' . $wname . '%')
-            ->orWhere(DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ', LEFT(Mname,1), '.')"), 'LIKE', '%' . $wname . '%');
+            ->where('eRem', '=', 'Active');
 
         $data = $query->first();
 
