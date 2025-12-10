@@ -712,14 +712,14 @@ class DataFetchCtrl extends Controller
 
         $no_of_logs = 0;
 
-        $log = TDTRBranch::select('empid', 'timeid', 'trdate')
+        $log = TDTRBranch::select('uniqueid', 'empid', 'timeid', 'trdate')
             ->where('empid', '=', $employee_info->EmpID)
             ->whereDate('trdate', '=', $date->format('Y-m-d'));
 
         $check_log = $log->orderBy('trdate')
-            ->first();
+            ->get();
 
-        if (empty($check_log)) {
+        if (count($check_log) == 0) {
             TDTRBranch::where('empid', '=', $employee_info->EmpID)
                 ->whereDate('trdate', '=', $date->format('Y-m-d'))
                 ->delete();
@@ -732,8 +732,20 @@ class DataFetchCtrl extends Controller
 
             TDTRBranch::create($data);
         } else {
-            if ($check_log->timeid == 0) {
-                $log->update(['timeid' => $employee_info->TimeID]);
+            //
+            foreach ($check_log as $key => $value) {
+                //delete duplicate and keep only 1
+                $no_of_logs++;
+
+                if ($value->timeid == 0) {
+                    $log->update(['timeid' => $employee_info->TimeID]);
+                }
+
+                //delete duplicates
+                if ($no_of_logs > 1) {
+                    TDTRBranch::where('uniqueid', '=', $value->uniqueid)
+                        ->delete();
+                }
             }
         }
         ////added remarks to the selection to retrieve it
