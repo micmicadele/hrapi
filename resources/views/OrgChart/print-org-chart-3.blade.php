@@ -39,7 +39,17 @@
         }
 
         .name {
-            font-size: 48px;
+            font-size: 13px;
+            color: #333;
+        }
+
+        .name1 {
+            font-size: 12px;
+            color: #333;
+        }
+
+        .name2 {
+            font-size: 11px;
             color: #333;
         }
 
@@ -64,7 +74,7 @@
         /* FOR MEDIUM ARRAY DATA */
         .chip1 {
             padding: 0 12px;
-            font-size: 10px;
+            font-size: 9.5px;
             line-height: 12px;
             border-radius: 16px;
             background-color: #03b6fc;
@@ -103,18 +113,69 @@
 </head>
 
 <body>
-
     @php
-
-        $ranks = (array) [
+        $ranks = [
             1 => 'Executive',
             2 => 'Manager',
             3 => 'Supervisor',
             4 => 'Rank & File',
         ];
 
-    @endphp
+        function filteredColumns($cols, $row, $col)
+        {
+            $colData = collect($cols)->filter(function ($colItem) use ($row, $col) {
+                return $colItem['row'] == $row && $colItem['col'] == $col;
+            });
 
+            $groupedByJobClass = $colData->groupBy(function ($emp) {
+                return $emp['job_classification'] ?? 'Others';
+            });
+
+            return $groupedByJobClass;
+        }
+
+        $uniqueCols = collect($head->cols)
+            ->unique('col')
+            ->map(function ($col) {
+                return [
+                    'col' => $col['col'],
+                    'img_visor' => $col['img_visor'],
+                ];
+            })
+            ->values()
+            ->toArray();
+
+        function imgStyle($cols, $row, $col)
+        {
+            return 'width: ' .
+                (count(filteredColumns($cols, $row, $col)) > 4 ? '35px' : '60px') .
+                '; height: ' .
+                (count(filteredColumns($cols, $row, $col)) > 4 ? '35px' : '60px') .
+                '; border-radius: 50%; ';
+        }
+
+        function visorImg($cols, $row, $col)
+        {
+            return 'width: ' .
+                (count(filteredColumns($cols, $row, $col)) > 4 ? '36px' : '61px') .
+                '; border-radius: 50%; height: ' .
+                (count(filteredColumns($cols, $row, $col)) > 4 ? '36px' : '61px') .
+                ';';
+        }
+
+        function formatPosition($position, $maxLength = 15)
+        {
+            if (!$position) {
+                return '';
+            }
+
+            $position = strtoupper($position);
+
+            return nl2br(e(wordwrap($position, $maxLength, "\n")));
+        }
+
+        $counter = 1;
+    @endphp
 
     <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
         <div class="bg">
@@ -122,212 +183,141 @@
             <!-- header -->
             @include('OrgChart.component.header')
 
-            <div style="text-align: center; width: 275mm; padding: 5px; margin-top: 200px;">
+            @foreach ($head->rows as $row_index => $row)
+                <div style="text-align: center; width: 100%; padding: 5px; margin-top: 200px;">
 
-                {{-- THIS IS INITIALIZATION --}}
-                @php
-                    $prev_rank = '';
-                    $data_count = 0;
-                @endphp
+                    @if ($row_index > 0)
+                        <div style="page-break-before: always;"></div>
+                    @endif
 
-                <table width="100%" style="border-collapse: separate; border-spacing: 5px; margin-top:10px; ">
-                    @foreach ($rows as $row)
-                        @php
-                            // THIS WILL DIVIDE THE DATA INTO TWO PER ARRAY FOR PAGING PURPOSES
-                            $row_chunk = $row->row->toArray();
+                    <h6>{{ $ranks[$row['row']] }}</h6>
 
-                            if (count($row_chunk) > 2) {
-                                $data_chunk = array_chunk($row_chunk, 2);
-                            } else {
-                                $data_chunk = [$row_chunk];
-                            }
+                    <div class="row justify-center">
 
-                            // THIS WILL COUNT THE CHUNKED DATA THAT USE FOR DATA COUNTING PER PAGE
-                            $total_visor = count($data_chunk);
-                        @endphp
+                        @foreach ($uniqueCols as $col)
+                            <table style="width:100%; text-align: center;">
+                                @php
+                                    $jc_counter = 0;
+                                    $jc_count = count(filteredColumns($head->cols, $row['row'], $col['col']));
+                                @endphp
+                                <tr>
+                                    @if ($jc_count > 0)
+                                        <td style="vertical-align: top; text-align: center;">
+                                            <table style="width:100%; text-align: center;">
+                                                <tr>
+                                                    <td style="text-align: center;" colspan="{{ $jc_count }}">
+                                                        <hr
+                                                            style="width: 100px; border-top: 2px solid #000; margin: 8px auto;" />
+                                                        <img style="border: 1px solid black; {{ visorImg($head->cols, $row['row'], $col['col']) }}"
+                                                            src="{{ $col['img_visor'] ?? 'placeholder.png' }}"
+                                                            alt="supervisor" />
+                                                        <hr
+                                                            style="width: 100px; border-top: 0.5px solid #000; margin: 8px auto;" />
+                                                    </td>
+                                                </tr>
+                                                <tr style="vertical-align: middle; text-align: center;" align="center">
+                                                    @if ($jc_count == 1)
+                                                        <td style="text-align: center;">
+                                                            @include(
+                                                                'OrgChart.component.vertical-emp-one-jc',
+                                                                [
+                                                                    'head' => $head,
+                                                                    'row' => $row,
+                                                                    'col' => $col,
+                                                                ]
+                                                            )
 
-                        {{-- STARTS TO PRINT THE DIVIDED CHUNK --}}
-                        @foreach ($data_chunk as $chunk)
-                            {{-- CUT THE PAGE PER CHUNK --}}
-                            @if ($data_count < $total_visor && !empty($prev_rank))
-                                @include('OrgChart.component.page-cut')
-                            @endif
-
-                            {{-- CHECK IF PREVRANK IF EMPTY, THEN ASSIGN NEW RANK --}}
-                            @if (empty($prev_rank))
-                                @php $prev_rank = $ranks[$row->level]; @endphp
-                            @endif
-
-                            {{-- INC.  --}}
-                            @php $data_count++; @endphp
-
-                            @if ($data_count >= $total_visor)
-                                @php $data_count = 0 @endphp
-                            @endif
-
-                            <!-- Rank Title -->
-                            <tr>
-                                <th colspan="2" style="text-align: center; padding: 10px;">
-                                    <b style="font-size: 1.2em; font-family: 'Courier New', Courier, monospace;">
-                                        {{ $ranks[$row->level] }}
-                                    </b>
-                                </th>
-                            </tr>
-
-                            <!-- Supervisors  -->
-                            <tr>
-                                @foreach ($chunk as $visor)
-                                    <td style="padding: 5px; text-align: center;"
-                                        colspan="{{ count($chunk) == 1 ? '2' : '1' }}">
-                                        <div>
-                                            <img src="{{ $visor['img_visor'] ?? 'placeholder.png' }}"
-                                                alt="{{ $visor['Supervisor'] }}" height="50" width="50"
-                                                style="border-radius: 50%; object-fit: cover; margin-bottom: 10px;" />
-                                        </div>
-                                    </td>
-                                @endforeach
-                            </tr>
-
-                            <!-- Team Members  -->
-                            <tr>
-                                @foreach ($chunk as $visor)
-                                    {{-- @if (count($visor['under']) < 5)
-                                        @foreach ($visor['under'] as $under)
-                                            <td style="padding: 5px; text-align: center;"
-                                                colspan="{{ count($chunk) == 1 ? '2' : '1' }}">
-                                                <div style="margin-bottom: 5px;">
-                                                    <img src="{{ $under['img_src'] ?? 'placeholder.png' }}"
-                                                        alt="Team Member Image" height="75" width="75"
-                                                        style="border-radius: 50%; object-fit: cover; display: block; margin: 0 auto;" />
-                                                    <div style="font-size: 0.6em; color: #53dd57; font-weight: bold;">
-                                                        {{ $under['name'] }}
-                                                    </div>
-                                                    <div class="chip" style="font-size: 0.5em; color: white;">
-                                                        {{ $under['position'] }}
-                                                    </div>
-                                                </div>
-                                            </td>
-                                        @endforeach
-                                    @else --}}
-                                    @if (count($visor['under']) < 10)
-                                        @php $under_counter = 0; @endphp
-                                        <td style="padding: 5px; vertical-align: top;"
-                                            colspan="{{ count($chunk) == 1 ? '2' : '1' }}">
-                                            <table width="100%" style="top: 0; position:relative;">
-                                                @php $under_counter = 0; @endphp
-                                                @foreach ($visor['under'] as $under)
-                                                    @if ($under_counter % 3 == 0)
-                                                        <tr>
-                                                    @endif
-
-                                                    <td style="padding: 5px; text-align: center;">
-                                                        <div style="margin-bottom: 5px;">
-                                                            <img src="{{ $under['img_src'] ?? 'placeholder.png' }}"
-                                                                alt="Team Member Image" height="60" width="60"
-                                                                style="border-radius: 50%; object-fit: cover; display: block; margin: 0 auto;" />
-                                                            <div
-                                                                style="font-size: 0.6em; color: #53dd57; font-weight: bold;">
-                                                                {{ $under['name'] }}
-                                                            </div>
-
-                                                            @php
-                                                                $length = strlen($under['position']);
-                                                            @endphp
-
-                                                            <div class="chip"
-                                                                style="font-size: 0.5em; color: white; padding:4px;">
-                                                                @php
-                                                                    $max_length =
-                                                                        $length > 35 ? 25 : ($length > 25 ? 25 : 100);
-
-                                                                    $position_lines = wordwrap(
-                                                                        $under['position'],
-                                                                        $max_length,
-                                                                        "\n",
-                                                                    );
-                                                                @endphp
-                                                                {!! nl2br(e($position_lines)) !!}
-                                                                @if ($under['job_classification'])
-                                                                    <br />
-                                                                    <span style="color: red;">
-                                                                        ({!! $under['job_classification'] !!})
-                                                                    </span>
+                                                        </td>
+                                                    @elseif($jc_count < 6)
+                                                        @foreach (filteredColumns($head->cols, $row['row'], $col['col']) as $jobClass => $employees)
+                                                            <td style="text-align: center; vertical-align: top;">
+                                                                @if ($jc_counter < $jc_count && $jc_counter != 0)
+                                                                    @for ($i = 0; $i < $jc_counter; $i++)
+                                                                        <br /><br />
+                                                                    @endfor
                                                                 @endif
-                                                            </div>
 
-                                                        </div>
-                                                    </td>
+                                                                {{-- dapat mag next page if greater than 5 employees --}}
+                                                                @if (count($employees) < 7)
+                                                                    <span style="text-align: center; margin-top: 8px;"
+                                                                        class="chip">
+                                                                        {{ $jobClass }}asd
+                                                                    </span>
 
-                                                    @php $under_counter++; @endphp
+                                                                    @include('OrgChart.component.max-ten', [
+                                                                        'employees' => $employees,
+                                                                        'head' => $head,
+                                                                        'row' => $row,
+                                                                        'col' => $col,
+                                                                    ])
+                                                                @else
+                                                                    @include(
+                                                                        'OrgChart.component.max-more',
+                                                                        [
+                                                                            'employees' => $employees,
+                                                                            'head' => $head,
+                                                                            'row' => $row,
+                                                                            'col' => $col,
+                                                                            'jc_count' => $jc_count,
+                                                                        ]
+                                                                    )
+                                                                @endif
 
-                                                    @if ($under_counter % 3 == 0)
+                                                                @php $jc_counter++; @endphp
+
+                                                            </td>
+                                                        @endforeach
+                                                    @else
+                                                        @foreach (filteredColumns($head->cols, $row['row'], $col['col']) as $jobClass => $employees)
+                                                            <td style="text-align: center; vertical-align: top;">
+                                                                @if ($jc_counter < $jc_count && $jc_counter != 0)
+                                                                    @for ($i = 0; $i < $jc_counter; $i++)
+                                                                        <br /><br />
+                                                                    @endfor
+                                                                @endif
+
+                                                                {{-- dapat mag next page if greater than 5 employees --}}
+                                                                @if (count($employees) < 5)
+                                                                    <span style="text-align: center; margin-top: 8px;"
+                                                                        class="chip">
+                                                                        {{ $jobClass }}
+                                                                    </span>
+
+                                                                    @include('OrgChart.component.max-ten', [
+                                                                        'employees' => $employees,
+                                                                        'head' => $head,
+                                                                        'row' => $row,
+                                                                        'col' => $col,
+                                                                    ])
+                                                                @else
+                                                                    @include(
+                                                                        'OrgChart.component.max-more',
+                                                                        [
+                                                                            'employees' => $employees,
+                                                                            'head' => $head,
+                                                                            'row' => $row,
+                                                                            'col' => $col,
+                                                                            'jc_count' => $jc_count,
+                                                                        ]
+                                                                    )
+                                                                @endif
+
+                                                                @php $jc_counter++; @endphp
+
+                                                            </td>
+                                                        @endforeach
                                                     @endif
-                                                @endforeach
-
-                                                @if ($under_counter % 3 != 0)
-                                                @endif
-                                            </table>
-                                        </td>
-                                    @else
-                                        @php $under_counter = 0; @endphp
-                                        <td style="vertical-align: top;" colspan="{{ count($chunk) == 1 ? '2' : '1' }}">
-                                            <table width="100%" height="100%">
-                                                @php $under_counter = 0; @endphp
-                                                @foreach ($visor['under'] as $under)
-                                                    @if ($under_counter % 4 == 0)
-                                                        <tr>
-                                                    @endif
-
-                                                    <td style="padding: 5px; text-align: center;">
-                                                        <div style="margin-bottom: 5px;">
-                                                            <img src="{{ $under['img_src'] ?? 'placeholder.png' }}"
-                                                                alt="Team Member Image" height="40" width="40"
-                                                                style="border-radius: 50%; object-fit: cover; display: block; margin: 0 auto;" />
-                                                            <div
-                                                                style="font-size: 0.5em; color: #53dd57; font-weight: bold;">
-                                                                {{ $under['name'] }}
-                                                            </div>
-
-                                                            @php
-                                                                $length = strlen($under['position']);
-                                                            @endphp
-
-                                                            <div class="{{ $length > 22 ? 'chip2' : 'chip1' }}"
-                                                                style="font-size: 0.5em; color: white; padding:4px;">
-                                                                @php
-                                                                    $max_length = $length > 22 ? 22 : 100;
-
-                                                                    $position_lines = wordwrap(
-                                                                        $under['position'],
-                                                                        $max_length,
-                                                                        "\n",
-                                                                    );
-                                                                @endphp
-                                                                {!! nl2br(e($position_lines)) !!} <span style="color: red;">
-                                                                    ({!! $under['job_classification'] !!})
-                                                                </span>
-                                                            </div>
-
-                                                        </div>
-                                                    </td>
-
-                                                    @php $under_counter++; @endphp
-
-                                                    @if ($under_counter % 4 == 0)
-                                                    @endif
-                                                @endforeach
-
-                                                @if ($under_counter % 4 != 0)
-                                                @endif
+                                                </tr>
                                             </table>
                                         </td>
                                     @endif
-                                @endforeach
-                            </tr>
+                                </tr>
+                            </table>
                         @endforeach
-                    @endforeach
-                </table>
-            </div>
+
+                    </div>
+                </div>
+            @endforeach
         </div>
     </page>
 </body>

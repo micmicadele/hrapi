@@ -152,6 +152,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                     </td>
                 </tr>
             </table>
+        </div>
     </header>
 
     <div id="table-container" style="position: relative; top:37mm; bottom:0mm; width:200mm;">
