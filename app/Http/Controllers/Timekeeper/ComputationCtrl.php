@@ -885,14 +885,17 @@ class ComputationCtrl extends Controller
                     $late = 0;
                 }
 
-                $pay_month_and_year = $value;
-
                 //modified
                 $modified = 1;
 
                 if ($current_date <= $value) {
                     $modified = 0;
                 }
+
+                $pay_month_and_year = $value;
+
+                $pay_month_and_year->modify('first day of next month');
+
                 //added some data to throw to ui
                 $data = (array) [
                     "empid" => $employee_id,
@@ -932,8 +935,8 @@ class ComputationCtrl extends Controller
                     "wfhInfo" => $filed_wfh, // Newly Added Jp
                     "timeid" => $rendered_logs['dtr_info']->timeid,
                     "hol" => (float) $holiday['is_holiday'] == true ? 1 : 0,
-                    "pmonth" => $pay_month_and_year->modify('first day of next month')->format('F'),
-                    "pyear" => $pay_month_and_year->modify('first day of next month')->format('Y'),
+                    "pmonth" => $pay_month_and_year->format('F'),
+                    "pyear" => $pay_month_and_year->format('Y'),
                     "Remarks" => $rendered_logs['dtr_info']?->Remarks,
                     // changed work sus reading to dtr, changed december 02, 2025
                     'worksus' => (!is_null($work_suspension) && $rendered_logs['no_of_logs'] == 0 && $overtime == 0) ? 1 : 0,
