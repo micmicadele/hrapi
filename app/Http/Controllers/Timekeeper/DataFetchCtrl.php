@@ -762,6 +762,8 @@ class DataFetchCtrl extends Controller
         $renderedLogs['LOG3'] = (is_null($raw_logs->in2) || empty($raw_logs->in2)) ? null : new DateTime($raw_logs->in2);
         $renderedLogs['LOG4'] = (is_null($raw_logs->out2) || empty($raw_logs->out2)) ? null : new DateTime($raw_logs->out2);
 
+        $no_of_logs = 0;
+
         foreach ($renderedLogs as $value) {
             $no_of_logs += (is_null($value)) ? 0 : 1;
         }
