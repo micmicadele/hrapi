@@ -710,7 +710,7 @@ class DataFetchCtrl extends Controller
             'LOG4' => null,
         ];
 
-        $no_of_logs = 0;
+        $log_count = 0;
 
         $log = TDTRBranch::select('uniqueid', 'empid', 'timeid', 'trdate')
             ->where('empid', '=', $employee_info->EmpID)
@@ -735,18 +735,18 @@ class DataFetchCtrl extends Controller
             //
             foreach ($check_log as $key => $value) {
                 //delete duplicate and keep only 1
-                $no_of_logs++;
+                $log_count++;
 
                 if ($value->timeid == 0) {
                     $log->update(['timeid' => $employee_info->TimeID]);
                 }
 
                 //delete duplicates
-                if ($no_of_logs > 1) {
+                if ($log_count > 1) {
                     TDTRBranch::where('uniqueid', '=', $value->uniqueid)
                         ->delete();
 
-                    $no_of_logs = 0;
+                    $log_count = 0;
                 }
             }
         }
@@ -763,7 +763,6 @@ class DataFetchCtrl extends Controller
         $renderedLogs['LOG4'] = (is_null($raw_logs->out2) || empty($raw_logs->out2)) ? null : new DateTime($raw_logs->out2);
 
         foreach ($renderedLogs as $value) {
-
             $no_of_logs += (is_null($value)) ? 0 : 1;
         }
 
