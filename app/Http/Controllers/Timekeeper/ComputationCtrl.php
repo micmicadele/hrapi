@@ -273,8 +273,8 @@ class ComputationCtrl extends Controller
             $is_sorted = $utility->sortLogs($employee_id, $date_periods);
             $is_arranged = $utility->arrangeLogs($employee_id, $date_periods);
 
-            if (!$is_arranged['status'] || !$is_sorted['status']) {
-                return response()->json(['message' => 'Something is wrong with his/her logs, please try again.', 'arrange' => $is_arranged['message'], 'sorted' => $is_sorted['message']], 400);
+            if (!$is_arranged || !$is_sorted) {
+                return response()->json(['message' => 'Something is wrong with his/her logs, please try again.'], 400);
             }
 
             //get total credits remaining

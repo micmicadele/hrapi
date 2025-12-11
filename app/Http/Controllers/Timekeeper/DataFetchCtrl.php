@@ -745,6 +745,8 @@ class DataFetchCtrl extends Controller
                 if ($no_of_logs > 1) {
                     TDTRBranch::where('uniqueid', '=', $value->uniqueid)
                         ->delete();
+
+                    $no_of_logs = 0;
                 }
             }
         }

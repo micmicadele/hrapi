@@ -103,9 +103,9 @@ class UtilityCtrl extends Controller
                     ->where('trdate', '=', $value['trdate'])
                     ->update($new_array);
             }
-            return ['status' => true, 'message' => 'Ok'];
+            return true;
         } catch (QueryException $e) {
-            return ['status' => false, 'message' => $e->getMessage()];
+            return false;
         }
     }
 
@@ -894,8 +894,7 @@ class UtilityCtrl extends Controller
                 }
             }
         }
-
-        return ['status' => true, 'message' => 'Ok'];
+        return true;
     }
 
     public function getFiledApplications($EmpID, $date)
