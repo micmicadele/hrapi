@@ -66,7 +66,8 @@
         function getImage($imgsrc_png)
         {
             if (!empty($imgsrc_png) && $imgsrc_png != null) {
-                return $imgsrc_png;
+                // test image
+                return 'NoUser.png';
             }
             // Default to NoUser.png if none are found
             return 'NoUser.png';

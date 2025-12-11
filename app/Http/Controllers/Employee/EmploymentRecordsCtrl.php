@@ -167,6 +167,10 @@ class EmploymentRecordsCtrl extends Controller
 
     public function print($EmpID)
     {
+        set_time_limit(0);
+
+        ini_set('memory_limit', '2G');
+
         $data = EmployeeInformation::selectRaw(
             '
             tEmployee.EmpID,
