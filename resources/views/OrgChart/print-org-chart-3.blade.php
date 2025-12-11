@@ -241,7 +241,7 @@
                                                                 @if (count($employees) < 7)
                                                                     <span style="text-align: center; margin-top: 8px;"
                                                                         class="chip">
-                                                                        {{ $jobClass }}asd
+                                                                        {{ $jobClass }}
                                                                     </span>
 
                                                                     @include('OrgChart.component.max-ten', [
