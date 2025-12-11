@@ -352,11 +352,10 @@ Route::group(
 Route::group(
     ['prefix' => 'reports/finalized-dtr'],
     function () {
-        Route::post('/print-range/{empid}/{start_date}/{end_date}', [TimeLogsCtrl::class, 'printRange']);
-        Route::post('/print/{empid}/{month}/{year}', [TimeLogsCtrl::class, 'printLogs']);
-        Route::get('/get-cutoff/{empid}', [TimeLogsCtrl::class, 'getCutOff']);
-        Route::post('/print-all/{empid}', [TimeLogsCtrl::class, 'printAllLogs']);
-        // Route::get('/print-cus', [TimeLogsCtrl::class, 'fetchDTRCustom']);
+        Route::post('/print-range', [TimeLogsCtrl::class, 'printRange']);
+        Route::post('/get-cutoff', [TimeLogsCtrl::class, 'getCutOff']);
+        Route::post('/print-all', [TimeLogsCtrl::class, 'printAllLogs']);
+        Route::post('/print', [TimeLogsCtrl::class, 'printLogs']);
     }
 );
 
