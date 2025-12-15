@@ -230,6 +230,7 @@ class TimeLogsCtrl extends Controller
         $all_summary = $query
             ->whereNotNull('DtrFinal.pmonth')
             ->whereNotNull('DtrFinal.pyear')
+            ->whereBetween('DtrFinal.trdate', [$start_date, $end_date])
             ->distinct()
             ->orderBy('year', 'desc')
             ->orderBy('month_order', 'desc')
