@@ -416,6 +416,7 @@ Route::group(
         Route::get('/show/{id}', [WAIRCtrl::class, 'show']);
         Route::get('/{year}', [WAIRCtrl::class, 'index']);
         Route::delete('/delete/{id}', [WAIRCtrl::class, 'delete']);
+        Route::post('/save', [WAIRCtrl::class, 'store']);
     }
 );
 

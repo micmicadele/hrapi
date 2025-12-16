@@ -15,10 +15,54 @@ class WAIRCtrl extends Controller
 {
     //
     protected $rules = [
-        '' => 'required',
+        'establishment' => 'required',
+        'nature_of_business' => 'required',
+        'name_of_employer' => 'required',
+        'address' => 'required',
+        'no_of_male_employees' => 'required',
+        'no_of_female_employees' => 'required',
+        'agency_involved' => 'required',
+        // 'agency_part_involved' => 'required',
+        // 'accident_type' => 'required',
+        // 'unsafe_condition' => 'required',
+        // 'unsafe_act' => 'required',
+        // 'contributing_factor' => 'required',
+        // 'preventive_measures' => 'required',
+        // 'protective_equipment' => 'required',
+        // 'protective_equipment_is_used' => 'required',
+        // 'control_measures_engineering' => 'required',
+        // 'control_measures_administrative' => 'required',
+        // 'control_measures_others' => 'required',
+        // 'control_measures_cost_engineering' => 'required',
+        // 'control_measures_cost_administrative' => 'required',
+        // 'control_measures_cost_others' => 'required',
+        // 'compensation' => 'required',
+        // 'medical_and_hospitalization' => 'required',
+        // 'burial_expenses' => 'required',
+        // 'time_lost_on_day_of_accident_hours' => 'required',
+        // 'time_lost_on_day_of_accident_mins' => 'required',
+        // 'time_lost_on_subsequent_days_hours' => 'required',
+        // 'time_lost_on_subsequent_days_mins' => 'required',
+        // 'time_on_light_work_percentage' => 'required',
+        // 'time_on_light_work_days' => 'required',
+        // 'damage_on_machinery' => 'required',
+        // 'cost_of_repair' => 'required',
+        // 'lost_production' => 'required',
+        // 'lost_production_cost' => 'required',
+        // 'damage_to_materials' => 'required',
+        // 'cost_of_materials' => 'required',
+        // 'lost_production_materials' => 'required',
+        // 'lost_production_materials_cost' => 'required',
+        // 'damage_to_equipment' => 'required',
+        // 'cost_of_equipment' => 'required',
+        // 'lost_production_equipment' => 'required',
+        // 'lost_production_equipment_cost' => 'required',
+        // 'status' => 'required',
     ];
 
-    protected $messages = [];
+    protected $messages = [
+        'required' => 'The :attribute field is required.',
+    ];
 
     public function index($year)
     {
@@ -139,8 +183,10 @@ class WAIRCtrl extends Controller
         //     ->orderBy('name', 'asc')
         //     ->get();
 
-        $pdf = Pdf::loadView('WAIR.wair-form', ['data' => $data])->setPaper('legal', 'portrait');
-        return $pdf->stream("WAIR_FORM_A_" . date('mdY') . ".pdf"); // ->download
+        $pdf = Pdf::loadView('WAIR.wair-form', ['data' => $data])
+            ->setPaper('legal', 'portrait');
+
+        return $pdf->stream("WAIR_FORM_A_" . date('mdY') . ".pdf");
     }
 
     public function printWAIREmployees($id)
@@ -160,7 +206,9 @@ class WAIRCtrl extends Controller
         //     ->orderBy('name', 'asc')
         //     ->get();
 
-        $pdf = Pdf::loadView('WAIR.wair-employees', ['data' => $data])->setPaper('legal', 'landscape');
-        return $pdf->stream("WAIR_FORM_EMPLOYEES_" . date('mdY') . ".pdf"); // ->download
+        $pdf = Pdf::loadView('WAIR.wair-employees', ['data' => $data])
+            ->setPaper('legal', 'landscape');
+
+        return $pdf->stream("WAIR_FORM_EMPLOYEES_" . date('mdY') . ".pdf");
     }
 }
