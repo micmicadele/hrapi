@@ -3,9 +3,13 @@
 namespace App\Http\Controllers\Reports;
 
 use App\Http\Controllers\Controller;
+use App\Models\Employee\EmployeeInformation;
+use App\Models\Libraries\AccidentType;
+use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Reports\WAIRBody;
 use App\Models\Reports\WAIRHead;
 use Barryvdh\DomPDF\Facade\Pdf;
+use DateTime;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -90,6 +94,7 @@ class WAIRCtrl extends Controller
         }
 
         DB::connection('sqlsrv')->beginTransaction();
+
         try {
 
             $head = WAIRHead::updateOrCreate(
@@ -102,7 +107,22 @@ class WAIRCtrl extends Controller
                 ->delete();
 
             foreach ($request->involvedEmployees as $employees) {
-                WAIRBody::create($employees, ['head_id' => $head->id]);
+                WAIRBody::create($employees, [
+                    'head_id' => $head->id,
+                    'date_of_illness',
+                    'date_returned_to_work_due_to_illness',
+                    'days_lost_due_to_illness',
+                    'days_charged_due_to_illness',
+
+                    'extent_of_disability',
+                    'nature_of_injury',
+                    'part_of_body_affected',
+                    'date_of_accident',
+
+                    'date_returned_to_work_due_to_disability',
+                    'days_lost_due_to_disability',
+                    'days_charged_due_to_disability',
+                ]);
             }
 
             DB::connection('sqlsrv')->commit();
@@ -210,5 +230,168 @@ class WAIRCtrl extends Controller
             ->setPaper('legal', 'landscape');
 
         return $pdf->stream("WAIR_FORM_EMPLOYEES_" . date('mdY') . ".pdf");
+    }
+
+    public function getAccidentTypes()
+    {
+        $types = AccidentType::all();
+
+        if (count($types) == 0) {
+            $types = [
+                'Fall from Height',
+                'Slip, Trip or Fall on Same Level',
+                'Struck by Moving Object',
+                'Caught In-Between Objects',
+                'Motor Vehicle Accident',
+                'Fire or Explosion',
+                'Exposure to Harmful Substances or Environments',
+                'Overexertion or Bodily Reaction',
+                'Repetitive Motion Injury',
+                'Other',
+            ];
+        }
+
+        return response()->json($types);
+    }
+
+    public function getPersonnels()
+    {
+        $personnels = EmployeeInformation::select(
+            'wname as name',
+            'empid',
+            'age',
+            'sex',
+            'CStatus as civil_status',
+            'Positn as occupation',
+            'eSSSstat as employment_status',
+            'taon as length_of_service',
+            'timeid',
+            DB::raw("CONCAT(hunit, ' ', hbuilding, ' ', hlot, ' ', hstreet, ' ', hsubd, ' ', hbrgy, ' ', hcity, ' ', hprovince) as address"),
+        )
+            ->where('eRem', '=', "Active")
+            ->orderBy('wname', 'asc')
+            ->get();
+
+        foreach ($personnels as $personnel) {
+            $total_hours = $this->getTimeSchedOfEmployee($personnel->timeid);
+
+            $personnel->hours_worked_per_day = $total_hours->daily_total;
+            $personnel->hours_worked_per_week = $total_hours->weekly_total;
+        }
+
+        return response()->json($personnels);
+    }
+
+    public function getTimeSchedOfEmployee($timeid)
+    {
+        $time_sched = TimeSchedLibrary::select(
+            //monday
+            'timein1',
+            'timeout1',
+            'timein2',
+            'timeout2',
+            //tuesday
+            'timeintue1',
+            'timeouttue1',
+            'timeintue2',
+            'timeouttue2',
+            //wednesday
+            'timeinwed1',
+            'timeoutwed1',
+            'timeinwed2',
+            'timeoutwed2',
+            //thursday
+            'timeinthu1',
+            'timeoutthu1',
+            'timeinthu2',
+            'timeoutthu2',
+            //friday
+            'timeinfri1',
+            'timeoutfri1',
+            'timeinfri2',
+            'timeoutfri2',
+            //saturday
+            'timeinsat1',
+            'timeoutsat1',
+            'timeinsat2',
+            'timeoutsat2',
+            //sunday
+            'timeinsun1',
+            'timeoutsun1',
+            'timeinsun2',
+            'timeoutsun2',
+        )
+            ->where('timeid', $timeid)
+            ->first();
+
+
+        $daily_total = 0;
+
+        if ($time_sched) {
+            // First shift
+            if ($time_sched->timein1 && $time_sched->timeout1) {
+                $start = new DateTime($time_sched->timein1);
+                $end = new DateTime($time_sched->timeout1);
+
+                if ($start && $end) {
+                    $interval = $start->diff($end);
+                    $daily_total += $interval->h + $interval->i / 60;
+                }
+            }
+
+            // Second shift
+            if ($time_sched->timein2 && $time_sched->timeout2) {
+                $start = new DateTime($time_sched->timein2);
+                $end = new DateTime($time_sched->timeout2);
+
+                if ($start && $end) {
+                    $interval = $start->diff($end);
+                    $daily_total += $interval->h + $interval->i / 60;
+                }
+            }
+        }
+
+        $weekly_total = 0;
+
+        $days = [
+            ['timein1', 'timeout1', 'timein2', 'timeout2'], // Monday
+            ['timeintue1', 'timeouttue1', 'timeintue2', 'timeouttue2'], // Tuesday
+            ['timeinwed1', 'timeoutwed1', 'timeinwed2', 'timeoutwed2'], // Wednesday
+            ['timeinthu1', 'timeoutthu1', 'timeinthu2', 'timeoutthu2'], // Thursday
+            ['timeinfri1', 'timeoutfri1', 'timeinfri2', 'timeoutfri2'], // Friday
+            ['timeinsat1', 'timeoutsat1', 'timeinsat2', 'timeoutsat2'], // Saturday
+            ['timeinsun1', 'timeoutsun1', 'timeinsun2', 'timeoutsun2'], // Sunday
+        ];
+
+        foreach ($days as $day) {
+            // First shift
+            if ($time_sched->{$day[0]} && $time_sched->{$day[1]}) {
+                $start = new DateTime($time_sched->{$day[0]});
+                $end = new DateTime($time_sched->{$day[1]});
+
+                if ($start && $end) {
+                    $interval = $start->diff($end);
+                    $weekly_total += $interval->h + ($interval->i / 60);
+                }
+            }
+
+            // Second shift
+            if ($time_sched->{$day[2]} && $time_sched->{$day[3]}) {
+                $start = new DateTime($time_sched->{$day[2]});
+                $end = new DateTime($time_sched->{$day[3]});
+
+                if ($start && $end) {
+                    $interval = $start->diff($end);
+                    $weekly_total += $interval->h + ($interval->i / 60);
+                }
+            }
+        }
+
+        $total_hours = (object) [
+            'daily_total' => $daily_total,
+            'weekly_total' => $weekly_total,
+        ];
+
+        return $total_hours;
     }
 }
