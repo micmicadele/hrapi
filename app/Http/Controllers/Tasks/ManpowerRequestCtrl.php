@@ -758,4 +758,84 @@ class ManpowerRequestCtrl extends Controller
             ]);
         }
     }
+
+    public function uploadMRFExcel(Request $request)
+    {
+        $helpers = new HelpersCtrl();
+
+        DB::beginTransaction();
+        try {
+
+            $validator = Validator::make($request->all(), [
+                'file' => 'required|mimes:xlsx,xls,csv',
+                'UserID' => 'required',
+            ]);
+
+            if ($validator->fails()) {
+                return response()->json(['message' => $validator->errors()->first()], 400);
+            }
+
+            $data_from_excel = $helpers->extractExcel($request)->getData();
+
+            $requiredHeaders = [
+                'rsno',
+                'brcode',
+                'rsdate',
+                'department',
+                'position',
+                'purpose',
+                'nature',
+                'noofpersonnel',
+            ];
+
+            // Check if data is an array and has at least one row
+            if (empty($data_from_excel) || count($data_from_excel) === 0) {
+                return response()->json(['message' => 'No data found in the Excel file'], 400);
+            }
+
+            // Assume the first row contains the headers
+            if (is_array($data_from_excel[0])) {
+                // If the first row is an array
+                $headers = array_keys($data_from_excel[0]);
+            } elseif (is_object($data_from_excel[0])) {
+                // If the first row is an object
+                $headers = array_keys(get_object_vars($data_from_excel[0]));
+            } else {
+                // Handle invalid or empty data
+                return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+            }
+
+            // Check if all required headers are present
+            $missingHeaders = array_diff($requiredHeaders, $headers);
+
+            if (!empty($missingHeaders)) {
+                // Handle missing headers
+                return response()->json([
+                    'message' => 'Missing required headers: ' . implode(', ', $missingHeaders),
+                ], 400);
+            }
+
+            foreach ($data_from_excel as $val) {
+
+                $data = (array) [
+                    'rsno' => str_pad($val->rsno, 8, '0', STR_PAD_LEFT),
+                    'brcode' => $val->brcode,
+                    'rsdate' => date('Y-m-d', strtotime($val->rsdate)),
+                    'department' => $val->department,
+                    'position' => $val->position,
+                    'purpose' => $val->purpose,
+                    'nature' => $val->nature,
+                    'noofpersonnel' => $val->noofpersonnel,
+                ];
+            }
+
+            DB::commit();
+            return response()->json(['message' => 'MRF Excel has been uploaded successfully!'], 200);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json(['message' => $e->getMessage()], 500);
+        }
+    }
+
+    public function uploadApplicants(Request $request) {}
 }

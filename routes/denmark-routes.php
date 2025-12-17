@@ -450,6 +450,7 @@ Route::group(
         Route::get('/', [ManpowerRequestCtrl::class, 'index']);
         Route::post('/tag-requests-as-done', [ManpowerRequestCtrl::class, 'tagRequestAsDone']);
         Route::post('/extract-positions', [ManpowerRequestCtrl::class, 'getPositions']);
+        Route::post('/extract-excel', [ManpowerRequestCtrl::class, 'uploadMRFExcel']);
         Route::post('/move-to-mrf', [ManpowerRequestCtrl::class, 'addApplicantToNewMRF']);
         Route::post('/generate', [ManpowerRequestCtrl::class, 'generateExcel']);
         Route::post('/save', [ManpowerRequestCtrl::class, 'store']);
