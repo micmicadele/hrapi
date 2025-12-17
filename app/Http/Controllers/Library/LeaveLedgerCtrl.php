@@ -355,15 +355,20 @@ class LeaveLedgerCtrl extends Controller
 
         if ($request->type == 1) {
             $date_periods = (object) [
-                'start_period' => $request->year - 1 . '-01-01',
-                'end_period' => $request->year - 1 . '-12-31',
+                'start_period' => ($request->year - 1) . '-01-01',
+                'end_period' => ($request->year - 1) . '-12-31',
             ];
         }
 
-        $ee_data = tEmployee::select('EmpID', 'wname', 'dHired', 'Positn', 'Division')
-            ->where('PayFreq', '=', $request->pay_freq)
-            ->where('Division', '=', $request->Branches)
-            ->whereBetween('dHired', [$date_periods->start_period, $date_periods->end_period])
+        $query = tEmployee::select('EmpID', 'wname', 'dHired', 'Positn', 'Division')
+            ->where('PayFreq', '=', $request->pay_freq);
+
+
+        if ($request->Branches != '' || $request->Branches != null) {
+            $query->where('Division', '=', $request->Branches);
+        }
+
+        $ee_data = $query->whereBetween('dHired', [$date_periods->start_period, $date_periods->end_period])
             ->where('eRem', '=', 'Active')
             ->orderBy('wname', 'asc')
             ->get();
