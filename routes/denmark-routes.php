@@ -411,11 +411,20 @@ Route::group(
 Route::group(
     ['prefix' => 'reports/work-accident-report'],
     function () {
+        Route::get('/print-wair-form/{id}', [WAIRCtrl::class, 'printWAIRForm']);
         Route::get('/print-wair-employees/{id}', [WAIRCtrl::class, 'printWAIREmployees']);
-        Route::get('/print-wair-a/{id}', [WAIRCtrl::class, 'printWAIR']);
+
         Route::get('/show/{id}', [WAIRCtrl::class, 'show']);
-        Route::get('/{year}', [WAIRCtrl::class, 'index']);
+        Route::get('/year-{year}', [WAIRCtrl::class, 'index']);
         Route::delete('/delete/{id}', [WAIRCtrl::class, 'delete']);
+        Route::post('/save', [WAIRCtrl::class, 'store']);
+        // fetch
+        Route::get('/accident-types', [WAIRCtrl::class, 'getAccidentTypes']);
+        Route::get('/personnels', [WAIRCtrl::class, 'getPersonnels']);
+        Route::get('/employees', [WAIRCtrl::class, 'getEmployees']);
+        Route::get('/personnel-involved-count/{id}', [WAIRCtrl::class, 'getPersonnelInvolvedCount']);
+        // test
+        Route::get('/test/{empid}', [WAIRCtrl::class, 'getTimeSchedOfEmployee']);
     }
 );
 
