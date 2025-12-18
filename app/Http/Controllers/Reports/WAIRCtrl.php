@@ -25,7 +25,7 @@ class WAIRCtrl extends Controller
         'address' => 'required',
         'no_of_male_employees' => 'required',
         'no_of_female_employees' => 'required',
-        'agency_involved' => 'required',
+        // 'agency_involved' => 'required',
         // 'agency_part_involved' => 'required',
         // 'accident_type' => 'required',
         // 'unsafe_condition' => 'required',
@@ -103,26 +103,11 @@ class WAIRCtrl extends Controller
             );
 
             //add employees involved
-            WAIRBody::where('head_id', $head->id)
+            WAIRBody::where('head_id', $head->uid)
                 ->delete();
 
             foreach ($request->involvedEmployees as $employees) {
-                WAIRBody::create($employees, [
-                    'head_id' => $head->id,
-                    'date_of_illness',
-                    'date_returned_to_work_due_to_illness',
-                    'days_lost_due_to_illness',
-                    'days_charged_due_to_illness',
-
-                    'extent_of_disability',
-                    'nature_of_injury',
-                    'part_of_body_affected',
-                    'date_of_accident',
-
-                    'date_returned_to_work_due_to_disability',
-                    'days_lost_due_to_disability',
-                    'days_charged_due_to_disability',
-                ]);
+                WAIRBody::create($employees + ['head_id' => $head->uid]);
             }
 
             DB::connection('sqlsrv')->commit();
@@ -186,22 +171,22 @@ class WAIRCtrl extends Controller
         }
     }
 
-    public function printWAIR($id)
+    public function printWAIRForm($id)
     {
         $data = [];
-        // $data = WAIRHead::find($id);
+        $data = WAIRHead::find($id);
 
-        // if (empty($data)) {
-        //     return response()->json(['message' => 'Record not found'], 404);
-        // }
+        if (empty($data)) {
+            return response()->json(['message' => 'Record not found'], 404);
+        }
 
-        // if ($data->status === 3) {
-        //     return response()->json(['message' => 'Record has already been deleted'], 400);
-        // }
+        if ($data->status === 3) {
+            return response()->json(['message' => 'Record has already been deleted'], 400);
+        }
 
-        // $data->body = WAIRBody::where('head_id', $id)
-        //     ->orderBy('name', 'asc')
-        //     ->get();
+        $data->body = WAIRBody::where('head_id', $id)
+            ->orderBy('name', 'asc')
+            ->get();
 
         $pdf = Pdf::loadView('WAIR.wair-form', ['data' => $data])
             ->setPaper('legal', 'portrait');
@@ -212,19 +197,19 @@ class WAIRCtrl extends Controller
     public function printWAIREmployees($id)
     {
         $data = [];
-        // $data = WAIRHead::find($id);
+        $data = WAIRHead::find($id);
 
-        // if (empty($data)) {
-        //     return response()->json(['message' => 'Record not found'], 404);
-        // }
+        if (empty($data)) {
+            return response()->json(['message' => 'Record not found'], 404);
+        }
 
-        // if ($data->status === 3) {
-        //     return response()->json(['message' => 'Record has already been deleted'], 400);
-        // }
+        if ($data->status === 3) {
+            return response()->json(['message' => 'Record has already been deleted'], 400);
+        }
 
-        // $data->body = WAIRBody::where('head_id', $id)
-        //     ->orderBy('name', 'asc')
-        //     ->get();
+        $data->body = WAIRBody::where('head_id', $id)
+            ->orderBy('name', 'asc')
+            ->get();
 
         $pdf = Pdf::loadView('WAIR.wair-employees', ['data' => $data])
             ->setPaper('legal', 'landscape');
@@ -274,6 +259,24 @@ class WAIRCtrl extends Controller
 
         foreach ($personnels as $personnel) {
             $total_hours = $this->getTimeSchedOfEmployee($personnel->timeid);
+
+            if (!empty($personnel->length_of_service)) {
+                // Match "X year(s) and Y month(s)"
+                if (preg_match('/(\d+)\s*year\(s\)?(?:\s*and\s*(\d+)\s*month\(s\))?/i', $personnel->length_of_service, $matches)) {
+                    $years = isset($matches[1]) ? (int)$matches[1] : 0;
+                    $months = isset($matches[2]) ? (int)$matches[2] : 0;
+                    $personnel->length_of_service = (int)($years + floor($months / 12));
+                } else {
+                    $personnel->length_of_service = 0;
+                }
+            } else {
+                $personnel->length_of_service = 0;
+            }
+
+            $personnel->name = trim($personnel->name);
+            $personnel->civil_status = trim($personnel->civil_status);
+            $personnel->occupation = trim($personnel->occupation);
+            $personnel->employment_status = trim($personnel->employment_status);
 
             $personnel->hours_worked_per_day = $total_hours->daily_total;
             $personnel->hours_worked_per_week = $total_hours->weekly_total;
@@ -393,5 +396,27 @@ class WAIRCtrl extends Controller
         ];
 
         return $total_hours;
+    }
+
+    public function getEmployees()
+    {
+        $employees = EmployeeInformation::select(
+            'wname as label'
+        )
+            ->where('eRem', '=', "Active")
+            ->orderBy('wname', 'asc')
+            ->get();
+
+        foreach ($employees as $employee) {
+            $employee->name = trim($employee->name);
+        }
+
+        return response()->json($employees);
+    }
+
+    public function getPersonnelInvolvedCount($id)
+    {
+        $count = WAIRBody::where('head_id', $id)->count();
+        return response()->json(['count' => $count]);
     }
 }
