@@ -119,7 +119,6 @@ class WAIRCtrl extends Controller
         }
     }
 
-    private function checkifDuplicate($data) {}
 
     public function show($id)
     {
@@ -134,7 +133,14 @@ class WAIRCtrl extends Controller
                 return response()->json(['message' => 'Record has been deleted'], 400);
             }
 
-            $data->body = WAIRBody::where('head_id', $id)
+            // Convert all 0.00 values to float 0.0
+            foreach ($data->getAttributes() as $key => $value) {
+                if ($value == '0.00' || $value == 0.00) {
+                    $data->$key = floatval($value);
+                }
+            }
+
+            $data->involvedEmployees = WAIRBody::where('head_id', $id)
                 ->orderBy('name', 'asc')
                 ->get();
 
@@ -419,4 +425,6 @@ class WAIRCtrl extends Controller
         $count = WAIRBody::where('head_id', $id)->count();
         return response()->json(['count' => $count]);
     }
+
+    private function checkifDuplicate($data) {}
 }
