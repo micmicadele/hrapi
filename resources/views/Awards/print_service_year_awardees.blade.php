@@ -161,13 +161,13 @@
                     @php
                         $total_rows += count($row['awardees']);
                     @endphp
-                    @if ($total_rows < 23)
+                    @if ($total_rows < 20)
                         <tr style="height: 5px;">
                             <td colspan="2" style="border-bottom: 1px solid #000;"></td>
                         </tr>
                     @endif
 
-                    @if ($total_rows > 23)
+                    @if ($total_rows > 20)
                         @php
                             $total_rows = 1;
                         @endphp
