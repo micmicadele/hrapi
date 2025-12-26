@@ -78,12 +78,7 @@
                Below are employees who, according to our records, have demonstrated dedication and hard work. They are
                long-serving employees who have been with the company for a considerable amount of time and deserve
                recognition.
-               <hr
-                   style="
-                            border: none;
-                            height: 2px;
-                            background-color: black;
-                        " />
+
            </div>
        </header>
        <div id="table-container" style="position: relative; top: 35mm; bottom: 0mm; width: 200mm">
