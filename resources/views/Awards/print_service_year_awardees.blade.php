@@ -111,17 +111,15 @@
         </header>
 
         <div id="table-container" style="position: relative; top: 35mm; bottom: 0mm; width: 200mm">
-            <table width="100%"
-                style="font-size: 16px; position: relative; font-weight: bold; border-collapse: collapse;">
+            <table width="100%" style="font-size: 16px; position: relative; border-collapse: collapse;">
                 @php
-                    $total_rows = 0;
-
+                    $total_rows = 1;
                 @endphp
                 @foreach ($awardees as $index => $row)
                     @php
                         $total_rows += 1;
                     @endphp
-                    @if ($total_rows > 25)
+                    @if ($total_rows > 31)
                         @php
                             $total_rows = 1;
                         @endphp
@@ -129,69 +127,36 @@
                         @include('Awards.components.page-break')
                     @endif
                     <tr>
-                        <td width="40mm" align="left" style="font-size: 13px;">
+                        <td colspan="4" width="200mm" align="left" style="font-weight: bold; ">
                             {{ $row['division'] }}
                         </td>
-                        <td width="160mm" align="left" style="padding: 1px 0 1px 0; font-size: 11px;">
-                            <table width="100%"
-                                style="font-size: 9px!important; position: relative; font-weight: bold; border-collapse: collapse; ">
-                                <tr style="font-weight:bold; ">
-                                    <th width="35%" align="left">
-                                        NAME
-                                    </th>
-                                    <th width="35%" align="left">
-                                        POSITION
-                                    </th>
-                                    <th width="15%" align="left">
-                                        YEARS
-                                    </th>
-                                    <th width="15%" align="left">
-                                        HIRE DATE
-                                    </th>
-                                </tr>
-                                @foreach ($row['awardees'] as $employee)
-                                    @php
-                                        $total_rows += 1;
-                                    @endphp
-                                    @if ($total_rows > 25)
-                                        @php
-                                            $total_rows = 1;
-                                        @endphp
-                                        {{-- add file for break --}}
-                                        @include('Awards.components.page-break')
-                                    @endif
-                                    <tr>
-                                        <td width="35%" align="left">
-                                            {{ $employee['Wname'] }}
-                                        </td>
-                                        <td width="35%" align="left">
-                                            {{ $employee['Positn'] }}
-                                        </td>
-                                        <td width="15%" align="left">
-                                            {{ $employee['yrs_in_service'] }}
-                                        </td>
-                                        <td width="15%" align="left">
-                                            {{ date('F, d Y', strtotime($employee['dHired'])) }}
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </table>
-                        </td>
                     </tr>
-
-                    @if ($total_rows < 25)
-                        <tr style="height: 5px;">
-                            <td colspan="2" style="border-bottom: 1px solid #000;"></td>
-                        </tr>
-                    @endif
-
-                    @if ($total_rows > 25)
+                    <tr style="border-top:2px solid #000; border-bottom:1px solid #000; font-size: 11px;">
+                        <th width="27%" align="left">NAME</th>
+                        <th width="43%" align="left">POSITION</th>
+                        <th width="10%" align="left">YEARS</th>
+                        <th width="15%" align="left">HIRE DATE</th>
+                    </tr>
+                    @foreach ($row['awardees'] as $employee)
                         @php
-                            $total_rows = 1;
+                            $total_rows += 1;
                         @endphp
-                        {{-- add file for break --}}
-                        @include('Awards.components.page-break')
-                    @endif
+                        @if ($total_rows > 31)
+                            @php
+                                $total_rows = 1;
+                            @endphp
+                            {{-- add file for break --}}
+                            @include('Awards.components.page-break')
+                        @endif
+                        <tr align="left" style="padding: 1px 0 1px 0; font-size: 11px;">
+                            <td>{{ $employee['Wname'] }}</td>
+                            <td>{{ $employee['Positn'] }}</td>
+                            <td>{{ $employee['yrs_in_service'] }}</td>
+                            <td>
+                                {{ date('F d, Y', strtotime(str_replace([':AM', ':PM'], '', $employee['hireDate']))) }}
+                            </td>
+                        </tr>
+                    @endforeach
                 @endforeach
             </table>
 
