@@ -220,10 +220,11 @@ class AwardsCtrl extends Controller
             $awardees = EmployeeInformation::select(
                 DB::raw("CONCAT(RTRIM(Lname), ',', RTRIM(Fname), ' ', LEFT(Mname, 1), '.') as Wname"),
                 DB::raw('RTRIM(Positn) as Positn'),
-                DB::raw('Cast(dHired as date) as dHired'),
+                DB::raw('CAST(dHired as date) as hireDate'),
             )
                 ->where('eRem', '=', 'Active')
                 ->where('Division', '=', trim($branch['BrLoc']))
+                ->where('EmpID', '<', 4000)
                 ->orderBy('Wname')
                 ->get();
 
@@ -231,7 +232,7 @@ class AwardsCtrl extends Controller
 
             foreach ($awardees as $employee) {
                 $base_date = new DateTime($date);
-                $date_hired = new DateTime($employee->dHired);
+                $date_hired = new DateTime(str_replace([':AM', ':PM'], '', $employee->hireDate));
 
                 $interval = $date_hired->diff($base_date);
 

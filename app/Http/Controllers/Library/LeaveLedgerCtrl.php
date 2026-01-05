@@ -44,6 +44,16 @@ class LeaveLedgerCtrl extends Controller
 
         $table = $request->year < date('Y') ? 'hr_tbl_leavehist_hist' : 'hr_tbl_leavehist';
 
+        $check_if_migrated = DB::connection('sqlsrv')
+            ->table($table)
+            ->select('empid')
+            ->where('nyear', '=', $request->year)
+            ->first();
+
+        if (empty($check_if_migrated)) {
+            $table = 'hr_tbl_leavehist';
+        }
+
         $query = tEmployee::select(
             'tEmployee.EmpID',
             DB::raw('RTRIM(tEmployee.wname) as wname'),

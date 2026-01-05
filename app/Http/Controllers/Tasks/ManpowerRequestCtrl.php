@@ -187,7 +187,6 @@ class ManpowerRequestCtrl extends Controller
             $request->request->add(['rsno' => $rsnumber]);
             $created = ManpowerRequest::create($request->all() + ['rsdate' => date('Y-m-d')] + ['brcode' => $brcode->BrCode]);
 
-
             if ($created) {
                 DB::table('tbl_mrf_jd')->insert([
                     'mrf_id' => $rsnumber,
@@ -815,24 +814,67 @@ class ManpowerRequestCtrl extends Controller
                 ], 400);
             }
 
+            $final_arr = [];
+
             foreach ($data_from_excel as $val) {
 
+                $BranchDetails = BranchLibrary::select('BrLoc')->where('BrCode', '=', str_pad(is_array($val) ? (int) $val['brcode'] : (int) $val->brcode, 3, '0', STR_PAD_LEFT))->first();
+
                 $data = (array) [
-                    'rsno' => str_pad($val->rsno, 8, '0', STR_PAD_LEFT),
-                    'brcode' => $val->brcode,
-                    'rsdate' => date('Y-m-d', strtotime($val->rsdate)),
-                    'department' => $val->department,
-                    'position' => $val->position,
-                    'purpose' => $val->purpose,
-                    'nature' => $val->nature,
-                    'noofpersonnel' => $val->noofpersonnel,
+                    'rsno' => str_pad((int) (is_array($val) ? $val['rsno'] : $val->rsno), 8, '0', STR_PAD_LEFT),
+                    'branch' => $BranchDetails?->BrLoc ? $BranchDetails?->BrLoc : '',
+                    'brcode' => str_pad(is_array($val) ? (int) $val['brcode'] : (int) $val->brcode, 3, '0', STR_PAD_LEFT),
+                    'rsdate' => date('Y-m-d', strtotime(is_array($val) ? $val['rsdate'] : $val->rsdate)),
+                    'department' => is_array($val) ? $val['department'] : $val->department,
+                    'position' => is_array($val) ? $val['position'] : $val->position,
+                    'purpose' => is_array($val) ? $val['purpose'] : $val->purpose,
+                    'nature' => is_array($val) ? $val['nature'] : $val->nature,
+                    'noofpersonnel' => is_array($val) ? $val['noofpersonnel'] : $val->noofpersonnel,
                 ];
 
-                ManpowerRequest::create($data);
+                if ($data['rsno'] == '00000000') {
+                    continue;
+                }
+
+                $check_if_existing = ManpowerRequest::where('rsno', '=', $data['rsno'])->first();
+
+                if (!empty($check_if_existing)) {
+                    $check_if_existing->update($data);
+                } else {
+                    $latest = ManpowerRequest::select('rsno')->orderBy('rsno', 'desc')->first();
+
+                    if (!empty($latest)) {
+                        $rsno = str_pad((int) $latest->rsno, 8, '0', STR_PAD_LEFT);
+                    } else {
+                        $rsno = '00000001';
+                    }
+
+                    $data['rsno'] = $rsno;
+
+                    // ManpowerRequest::create(
+                    //     $data
+                    //         +
+                    //         (array) [
+                    //             'age1' => 0,
+                    //             'age2' => 0,
+                    //             'gender' => '',
+                    //             'salary1' => 0,
+                    //             'salary2' => 0,
+                    //             'academic' => '',
+                    //             'workexp' => '',
+                    //             'contractual' => '',
+                    //             'replace' => '',
+                    //             'status' => 0,
+                    //             'active' => 1,
+                    //         ]
+                    // );
+                }
+
+                $final_arr[] = $data;
             }
 
             DB::commit();
-            return response()->json(['message' => 'MRF excel has been uploaded successfully!'], 200);
+            return response()->json($final_arr, 200);
         } catch (\Exception $e) {
             DB::rollBack();
             return response()->json(['message' => $e->getMessage()], 500);
@@ -844,8 +886,8 @@ class ManpowerRequestCtrl extends Controller
         $helpers = new HelpersCtrl();
 
         DB::beginTransaction();
-        try {
 
+        try {
             $validator = Validator::make($request->all(), [
                 'file' => 'required|mimes:xlsx,xls,csv',
                 'UserID' => 'required',
@@ -859,6 +901,11 @@ class ManpowerRequestCtrl extends Controller
 
             $requiredHeaders = [
                 'rsno',
+                'firstName',
+                'middleName',
+                'lastName',
+                'statusOfEmployment',
+                'applicantSource',
             ];
 
             // Check if data is an array and has at least one row
@@ -888,18 +935,25 @@ class ManpowerRequestCtrl extends Controller
                 ], 400);
             }
 
+            $final_arr = [];
+
             foreach ($data_from_excel as $val) {
 
                 $data = (array) [
-                    'mrfID' => str_pad($val->mrfno, 8, '0', STR_PAD_LEFT),
-
+                    'mrfID' => str_pad((int) (is_array($val) ? $val['rsno'] : $val->rsno), 8, '0', STR_PAD_LEFT),
+                    'firstName' => is_array($val) ? $val['firstName'] : $val->firstName,
+                    'middleName' => is_array($val) ? $val['middleName'] : $val->middleName,
+                    'lastName' => is_array($val) ? $val['lastName'] : $val->lastName,
+                    'statusOfEmployment' => is_array($val) ? $val['statusOfEmployment'] : $val->statusOfEmployment,
+                    'applicantSource' => is_array($val) ? $val['applicantSource'] : $val->applicantSource,
                 ];
 
-                ApplicantMonitoring::create($data);
+                // ApplicantMonitoring::create($data);
+                $final_arr[] = $data;
             }
 
             DB::commit();
-            return response()->json(['message' => 'Applicants excel has been uploaded successfully!'], 200);
+            return response()->json($final_arr, 200);
         } catch (\Exception $e) {
             DB::rollBack();
             return response()->json(['message' => $e->getMessage()], 500);
@@ -907,7 +961,16 @@ class ManpowerRequestCtrl extends Controller
     }
 
     // chart data
-    public function fetchChartData(Request $request) {}
+    public function fetchChartData(Request $request)
+    {
+        if ($request->data_type == 'mrf') {
+            $data = $this->extractMRFData((object) $request->all());
+        } else {
+            $data = $this->extractApplicantData((object) $request->all());
+        }
+
+        return response()->json($data);
+    }
 
     private function extractMRFData($params)
     {
