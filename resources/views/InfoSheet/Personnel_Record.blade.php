@@ -67,7 +67,7 @@
         {
             if (!empty($imgsrc_png) && $imgsrc_png != null) {
                 // test image
-                return 'NoUser.png';
+                return $imgsrc_png;
             }
             // Default to NoUser.png if none are found
             return 'NoUser.png';

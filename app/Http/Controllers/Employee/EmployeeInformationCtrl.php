@@ -201,7 +201,7 @@ class EmployeeInformationCtrl extends Controller
             $file = $request->file('image');
             $extension = $file->getClientOriginalExtension();
             $filename = $request->EmpID . '.' . $extension;
-            $full_path = 'http://172.28.1.16:8181/images/info-sheet/';
+            $full_path = 'http://172.28.1.34:8004/storage/';
 
             $file->storeAs('public', $filename);
 
