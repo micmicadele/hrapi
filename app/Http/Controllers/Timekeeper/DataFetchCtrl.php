@@ -929,7 +929,9 @@ class DataFetchCtrl extends Controller
             $half_day_dtr = $computation->getTotalHours($dtr_details['min_and_max_logs']) <= 6
                 && $computation->getTotalHours($dtr_details['min_and_max_logs']) > 0;
 
-            if (($half_day_dtr && $num_of_logs > 1) || (float) $ob == 0.5 || count($ot) > 0) {
+            // ask here
+            // if (($half_day_dtr && $num_of_logs > 1) || (float) $ob == 0.5 || count($ot) > 0) {
+            if (($half_day_dtr && $num_of_logs) || (float) $ob == 0.5 || count($ot) > 0) {
                 return 0.5;
             } else {
                 return 0;
