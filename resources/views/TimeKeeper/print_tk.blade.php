@@ -100,6 +100,7 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                     'OT7' => (object) ['minday' => 0, 'freq' => 0],
                     'OT8' => (object) ['minday' => 0, 'freq' => 0],
                     'ND' => (object) ['minday' => 0, 'freq' => 0],
+                    'SUS' => (object) ['minday' => 0, 'freq' => 0],
                 ];
 
             @endphp
@@ -295,9 +296,9 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                                 //OT8
                                 $summ_of_data['OT8']->minday += (int) $row['otcode'] == 8 ? (int) $row['ot'] : 0;
                                 $summ_of_data['OT8']->freq += (int) $row['otcode'] == 8 ? 1 : 0;
-                                //ND
-                                $summ_of_data['ND']->minday += (int) $row['nd'];
-                                $summ_of_data['ND']->freq += (float) $row['nd'] >= 0.5 ? 1 : 0;
+                                //SUS
+                                $summ_of_data['SUS']->minday += (int) $row['sus'];
+                                $summ_of_data['SUS']->freq += (float) $row['sus'] >= 0.5 ? 1 : 0;
 
                                 $to_add =
                                     ($row['in1'] && (float) $row['ob'] == 0 ? 1 : 0) +
@@ -606,6 +607,18 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                                             </th>
                                             <th style="width: 20mm; text-align: left; padding: 1mm;">
                                                 {{ $summ_of_data['ND']->freq }}
+                                            </th>
+                                        </tr>
+                                    @endif
+                                    @if ($summ_of_data['SUS']->minday > 0)
+                                        <tr>
+                                            <th style="width: 55mm; text-align: left; padding: 1mm;">Suspension
+                                            </th>
+                                            <th style="width: 25MM; text-align: left; padding: 1mm;">
+                                                {{ $summ_of_data['SUS']->minday }}
+                                            </th>
+                                            <th style="width: 20mm; text-align: left; padding: 1mm;">
+                                                {{ $summ_of_data['SUS']->freq }}
                                             </th>
                                         </tr>
                                     @endif
