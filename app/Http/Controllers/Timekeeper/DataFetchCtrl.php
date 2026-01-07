@@ -933,8 +933,12 @@ class DataFetchCtrl extends Controller
             // if (($half_day_dtr && $num_of_logs > 1) || (float) $ob == 0.5 || count($ot) > 0) {
             if (($half_day_dtr && $num_of_logs) || (float) $ob == 0.5 || count($ot) > 0) {
                 return 0.5;
+            }
+            // may leave pero hindi na nag log/s
+            elseif ($leave[0]->NumDays == 0.5 && !$half_day_dtr) {
+                return 0.5;
             } else {
-                return 0;
+                return $num_of_logs;
             }
         } else {
             return 1;
