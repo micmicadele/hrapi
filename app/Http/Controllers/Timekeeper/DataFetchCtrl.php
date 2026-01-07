@@ -938,7 +938,7 @@ class DataFetchCtrl extends Controller
             elseif ($leave[0]->NumDays == 0.5 && !$half_day_dtr) {
                 return 0.5;
             } else {
-                return $num_of_logs;
+                return 0;
             }
         } else {
             return 1;
