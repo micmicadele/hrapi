@@ -2816,9 +2816,13 @@ class ComputationCtrl extends Controller
                                         }
 
                                         // late ob
-                                        if ($ob_time2 > $maxRenderedLogs) {
-                                            if ($ob_time2 > $maxRenderedLogs && $ob_time1 > $minRenderedLogs) {
-                                                $date2 = $ob_time1;
+                                        if ($ob_time2 > $maxRenderedLogs && $ob_time1 > $minRenderedLogs) {
+                                            if ($ot_date2 > $ob_time2) {
+                                                $date2 = $ob_time2; // here is the issue
+
+                                                if ($maxRenderedLogs > $date2) {
+                                                    $date2 = $maxRenderedLogs;
+                                                }
                                             }
                                             $date1 = $minRenderedLogs;
                                         }
