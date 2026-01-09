@@ -1132,7 +1132,7 @@ class HelpersCtrl extends Controller
                 $final[] = $data_array;
             }
 
-            return response()->json($final);
+            return response()->json(['data' => $data_from_excel, 'final' => $final]);
         }
     }
 }
