@@ -1105,6 +1105,7 @@ class HelpersCtrl extends Controller
                     continue; //skip if no empid found
                 }
 
+                return $EmpID;
                 $slbalance = is_array($data) ? $data['Slbalance'] : $data->Slbalance;
                 $vlbalance = is_array($data) ? $data['Vlbalance'] : $data->Vlbalance;
 
