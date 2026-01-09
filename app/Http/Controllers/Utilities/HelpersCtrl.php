@@ -1101,11 +1101,6 @@ class HelpersCtrl extends Controller
             foreach ($data_from_excel as $data) {
                 $EmpID = is_array($data) ? $data['Empid'] : $data->Empid;
 
-                if (empty($ee_details)) {
-                    continue; //skip if no empid found
-                }
-
-                return $EmpID;
                 $slbalance = is_array($data) ? $data['Slbalance'] : $data->Slbalance;
                 $vlbalance = is_array($data) ? $data['Vlbalance'] : $data->Vlbalance;
 
