@@ -47,6 +47,8 @@ header('Content-Type: text/html; charset=ISO-8859-1');
         $logo = 'chapels.png';
     } elseif (trim($head->Company) == 'KIA') {
         $logo = 'primelegacy.png';
+    } elseif (trim($head->Company) == 'GARDEN PAWS') {
+        $logo = 'pawcrem.png';
     } else {
         $logo = 'eg_logo.png';
     }
@@ -62,6 +64,11 @@ header('Content-Type: text/html; charset=ISO-8859-1');
             "\n" => '<br/>',
             "\r" => '<br/>',
         ];
+
+        // Replace peso symbol with P
+        $description = str_replace('₱', 'P', $description);
+        // make font-size consistent
+        $description = preg_replace('/font-size:\s*[\d.]+/', 'font-size: 13', $description);
 
         return str_replace(array_keys($replacements), array_values($replacements), trim($description));
     }
@@ -145,6 +152,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                     </td>
                 </tr>
             </table>
+        </div>
     </header>
 
     <div id="table-container" style="position: relative; top:37mm; bottom:0mm; width:200mm;">
@@ -176,11 +184,15 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                     <p style="padding-left: 2mm; text-indent: 5mm; text-align: justify;">
                         {!! formatDescriptionForBlade($head->description) !!}
                     </p>
+                </td>
             </tr>
+
             @php
                 $broken_page_from_first = false;
             @endphp
-            @if (mb_strlen($head->description) >= 8000)
+
+            {{-- lower the count of characters to 2000 to trigger page break --}}
+            @if (mb_strlen($head->description) >= 3000)
                 @php
                     $broken_page_from_first = true;
                 @endphp
@@ -194,6 +206,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
         </div>
         <table width="100%" style="border: 1px dotted black;">
             @endif
+
             <tr>
                 <td width='40mm' height='15' style="text-align:left; font-size:13px; font-weight:bold;">
                     Violation </td>
@@ -204,7 +217,6 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                 </td>
             </tr>
 
-
             <tr>
                 <td width='40mm' height='15' style="text-align:left; font-size:13px; font-weight:bold;">Penalty
                 </td>
@@ -214,7 +226,6 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                     {{ $head->penalty }}
                 </td>
             </tr>
-
 
             <tr>
                 <td width='40mm' height='15' style="text-align:left; font-size:13px; font-weight:bold;">
@@ -239,7 +250,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
         @if (!empty($second_violation))
             @if (
                 (int) mb_strlen($head->description) + (int) mb_strlen($second_violation->description) >=
-                    ($broken_page_from_first == false ? 4000 : 8000))
+                    ($broken_page_from_first == false ? 6000 : 12000))
                 <div style="page-break-after:always;"></div>
 
                 <div
@@ -279,7 +290,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                         <p style="padding-left: 2mm; text-indent: 5mm; text-align: justify;">
                             {!! formatDescriptionForBlade($second_violation->description) !!}
                         </p>
-
+                    </td>
                 </tr>
 
                 <tr>

@@ -193,7 +193,6 @@ class ComputationCtrl extends Controller
                     $curr_row->update(['posted' => 1]);
                 }
 
-
                 EarlyDismissal::where('branch', '=', trim($request->division))
                     ->whereBetween(DB::raw('CAST(dateDismiss as date)'), [$date_periods->start_period, $date_periods->end_period])
                     ->where('status', '!=', 2)
@@ -320,9 +319,11 @@ class ComputationCtrl extends Controller
                     $employee_details->TimeID = $filed_crd->TimeId1;
                 }
 
+                $work_suspension = $data_fetch->getWorkSuspension($tr_date, $employee_details->Division);
+
                 //dtr info
                 $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_details);
-                $required_logs = $data_fetch->getRequiredLogs($tr_date, $employee_details, $rendered_logs['dtr_info']);
+                $required_logs = $data_fetch->getRequiredLogs($tr_date, $employee_details, $rendered_logs['dtr_info'], $work_suspension);
 
                 if (!empty($filed_crd)) {
                     if (!str_contains($rendered_logs['dtr_info']->Remarks, 'Change Rest Day')) {
@@ -333,6 +334,7 @@ class ComputationCtrl extends Controller
                 $isFlexi = $required_logs['schedule']->isFlexi;
 
                 $isNextDayLogOut = $required_logs['schedule']->NextDayLogOut;
+
                 // case: 1587- ANDRES, JONELLE GONZALES jan 27th 2025
                 // not just check schedule if next dayout, also check if rendered logs is nextday out
                 $nextday_rendered_out = $required_logs['min_and_max_logs']['max'] && $required_logs['min_and_max_logs']['max']->format('Y-m-d') != $tr_date;
@@ -340,8 +342,6 @@ class ComputationCtrl extends Controller
                 //filings, holidays, dismissals, adjustments etc
                 $early_dismissal = $data_fetch->getDismissal($tr_date, $employee_details->Division);
                 $holiday = $data_fetch->getHoliday($tr_date, $employee_details->Division);
-
-                $work_suspension = $data_fetch->getWorkSuspension($tr_date, $employee_details->Division);
 
                 $filed_time_adjustment = $data_fetch->approvedTimeAdjustment($employee_details->EmpID, $tr_date);
                 $filed_ot = $data_fetch->getOvertime($tr_date, $employee_details->EmpID, $nextday_rendered_out);
@@ -369,9 +369,15 @@ class ComputationCtrl extends Controller
                     'el' => $total_emergency_leave,
                 ];
 
+
+                // cancel out work sus when in ot
+                // $work_suspension = ($overtime > 0 || $rendered_logs['no_of_logs'] > 0) ? null : $work_suspension;
+
                 //computations
                 $overtime = $this->computeOverTime($tr_date, $required_logs, $rendered_logs, $filed_ob, $holiday['is_holiday'], $filed_ot, $filed_wfh, $employee_details, $ee_leave);
-                $overtime_code = ($overtime > 0) ? $data_fetch->getOTCodes($required_logs, $holiday) : 0;
+
+                $overtime_code = ($overtime > 0) ? $data_fetch->getOTCodes($required_logs, $holiday, $work_suspension) : 0;
+
                 $late = $this->computeLates($employee_details, $holiday, $rendered_logs, $required_logs, $filed_ob);
                 $undertime = $this->computeUnderTime($employee_details, $required_logs, $holiday, $rendered_logs, $filed_wfh, $filed_time_adjustment, $filed_business_lunch, $filed_ot, $filed_ob);
 
@@ -654,7 +660,6 @@ class ComputationCtrl extends Controller
                         $late = 0;
                     }
 
-
                     // Handle different types of leave
                     $leave_types = [
                         'pm_ternity_leave' => $pm_ternity_leave,
@@ -750,7 +755,17 @@ class ComputationCtrl extends Controller
                             $absent -= 0.5;
                         }
                     }
+
+                    // means, nag leave ka pero wala kang credits
+                    // dahil nag-zero na $emergency_leave, $sick_leave, $vacation_leave sa itaas
+                    // dapat mag-check ng noSL noVL noEL as temporary value na nag leave si employee -krbs
+                    if (($noVL == 1 || $noSL == 1 || $noEL == 1) && $absent >= 0.5) {
+                        $late = 0;
+                        $undertime = 0;
+                    }
                 }
+
+
 
                 // Adjust absent value based on total logs
                 if ($total_hours_rendered < 8 && $total_hours_rendered >= 6) {
@@ -870,14 +885,17 @@ class ComputationCtrl extends Controller
                     $late = 0;
                 }
 
-                $pay_month_and_year = $value;
-
                 //modified
                 $modified = 1;
 
                 if ($current_date <= $value) {
                     $modified = 0;
                 }
+
+                $pay_month_and_year = $value;
+
+                $pay_month_and_year->modify('first day of next month');
+
                 //added some data to throw to ui
                 $data = (array) [
                     "empid" => $employee_id,
@@ -917,13 +935,15 @@ class ComputationCtrl extends Controller
                     "wfhInfo" => $filed_wfh, // Newly Added Jp
                     "timeid" => $rendered_logs['dtr_info']->timeid,
                     "hol" => (float) $holiday['is_holiday'] == true ? 1 : 0,
-                    "pmonth" => $pay_month_and_year->modify('first day of next month')->format('F'),
-                    "pyear" => $pay_month_and_year->modify('first day of next month')->format('Y'),
+                    "pmonth" => $pay_month_and_year->format('F'),
+                    "pyear" => $pay_month_and_year->format('Y'),
                     "Remarks" => $rendered_logs['dtr_info']?->Remarks,
-                    'worksus' => is_null($work_suspension) ? 0 : 1,
-                    'wsus' => is_null($work_suspension) ? 0 : 1,
-                    'is_rest_day' => $required_logs['no_of_logs'] === 0 ? 1 : 0,
-                    'is_work_sus' => is_null($work_suspension) ? 0 : 1,
+                    // changed work sus reading to dtr, changed december 02, 2025
+                    'worksus' => (!is_null($work_suspension) && $rendered_logs['no_of_logs'] == 0 && $overtime == 0) ? 1 : 0,
+                    'wsus' => (!is_null($work_suspension) && $rendered_logs['no_of_logs'] == 0 && $overtime == 0) ? 1 : 0,
+                    'is_rest_day' => (
+                        $required_logs['no_of_logs'] === 0) && (is_null($work_suspension)) ? 1 : 0,
+                    'is_work_sus' => (!is_null($work_suspension) && $rendered_logs['no_of_logs'] == 0 && $overtime == 0) ? 1 : 0,
                     'is_early_dismissal' => !empty($early_dismissal) ? 1 : 0,
                     'is_business_lunch' => $business_lunch,
                     "next_day_out" => $required_logs['schedule']->NextDayLogOut,
@@ -1093,11 +1113,11 @@ class ComputationCtrl extends Controller
                 $employee_details = $data_fetch->getEmployeeInformation($employee_id)->getData();
                 $early_dismissal = $data_fetch->getDismissal($value['trdate'], $employee_details->Division);
                 $rendered_logs = $data_fetch->getRenderedLogs($value['trdate'], $employee_details);
-                $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, $rendered_logs['dtr_info']);
+                $work_suspension = $data_fetch->getWorkSuspension($value['trdate'], $employee_details->Division);
+                $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, $rendered_logs['dtr_info'], $work_suspension);
                 $filed_business_lunch = $data_fetch->getBusinessLunch($value['trdate'], $employee_details->EmpID);
                 $isNextDayLogOut = $required_logs['schedule']->NextDayLogOut;
                 $filed_ot = $data_fetch->getOvertime($value['trdate'], $employee_details->EmpID, $isNextDayLogOut);
-                $work_suspension = $data_fetch->getWorkSuspension($value['trdate'], $employee_details->Division);
                 $filed_wfh = $data_fetch->getWFH($employee_details->EmpID, $value['trdate']);
                 $filed_ob = $data_fetch->getBusinessTrip($employee_details->EmpID, $value['trdate'], $employee_details->LevelID);
 
@@ -1161,9 +1181,11 @@ class ComputationCtrl extends Controller
                     "pmonth" => $value['pmonth'],
                     "pyear" => $value['pyear'],
                     "Remarks" => trim($data_fetch->getTKRemarks($value['empid'], $value['trdate'])?->remarks),
+                    // changed work sus reading to dtr, changed december 02, 2025
                     'worksus' => (float) $value['worksus'],
-                    'is_rest_day' => $required_logs['no_of_logs'] === 0 ? 1 : 0,
-                    'is_work_sus' => is_null($work_suspension) ? 0 : 1,
+                    'is_rest_day' => (
+                        $required_logs['no_of_logs'] === 0) && (is_null($work_suspension)) ? 1 : 0,
+                    'is_work_sus' => (!is_null($work_suspension) && $rendered_logs['no_of_logs'] == 0 && $value['ot'] == 0) ? 1 : 0,
                     'is_early_dismissal' => !empty($early_dismissal) ? 1 : 0,
                     'is_business_lunch' => is_null($filed_business_lunch) ? 0 : 1,
                     "next_day_out" => $required_logs['schedule']->NextDayLogOut,
@@ -2736,51 +2758,36 @@ class ComputationCtrl extends Controller
                                 }
                             }
 
+                            $total_ob_hours = 0;
+                            $interval = $ob_time1->diff($ob_time2);
+                            $total_ob_hours = ($interval->days * 24) + $interval->h + ($interval->i / 60);
+
                             // case: jun 12, 2025 - Balinton (1489)
                             // if walang login or logout si ee, official business trip ang basehan ng logs
                             // yung isang log lang ang basehan, dito i-identify if yung only log is logout or login
                             if ($rendered_no_of_logs == 1 && $ob && ($isRestDay || $isHoliday)) {
-                                if ($minRenderedLogs > $ob_time2) {
-                                    $date1 = $ob_time1; // considered as login
-                                    $date2 = $minRenderedLogs; // considered as logout
-                                }
-
-                                if ($minRenderedLogs < $ob_time1) {
-                                    $date1 = $minRenderedLogs; // considered as login
-                                    $date2 = $ob_time2; // considered as logout
-                                }
-                            }
-
-                            // case of lumanglas (1395) june
-                            // early ob and overtime
-                            if (($isHoliday || $isRestDay) && !empty($ob)) {
-                                // early ob
-                                if ($ob_time1 < $minRenderedLogs && $ob_time2 < $maxRenderedLogs) {
-                                    if ($ob_time1 < $minRenderedLogs) {
-                                        $date1 = $ob_time1;
-                                    }
-                                    $date2 = $maxRenderedLogs;
-                                }
-
-                                // late ob
-                                if ($ob_time2 > $maxRenderedLogs) {
-                                    if ($ob_time2 > $maxRenderedLogs && $ob_time1 > $minRenderedLogs) {
-                                        $date2 = $ob_time1;
-                                    }
-                                    $date1 = $minRenderedLogs;
-                                }
-                            }
-
-                            // case of mendoza (329) june
-                            if ((!$isHoliday || !$isRestDay) && $requiredMinLog && !empty($ob)) {
-                                $total_ob_hours = 0;
-                                $interval = $ob_time1->diff($ob_time2);
-                                $total_ob_hours += $interval->d * 24;
-                                $total_ob_hours += $interval->h;
-
                                 if ($total_ob_hours <= 24) {
+                                    if ($minRenderedLogs > $ob_time2) {
+                                        $date1 = $ob_time1; // considered as login
+                                        $date2 = $minRenderedLogs; // considered as logout
+                                    }
+
+                                    if ($minRenderedLogs < $ob_time1) {
+                                        $date1 = $minRenderedLogs; // considered as login
+                                        $date2 = $ob_time2; // considered as logout
+                                    }
+                                } else {
+                                    $date1 = $ot_date1;
+                                    $date2 = $ot_date2;
+                                }
+                            }
+
+                            if ($total_ob_hours <= 24) {
+
+                                // case of mendoza (329) june
+                                if ((!$isRestDay || !$isHoliday) && $minRenderedLogs && $requiredMinLog) {
                                     // early ob and overtime
-                                    if ($minRenderedLogs > $requiredMinLog && !empty($ob)) {
+                                    if ($minRenderedLogs > $requiredMinLog) {
                                         if ($ob_time1 < $requiredMinLog) {
                                             $date1 = $ob_time1;
                                         }
@@ -2788,11 +2795,37 @@ class ComputationCtrl extends Controller
                                     }
 
                                     // late ob and overtime
-                                    if ($maxRenderedLogs < $requiredMaxLog && !empty($ob)) {
+                                    if ($maxRenderedLogs < $requiredMaxLog) {
                                         if ($ob_time2 > $requiredMaxLog) {
                                             $date2 = $ob_time1;
                                         }
                                         $date1 = $minRenderedLogs;
+                                    }
+                                }
+
+                                // case of lumanglas (1395) june
+                                if (($isHoliday || $isRestDay) && ($minRenderedLogs && $maxRenderedLogs)) {
+
+                                    if ($minRenderedLogs != $maxRenderedLogs) {
+                                        // early ob
+                                        if ($ob_time1 < $minRenderedLogs && $ob_time2 < $maxRenderedLogs) {
+                                            if ($ob_time1 < $minRenderedLogs) {
+                                                $date1 = $ob_time1;
+                                            }
+                                            $date2 = $maxRenderedLogs;
+                                        }
+
+                                        // late ob
+                                        if ($ob_time2 > $maxRenderedLogs && $ob_time1 > $minRenderedLogs) {
+                                            if ($ot_date2 > $ob_time2) {
+                                                $date2 = $ob_time2; // here is the issue
+
+                                                if ($maxRenderedLogs > $date2) {
+                                                    $date2 = $maxRenderedLogs;
+                                                }
+                                            }
+                                            $date1 = $minRenderedLogs;
+                                        }
                                     }
                                 }
                             }
@@ -3783,7 +3816,8 @@ class ComputationCtrl extends Controller
 
         if ($rendered_logs['no_of_logs'] > 1) {
             if ($renderedHours <= (int) ($this->getTotalHours($time_id_details['min_and_max_logs']) - 3)) {
-                if ($renderedHours >= 0 && $renderedHours < 3) {
+                //changed to < 2 becuase sometimes time in is no exact example 1447 sept 29 12:46 - 3:02
+                if ($renderedHours >= 0 && $renderedHours < 2) {
                     $absent = 1;
                 } else {
                     $absent = 0.5;
@@ -4025,11 +4059,19 @@ class ComputationCtrl extends Controller
             return 0;
         }
 
-        $date1 = $logs['min'];
-        $date2 = $logs['max'];
+        $date1 = $logs['min'] instanceof DateTime
+            ? clone $logs['min']
+            : new DateTime($logs['min']['date']);
+
+        $date2 = $logs['max'] instanceof DateTime
+            ? clone $logs['max']
+            : new DateTime($logs['max']['date']);
 
         $interval = $date1->diff($date2);
-        return $interval->format('%h');
+        // Combine days and hours into a single total hour count
+        $totalHours = ($interval->days * 24) + $interval->h;
+
+        return $totalHours;
     }
 
     public function computeMinutes($base_time, $end_time, $type)

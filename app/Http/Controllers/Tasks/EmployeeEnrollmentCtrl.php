@@ -5,6 +5,21 @@ namespace App\Http\Controllers\Tasks;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Libraries\ApprovedCRD;
+use App\Models\Libraries\ApprovedOBL;
+use App\Models\Libraries\LateArrivalConsiderationApproval;
+use App\Models\Libraries\LateArrivalConsiderationHist;
+use App\Models\Libraries\LeaveHist;
+use App\Models\Libraries\OBApplications;
+use App\Models\Libraries\OTHist;
+use App\Models\Libraries\UTHist;
+use App\Models\Libraries\WFHApplications;
+use App\Models\Reports\CRDApproval;
+use App\Models\Reports\LeaveApproval;
+use App\Models\Reports\OBApproval;
+use App\Models\Reports\OTApproval;
+use App\Models\Reports\UTApproval;
+use App\Models\Reports\WFHApproval;
 use App\Models\Tasks\EmployeeApprovalHistory;
 use App\Models\Tasks\EmployeeEnrollment;
 use Illuminate\Database\QueryException;
@@ -50,8 +65,6 @@ class EmployeeEnrollmentCtrl extends Controller
     public function updateEEApprovers(Request $request, $EmpID)
     {
         //start function
-        
-
         $current_date = date("Y-m-d H:i:s");
 
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
@@ -77,6 +90,87 @@ class EmployeeEnrollmentCtrl extends Controller
                     ]
                 );
             }
+
+            //check the order if anything is null then the first one will be the next approver
+            $approvers = (array) [
+                $request->Supervisor,
+                $request->Manager,
+                $request->Executive1,
+                $request->Executive2,
+                $request->Executive3,
+            ];
+
+            $level = $request->Supervisor != null
+                ? 1
+                : ($request->Manager != null
+                    ? 2
+                    : ($request->Executive1 != null
+                        ? 3
+                        : ($request->Executive2 != null
+                            ? 4
+                            : ($request->Executive3 != null ? 5 : 6))));
+
+            $approver = $approvers[$level - 1] ?? 0;
+
+            //if success then change reset all approvers in all filings of the employee
+            $tables = (array) [
+                'hist' => (array) [
+                    'LV' => LeaveHist::class,
+                    'OBT' => OBApplications::class,
+                    'OT' => OTHist::class,
+                    'UT' => UTHist::class,
+                    'CRD' => ApprovedCRD::class,
+                    'OBL' => ApprovedOBL::class,
+                    'WFH' => WFHApplications::class,
+                    'LTCONSIDERATION' => LateArrivalConsiderationHist::class,
+                ],
+                'approval' => (array) [
+                    'LV' => LeaveApproval::class,
+                    'OBT' => OBApproval::class,
+                    'OT' => OTApproval::class,
+                    'OBL' => OBApproval::class,
+                    'UT' => UTApproval::class,
+                    'CRD' => CRDApproval::class,
+                    'WFH' => WFHApproval::class,
+                    'LTCONSIDERATION' => LateArrivalConsiderationApproval::class,
+                ],
+            ];
+
+            foreach ($tables['hist'] as $key => $model) {
+                $histModel = $model;
+
+                $histModel::where('EmpId', $EmpID)
+                    ->where('FinalStatus', 0)
+                    ->where('is_deleted', 0)
+                    ->update([
+                        'Approved1' => 0,
+                        'Approved2' => 0,
+                        'Approved3' => 0,
+                        'Approved4' => 0,
+                        'Approved5' => 0,
+                        'appr1date' => null,
+                        'appr2date' => null,
+                        'appr3date' => null,
+                        'appr4date' => null,
+                        'appr5date' => null,
+                        'Remarks' => '',
+                        'forwardto' => $approver,
+                    ]);
+            }
+
+            foreach ($tables['approval'] as $key => $model) {
+                $approvalModel = $model;
+
+                $approvalModel::where('EmpId', $EmpID)
+                    ->update([
+                        'ApprLevel' => $level,
+                        'ApproverID' => $approver,
+                        'EmpId' => $EmpID,
+                        'cStatus' => 'PENDING',
+                        'DateForwarded' => date('Y-m-d')
+                    ]);
+            }
+
 
             $history_data = (object) [
                 'program_name' => 'HRv2',

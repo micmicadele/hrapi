@@ -337,7 +337,6 @@ class AttendanceSummaryCtrl extends Controller
                     'Saturday' => is_null($time_schedule->timeinsat1) && is_null($time_schedule->timeoutsat1) ? 6 : 10,
                 ];
 
-
                 if ($rest_day->Sunday == $today) {
                     $rest_days = 0;
                     $total_rest_days++;
@@ -383,6 +382,10 @@ class AttendanceSummaryCtrl extends Controller
                         foreach ($holiday as $data) {
                             if (trim($data->Branch) == trim($employee_details->division) || $data->Branch == null) {
                                 $holiday_type = trim($data->HolType);
+
+                                if ($sus > 0) {
+                                    continue;
+                                }
 
                                 if ($holiday_type == "Legal") {
                                     $legal_holiday += 1;

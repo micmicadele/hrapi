@@ -158,7 +158,7 @@ class BoxToolsCtrl extends Controller
      */
     public function store(Request $request)
     {
-        
+
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
         if ($validator->fails()) {
@@ -239,7 +239,7 @@ class BoxToolsCtrl extends Controller
 
     public function update(Request $request, string $headid)
     {
-        
+
         if ($request->is_posting == true) {
             $validator = Validator::make($request->all(), $this->posting_rules, $this->posting_messages);
         } else {
@@ -335,7 +335,7 @@ class BoxToolsCtrl extends Controller
 
     public function printBlankForm(string $UserID)
     {
-        
+
         $history_data = (object) [
             'program_name' => 'HRv2',
             'action_type' => '9 Box Tools Printing of Blank Form',
@@ -347,7 +347,7 @@ class BoxToolsCtrl extends Controller
         $helper->saveTransactionHistory($history_data);
 
         //print
-        $pdf = Pdf::loadView('9BoxTools.print_9_box_tool_blank',[])->setPaper('legal', 'portrait');
+        $pdf = Pdf::loadView('9BoxTools.print_9_box_tool_blank', [])->setPaper('legal', 'portrait');
         return $pdf->stream('9BoxTools_evaluation_blank_form.pdf'); // ->download
     }
 
@@ -380,9 +380,13 @@ class BoxToolsCtrl extends Controller
         return $pdf->stream('9BoxTools_Evaluation_ID#_.' . $id . ".pdf"); // ->download
     }
 
-    public function postAssessment(string $id)
+    public function postAssessment(string $id, string $continueAction)
     {
         $assessment = BoxToolHead::find($id);
+
+        if (empty($assessment)) {
+            return response()->json(['message' => 'Assessment not found.'], 400);
+        }
 
         try {
             if (!empty($assessment)) {
@@ -390,15 +394,15 @@ class BoxToolsCtrl extends Controller
                     ->where('posted', '=', 0)
                     ->get();
 
-                if (count($check_if_posted) > 0) {
-                    return response()->json(['message' => 'Evaluations are not yet posted.'], 400);
+                if (count($check_if_posted) > 0 && $continueAction == 'no') {
+                    return response()->json(['message' => 'Evaluations are not yet posted.', 'status' => 1], 400);
                 } else {
                     $assessment->update(['status' => 1] + ['updated_at' => date('Y-m-d H:i:s')]);
                     BoxToolBody::where('box_tool_head_id', '=', $id)
                         ->update(['posted' => 1] + ['updated_at' => date('Y-m-d H:i:s')]);
                 }
             }
-            return response()->json(['message' => 'Evaluation scores has been successfully posted'], 200);
+            return response()->json(['message' => 'Evaluation scores has been successfully posted', 'status' => 0], 200);
         } catch (Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }

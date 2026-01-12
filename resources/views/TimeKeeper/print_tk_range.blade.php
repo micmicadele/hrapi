@@ -23,6 +23,7 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
     }
 }
 ?>
+
 <html lang="en">
 <meta charset="UTF-8">
 <title>FINALIZED DTR - PER EMPLOYEE</title>
@@ -66,7 +67,7 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
         'MORTUARY' => 'chapels.png',
         'VENTURES' => 'batven.png',
         'KIA' => 'primelegacy.png',
-        'GARDEN' => '',
+        'GARDEN PAWS' => 'pawcrem.png',
     ];
 
 @endphp
@@ -132,7 +133,9 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
 
                 {{-- left side --}}
                 <div style='position:absolute; left:2mm; top:7mm; font-size:18px;'>
-                    <img style="margin: 2px;" src={{ $company_logos[$head->Company] }} height="50" />
+                    <img style="margin: 2px;"
+                        src={{ isset($company_logos[$head->Company]) ? $company_logos[$head->Company] : 'eg_logo.png' }}
+                        height="50" />
                 </div>
 
 
@@ -420,7 +423,6 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                         @endforeach
                     </table>
                 </div>
-
             </header>
 
             <div id="table-container" style="position: relative; top:175mm; bottom:0mm; width:205mm; ">
@@ -762,10 +764,7 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                         </tr>
                     @endif
                 </table>
-
-
             </div>
-
 
             <footer style="page-break-after: {{ $page_break }};">
                 <table class='page_footer' style='width: 100%; font-size:15px; '>

@@ -44,6 +44,16 @@ class LeaveLedgerCtrl extends Controller
 
         $table = $request->year < date('Y') ? 'hr_tbl_leavehist_hist' : 'hr_tbl_leavehist';
 
+        $check_if_migrated = DB::connection('sqlsrv')
+            ->table($table)
+            ->select('empid')
+            ->where('nyear', '=', $request->year)
+            ->first();
+
+        if (empty($check_if_migrated)) {
+            $table = 'hr_tbl_leavehist';
+        }
+
         $query = tEmployee::select(
             'tEmployee.EmpID',
             DB::raw('RTRIM(tEmployee.wname) as wname'),
@@ -52,6 +62,11 @@ class LeaveLedgerCtrl extends Controller
             DB::raw('RTRIM(tEmployee.PayFreq) as PayFreq'),
             DB::raw("SUM(COALESCE($table.vlearned, 0)) as Earned_VL"),
             DB::raw("SUM(COALESCE($table.slearned, 0)) as Earned_SL"),
+            DB::raw("SUM(COALESCE($table.vlused, 0)) as Used_VL"),
+            DB::raw("SUM(COALESCE($table.slused, 0)) as Used_SL"),
+            DB::raw("SUM(COALESCE($table.vlbalance, 0)) as Remaining_VL"),
+            DB::raw("SUM(COALESCE($table.slbalance, 0)) as Remaining_SL"),
+
         )
             ->leftJoin($table, $table . '.empid', '=', 'tEmployee.EmpID')
             ->where($table . '.nyear', '=', $request->year);
@@ -65,16 +80,16 @@ class LeaveLedgerCtrl extends Controller
             ->get();
 
         foreach ($data as &$value) {
-            $used_leave = $this->getUserLeave($request->year, $value['EmpID']);
+            // $used_leave = $this->getUserLeave($request->year, $value['EmpID']);
 
-            $earned_vl  = $value['Earned_VL'] ? $value['Earned_VL'] : 0;
-            $earned_sl = $value['Earned_SL'] ? $value['Earned_SL'] : 0;
+            // $earned_vl  = $value['Earned_VL'] ? $value['Earned_VL'] : 0;
+            // $earned_sl = $value['Earned_SL'] ? $value['Earned_SL'] : 0;
 
-            $value['Used_VL'] = floatval($used_leave->sum_vl);
-            $value['Used_SL'] = floatval($used_leave->sum_sl);
+            // $value['Used_VL'] = floatval($used_leave->sum_vl);
+            // $value['Used_SL'] = floatval($used_leave->sum_sl);
 
-            $value['Remaining_VL'] = floatval($earned_vl) - (floatval($used_leave->sum_vl));
-            $value['Remaining_SL'] = floatval($earned_sl) - (floatval($used_leave->sum_sl));
+            // $value['Remaining_VL'] = floatval($earned_vl) - (floatval($used_leave->sum_vl));
+            // $value['Remaining_SL'] = floatval($earned_sl) - (floatval($used_leave->sum_sl));
 
             $value['used_leave'] = $this->getDetailed($value['EmpID'], $request->year);
         }
@@ -348,10 +363,22 @@ class LeaveLedgerCtrl extends Controller
 
         $final_data = array();
 
-        $ee_data = tEmployee::select('EmpID', 'wname', 'dHired', 'Positn', 'Division')
-            ->where('PayFreq', '=', $request->pay_freq)
-            ->where('Division', '=', $request->Branches)
-            ->whereBetween('dHired', [$date_periods->start_period, $date_periods->end_period])
+        if ($request->type == 1) {
+            $date_periods = (object) [
+                'start_period' => ($request->year - 1) . '-01-01',
+                'end_period' => ($request->year - 1) . '-12-31',
+            ];
+        }
+
+        $query = tEmployee::select('EmpID', 'wname', 'dHired', 'Positn', 'Division')
+            ->where('PayFreq', '=', $request->pay_freq);
+
+
+        if ($request->Branches != '' || $request->Branches != null) {
+            $query->where('Division', '=', $request->Branches);
+        }
+
+        $ee_data = $query->whereBetween('dHired', [$date_periods->start_period, $date_periods->end_period])
             ->where('eRem', '=', 'Active')
             ->orderBy('wname', 'asc')
             ->get();

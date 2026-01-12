@@ -25,7 +25,6 @@ class EmployeeInformationCtrl extends Controller
      * Display a listing of the resource.
      */
     protected $tEmployee_rules = [
-        'EmpID' => ['required', 'unique:tEmployee'],
         'Fname' => ['required'],
         'Lname'  => ['required'],
         'DOB' => ['required'],
@@ -202,7 +201,7 @@ class EmployeeInformationCtrl extends Controller
             $file = $request->file('image');
             $extension = $file->getClientOriginalExtension();
             $filename = $request->EmpID . '.' . $extension;
-            $full_path = 'http://172.28.1.16:8181/images/info-sheet/';
+            $full_path = 'http://172.28.1.34:8004/storage/';
 
             $file->storeAs('public', $filename);
 
@@ -230,38 +229,76 @@ class EmployeeInformationCtrl extends Controller
             'employee' => $request->EmpID,
         ];
 
-        $validator = Validator::make($request->all(), $this->tEmployee_rules + [
-            'atmAcctNum' => [
-                'nullable',
-                Rule::unique('tEmployee', 'atmAcctNum'),
-            ],
-            'SSSNo' => [
-                'nullable',
-                Rule::unique('tEmployee', 'SSSNo'),
-            ],
-            'TIN' => [
-                'nullable',
-                Rule::unique('tEmployee', 'TIN'),
-            ],
-            'PAGNo' => [
-                'nullable',
-                Rule::unique('tEmployee', 'PAGNo'),
-            ],
-            'pagIBIGMP2acctno' => [
-                'nullable',
-                Rule::unique('tEmployee', 'pagIBIGMP2acctno'),
-            ],
-            'PhilHealthID' => [
-                'nullable',
-                Rule::unique('tEmployee', 'PhilHealthID'),
-            ],
-        ], $this->tEmployee_messages);
+        $validator = Validator::make(
+            $request->all(),
+            $this->tEmployee_rules + ['EmpID' => ['required', 'unique:tEmployee'],]
+            // + [
+            //     'atmAcctNum' => [
+            //         'nullable',
+            //         Rule::unique('tEmployee', 'atmAcctNum'),
+            //     ],
+            //     'SSSNo' => [
+            //         'nullable',
+            //         Rule::unique('tEmployee', 'SSSNo'),
+            //     ],
+            //     'TIN' => [
+            //         'nullable',
+            //         Rule::unique('tEmployee', 'TIN'),
+            //     ],
+            //     'PAGNo' => [
+            //         'nullable',
+            //         Rule::unique('tEmployee', 'PAGNo'),
+            //     ],
+            //     'pagIBIGMP2acctno' => [
+            //         'nullable',
+            //         Rule::unique('tEmployee', 'pagIBIGMP2acctno'),
+            //     ],
+            //     'PhilHealthID' => [
+            //         'nullable',
+            //         Rule::unique('tEmployee', 'PhilHealthID'),
+            //     ],
+            // ]
+            ,
+            $this->tEmployee_messages
+        );
 
         if ($validator->fails()) {
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
+        //check if an employee with the same atm,sss,tin,pagibig, philhealth, mp2 exists
+        $duplicateID = EmployeeInformation::select('EmpID', 'Wname')
+            ->where('EmpID', '!=', $request->EmpID)
+            ->where(function ($query) use ($request) {
+                $fields = [
+                    'atmAcctNum'       => $request->atmAcctNum,
+                    'SSSNo'            => $request->SSSNo,
+                    'TIN'              => $request->TIN,
+                    'PAGNo'            => $request->PAGNo,
+                    'pagIBIGMP2acctno' => $request->pagIBIGMP2acctno,
+                    'PhilHealthID'     => $request->PhilHealthID,
+                ];
+
+                foreach ($fields as $column => $value) {
+                    if (!empty($value)) {
+                        $query->orWhere(function ($sub) use ($column, $value) {
+                            $sub->where($column, $value)
+                                ->whereNotNull($column);
+                        });
+                    }
+                }
+            })
+            ->first();
+
+        if (!empty($duplicateID) && $request->override == 0) {
+            return response()->json(['message' => trim($duplicateID->Wname) . ' has the same SSS/TIN/PAG-IBIG/PhilHealth/MP2 or ATM Account. Please check and try again.', 'override' => $request->override], 400);
+        }
+
+        DB::connection('sqlsrv')->beginTransaction();
+
         try {
+
+            $request['soloParentStatus'] = $request['soloParentStatus'] === true ? 1 : 0;
 
             $data = EmployeeInformation::updateOrCreate(
                 ['EmpID' => $request->EmpID],
@@ -275,8 +312,8 @@ class EmployeeInformationCtrl extends Controller
 
             //add to previous record
             PreviousEmployeeRecord::create(
-                ['EmpID' => $request->EmpID],
-                $request->only($this->tEmployee)
+                ['EmpID' => $request->EmpID] +
+                    $request->only($this->tEmployee)
             );
 
             EmployeeEducation::updateOrCreate(
@@ -323,12 +360,12 @@ class EmployeeInformationCtrl extends Controller
                 'status' => 0,
             ]);
 
-            DB::commit();
+            DB::connection('sqlsrv')->commit();
             return response()
                 ->json(['message' => "You have successfully saved the employee details!"]);
         } catch (QueryException $e) {
             // Something went wrong with the query
-            DB::rollback();
+            DB::connection('sqlsrv')->rollback();
             return response()->json([
                 'success' => false,
                 'message' => 'Error: ' . $e->getMessage()
@@ -373,6 +410,7 @@ class EmployeeInformationCtrl extends Controller
 
         $primary_data->YearsInService = $service_data->y > 0 ? ($service_data->y . ' year(s) and ' . $service_data->m . ' month(s)') : $service_data->m . ' month(s)';
         $primary_data->CurrentAge = $birth_data->y . ' year(s) old';
+        $primary_data->soloParentStatus = $primary_data->soloParentStatus == 1 ? true : false;
 
         $primary_data->TempBranch = !is_null($temporaryBranch) ? $temporaryBranch->Division : 'Not Assigned';
 
@@ -401,36 +439,68 @@ class EmployeeInformationCtrl extends Controller
             'employee' => $EmpID,
         ];
 
-        $validator = Validator::make($request->all(), [
-            'atmAcctNum' => [
-                'nullable',
-                Rule::unique('tEmployee', 'atmAcctNum')->ignore($request->EmpID, 'EmpID'),
-            ],
-            'SSSNo' => [
-                'nullable',
-                Rule::unique('tEmployee', 'SSSNo')->ignore($request->EmpID, 'EmpID'),
-            ],
-            'TIN' => [
-                'nullable',
-                Rule::unique('tEmployee', 'TIN')->ignore($request->EmpID, 'EmpID'),
-            ],
-            'PAGNo' => [
-                'nullable',
-                Rule::unique('tEmployee', 'PAGNo')->ignore($request->EmpID, 'EmpID'),
-            ],
-            'pagIBIGMP2acctno' => [
-                'nullable',
-                Rule::unique('tEmployee', 'pagIBIGMP2acctno')->ignore($request->EmpID, 'EmpID'),
-            ],
-            'PhilHealthID' => [
-                'nullable',
-                Rule::unique('tEmployee', 'PhilHealthID')->ignore($request->EmpID, 'EmpID'),
-            ],
-        ], $this->tEmployee_messages);
-
+        $validator = Validator::make(
+            $request->all(),
+            $this->tEmployee_rules + ['EmpID' => ['required'],]
+            //  [
+            //     'atmAcctNum' => [
+            //         'nullable',
+            //         Rule::unique('tEmployee', 'atmAcctNum')->ignore($request->EmpID, 'EmpID'),
+            //     ],
+            //     'SSSNo' => [
+            //         'nullable',
+            //         Rule::unique('tEmployee', 'SSSNo')->ignore($request->EmpID, 'EmpID'),
+            //     ],
+            //     'TIN' => [
+            //         'nullable',
+            //         Rule::unique('tEmployee', 'TIN')->ignore($request->EmpID, 'EmpID'),
+            //     ],
+            //     'PAGNo' => [
+            //         'nullable',
+            //         Rule::unique('tEmployee', 'PAGNo')->ignore($request->EmpID, 'EmpID'),
+            //     ],
+            //     'pagIBIGMP2acctno' => [
+            //         'nullable',
+            //         Rule::unique('tEmployee', 'pagIBIGMP2acctno')->ignore($request->EmpID, 'EmpID'),
+            //     ],
+            //     'PhilHealthID' => [
+            //         'nullable',
+            //         Rule::unique('tEmployee', 'PhilHealthID')->ignore($request->EmpID, 'EmpID'),
+            //     ],
+            // ]
+            ,
+            $this->tEmployee_messages
+        );
 
         if ($validator->fails()) {
             return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $duplicateID = EmployeeInformation::select('EmpID', 'Wname')
+            ->where('EmpID', '!=', $request->EmpID)
+            ->where(function ($query) use ($request) {
+                $fields = [
+                    'atmAcctNum'       => $request->atmAcctNum,
+                    'SSSNo'            => $request->SSSNo,
+                    'TIN'              => $request->TIN,
+                    'PAGNo'            => $request->PAGNo,
+                    'pagIBIGMP2acctno' => $request->pagIBIGMP2acctno,
+                    'PhilHealthID'     => $request->PhilHealthID,
+                ];
+
+                foreach ($fields as $column => $value) {
+                    if (!empty($value)) {
+                        $query->orWhere(function ($sub) use ($column, $value) {
+                            $sub->where($column, $value)
+                                ->whereNotNull($column);
+                        });
+                    }
+                }
+            })
+            ->first();
+
+        if (!empty($duplicateID) && $request->override == 0) {
+            return response()->json(['message' => trim($duplicateID->Wname) . ' has the same SSS/TIN/PAG-IBIG/PhilHealth/MP2 or ATM Account. Please check and try again.', 'override' => $request->override], 400);
         }
 
         try {
@@ -440,6 +510,8 @@ class EmployeeInformationCtrl extends Controller
             if (empty($employee_primary_data)) {
                 return response()->json(['message' => 'Employee does not exist!'], 400);
             }
+
+            $request['soloParentStatus'] = $request['soloParentStatus'] === true ? 1 : 0;
 
             PreviousEmployeeRecord::create($employee_primary_data->toArray());
 
@@ -504,7 +576,7 @@ class EmployeeInformationCtrl extends Controller
     {
         $history_data = (object) [
             'program_name' => 'HRv2',
-            'action_type' => 'Change contribution status of ' . $EmpID . ' to ' . $request->eSSSstat . ' and pagibig-' . $request->sect,
+            'action_type' => 'Change contribution status of ' . $EmpID . ' to ' . $request->eSSSstat . ' and sect to = ' . $request->sect,
             'UserID' => $request->UserID,
         ];
 

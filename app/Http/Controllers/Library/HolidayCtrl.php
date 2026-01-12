@@ -125,6 +125,7 @@ class HolidayCtrl extends Controller
     {
         $data = Holiday::where('CalDesc', '=', trim($data->CalDesc))
             ->where('CalDate', '=', date('Y-m-d', strtotime($data->CalDate)))
+            ->where('Branch', '=', $data->Branch)
             ->where('HCalID', '!=', $HCalID)
             ->first();
 

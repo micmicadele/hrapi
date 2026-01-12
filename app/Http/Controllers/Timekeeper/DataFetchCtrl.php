@@ -520,6 +520,7 @@ class DataFetchCtrl extends Controller
                 ->where('EmpID', '=', $employee_id)
                 ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(ExecArvDate AS DATE)', [$date->format('Y-m-d')])
                 ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
+                ->orderBy('WorkID', 'desc')
                 ->first();
 
             return $ob;
@@ -530,6 +531,7 @@ class DataFetchCtrl extends Controller
                 ->whereYear('dArvDate', '>', 2000)
                 ->whereYear('ArvDateEdit', '>', 2000)
                 ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
+                ->orderBy('WorkID', 'desc')
                 ->first();
 
             return $ob;
@@ -598,9 +600,8 @@ class DataFetchCtrl extends Controller
         return $time_id?->isFlexi == 1 ? true : false;
     }
 
-    public function getRequiredLogs(string $tr_date, object $ee_info, object $dtr_info)
+    public function getRequiredLogs(string $tr_date, object $ee_info, object $dtr_info, $work_suspension)
     {
-
         $date = new DateTime($tr_date);
 
         $no_of_logs = 0;
@@ -611,6 +612,17 @@ class DataFetchCtrl extends Controller
             'LOG3' => null,
             'LOG4' => null,
         ];
+
+        if (!empty($work_suspension)) {
+            return (array) ['is_required' => false, 'min_and_max_logs' => ['max' => 0, 'min' => 0], 'no_of_logs' => 0, 'requiredLogs' => $requiredLogs, 'schedule' => (object) [
+                'in1' => null,
+                'out1' => null,
+                'in2' => null,
+                'out2' => null,
+                'NextDayLogOut' => 0,
+                'isFlexi' => 0,
+            ]];
+        }
 
         $schedule = $this->getSchedule($dtr_info->timeid, $date->format('Y-m-d'));
 
@@ -698,16 +710,16 @@ class DataFetchCtrl extends Controller
             'LOG4' => null,
         ];
 
-        $no_of_logs = 0;
+        $log_count = 0;
 
-        $log = TDTRBranch::select('empid', 'timeid', 'trdate')
+        $log = TDTRBranch::select('uniqueid', 'empid', 'timeid', 'trdate')
             ->where('empid', '=', $employee_info->EmpID)
             ->whereDate('trdate', '=', $date->format('Y-m-d'));
 
         $check_log = $log->orderBy('trdate')
-            ->first();
+            ->get();
 
-        if (empty($check_log)) {
+        if (count($check_log) == 0) {
             TDTRBranch::where('empid', '=', $employee_info->EmpID)
                 ->whereDate('trdate', '=', $date->format('Y-m-d'))
                 ->delete();
@@ -720,8 +732,22 @@ class DataFetchCtrl extends Controller
 
             TDTRBranch::create($data);
         } else {
-            if ($check_log->timeid == 0) {
-                $log->update(['timeid' => $employee_info->TimeID]);
+            //
+            foreach ($check_log as $key => $value) {
+                //delete duplicate and keep only 1
+                $log_count++;
+
+                if ($value->timeid == 0) {
+                    $log->update(['timeid' => $employee_info->TimeID]);
+                }
+
+                //delete duplicates
+                if ($log_count > 1) {
+                    TDTRBranch::where('uniqueid', '=', $value->uniqueid)
+                        ->delete();
+
+                    $log_count = 0;
+                }
             }
         }
         ////added remarks to the selection to retrieve it
@@ -736,8 +762,9 @@ class DataFetchCtrl extends Controller
         $renderedLogs['LOG3'] = (is_null($raw_logs->in2) || empty($raw_logs->in2)) ? null : new DateTime($raw_logs->in2);
         $renderedLogs['LOG4'] = (is_null($raw_logs->out2) || empty($raw_logs->out2)) ? null : new DateTime($raw_logs->out2);
 
-        foreach ($renderedLogs as $value) {
+        $no_of_logs = 0;
 
+        foreach ($renderedLogs as $value) {
             $no_of_logs += (is_null($value)) ? 0 : 1;
         }
 
@@ -902,10 +929,16 @@ class DataFetchCtrl extends Controller
             $half_day_dtr = $computation->getTotalHours($dtr_details['min_and_max_logs']) <= 6
                 && $computation->getTotalHours($dtr_details['min_and_max_logs']) > 0;
 
+            // ask here
+            // if (($half_day_dtr && $num_of_logs > 1) || (float) $ob == 0.5 || count($ot) > 0) {
             if (($half_day_dtr && $num_of_logs) || (float) $ob == 0.5 || count($ot) > 0) {
                 return 0.5;
+            }
+            // may leave pero hindi na nag log/s
+            elseif ($leave[0]->NumDays == 0.5 && !$half_day_dtr) {
+                return 0.5;
             } else {
-                return 1;
+                return 0;
             }
         } else {
             return 1;
@@ -1062,7 +1095,7 @@ class DataFetchCtrl extends Controller
         return $columns;
     }
 
-    public function getOTCodes($requiredLogs, $holiday)
+    public function getOTCodes($requiredLogs, $holiday, $work_suspension)
     {
         /**
          *  OT Code Table
@@ -1087,6 +1120,8 @@ class DataFetchCtrl extends Controller
             $sum += ($requiredLogs['is_required']) ? 0 : 2;
             $sum += ($holiday['details']->HolType == 'Legal') ? 3 : 0;
             $sum += ($holiday['details']->HolType == 'Special') ? 6 : 0;
+        } else if (!empty($work_suspension)) {
+            $sum += 1;
         } else {
             $sum += ($requiredLogs['no_of_logs'] > 0) ? 1 : 2;
         }

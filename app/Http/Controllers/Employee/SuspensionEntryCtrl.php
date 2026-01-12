@@ -13,8 +13,6 @@ use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\Tasks\EmployeeEnrollment;
-use DateTime;
-use Exception;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -109,6 +107,10 @@ class SuspensionEntryCtrl extends Controller
 
         $current_sus_dates = implode(',', $new_suspension_dates);
         $all_suspension_dates = implode(',', $request->susDates);
+
+        if ($current_sus_dates == '') {
+            return response()->json(['message' => 'No new suspension dates to file.'], 400);
+        }
 
         $data = (array) [
             'DateFiled' => date('Y-m-d'),
@@ -265,10 +267,21 @@ class SuspensionEntryCtrl extends Controller
             DB::raw('(SELECT RTRIM(lbBranch.Company) from tEmployee left join lbBranch on tEmployee.Division = lbBranch.BrLoc where tEmployee.EmpID = tLBT_SuspensionHist.EmpId) as Company'),
             DB::raw('(SELECT RTRIM(Wname) from tEmployee where tEmployee.EmpID = tLBT_SuspensionHist.EmpId) as Employee'),
             DB::raw('(SELECT RTRIM(Wname) from tEmployee where tEmployee.EmpID = tLBT_SuspensionHist.forwardto) as Approver'),
-            'tLBT_SuspensionHist.*'
+            'tLBT_SuspensionHist.*',
+            'tSuspension.remarks as encoded_remarks',
         )
+            ->leftJoin('tSuspension', 'tSuspension.headuid', '=', 'tLBT_SuspensionHist.RecordNo')
             ->where('UniqueId', '=', $headuid)
             ->first();
+
+        $data->hr_encoded_empid = $data->Employee;
+
+        if (!empty($data) && !empty($data->encoded_remarks) && str_contains($data->encoded_remarks, 'Encoded by HR')) {
+            // Extract only HR EmpID from remarks
+            if (preg_match('/Encoded by HR with ID (\d+)/', $data->encoded_remarks, $matches)) {
+                $data->hr_encoded_empid = EmployeeInformation::where('EmpID', $matches[1])->first()?->Wname ?? "n/a";
+            }
+        }
 
         return response()->json($data);
     }

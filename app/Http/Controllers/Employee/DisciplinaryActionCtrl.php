@@ -192,6 +192,7 @@ class DisciplinaryActionCtrl extends Controller
             ->whereDate('vdate', '=', $violation->vdate)
             ->where('vid', '=', $violation->vid)
             ->where('penalty', '=', $violation->penalty)
+            ->where('cancel', '!=', 1)
             ->where('UniqueId', '!=', $id)
             ->first();
 
@@ -357,6 +358,8 @@ class DisciplinaryActionCtrl extends Controller
             'VENTURES' => '5',
             'MORTUARY' => '5',
             'CREMATORY' => '5',
+            'GARDEN PAWS' => '1113',
+            'GARDEN SPRINGS' => '5',
         ];
 
         $signatories = (object) [

@@ -840,7 +840,9 @@ class ManagersAttendanceCtrl extends Controller
 
         foreach ($final_data as $value) {
 
-            $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, (object) $value);
+            $work_suspension = $data_fetch->getWorkSuspension($value['trdate'], $employee_details->Division);
+
+            $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, (object) $value, $work_suspension);
             $official_business_trip = $data_fetch->getBusinessTrip($employee_details->EmpID, $value['trdate'], $employee_details->LevelID);
 
             //check if in1 is less than 8:00 AM then set as 8:00 AM

@@ -30,11 +30,34 @@
         if ($company == 'KIA') {
             return 'PLMI';
         } elseif ($company == 'VENTURES') {
-            return 'BVMPC';
+            return 'BVPMC';
         } elseif ($company == 'MORTUARY') {
             return 'ECMC';
         } elseif ($company == 'GARDEN PAWS') {
             return 'EPC';
+        } elseif ($company == 'CREMATORY') {
+            return 'ECC';
+        } else {
+            return 'EGMPC';
+        }
+
+        return $company;
+    }
+
+    function returnCompanyWhole($company)
+    {
+        if ($company == 'KIA') {
+            return 'Prime Legacy Motors, Inc.';
+        } elseif ($company == 'VENTURES') {
+            return 'Batangas Ventures Properties & Management Coporation';
+        } elseif ($company == 'MORTUARY') {
+            return 'Eternal Chapel and Mortuary Corporation';
+        } elseif ($company == 'GARDEN PAWS') {
+            return 'Garden Paws Corporation';
+        } elseif ($company == 'CREMATORY') {
+            return 'Eternal Crematory Corporation';
+        } else {
+            return 'Eternal Gardens Memorial Park Corporation';
         }
 
         return $company;
@@ -64,7 +87,7 @@
 
             <p style="text-align: center;">-AND-</p>
 
-            <p> <span style="margin-left:20mm; font-weight:bolder">Eternal Gardens Memorial Park Corporation</span>, a
+            <p> <span style="margin-left:20mm; font-weight:bolder">{{ returnCompanyWhole($details->Company) }}</span>, a
                 corporation created by virtue of
                 existing laws, herein represented by its <b> {{ $details->signatory['Positn'] }},
                     {{ $details->signatory['Wname'] }}</b>, with full

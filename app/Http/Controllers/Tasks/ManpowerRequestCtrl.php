@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tasks;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Libraries\BranchLibrary;
+use App\Models\Libraries\ExecutivePositions;
 use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
 use App\Models\PayrollExtraction\tEmployee;
@@ -185,7 +186,6 @@ class ManpowerRequestCtrl extends Controller
 
             $request->request->add(['rsno' => $rsnumber]);
             $created = ManpowerRequest::create($request->all() + ['rsdate' => date('Y-m-d')] + ['brcode' => $brcode->BrCode]);
-
 
             if ($created) {
                 DB::table('tbl_mrf_jd')->insert([
@@ -409,17 +409,17 @@ class ManpowerRequestCtrl extends Controller
     public function printManpowerRequest($id)
     {
         $mrfID = str_pad((int) $id, 8, '0', STR_PAD_LEFT);
-        $manpower = ManpowerRequest::select('tmrf.*', 'lbBranch.BrAddress', 'lbBranch.Company')
+        $manpower = ManpowerRequest::select('tmrf.*', 'lbBranch.BrAddress', DB::raw("RTRIM(lbBranch.Company) as Company"))
             ->join('lbBranch', 'lbBranch.BrLoc', '=', 'tmrf.branch')
             ->where('rsno', '=', $mrfID)
             ->first();
 
         if (!empty($manpower)) {
             $signatories = (object) [
-                'requested_by' => $manpower?->requestby ? $this->getEEDetails($manpower->requestby) : (array) ['Wname' => '', 'Positn' => ''],
-                'check_by' => $manpower?->chkby ? $this->getEEDetails($manpower->chkby) : (array) ['Wname' => '', 'Positn' => ''],
-                'check_by_1' => $manpower?->chkby1 ? $this->getEEDetails($manpower->chkby1) : (array) ['Wname' => '', 'Positn' => ''],
-                'recommending' => $manpower?->recapp ? $this->getEEDetails($manpower->recapp) : (array) ['Wname' => '', 'Positn' => ''],
+                'requested_by' => $manpower?->requestby ? $this->getEEDetails($manpower->requestby, $manpower->Company, 'requested') : (array) ['Wname' => '', 'Positn' => ''],
+                'check_by' => $manpower?->chkby ? $this->getEEDetails($manpower->chkby, $manpower->Company) : (array) ['Wname' => '', 'Positn' => ''],
+                'check_by_1' => $manpower?->chkby1 ? $this->getEEDetails($manpower->chkby1, $manpower->Company) : (array) ['Wname' => '', 'Positn' => ''],
+                'recommending' => $manpower?->recapp ? $this->getEEDetails($manpower->recapp, $manpower->Company) : (array) ['Wname' => '', 'Positn' => ''],
                 'noted_by' => $this->getEEDetails('MOJICA, EVAN ROJALES'),
             ];
 
@@ -427,21 +427,52 @@ class ManpowerRequestCtrl extends Controller
             return $pdf->stream('MRF#_.' . $mrfID . ".pdf"); // ->download
         }
 
-
         return response()->json(['message' => 'MRF was not found'], 400);
     }
 
-    public function getEEDetails(string $wname)
+    public function getEEDetails(string $wname, $company = '', $type = '')
     {
-        $data = tEmployee::select(
-            DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),
+        $query = tEmployee::select(
+            'EmpID',
+            DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ', LEFT(Mname,1), '.') as Wname"),
             DB::raw('RTRIM(Positn) as Positn'),
+            'LevelID',
+            'Division',
         )
-            ->where('wname', 'LIKE', '%' . $wname . '%')
+            ->where('wname', 'LIKE', '%' . $wname . '%');
+
+        $data = $query
+            ->orderBy('EmpID', 'desc')
             ->first();
 
         if (empty($data)) {
             return (array) ['Wname' => '', 'Positn' => ''];
+        }
+
+        if ($data->LevelID >= 3 && $type === 'requested' && $data->Division != 'Eternal Gardens - Head Office') {
+            $manager = tEmployee::select(
+                'EmpID',
+                DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),
+                DB::raw('RTRIM(Positn) as Positn'),
+                'LevelID',
+                'Division',
+            )
+                ->where('eRem', '=', 'Active')
+                ->where('Division', '=', trim($data->Division))
+                ->where('LevelID', '<=', 2)
+                ->orderBy('Positn', 'asc')
+                ->first();
+
+            return $manager ? $manager : $data;
+        }
+
+        if ((int) $data->LevelID === 1) {
+            $executivePos = ExecutivePositions::select('position')
+                ->where('company', '=', trim($company))
+                ->where('EmpID', '=', $data->EmpID)
+                ->first();
+
+            $data->Positn = $executivePos?->position ? $executivePos?->position : $data->Positn;
         }
 
         return $data;
@@ -725,5 +756,282 @@ class ManpowerRequestCtrl extends Controller
                 'message' => 'Error: ' . $e->getMessage(),
             ]);
         }
+    }
+
+    public function uploadMRFExcel(Request $request)
+    {
+        $helpers = new HelpersCtrl();
+
+        DB::beginTransaction();
+        try {
+
+            $validator = Validator::make($request->all(), [
+                'file' => 'required|mimes:xlsx,xls,csv',
+                'UserID' => 'required',
+            ]);
+
+            if ($validator->fails()) {
+                return response()->json(['message' => $validator->errors()->first()], 400);
+            }
+
+            $data_from_excel = $helpers->extractExcel($request)->getData();
+
+            $requiredHeaders = [
+                'rsno',
+                'brcode',
+                'rsdate',
+                'department',
+                'position',
+                'purpose',
+                'nature',
+                'noofpersonnel',
+            ];
+
+            // Check if data is an array and has at least one row
+            if (empty($data_from_excel) || count($data_from_excel) === 0) {
+                return response()->json(['message' => 'No data found in the Excel file'], 400);
+            }
+
+            // Assume the first row contains the headers
+            if (is_array($data_from_excel[0])) {
+                // If the first row is an array
+                $headers = array_keys($data_from_excel[0]);
+            } elseif (is_object($data_from_excel[0])) {
+                // If the first row is an object
+                $headers = array_keys(get_object_vars($data_from_excel[0]));
+            } else {
+                // Handle invalid or empty data
+                return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+            }
+
+            // Check if all required headers are present
+            $missingHeaders = array_diff($requiredHeaders, $headers);
+
+            if (!empty($missingHeaders)) {
+                // Handle missing headers
+                return response()->json([
+                    'message' => 'Missing required headers: ' . implode(', ', $missingHeaders),
+                ], 400);
+            }
+
+            $final_arr = [];
+
+            foreach ($data_from_excel as $val) {
+
+                $BranchDetails = BranchLibrary::select('BrLoc')->where('BrCode', '=', str_pad(is_array($val) ? (int) $val['brcode'] : (int) $val->brcode, 3, '0', STR_PAD_LEFT))->first();
+
+                $data = (array) [
+                    'rsno' => str_pad((int) (is_array($val) ? $val['rsno'] : $val->rsno), 8, '0', STR_PAD_LEFT),
+                    'branch' => $BranchDetails?->BrLoc ? $BranchDetails?->BrLoc : '',
+                    'brcode' => str_pad(is_array($val) ? (int) $val['brcode'] : (int) $val->brcode, 3, '0', STR_PAD_LEFT),
+                    'rsdate' => date('Y-m-d', strtotime(is_array($val) ? $val['rsdate'] : $val->rsdate)),
+                    'department' => is_array($val) ? $val['department'] : $val->department,
+                    'position' => is_array($val) ? $val['position'] : $val->position,
+                    'purpose' => is_array($val) ? $val['purpose'] : $val->purpose,
+                    'nature' => is_array($val) ? $val['nature'] : $val->nature,
+                    'noofpersonnel' => is_array($val) ? $val['noofpersonnel'] : $val->noofpersonnel,
+                ];
+
+                if ($data['rsno'] == '00000000') {
+                    continue;
+                }
+
+                $check_if_existing = ManpowerRequest::where('rsno', '=', $data['rsno'])->first();
+
+                if (!empty($check_if_existing)) {
+                    $check_if_existing->update($data);
+                } else {
+                    $latest = ManpowerRequest::select('rsno')->orderBy('rsno', 'desc')->first();
+
+                    if (!empty($latest)) {
+                        $rsno = str_pad((int) $latest->rsno, 8, '0', STR_PAD_LEFT);
+                    } else {
+                        $rsno = '00000001';
+                    }
+
+                    $data['rsno'] = $rsno;
+
+                    // ManpowerRequest::create(
+                    //     $data
+                    //         +
+                    //         (array) [
+                    //             'age1' => 0,
+                    //             'age2' => 0,
+                    //             'gender' => '',
+                    //             'salary1' => 0,
+                    //             'salary2' => 0,
+                    //             'academic' => '',
+                    //             'workexp' => '',
+                    //             'contractual' => '',
+                    //             'replace' => '',
+                    //             'status' => 0,
+                    //             'active' => 1,
+                    //         ]
+                    // );
+                }
+
+                $final_arr[] = $data;
+            }
+
+            DB::commit();
+            return response()->json($final_arr, 200);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json(['message' => $e->getMessage()], 500);
+        }
+    }
+
+    public function uploadApplicants(Request $request)
+    {
+        $helpers = new HelpersCtrl();
+
+        DB::beginTransaction();
+
+        try {
+            $validator = Validator::make($request->all(), [
+                'file' => 'required|mimes:xlsx,xls,csv',
+                'UserID' => 'required',
+            ]);
+
+            if ($validator->fails()) {
+                return response()->json(['message' => $validator->errors()->first()], 400);
+            }
+
+            $data_from_excel = $helpers->extractExcel($request)->getData();
+
+            $requiredHeaders = [
+                'rsno',
+                'firstName',
+                'middleName',
+                'lastName',
+                'statusOfEmployment',
+                'applicantSource',
+            ];
+
+            // Check if data is an array and has at least one row
+            if (empty($data_from_excel) || count($data_from_excel) === 0) {
+                return response()->json(['message' => 'No data found in the Excel file'], 400);
+            }
+
+            // Assume the first row contains the headers
+            if (is_array($data_from_excel[0])) {
+                // If the first row is an array
+                $headers = array_keys($data_from_excel[0]);
+            } elseif (is_object($data_from_excel[0])) {
+                // If the first row is an object
+                $headers = array_keys(get_object_vars($data_from_excel[0]));
+            } else {
+                // Handle invalid or empty data
+                return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+            }
+
+            // Check if all required headers are present
+            $missingHeaders = array_diff($requiredHeaders, $headers);
+
+            if (!empty($missingHeaders)) {
+                // Handle missing headers
+                return response()->json([
+                    'message' => 'Missing required headers: ' . implode(', ', $missingHeaders),
+                ], 400);
+            }
+
+            $final_arr = [];
+
+            foreach ($data_from_excel as $val) {
+
+                $data = (array) [
+                    'mrfID' => str_pad((int) (is_array($val) ? $val['rsno'] : $val->rsno), 8, '0', STR_PAD_LEFT),
+                    'firstName' => is_array($val) ? $val['firstName'] : $val->firstName,
+                    'middleName' => is_array($val) ? $val['middleName'] : $val->middleName,
+                    'lastName' => is_array($val) ? $val['lastName'] : $val->lastName,
+                    'statusOfEmployment' => is_array($val) ? $val['statusOfEmployment'] : $val->statusOfEmployment,
+                    'applicantSource' => is_array($val) ? $val['applicantSource'] : $val->applicantSource,
+                ];
+
+                // ApplicantMonitoring::create($data);
+                $final_arr[] = $data;
+            }
+
+            DB::commit();
+            return response()->json($final_arr, 200);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json(['message' => $e->getMessage()], 500);
+        }
+    }
+
+    // chart data
+    public function fetchChartData(Request $request)
+    {
+        if ($request->data_type == 'mrf') {
+            $data = $this->extractMRFData((object) $request->all());
+        } else {
+            $data = $this->extractApplicantData((object) $request->all());
+        }
+
+        return response()->json($data);
+    }
+
+    private function extractMRFData($params)
+    {
+        //
+        $query = ManpowerRequest::selectRaw("COUNT(tMrf.status) as count, tMrf." . $params->groupByField . " as label")
+            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tMrf.branch')
+            ->where('tMrf.active', 1)
+            ->whereDate('tMrf.rsdate', '>=', '2024-01-01');
+
+        // if with date
+        if (isset($params->date_period) && $params->date_period) {
+            $query = $query->whereBetween(DB::raw('CAST(tMrf.rsdate as date)'), [$params->date_period->start_date, $params->date_period->end_date]);
+        }
+
+        // if with branch
+        if (isset($params->branch) && $params->branch) {
+            $query = $query->where('tMrf.branch', $params->branch);
+        }
+
+        // if with company
+        if (isset($params->company) && $params->company) {
+            $query = $query->where('lbBranch.Company', $params->company);
+        }
+
+        // mrf
+        $data = $query->groupBy('tMrf.' . $params->groupByField)
+            ->orderBy('tMrf.' . $params->groupByField, 'asc')
+            ->get();
+
+        return $data;
+    }
+
+    public function extractApplicantData($params)
+    {
+        //
+        $query = ApplicantMonitoring::selectRaw("COUNT(tMrf.status) as count, tMrf." . $params->groupByField . " as label")
+            ->leftJoin('tMrf', DB::raw('CAST(tMrf.rsno as int)'), '=', 'tApplicant.mrfID')
+            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tMrf.branch')
+            ->where('tMrf.active', 1)
+            ->whereDate('tMrf.rsdate', '>=', '2024-01-01');
+
+        // if with date
+        if (isset($params->date_period) && $params->date_period) {
+            $query = $query->whereBetween(DB::raw('CAST(tMrf.rsdate as date)'), [$params->date_period->start_date, $params->date_period->end_date]);
+        }
+
+        // if with branch
+        if (isset($params->branch) && $params->branch) {
+            $query = $query->where('tMrf.branch', $params->branch);
+        }
+
+        // if with company
+        if (isset($params->company) && $params->company) {
+            $query = $query->where('lbBranch.Company', $params->company);
+        }
+
+        // mrf
+        $data = $query->groupBy('tMrf.' . $params->groupByField)
+            ->orderBy('tMrf.' . $params->groupByField, 'asc')
+            ->get();
+
+        return $data;
     }
 }

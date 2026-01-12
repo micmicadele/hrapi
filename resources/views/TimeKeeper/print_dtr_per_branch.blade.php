@@ -43,7 +43,7 @@
         'MORTUARY' => 'chapels.png',
         'VENTURES' => 'batven.png',
         'KIA' => 'primelegacy.png',
-        'GARDEN' => '',
+        'GARDEN PAWS' => 'pawcrem.png',
     ];
 
 @endphp
@@ -69,7 +69,9 @@
 
                 {{-- left side --}}
                 <div style='position:absolute; left:2mm; top:7mm; font-size:18px;'>
-                    <img style="margin: 2px;" src={{ $company_logos[$head->Company] }} height="50" />
+                    <img style="margin: 2px;"
+                        src={{ isset($company_logos[$head->Company]) ? $company_logos[$head->Company] : 'eg_logo.png' }}
+                        height="50" />
                 </div>
 
 
@@ -133,68 +135,69 @@
                         </tr>
 
 
-                        @foreach ($data->rows as $row)
+                        @foreach ($data->rows as $dt)
                             @php
+                                $row = (object) $dt;
 
                                 $particulars = '';
 
-                                $wfh = trim($row->wfh);
+                                $wfh = trim($row?->wfh);
 
                                 if ($wfh > 0) {
                                     $particulars = $particulars . ' WFH';
                                 }
 
-                                $late = trim($row->late);
+                                $late = trim($row?->late);
                                 if ($late > 0) {
                                     $particulars = $particulars . ' Late:' . $late;
                                 }
 
-                                $ut = trim($row->ut);
+                                $ut = trim($row?->ut);
                                 if ($ut > 0) {
                                     $particulars = $particulars . ' UT:' . $ut;
                                 }
 
-                                $ot = trim($row->ot);
+                                $ot = trim($row?->ot);
                                 if ($ot > 0) {
                                     $particulars = $particulars . ' OT:' . $ot;
                                 }
-                                $vl = trim($row->vl);
+                                $vl = trim($row?->vl);
                                 if ($vl > 0) {
                                     $particulars = $particulars . ' VL:' . $vl;
                                 }
-                                $sl = trim($row->sl);
+                                $sl = trim($row?->sl);
                                 if ($sl > 0) {
                                     $particulars = $particulars . ' SL:' . $sl;
                                 }
-                                $el = trim($row->el);
+                                $el = trim($row?->el);
                                 if ($el > 0) {
                                     $particulars = $particulars . ' EL:' . $el;
                                 }
-                                $abs = trim($row->absent);
+                                $abs = trim($row?->absent);
                                 if ($abs > 0) {
                                     $particulars = $particulars . ' AWOP:' . $abs;
                                 }
-                                $sus = trim($row->sus);
+                                $sus = trim($row?->sus);
                                 if ($sus > 0) {
                                     $particulars = $particulars . ' Suspended';
                                 }
 
-                                $ob = trim($row->ob);
+                                $ob = trim($row?->ob);
                                 if ($ob > 0) {
                                     $particulars = $particulars . ' OB';
                                 }
 
-                                $rd = trim($row->is_rest_day);
+                                $rd = trim($row?->is_rest_day);
                                 if ($rd > 0) {
                                     $particulars = $particulars . ' REST DAY';
                                 }
 
-                                $wsus = trim($row->is_work_sus);
+                                $wsus = trim($row?->is_work_sus);
                                 if ($wsus > 0) {
                                     $particulars = $particulars . ' WORK SUSPENSION';
                                 }
 
-                                $early_dismiss = trim($row->is_early_dismiss);
+                                $early_dismiss = trim($row?->is_early_dismissal);
                                 if ($early_dismiss > 0) {
                                     $particulars = $particulars . ' EARLY DISMISSAL';
                                 }

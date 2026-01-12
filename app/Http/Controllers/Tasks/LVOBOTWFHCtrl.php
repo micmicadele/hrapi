@@ -44,7 +44,6 @@ use Illuminate\Support\Facades\Validator;
 class LVOBOTWFHCtrl extends Controller
 {
 
-
     public function getEmployees($UserID)
     {
         $util = new HelpersCtrl();
@@ -61,11 +60,11 @@ class LVOBOTWFHCtrl extends Controller
         $query = EmployeeInformation::select('EmpID', DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),)
             ->where('EmpID', '<', 4000);
 
-        if (trim($user_details->Department) == 'HRMD') {
+        if (trim($user_details->Department) == 'HRMD' || (int) $UserID == 4003) {
             $employees = $query
                 ->orderBy('Wname', 'asc')
                 ->get();
-        } elseif ($user_details->LevelID <= 2) {
+        } elseif ($user_details->LevelID <= 2 && (int) $UserID != 4003) {
             if ($user_details->Division != 'Eternal Gardens - Head Office') {
                 $Division = explode('-', $user_details->Division);
                 $employees = $query
@@ -79,7 +78,6 @@ class LVOBOTWFHCtrl extends Controller
                     ->get();
             }
         } else {
-
             $employees = $query
                 ->where('eRem', '=', 'Active')
                 ->where('EmpID', '=', $UserID)
@@ -851,7 +849,9 @@ class LVOBOTWFHCtrl extends Controller
                 ->where('trdate', '=', date('Y-m-d', strtotime($request->Date1)))
                 ->first();
 
-            $getRequiredLogs = $data_fetch->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0]);
+            $work_suspension = $data_fetch->getWorkSuspension($request->Date1, $employee->Division);
+
+            $getRequiredLogs = $data_fetch->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0], $work_suspension);
 
             if ($getRequiredLogs['is_required']) {
                 return response()->json(['message' => 'Selected scheduled rest day is not valid, this date is registered as regular working day, please check and try again'], 400);
@@ -942,7 +942,9 @@ class LVOBOTWFHCtrl extends Controller
                     ->where('trdate', '=', date('Y-m-d', strtotime($request->Date1)))
                     ->first();
 
-                $getRequiredLogs = $data_fetch->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0]);
+                $work_suspension = $data_fetch->getWorkSuspension($request->Date1, $employee->Division);
+
+                $getRequiredLogs = $data_fetch->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0], $work_suspension);
 
                 $request['TimeId1'] = $getRequiredLogs['schedule']->timeid;
 
@@ -1099,9 +1101,10 @@ class LVOBOTWFHCtrl extends Controller
             return response()->json(['message' => 'No existing record found, please try again.'], 400);
         }
 
-        if ($ob_data->ArvDate != null || $ob_data->ArvDate != '') {
-            return response()->json(['message' => 'You can no longer print this form, Arrival date has already been set.'], 400);
-        }
+        // October 6 2025 - 10 AM pina tanggal ni labli
+        // if ($ob_data->ArvDate != null || $ob_data->ArvDate != '') {
+        //     return response()->json(['message' => 'You can no longer print this form, Arrival date has already been set.'], 400);
+        // }
 
         $employee_details = EmployeeInformation::selectRaw("RTRIM(tEmployee.Wname) as Wname, RTRIM(tEmployee.Positn) as Position, RTRIM(tEmployee.Department) as Department, lbBranch.Company, lbBranch.BrLoc, lbBranch.BrAddress")
             ->leftJoin('lbBranch', 'tEmployee.Division', '=', 'lbBranch.BrLoc')
@@ -1170,6 +1173,95 @@ class LVOBOTWFHCtrl extends Controller
 
     public function forwardFiling(Request $request)
     {
-        return '';
+        $tables = (array) [
+            'hist' => (array) [
+                'LV' => LeaveHist::class,
+                'OBT' => OBApplications::class,
+                'OT' => OTHist::class,
+                'UT' => UTHist::class,
+                'CRD' => ApprovedCRD::class,
+                'OBL' => ApprovedOBL::class,
+                'WFH' => WFHApplications::class,
+                'LTCONSIDERATION' => LateArrivalConsiderationHist::class,
+            ],
+            'approval' => (array)    [
+                'LV' => LeaveApproval::class,
+                'OBT' => OBApproval::class,
+                'OT' => OTApproval::class,
+                'OBL' => OBApproval::class,
+                'UT' => UTApproval::class,
+                'CRD' => CRDApproval::class,
+                'WFH' => WFHApproval::class,
+                'LTCONSIDERATION' => LateArrivalConsiderationApproval::class,
+            ],
+        ];
+
+        $request->validate([
+            'Data' => 'required',
+        ]);
+
+        try {
+            foreach ($request->Data as $value) {
+
+                $approver_details = EmployeeEnrollment::select('Supervisor', 'Manager', 'Executive1', 'Executive2', 'Executive3')
+                    ->where('EmpId', '=', $value['EmpId'])
+                    ->first();
+
+                $next_approver = (array) [
+                    $approver_details->Supervisor => $approver_details->Manager != 0 ? $approver_details->Manager : null,
+                    $approver_details->Manager => $approver_details->Executive1 != 0 ?  $approver_details->Executive1 : null,
+                    $approver_details->Executive1 => $approver_details->Executive2 != 0 ? $approver_details->Executive2 : null,
+                    $approver_details->Executive2 => $approver_details->Executive3 != 0 ? $approver_details->Executive3 : null,
+                    $approver_details->Executive3 => null,
+                ];
+
+                $id = $value['RecordNo'];
+
+                $histModel = $tables['hist'][$request->type];
+                $approvalModel = $tables['approval'][$request->type];
+
+                $hist = $histModel::find($id);
+
+                if (empty($hist)) {
+                    return response()->json(['message' => 'No existing record found, please try again.'], 400);
+                }
+
+                if ($hist->forwardto == 0) {
+                    //check 4app lv
+                    $apprData = $approvalModel::select('ApproverID')
+                        ->where('RecordNo', '=', $id)
+                        ->where('EmpId', '=', $value['EmpId'])
+                        ->first();
+
+                    if (empty($apprData)) {
+                        return response()->json(['message' => 'Current approver is already the final approver, cannot forward anymore.'], 400);
+                    }
+
+                    $hist->forwardto = $apprData->ApproverID;
+                }
+
+                $approver = $hist->forwardto;
+
+                //check if current approver is already final approver on next_approver
+                if (!isset($next_approver[$approver])) {
+                    return response()->json(['message' => 'Current approver is already the final approver, cannot forward anymore.'], 400);
+                }
+
+                $forwardTo = $next_approver[$approver] ?? 350;
+
+                //get which level of approver is this in the next approver array
+                $approver_level = array_search($approver, array_keys($next_approver)) + 1;
+
+                $hist->update(['forwardto' => $forwardTo, 'Approved' . $approver_level => $request->UserID, 'appr' . $approver_level . 'date' => date('Y-m-d'), 'LastApprover' => "Forwarded on " . date('F d Y h:iA') . " by " . $request->UserID]);
+
+                $approvalModel::where('RecordNo', '=', $id)
+                    ->where('EmpId', '=', $value['EmpId'])
+                    ->update(['DateForwarded' => date('Y-m-d'), 'ApproverID' => $forwardTo, 'ApprLevel' => $approver_level + 1]);
+            }
+
+            return response()->json(['message' => 'Selected HR Filing requests has been forwarded.']);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
     }
 }

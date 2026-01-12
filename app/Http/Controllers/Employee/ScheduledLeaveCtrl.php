@@ -362,6 +362,9 @@ class ScheduledLeaveCtrl extends Controller
 
             $old->update(['isRescheduled' => 1]);
 
+            //disable notif
+            $this->disableNotif($id);
+
             return response()->json(['message' => 'Leave has been re-scheduled!']);
             //add logic
         } catch (QueryException $e) {
@@ -409,6 +412,9 @@ class ScheduledLeaveCtrl extends Controller
             }
 
             $data->delete();
+
+            //disable notif
+            $this->disableNotif($id);
 
             return response()->json(['message' => 'Scheduled leave was successfully removed.']);
         } catch (QueryException $e) {

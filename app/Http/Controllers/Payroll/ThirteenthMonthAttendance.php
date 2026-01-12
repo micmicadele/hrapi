@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Payroll;
 
 use App\Http\Controllers\Controller;
+use App\Models\Employee\TemporaryBranchAssignment;
 use App\Models\Libraries\Holiday;
 use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Other\HistoryTracker;
+use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\AttendanceSummaryThirtheent;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TempDTRFinal;
@@ -72,6 +74,7 @@ class ThirteenthMonthAttendance extends Controller
                 'days_worked',
                 'pay_month',
                 'pay_year',
+                'suspensions',
                 'absences',
                 'vacation_leave',
                 'sick_leave',
@@ -99,7 +102,6 @@ class ThirteenthMonthAttendance extends Controller
                     (float) $total->bereavement_leave +
                     (float) $total->paternity_leave +
                     (float) $total->maternity_leave +
-                    (float) $total->paternity_leave +
                     (float) $total->sick_leave +
                     (float) $total->vacation_leave,
                 'total_suspensions' => (float) $total->suspensions,
@@ -116,6 +118,25 @@ class ThirteenthMonthAttendance extends Controller
                 }
 
                 $final_details->$property_name = $breakdown['days_worked'];
+
+                $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-suspensions';
+
+                // Check if the property exists, and if not, create it
+                if (!property_exists($final_details, $property_name)) {
+                    $final_details->$property_name = new stdClass();
+                }
+
+                $final_details->$property_name = $breakdown['suspensions'];
+
+
+                $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-absences';
+
+                // Check if the property exists, and if not, create it
+                if (!property_exists($final_details, $property_name)) {
+                    $final_details->$property_name = new stdClass();
+                }
+
+                $final_details->$property_name = $breakdown['absences'];
 
                 // Create a dynamic property name
                 $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-el';
@@ -160,6 +181,7 @@ class ThirteenthMonthAttendance extends Controller
                 if (!property_exists($final_details, $property_name)) {
                     $final_details->$property_name = new stdClass();
                 }
+
                 $final_details->$property_name = $breakdown['maternity_leave'];
                 // Create a dynamic property name
                 $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-bl';
@@ -168,6 +190,7 @@ class ThirteenthMonthAttendance extends Controller
                 if (!property_exists($final_details, $property_name)) {
                     $final_details->$property_name = new stdClass();
                 }
+
                 $final_details->$property_name = $breakdown['bereavement_leave'];
             }
 
@@ -216,8 +239,8 @@ class ThirteenthMonthAttendance extends Controller
             $level_id = (int) $emp['LevelID'];
 
             $total = AttendanceSummaryThirtheent::select(
-                DB::raw('SUM(days_worked) as days_worked'), 
-                DB::raw('SUM(absences) as absences'), 
+                DB::raw('SUM(days_worked) as days_worked'),
+                DB::raw('SUM(absences) as absences'),
                 DB::raw('SUM(suspensions) as suspensions'),
                 DB::raw('SUM(vacation_leave) as vacation_leave'),
                 DB::raw('SUM(sick_leave) as sick_leave'),
@@ -322,52 +345,50 @@ class ThirteenthMonthAttendance extends Controller
         $period = new DatePeriod($start_period, $interval, $end_period);
 
         //date handling
-        foreach ($period as $dt) {
-            $pay_month_name = date('F', strtotime($dt->format("Y-m-d")));
-            $year = date('Y', strtotime($dt->format("Y-m-d")));
-            $date_periods = $this->dateRangeHandler($dt->format("Y-m-d"));
-            $total_days_of_month = date('t', strtotime($date_periods->start_period));
+        DB::connection('sqlsrv')->beginTransaction();
+        try {
+            foreach ($period as $dt) {
+                $pay_month_name = date('F', strtotime($dt->format("Y-m-d")));
+                $year = date('Y', strtotime($dt->format("Y-m-d")));
+                $date_periods = $this->dateRangeHandler($dt->format("Y-m-d"));
+                $total_days_of_month = date('t', strtotime($date_periods->start_period));
 
-            //fetch finalized data from tk to extract attendance summary
-            $emp_included = DTRFinal::select('DtrFinal.empid', 'tEmployee.PayFreq', 'tEmployee.PayCo', 'tEmployee.dHired', 'tEmployee.division', 'tEmployee.TimeID', 'zxbsamt.bsamt')
-                ->join('tEmployee', 'tEmployee.EmpID', '=', 'DtrFinal.empid')
-                ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee.EmpID')
-                ->where('tEmployee.PayFreq', '=', $request->PayFreq)
-                ->where('tEmployee.eRem', '=', 'Active')
-                ->whereBetween('DtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
-                ->where('tEmployee.EmpID', '<', 4000)
-                ->distinct('DtrFinal.empid')
-                ->orderBy('DtrFinal.empid', 'asc')
-                ->get();
-
-            if (count($emp_included) == 0) {
-                $emp_included = TempDTRFinal::select('tempDtrFinal.empid', 'tEmployee.PayFreq', 'tEmployee.PayCo', 'tEmployee.dHired', 'tEmployee.division', 'tEmployee.TimeID', 'zxbsamt.bsamt')
-                    ->join('tEmployee', 'tEmployee.EmpID', '=', 'tempDtrFinal.empid')
+                //fetch finalized data from tk to extract attendance summary
+                $emp_included = DTRFinal::select('DtrFinal.empid', 'tEmployee.PayFreq', 'tEmployee.PayCo', 'tEmployee.dHired', 'tEmployee.division', 'tEmployee.TimeID', 'zxbsamt.bsamt')
+                    ->join('tEmployee', 'tEmployee.EmpID', '=', 'DtrFinal.empid')
                     ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee.EmpID')
                     ->where('tEmployee.PayFreq', '=', $request->PayFreq)
                     ->where('tEmployee.eRem', '=', 'Active')
-                    ->whereBetween('tempDtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
+                    ->whereBetween('DtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
                     ->where('tEmployee.EmpID', '<', 4000)
-                    ->distinct('tempDtrFinal.empid')
-                    ->orderBy('tempDtrFinal.empid', 'asc')
+                    ->distinct('DtrFinal.empid')
+                    ->orderBy('DtrFinal.empid', 'asc')
                     ->get();
-            }
 
-            //empty DTR Final
-            if (count($emp_included) > 0) {
+                if (count($emp_included) == 0) {
+                    $emp_included = TempDTRFinal::select('tempDtrFinal.empid', 'tEmployee.PayFreq', 'tEmployee.PayCo', 'tEmployee.dHired', 'tEmployee.division', 'tEmployee.TimeID', 'zxbsamt.bsamt')
+                        ->join('tEmployee', 'tEmployee.EmpID', '=', 'tempDtrFinal.empid')
+                        ->leftJoin('zxbsamt', 'zxbsamt.empid', '=', 'tEmployee.EmpID')
+                        ->where('tEmployee.PayFreq', '=', $request->PayFreq)
+                        ->where('tEmployee.eRem', '=', 'Active')
+                        ->whereBetween('tempDtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
+                        ->where('tEmployee.EmpID', '<', 4000)
+                        ->distinct('tempDtrFinal.empid')
+                        ->orderBy('tempDtrFinal.empid', 'asc')
+                        ->get();
+                }
+
+                //empty data
+                if (count($emp_included) <= 0) {
+                    continue;
+                }
+
                 //if dtr final has entries then loop through each individual employee
-
                 foreach ($emp_included as $emp) {
                     $pay_freq = trim($emp->PayFreq);
                     $employee_id = trim($emp->empid);
                     $division = trim($emp->division);
 
-                    AttendanceSummaryThirtheent::where('pay_month', '=', $pay_month_name)
-                        ->where('crediting_year', '=', $crediting_year)
-                        ->where('EmpID', '=', $employee_id)
-                        ->delete();
-
-                    //cut off and employee details
                     $employee_details = (object) [
                         'empid' => $employee_id,
                         'division' => $division,
@@ -380,10 +401,14 @@ class ThirteenthMonthAttendance extends Controller
                         'time_id' => $emp->TimeID,
                     ];
 
-                    //create imaginary table then fetch correct values
-                    $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh 
-                    FROM DTRFinal 
-                    WHERE empid = ? 
+                    AttendanceSummaryThirtheent::where('pay_month', '=', $pay_month_name)
+                        ->where('crediting_year', '=', $crediting_year)
+                        ->where('EmpID', '=', $employee_id)
+                        ->delete();
+
+                    $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh
+                    FROM DTRFinal
+                    WHERE empid = ?
                     AND trdate BETWEEN ? AND ?) as unique_entries"))
                         ->select(
                             DB::raw("SUM(wsus) as sum_wsus"),
@@ -403,9 +428,9 @@ class ThirteenthMonthAttendance extends Controller
                         ->first();
 
                     if (empty($sum_val)) {
-                        $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh 
-                        FROM tempDTRFinal 
-                        WHERE empid = ? 
+                        $sum_val = DB::connection('sqlsrv')->table(DB::raw("(SELECT DISTINCT empid, trdate, wsus, ob, sus, absent, hol, el, vl, sl, bl, pl, ml, wfh
+                        FROM tempDTRFinal
+                        WHERE empid = ?
                         AND trdate BETWEEN ? AND ?) as unique_entries"))
                             ->select(
                                 DB::raw("SUM(wsus) as sum_wsus"),
@@ -427,32 +452,29 @@ class ThirteenthMonthAttendance extends Controller
 
                     $final_data = $this->getDTRrecords($employee_id, $date_periods, $sum_val, $employee_details);
 
-                    try {
+                    $attendance = AttendanceSummaryThirtheent::where('pay_year', '=', $year)
+                        ->where('pay_month', '=', $pay_month_name)
+                        ->where('EmpID', '=', $employee_id);
 
-                        $attendance = AttendanceSummaryThirtheent::where('pay_year', '=', $employee_details->pay_year)
-                            ->where('pay_month', '=', $employee_details->pay_month)
-                            ->where('EmpID', '=', $employee_details->empid);
+                    $is_created = $attendance->first();
 
-                        $is_created = $attendance->first();
-
-                        if (!empty($is_created)) {
-                            $attendance->update($final_data);
-                        } else {
-                            AttendanceSummaryThirtheent::create($final_data);
-                        }
-
-                        DB::commit();
-                    } catch (\Illuminate\Database\QueryException $ex) {
-                        return response()->json(['message' => $ex->getMessage()], 400);
-                        // Note any method of class PDOException can be called on $ex.
+                    if (!empty($is_created)) {
+                        $attendance->update($final_data);
+                    } else {
+                        AttendanceSummaryThirtheent::create($final_data);
                     }
                 }
-            } else {
-                continue;
             }
+
+            DB::connection('sqlsrv')->commit();
+            return response()->json(['message' => '13th Month Summary has been successfully extracted for the year ' . $crediting_year . '!'], 200);
+        } catch (\Illuminate\Database\QueryException $ex) {
+            DB::connection('sqlsrv')->rollBack();
+            return response()->json(['message' => $ex->getMessage()], 400);
+            // Note any method of class PDOException can be called on $ex.
         }
-        return response()->json(['message' => '13th Month Summary has been successfully extracted for the year ' . $crediting_year . '!'], 200);
     }
+
 
     public function getDTRrecords($employee_id, object $date_periods, object $sum_val, object $employee_details)
     {
@@ -709,22 +731,48 @@ class ThirteenthMonthAttendance extends Controller
         //get overtime
         $ot_rendered = $this->getOvertimeRendered($employee_details->empid, $date_periods);
 
+
+        $real_division = $employee_details->division;
         //loop through employee's dtr to review final summary of attendance
         foreach ($dtr_records as $dtr) {
             //used to set current rest day (to avoid nesting inside of multiple if else)
             $rest_days = 10;
-
             //data from dtr
             $today = date("w", strtotime($dtr->trdate));
             $is_holiday = (int) $dtr->hol;
             $holiday = $this->getHolidays($dtr->trdate);
             $absent = (float) $dtr->absent;
             $ot_code = (int) $dtr->otcode;
+            $ot_minutes = (int) $dtr->ot;
             $ob = (float) $dtr->ob;
             $wfh = (float) $dtr->wfh;
+            $sus = (float) $dtr->sus;
+
+            $trdate = strtotime(str_replace([':AM', ':PM'], '', $dtr->trdate));
+
+            //check if temporary branch assignment
+            $tempo = TemporaryBranchAssignment::where('EmpID', $employee_details->empid)
+                ->where(function ($query) use ($trdate) {
+                    $query->whereNull('To')
+                        ->orWhere('To', '>=', date('Y-m-d', $trdate));
+                })
+                ->first();
+
+            if (!empty($tempo)) {
+                $employee_details->division = $tempo->Division;
+            } else {
+                $employee_details->division = $real_division;
+            }
+
+            foreach ($holiday as $data) {
+                if ((trim($data->Branch) == trim($employee_details->division)) || $data->Branch == null) {
+                    $is_holiday = 1;
+                }
+            }
 
             //get rest day based on time id
             if ($absent <= 0.5) {
+
                 $time_schedule = TimeSchedLibrary::where('timeid', '=', $dtr->timeid)->first();
 
                 if (empty($time_schedule)) {
@@ -764,61 +812,71 @@ class ThirteenthMonthAttendance extends Controller
                     $total_rest_days++;
                 }
 
-
                 //HOLIDAY WORK
-                //if inside holiday, deduct ob,wfh,rd count
-                if ($is_holiday >= 1) {
+                //if inside holiday, deduct ob,wfh,rd,sus count
+                if (($is_holiday >= 1) && $sus <= 0) {
+
                     if ($ob > 0) {
                         $total_ob -= $ob;
                     }
+
                     if ($wfh > 0) {
                         $total_wfh -= $wfh;
                     }
+
                     if ($rest_days == $today) {
                         $total_rest_days -= 1;
                     }
 
+                    //loop through holidays and check if local or national
+                    foreach ($holiday as $data) {
+                        if ((trim($data->Branch) == trim($employee_details->division)) || $data->Branch == null) {
+                            $holiday_type = trim($data->HolType);
 
-                    //check holiday type
-                    if (!empty($holiday)) {
-                        //loop through holidays and check if local or national
-                        foreach ($holiday as $data) {
-                            if (trim($data->Branch) == trim($employee_details->division) || $data->Branch == null) {
-                                $holiday_type = trim($data->HolType);
-
-                                if ($holiday_type == "Legal") {
-                                    $legal_holiday += 1;
-                                } elseif ($holiday_type == "Special") {
-                                    $special_holiday += 1;
-                                }
+                            if ($holiday_type == "Legal") {
+                                $legal_holiday += 1;
+                            } elseif ($holiday_type == "Special") {
+                                $special_holiday += 1;
                             }
                         }
                     }
                 } else {
                     //deduct total rest day if employee has ot today
-                    if ($rest_days == $today && ($ot_code == 2 || $ot_code == 4 || $ot_code == 5 || $ot_code == 8)) {
+                    if ($rest_days == $today && $sus >= 0.5) {
+                        $total_rest_days -= $sus;
+                    } elseif ($rest_days == $today && ($ot_code == 2 || $ot_code == 4 || $ot_code == 5 || $ot_code == 8) && $ot_minutes >= 480) {
                         //if ob is 0.5
                         if ($ob >= 0.5) {
                             $total_rest_days -= $ob;
                         } else {
                             $total_rest_days -= 1;
                         }
-                    } elseif ($rest_days == $today && $ob >= 0.5) {
+                    } elseif ($rest_days == $today && $ob >= 0.5 && $ot_minutes > 0) {
                         $total_rest_days -= $ob;
+                    }
+
+                    if ($ob >= 0.5 && $wfh >= 0.5) {
+                        $total_ob -= $wfh;
                     }
                 }
             }
             //end loop
         }
 
-        $special_holiday -=  $ot_rendered['special_ot'];
-        $legal_holiday -=  $ot_rendered['legal_ot'];
+        $special_holiday -= $ot_rendered['special_ot'];
+        $legal_holiday -= $ot_rendered['legal_ot'];
 
-        $discreps = $sum_val->sum_absent +  $sum_val->sum_sus +  $total_rest_days
-            +  $sum_val->sum_vl + $sum_val->sum_el +  $sum_val->sum_sl  +  $sum_val->sum_bl +  $sum_val->sum_ml +
-            $sum_val->sum_pl + $special_holiday + $legal_holiday + $sum_val->sum_wsus +  $ot_rendered['special_ot']
-            +  $ot_rendered['legal_ot'] +  $ot_rendered['rd_ot'] +  $ot_rendered['rd_less_8_ot'] +  $ot_rendered['special_less_8_ot']
-            +  $ot_rendered['legal_less_8_ot'];
+        $less_8_discreps = 0;
+
+        //remove issue:
+        // if (trim($employee_details->pay_freq) == 'Semi-Monthly') {
+        //     $less_8_discreps = $ot_rendered['rd_less_8_ot'] + $ot_rendered['legal_less_8_ot']  + $ot_rendered['special_less_8_ot'];
+        // }
+
+        $discreps = $sum_val->sum_absent + $total_ob + $sum_val->sum_sus + $total_rest_days +
+            $sum_val->sum_vl + $sum_val->sum_el + $sum_val->sum_sl + $sum_val->sum_bl + $total_wfh + $sum_val->sum_ml +
+            $sum_val->sum_pl + $special_holiday + $legal_holiday + $ot_rendered['legal_ot'] + $ot_rendered['special_ot'] +
+            $ot_rendered['rd_ot'] + $less_8_discreps;
 
         //add up total days worked
         $total_days_worked = (float) $employee_details->total_days - (float) $discreps;
@@ -830,10 +888,10 @@ class ThirteenthMonthAttendance extends Controller
             'crediting_year' => $employee_details->crediting_year,
             'pay_year' => $employee_details->pay_year,
             'pay_month' => $employee_details->pay_month,
-            'days_worked' =>  $total_days_worked >= 0 ? $total_days_worked : 0,
+            'days_worked' => ($total_days_worked + $legal_holiday + $ot_rendered['legal_ot'] + $total_ob),
             'absences' =>  $sum_val->sum_absent ? $sum_val->sum_absent : 0,
             'suspensions' =>  $sum_val->sum_sus ? $sum_val->sum_sus : 0,
-            'vacation_leave' =>  $sum_val->sum_vl || $sum_val->sum_el ? $sum_val->sum_vl + $sum_val->sum_el : 0,
+            'vacation_leave' =>  $sum_val->sum_vl ? $sum_val->sum_vl  : 0,
             'sick_leave' =>  $sum_val->sum_sl ? $sum_val->sum_sl : 0,
             'paternity_leave' => $sum_val->sum_pl ? $sum_val->sum_pl : 0,
             'maternity_leave' => $sum_val->sum_ml ? $sum_val->sum_ml : 0,
@@ -845,7 +903,7 @@ class ThirteenthMonthAttendance extends Controller
         return $final_data;
     }
 
-    public function dateRangeHandler($date)
+    private function dateRangeHandler($date)
     {
         //date range (start and end) on chosen month
         $start_period = date('Y-m-01', strtotime($date));

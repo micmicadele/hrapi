@@ -44,6 +44,8 @@
         $logo = 'chapels.png';
     } elseif (trim($head->Company) == 'KIA') {
         $logo = 'primelegacy.png';
+    } elseif (trim($head->Company) == 'GARDEN PAWS') {
+        $logo = 'pawcrem.png';
     } else {
         $logo = 'eg_logo.png';
     }
@@ -226,7 +228,7 @@
                     <td width='5mm' height='15' style="padding:5px; text-align:center; font-size:11px;">:</td>
                     <td width='145mm' height='15'
                         style="padding:5px; text-align:justify; font-size:11px; font-weight:bold;">
-                        {{ $head->Contractual ? $head->Contractual : 'Not Indicated' }}
+                        {{ $head->contractual ? $head->contractual : 'Not Indicated' }}
                     </td>
                 </tr>
 

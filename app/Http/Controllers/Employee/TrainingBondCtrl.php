@@ -225,14 +225,18 @@ class TrainingBondCtrl extends Controller
             'tSemAttend.*',
             DB::raw('convert(varchar, CAST(tSemAttend.StartBond as date), 23) as BondStart'),
             DB::raw('convert(varchar, CAST(tSemAttend.EndBond as date), 23) as BondEnd'),
+            DB::raw('RTRIM(lbBranch.Company) as Company'),
         )
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSemAttend.EmpID')
+            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
             ->where('tSemAttend.uid', $uid)
             ->first();
 
         if (empty($details)) {
             return response()->json(['message' => 'Training bond does not exist, please double check and try again!'], 400);
         }
+
+        $details->signatory = $this->getCompanyApprover($details->Company);
 
         $pdf = Pdf::loadView('TrainingBond.print_training_bond_notice', ['details' => $details])->setPaper('legal', 'portrait');
         return $pdf->stream("TRAINING_BOND_NOTICE_" . $details->EmpID . ".pdf");
@@ -246,7 +250,7 @@ class TrainingBondCtrl extends Controller
             'tSemAttend.*',
             DB::raw('convert(varchar, CAST(tSemAttend.StartBond as date), 23) as BondStart'),
             DB::raw('convert(varchar, CAST(tSemAttend.EndBond as date), 23) as BondEnd'),
-            'lbBranch.Company',
+            DB::raw('RTRIM(lbBranch.Company) as Company'),
         )
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSemAttend.EmpID')
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
@@ -265,7 +269,7 @@ class TrainingBondCtrl extends Controller
 
     public function getCompanyApprover($company)
     {
-        $approver = ExecutivePositions::where('company', $company)
+        $approver = ExecutivePositions::where('company', trim($company))
             ->orderBy('EmpID', 'asc')
             ->first();
 

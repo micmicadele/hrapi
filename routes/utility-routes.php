@@ -20,9 +20,10 @@ Route::group(
                 Route::get('/time-schedules', [DataFetchCtrl::class, 'getAllTimeID']);
                 Route::post('/update-single-time-id', [UtilityCtrl::class, 'setTimeIDforDate']);
                 Route::post('/update-range-time-id', [UtilityCtrl::class, 'setTimeIDforDateRange']);
+                Route::post('/update-mass-logs', [UtilityCtrl::class, 'updateMassLogs']);
+                Route::post('/approve-crd-edit', [UtilityCtrl::class, 'approveCRDEdit']);
                 Route::post('/update-remarks', [UtilityCtrl::class, 'updateRemarks']);
                 Route::post('/update-logs', [UtilityCtrl::class, 'updateLogs']);
-                Route::post('/update-mass-logs', [UtilityCtrl::class, 'updateMassLogs']);
             }
         );
 
@@ -40,6 +41,7 @@ Route::group(
         Route::group(
             ['prefix' => '/pending-applications'],
             function () {
+                Route::get('/get-crd-edit-for-approval/{employee_id}', [UtilityCtrl::class, 'fetchCRDEditforApproval']);
                 Route::get('/get-pending-ob/{employee_id}/{month}/{year}', [DataFetchCtrl::class, 'getPendingOB']);
                 Route::get('/get-unedited-ob/{employee_id}/{month}/{year}', [DataFetchCtrl::class, 'getUneditedOB']);
                 Route::get('/get-pending-leave/{employee_id}/{month}/{year}/{type}', [DataFetchCtrl::class, 'getPendingLeave']);

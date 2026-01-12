@@ -347,35 +347,35 @@ class StaffToSupCtrl extends Controller
             'tStaffToSup.year',
             'tStaffToSup.period',
             // g1
-            DB::raw("AVG(CAST(G1Q1 as FLOAT)) as G1Q1"),
-            DB::raw("AVG(CAST(G1Q2 as FLOAT)) as G1Q2"),
-            DB::raw("AVG(CAST(G1Q3 as FLOAT)) as G1Q3"),
-            DB::raw("AVG(CAST(G1Q4 as FLOAT)) as G1Q4"),
-            DB::raw("AVG(CAST(G1Q5 as FLOAT)) as G1Q5"),
-            //g2
-            DB::raw("AVG(CAST(G2Q1 as FLOAT)) as G2Q1"),
-            DB::raw("AVG(CAST(G2Q2 as FLOAT)) as G2Q2"),
-            DB::raw("AVG(CAST(G2Q3 as FLOAT)) as G2Q3"),
-            DB::raw("AVG(CAST(G2Q4 as FLOAT)) as G2Q4"),
-            //g3
-            DB::raw("AVG(CAST(G3Q1 as FLOAT)) as G3Q1"),
-            DB::raw("AVG(CAST(G3Q2 as FLOAT)) as G3Q2"),
-            DB::raw("AVG(CAST(G3Q3 as FLOAT)) as G3Q3"),
-            DB::raw("AVG(CAST(G3Q4 as FLOAT)) as G3Q4"),
-            DB::raw("AVG(CAST(G3Q5 as FLOAT)) as G3Q5"),
-            DB::raw("AVG(CAST(G3Q6 as FLOAT)) as G3Q6"),
-            //g4
-            DB::raw("AVG(CAST(G4Q1 as FLOAT)) as G4Q1"),
-            DB::raw("AVG(CAST(G4Q2 as FLOAT)) as G4Q2"),
-            DB::raw("AVG(CAST(G4Q3 as FLOAT)) as G4Q3"),
-            DB::raw("AVG(CAST(G4Q4 as FLOAT)) as G4Q4"),
-            //g5
-            DB::raw("AVG(CAST(G5Q1 as FLOAT)) as G5Q1"),
-            DB::raw("AVG(CAST(G5Q2 as FLOAT)) as G5Q2"),
-            DB::raw("AVG(CAST(G5Q3 as FLOAT)) as G5Q3"),
-            DB::raw("AVG(CAST(G5Q4 as FLOAT)) as G5Q4"),
-            DB::raw("AVG(CAST(G5Q5 as FLOAT)) as G5Q5"),
-            DB::raw("AVG(CAST(G5Q6 as FLOAT)) as G5Q6"),
+            DB::raw("AVG(CAST(NULLIF(G1Q1, 0) AS FLOAT)) as G1Q1"),
+            DB::raw("AVG(CAST(NULLIF(G1Q2, 0) AS FLOAT)) as G1Q2"),
+            DB::raw("AVG(CAST(NULLIF(G1Q3, 0) AS FLOAT)) as G1Q3"),
+            DB::raw("AVG(CAST(NULLIF(G1Q4, 0) AS FLOAT)) as G1Q4"),
+            DB::raw("AVG(CAST(NULLIF(G1Q5, 0) AS FLOAT)) as G1Q5"),
+            // g2
+            DB::raw("AVG(CAST(NULLIF(G2Q1, 0) AS FLOAT)) as G2Q1"),
+            DB::raw("AVG(CAST(NULLIF(G2Q2, 0) AS FLOAT)) as G2Q2"),
+            DB::raw("AVG(CAST(NULLIF(G2Q3, 0) AS FLOAT)) as G2Q3"),
+            DB::raw("AVG(CAST(NULLIF(G2Q4, 0) AS FLOAT)) as G2Q4"),
+            // g3
+            DB::raw("AVG(CAST(NULLIF(G3Q1, 0) AS FLOAT)) as G3Q1"),
+            DB::raw("AVG(CAST(NULLIF(G3Q2, 0) AS FLOAT)) as G3Q2"),
+            DB::raw("AVG(CAST(NULLIF(G3Q3, 0) AS FLOAT)) as G3Q3"),
+            DB::raw("AVG(CAST(NULLIF(G3Q4, 0) AS FLOAT)) as G3Q4"),
+            DB::raw("AVG(CAST(NULLIF(G3Q5, 0) AS FLOAT)) as G3Q5"),
+            DB::raw("AVG(CAST(NULLIF(G3Q6, 0) AS FLOAT)) as G3Q6"),
+            // g4
+            DB::raw("AVG(CAST(NULLIF(G4Q1, 0) AS FLOAT)) as G4Q1"),
+            DB::raw("AVG(CAST(NULLIF(G4Q2, 0) AS FLOAT)) as G4Q2"),
+            DB::raw("AVG(CAST(NULLIF(G4Q3, 0) AS FLOAT)) as G4Q3"),
+            DB::raw("AVG(CAST(NULLIF(G4Q4, 0) AS FLOAT)) as G4Q4"),
+            // g5
+            DB::raw("AVG(CAST(NULLIF(G5Q1, 0) AS FLOAT)) as G5Q1"),
+            DB::raw("AVG(CAST(NULLIF(G5Q2, 0) AS FLOAT)) as G5Q2"),
+            DB::raw("AVG(CAST(NULLIF(G5Q3, 0) AS FLOAT)) as G5Q3"),
+            DB::raw("AVG(CAST(NULLIF(G5Q4, 0) AS FLOAT)) as G5Q4"),
+            DB::raw("AVG(CAST(NULLIF(G5Q5, 0) AS FLOAT)) as G5Q5"),
+            DB::raw("AVG(CAST(NULLIF(G5Q6, 0) AS FLOAT)) as G5Q6")
         )
             ->join('tStaffToSupEval', 'tStaffToSupEval.staff_to_sup_head_id', '=', 'tStaffToSup.id')
             ->join('tEmployee', 'tEmployee.empid', '=', 'tStaffToSup.evaluee')
@@ -386,7 +386,7 @@ class StaffToSupCtrl extends Controller
         if (empty($data)) {
             return response()->json(['message' => 'No Data for this Staff to Supervisor assessment.'], 400);
         }
-     
+
         $pdf = Pdf::loadView('StaffToSupervisor.print_staff_to_supervisor_all', ['head' => $data, 'questions' => $this->question['English']])->setPaper('legal', 'portrait');
         return $pdf->stream('Staff_to_supervisor_overall_results.' . $data->evaluee_name . ".pdf"); // ->download
     }
@@ -433,7 +433,7 @@ class StaffToSupCtrl extends Controller
 
                     $language = 'English';
 
-                    if(!empty($head_details?->language)) {
+                    if (!empty($head_details?->language)) {
                         $language = $head_details?->language;
                     }
 

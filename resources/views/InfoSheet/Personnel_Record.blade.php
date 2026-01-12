@@ -11,9 +11,7 @@
         'MORTUARY' => 'chapels.png',
         'VENTURES' => 'batven.png',
         'KIA' => 'primelegacy.png',
-        'GARDEN' => '',
-        'PAW' => '',
-        '' => 'eg_logo.png',
+        'GARDEN PAWS' => 'pawcrem.png',
     ];
 
 @endphp
@@ -68,6 +66,7 @@
         function getImage($imgsrc_png)
         {
             if (!empty($imgsrc_png) && $imgsrc_png != null) {
+                // test image
                 return $imgsrc_png;
             }
             // Default to NoUser.png if none are found
