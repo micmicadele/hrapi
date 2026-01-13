@@ -719,15 +719,15 @@ class ComputationCtrl extends Controller
                         $requiredMins = $flexi_time->requiredMins;
                         $halfRequiredMins = $requiredMins - 120;
                         $renderedMins = $flexi_time->renderedMins;
-                        $undertime = $requiredMins - $renderedMins;
+                        $unrendered_mins = $requiredMins - $renderedMins;
 
-                        if ($undertime >= $halfRequiredMins) {
+                        if ($unrendered_mins >= $halfRequiredMins) {
                             $absent = 1;
                             $undertime = 0;
-                        } elseif ($undertime >= 120) {
+                        } elseif ($unrendered_mins >= 120) {
                             $undertime = 0;
                             $absent = 0.5;
-                        } elseif ($undertime < 120) {
+                        } elseif ($unrendered_mins < 120) {
                             $absent = 0;
                         }
                     }
@@ -1237,7 +1237,7 @@ class ComputationCtrl extends Controller
             if (!$isRestDay && empty($ob)) {
                 $renderMinsInterval = $minRendered->diff($maxRendered);
 
-                $requiredMins = $this->computeFullOT($requiredMinLog, $requiredMaxLog, null, $time_id_details, $isHoliday);
+                $requiredMins = $this->computeRequiredHours($time_id_details);
             }
 
             if (!empty($ob)) {
@@ -1247,7 +1247,7 @@ class ComputationCtrl extends Controller
                 if ($estNumDays >= 0.5) { //Changes Jp March 26, 2024
                     return (object) ['isFlexi' => 1, 'requiredMins' => 0, 'renderedMins' => 0, 'isAbsent' => 0];
                 } elseif ($estNumDays < 1) {
-                    $requiredMins = $this->computeFullOT($requiredMinLog, $requiredMaxLog, null, $time_id_details, $isHoliday) / 2;
+                    $requiredMins = $this->computeRequiredHours($time_id_details) / 2;
                 }
             }
 
@@ -3808,7 +3808,7 @@ class ComputationCtrl extends Controller
         }
 
         $absent = 0;
-        $renderedHours = (int) $this->getTotalHours($rendered_logs['min_and_max_logs']);
+        $renderedHours = (float) $this->getTotalHours($rendered_logs['min_and_max_logs']);
 
         if ($rendered_logs['no_of_logs'] <= 1) {
             return 1;
@@ -4068,10 +4068,10 @@ class ComputationCtrl extends Controller
             : new DateTime($logs['max']['date']);
 
         $interval = $date1->diff($date2);
-        // Combine days and hours into a single total hour count
-        $totalHours = ($interval->days * 24) + $interval->h;
+        // Calculate total hours with minutes as decimal
+        $totalHours = ($interval->days * 24) + $interval->h + ($interval->i / 60);
 
-        return $totalHours;
+        return round($totalHours, 2);
     }
 
     public function computeMinutes($base_time, $end_time, $type)
@@ -4184,5 +4184,20 @@ class ComputationCtrl extends Controller
         $ot += $earlyOt + $lateOt;
 
         return $ot;
+    }
+
+    public function computeRequiredHours($time_id_details)
+    {
+        $totalRequiredHours = 0;
+
+        $minLog = $time_id_details['min_and_max_logs']['min'];
+        $maxLog = $time_id_details['min_and_max_logs']['max'];
+
+        $interval = $minLog->diff($maxLog);
+
+        $totalRequiredHours += (int) $interval->format('%h') * 60;
+        $totalRequiredHours += (int) $interval->format('%i');
+
+        return $totalRequiredHours - 60;
     }
 }
