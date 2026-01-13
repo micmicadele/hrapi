@@ -1052,7 +1052,7 @@ class HelpersCtrl extends Controller
         }
     }
 
-    public function uploadAdjustments(Request $request)
+    public function updateCredits(Request $request)
     {
         $helper = new HelpersCtrl();
 
@@ -1067,8 +1067,9 @@ class HelpersCtrl extends Controller
         $data_from_excel = $helper->extractExcel($request)->getData();
 
         $requiredHeaders = [
-            'empid',
-            'adjamount',
+            'Empid',
+            'Vlbalance',
+            'Slbalance'
         ];
 
         // Check if data is an array and has at least one row
@@ -1098,46 +1099,36 @@ class HelpersCtrl extends Controller
             $final = [];
 
             foreach ($data_from_excel as $data) {
-                $EmpID = is_array($data) ? $data['empid'] : $data->empid;
+                $EmpID = is_array($data) ? $data['Empid'] : $data->Empid;
 
-                //check payfreq
-                $ee_details = EmployeeInformation::select('PayFreq')
-                    ->where('EmpID', '=', $EmpID)
+                $slbalance = is_array($data) ? $data['Slbalance'] : $data->Slbalance;
+                $vlbalance = is_array($data) ? $data['Vlbalance'] : $data->Vlbalance;
+
+                $existing = LeaveHistory::select('vlearned', 'slearned')
+                    ->where('empid', '=', $EmpID)
                     ->first();
 
-                if (empty($ee_details)) {
-                    continue; //skip if no empid found
+                if (empty($existing)) {
+                    continue;
                 }
 
-                $adjamount = is_array($data) ? (float) $data['adjamount'] : (float) $data->adjamount;
-
-                if ($EmpID == null) {
-                    continue; //skip if no empid
-                }
-
-                if ($adjamount == 0) {
-                    continue; //skip if no adjustment
-                }
+                $usedSL = (float) $existing?->slearned - (float) $slbalance;
+                $usedVL = (float) $existing?->vlbalance - (float) $vlbalance;
 
                 $data_array = [
                     'empid' => $EmpID,
-                    'adjid' => 7,
-                    'tax' => 0,
-                    'descript' => 'Wage Order Adjustment',
-                    'amt' =>  $adjamount,
-                    'minday' => 0,
-                    'pmonth' => 'November',
-                    'pyear' => 2025,
-                    'EffectivityDate' => '2025-11-01',
-                    'remarks' => 'Wage Order Adjustment 2025-11-12'
+                    'vlused' => $usedVL,
+                    'vlbalance' => $vlbalance,
+                    'slused' => $usedSL,
+                    'slbalance' => $slbalance,
                 ];
 
-                if ($ee_details->PayFreq == 'Monthly') {
-                    Adjustment::create($data_array);
-                } else {
-                    SMAdjustment::create($data_array + ['startperiod' => '2025-11-01', 'endperiod' => '2025-11-30']);
-                }
+                LeaveHistory::where('empid', '=', $EmpID)->update($data_array);
+
+                $final[] = $data_array;
             }
+
+            return response()->json(['data' => $data_from_excel, 'final' => $final]);
         }
     }
 }
