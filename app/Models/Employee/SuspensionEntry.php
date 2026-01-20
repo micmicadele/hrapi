@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class SuspensionEntry extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+    protected $connection = 'sqlsrv';
 
     protected $table = 'tLBT_SuspensionHist';
     protected $primaryKey = "UniqueId";
@@ -39,6 +39,7 @@ protected $connection = 'sqlsrv';
         "approvernote4",
         "approvernote5",
         "forwardto",
+        "filedby",
     ];
 
     public $timestamps = false;
