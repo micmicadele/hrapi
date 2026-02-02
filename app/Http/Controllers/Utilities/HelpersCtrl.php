@@ -1067,9 +1067,9 @@ class HelpersCtrl extends Controller
         $data_from_excel = $helper->extractExcel($request)->getData();
 
         $requiredHeaders = [
-            'Empid',
-            'Vlbalance',
-            'Slbalance'
+            'empid',
+            'vlbalance',
+            'slbalance'
         ];
 
         // Check if data is an array and has at least one row
@@ -1101,29 +1101,47 @@ class HelpersCtrl extends Controller
             foreach ($data_from_excel as $data) {
                 $EmpID = is_array($data) ? $data['Empid'] : $data->Empid;
 
-                $slbalance = is_array($data) ? $data['Slbalance'] : $data->Slbalance;
-                $vlbalance = is_array($data) ? $data['Vlbalance'] : $data->Vlbalance;
-
-                $existing = LeaveHistory::select('vlearned', 'slearned')
-                    ->where('empid', '=', $EmpID)
-                    ->first();
-
-                if (empty($existing)) {
-                    continue;
-                }
-
-                $usedSL = (float) $existing?->slearned - (float) $slbalance;
-                $usedVL = (float) $existing?->vlbalance - (float) $vlbalance;
+                $slbalance = is_array($data) ? $data['slbalance'] : $data->slbalance;
+                $vlbalance = is_array($data) ? $data['vlbalance'] : $data->vlbalance;
 
                 $data_array = [
                     'empid' => $EmpID,
-                    'vlused' => $usedVL,
+                    'vlused' => 0,
+                    'vlearned' => $vlbalance,
                     'vlbalance' => $vlbalance,
-                    'slused' => $usedSL,
+                    'slearned' => $slbalance,
+                    'slused' => 0,
                     'slbalance' => $slbalance,
+                    'nyear' => 2026,
+                    'remarks' => 'Temporary Credits 2026'
                 ];
 
                 LeaveHistory::where('empid', '=', $EmpID)->update($data_array);
+
+                $existing = LeaveHistory::select(
+                    'vlbalance',
+                    'vlused',
+                    'vlearned',
+                    'slearned',
+                    'slused',
+                    'slbalance',
+                    'empid',
+                    'nyear',
+                    'remarks'
+                )
+                    ->where('empid', $EmpID)
+                    ->where('nyear', 2025)
+                    ->first();
+
+                if ($existing) {
+                    DB::connection('sqlsrv')
+                        ->table('hr_tbl_leavehist_hist')
+                        ->insert($existing->toArray());
+
+                    LeaveHistory::where('empid', '=', $EmpID)
+                        ->where('nyear', '2025')
+                        ->delete();
+                }
 
                 $final[] = $data_array;
             }
