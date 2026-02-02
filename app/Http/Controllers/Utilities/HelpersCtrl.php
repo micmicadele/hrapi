@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Utilities;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EmployeeViolations;
+use App\Models\Employee\LeaveHistHist;
 use App\Models\Libraries\LBUsers;
 use App\Models\Libraries\LeaveHistory;
 use App\Models\Other\HistoryTracker;
@@ -1099,7 +1100,7 @@ class HelpersCtrl extends Controller
             $final = [];
 
             foreach ($data_from_excel as $data) {
-                $EmpID = is_array($data) ? $data['Empid'] : $data->Empid;
+                $EmpID = is_array($data) ? $data['empid'] : $data->empid;
 
                 $slbalance = is_array($data) ? $data['slbalance'] : $data->slbalance;
                 $vlbalance = is_array($data) ? $data['vlbalance'] : $data->vlbalance;
@@ -1116,8 +1117,6 @@ class HelpersCtrl extends Controller
                     'remarks' => 'Temporary Credits 2026'
                 ];
 
-                LeaveHistory::where('empid', '=', $EmpID)->update($data_array);
-
                 $existing = LeaveHistory::select(
                     'vlbalance',
                     'vlused',
@@ -1133,10 +1132,29 @@ class HelpersCtrl extends Controller
                     ->where('nyear', 2025)
                     ->first();
 
+                LeaveHistory::where('empid', '=', $EmpID)->update($data_array);
+
                 if ($existing) {
-                    DB::connection('sqlsrv')
-                        ->table('hr_tbl_leavehist_hist')
-                        ->insert($existing->toArray());
+
+                    $is_in_hist = LeaveHistHist::select('empid')
+                        ->where('empid', '=', $EmpID)
+                        ->where('nyear', '=', 2025)
+                        ->first();
+
+                    if (!empty($is_in_hist)) {
+                        continue;
+                    }
+
+                    LeaveHistHist::create([
+                        'vlbalance' => $existing->vlbalance,
+                        'vlused' => $existing->vlused,
+                        'vlearned' => $existing->vlearned,
+                        'slearned' => $existing->slearned,
+                        'slused' => $existing->slused,
+                        'slbalance' => $existing->slbalance,
+                        'empid' => $existing->empid,
+                        'nyear' => $existing->nyear,
+                    ]);
 
                     LeaveHistory::where('empid', '=', $EmpID)
                         ->where('nyear', '2025')
