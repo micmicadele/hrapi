@@ -1226,7 +1226,7 @@ class LVOBOTWFHCtrl extends Controller
                     return response()->json(['message' => 'No existing record found, please try again.'], 400);
                 }
 
-                if ($hist->forwardto == 0 && $hist->FinalStatus != 0) {
+                if ($hist->forwardto == 0) {
                     //check 4app lv
                     $apprData = $approvalModel::select('ApproverID')
                         ->where('RecordNo', '=', $id)
@@ -1237,17 +1237,13 @@ class LVOBOTWFHCtrl extends Controller
                         return response()->json(['message' => 'Current approver is already the final approver, cannot forward anymore.'], 400);
                     }
 
-                    $hist->forwardto = $apprData->ApproverID;
+                    $hist->forwardto = $next_approver[0];
                 }
 
-                if ($hist->forwardto == 0 && $hist->FinalStatus == 0) {
-                    $approver = $next_approver[0];
-                } else {
-                    $approver = $hist->forwardto;
-                }
+                $approver = $hist->forwardto;
 
                 //check if current approver is already final approver on next_approver
-                if (!isset($next_approver[$approver]) && $hist->forwardto != 0) {
+                if (!isset($next_approver[$approver])) {
                     return response()->json(['message' => 'Current approver is already the final approver, cannot forward anymore.'], 400);
                 }
 
