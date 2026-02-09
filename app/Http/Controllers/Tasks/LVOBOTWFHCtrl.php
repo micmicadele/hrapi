@@ -1240,6 +1240,10 @@ class LVOBOTWFHCtrl extends Controller
                     $hist->forwardto = $next_approver[0];
                 }
 
+                if (!isset($next_approver[$approver]) && $hist->FinalStatus == 0) {
+                    $hist->forwardto = $next_approver[0];
+                }
+
                 $approver = $hist->forwardto;
 
                 //check if current approver is already final approver on next_approver
