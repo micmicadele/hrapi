@@ -100,15 +100,26 @@ class EmployeeEnrollmentCtrl extends Controller
                 $request->Executive3,
             ];
 
-            $level = $request->Supervisor != null
-                ? 1
-                : ($request->Manager != null
-                    ? 2
-                    : ($request->Executive1 != null
-                        ? 3
-                        : ($request->Executive2 != null
-                            ? 4
-                            : ($request->Executive3 != null ? 5 : 6))));
+            $levels = [
+                $request->Supervisor,
+                $request->Manager,
+                $request->Executive1,
+                $request->Executive2,
+                $request->Executive3,
+            ];
+
+            // get first non-null level
+            $level = null;
+
+            foreach ($levels as $index => $value) {
+                if (!is_null($value)) {
+                    $level = $index + 1; // levels are 1-based
+                    break;
+                }
+            }
+
+            // fallback if all are null
+            $level = $level ?? count($levels) + 1;
 
             $approver = $approvers[$level - 1] ?? 0;
 
@@ -136,41 +147,43 @@ class EmployeeEnrollmentCtrl extends Controller
                 ],
             ];
 
-            foreach ($tables['hist'] as $key => $model) {
-                $histModel = $model;
+            $resetApproval = [
+                'Approved1' => 0,
+                'Approved2' => 0,
+                'Approved3' => 0,
+                'Approved4' => 0,
+                'Approved5' => 0,
+                'appr1date' => null,
+                'appr2date' => null,
+                'appr3date' => null,
+                'appr4date' => null,
+                'appr5date' => null,
+                'Remarks'   => '',
+                'forwardto' => $approver,
+            ];
 
-                $histModel::where('EmpId', $EmpID)
-                    ->where('FinalStatus', 0)
-                    ->where('is_deleted', 0)
-                    ->update([
-                        'Approved1' => 0,
-                        'Approved2' => 0,
-                        'Approved3' => 0,
-                        'Approved4' => 0,
-                        'Approved5' => 0,
-                        'appr1date' => null,
-                        'appr2date' => null,
-                        'appr3date' => null,
-                        'appr4date' => null,
-                        'appr5date' => null,
-                        'Remarks' => '',
-                        'forwardto' => $approver,
-                    ]);
+            foreach ($tables['hist'] as $model) {
+                if ($model::where('EmpId', $EmpID)->exists()) {
+                    $model::where('EmpId', $EmpID)
+                        ->where('FinalStatus', 0)
+                        ->where('is_deleted', 0)
+                        ->update($resetApproval);
+                }
             }
 
-            foreach ($tables['approval'] as $key => $model) {
-                $approvalModel = $model;
+            $approvalUpdate = [
+                'ApprLevel'     => $level,
+                'ApproverID'    => $approver,
+                'cStatus'       => 'PENDING',
+                'DateForwarded' => date('Y-m-d')
+            ];
 
-                $approvalModel::where('EmpId', $EmpID)
-                    ->update([
-                        'ApprLevel' => $level,
-                        'ApproverID' => $approver,
-                        'EmpId' => $EmpID,
-                        'cStatus' => 'PENDING',
-                        'DateForwarded' => date('Y-m-d')
-                    ]);
+            foreach ($tables['approval'] as $model) {
+                if ($model::where('EmpId', $EmpID)->exists()) {
+                    $model::where('EmpId', $EmpID)
+                        ->update($approvalUpdate);
+                }
             }
-
 
             $history_data = (object) [
                 'program_name' => 'HRv2',

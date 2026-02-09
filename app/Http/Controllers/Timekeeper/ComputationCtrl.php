@@ -787,14 +787,15 @@ class ComputationCtrl extends Controller
 
                     if ($vacation_leave || $emergency_leave || $sick_leave) {
                         if ($undertime || $late) {
-                            if ($undertime <= 120 && $late <= 120) {
-                                $sick_leave = 0;
-                                $vacation_leave = 0;
-                                $emergency_leave = 0;
-                            } else {
-                                $undertime = 0;
-                                $late = 0;
-                            }
+                            // feb 7 2026 - january dtr 1169 jan 2 el must reflect
+                            // if ($undertime <= 120 && $late <= 120) {
+                            //     $sick_leave = 0;
+                            //     $vacation_leave = 0;
+                            //     $emergency_leave = 0;
+                            // } else {
+                            $undertime = 0;
+                            $late = 0;
+                            // }
                         } else {
                             // not just check ob / ot but also check if total rendered is equal or more than 8 hours
                             if (!empty($filed_ob) || (count($filed_ot) == 0 && (float) $total_hours_rendered >= 8)) {
