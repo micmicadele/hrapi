@@ -1240,7 +1240,7 @@ class LVOBOTWFHCtrl extends Controller
                     $hist->forwardto = $next_approver[0];
                 }
 
-                if (!isset($next_approver[$approver]) && $hist->FinalStatus == 0) {
+                if (!isset($next_approver[$hist->forwardto]) && $hist->FinalStatus == 0) {
                     $hist->forwardto = $next_approver[0];
                 }
 
