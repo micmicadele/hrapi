@@ -1248,7 +1248,7 @@ class LVOBOTWFHCtrl extends Controller
 
                 //check if current approver is already final approver on next_approver
                 if (!isset($next_approver[$approver])) {
-                    return response()->json(['message' => 'Current approver is already the final approver, cannot forward anymore.', 'approver' => $hist], 400);
+                    return response()->json(['message' => 'Current approver is already the final approver, cannot forward anymore.', 'approver' => $next_approver], 400);
                 }
 
                 $forwardTo = $next_approver[$approver] ?? 350;
