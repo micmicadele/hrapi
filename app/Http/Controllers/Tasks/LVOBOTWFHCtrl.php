@@ -1234,7 +1234,7 @@ class LVOBOTWFHCtrl extends Controller
                         ->first();
 
                     if (empty($apprData)) {
-                        return response()->json(['message' => 'Current approver is already the final approver, cannot forward anymore.'], 400);
+                        return response()->json(['message' => 'This Application has already been approved, please check and try again.'], 400);
                     }
 
                     $hist->forwardto = $next_approver[0];
