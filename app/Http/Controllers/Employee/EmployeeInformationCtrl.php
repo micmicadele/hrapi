@@ -376,7 +376,7 @@ class EmployeeInformationCtrl extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $EmpID)
+    public function show(string $EmpID, string $HrID)
     {
         $utilities = new HelpersCtrl();
 
@@ -396,7 +396,11 @@ class EmployeeInformationCtrl extends Controller
             ->orderBy('id', 'desc')
             ->first();
 
-        if ($primary_data->LevelID <= 2) {
+        $hrDetails = EmployeeInformation::select('LevelID')
+            ->where('EmpID', '=', $HrID)
+            ->first();
+
+        if (($hrDetails?->LevelID ?? 4) > $primary_data->LevelID) {
             $primary_data->BSAmt = 0;
         }
 

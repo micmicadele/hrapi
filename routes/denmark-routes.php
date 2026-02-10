@@ -120,7 +120,7 @@ Route::group(
         Route::get('/get-contribution-status/{EmpID}', [EmployeeInformationCtrl::class, 'getContriStatus']);
         Route::get('/fetch-non-hr-data/{EmpID}', [EmployeeInformationCtrl::class, 'dataForNonHR']);
         Route::get('/get-requests-for-email', [EmployeeInformationCtrl::class, 'getEmailRequests']);
-        Route::get('/show/{EmpID}', [EmployeeInformationCtrl::class, 'show']);
+        Route::get('/show/{EmpID}/{HrID}', [EmployeeInformationCtrl::class, 'show']);
         Route::get('/last-emp-id', [EmployeeInformationCtrl::class, 'getLatestEmployeeID']);
         Route::get('/', [EmployeeInformationCtrl::class, 'index']);
         Route::post('/job-classification/upload-excel-file', [EmployeeInformationCtrl::class, 'updateJobClassification']);
