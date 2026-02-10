@@ -97,7 +97,7 @@ Route::group(
         Route::get('/', [COECtrl::class, 'index']);
         Route::get('/{id}', [COECtrl::class, 'show']);
         Route::get('/requestor/{id}', [COECtrl::class, 'getCoeByRequestor']);
-        Route::get('/print/{id}', [COECtrl::class, 'printCoe']);
+        Route::get('/print/{id}/{empid}', [COECtrl::class, 'printCoe']);
         Route::post('/save', [COECtrl::class, 'store']);
         Route::patch('/update/{id}', [COECtrl::class, 'update']);
         Route::patch('/approval', [COECtrl::class, 'updateApproval']);
