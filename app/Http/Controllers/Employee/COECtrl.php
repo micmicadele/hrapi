@@ -86,6 +86,7 @@ class COECtrl extends Controller
         if ($isCreated) {
             if ($request->is_hr == false) {
                 $hr_personnel = PersonToNotify::where('feature', '=', 3)->first();
+
                 Notification::create([
                     'EmpID' => $hr_personnel?->empid ? $hr_personnel?->empid : 350,
                     'transaction_id' => $isCreated->id,
@@ -93,6 +94,20 @@ class COECtrl extends Controller
                     'remarks' => 'New COE Request!',
                     'status' => 0,
                 ]);
+
+                $staffInfo = tEmployee::select('LevelID')
+                    ->where('EmpID', '=', $request->empId)
+                    ->first();
+
+                if (!empty($staffInfo) && $staffInfo?->LevelID <= 2) {
+                    Notification::create([
+                        'EmpID' => 350,
+                        'transaction_id' => $isCreated->id,
+                        'transaction_type' => '4',
+                        'remarks' => 'New COE Request!',
+                        'status' => 0,
+                    ]);
+                }
             }
 
             $response = [
@@ -207,7 +222,7 @@ class COECtrl extends Controller
         }
     }
 
-    public function printCoe($id)
+    public function printCoe($id, $empid)
     {
         $helper = new HelpersCtrl();
 
@@ -217,13 +232,17 @@ class COECtrl extends Controller
             return response()->json(['message' => 'Certificate of Employment not found'], 404);
         }
 
-        $employee = tEmployee::selectRaw('tEmployee.sex,tEmployee.separatedate,tEmployee.positn,tEmployee.fname,tEmployee.lname,tEmployee.mname,tEmployee.suffix,tEmployee.dhired,tEmployee.payFreq,tEmployee.CStatus,tEmployee.division as busname')
+        $employee = tEmployee::selectRaw('tEmployee.sex,tEmployee.LevelID, tEmployee.separatedate,tEmployee.positn,tEmployee.fname,tEmployee.lname,tEmployee.mname,tEmployee.suffix,tEmployee.dhired,tEmployee.payFreq,tEmployee.CStatus,tEmployee.division as busname')
             ->where('tEmployee.EmpID', $coe->empId)
             ->first();
 
         if (empty($employee)) {
             return response()->json(['message' => 'Employee not found'], 404);
         }
+
+        $staffInfo = tEmployee::select('LevelID')
+            ->where('Empid', '=', $empid)
+            ->first();
 
         $salary = ZXBSAmt::where('EmpID', $coe->empId)->first();
 
@@ -237,7 +256,7 @@ class COECtrl extends Controller
 
         $hrmd = $helper->getEmployeeDetails(350);
 
-        $employee->salary = $salary->BSAmt ? $salary->BSAmt : 0;
+        $employee->salary = $staffInfo->LevelID <= $employee->LeveLID ? ($salary->BSAmt ? $salary->BSAmt : 0) : 0;
         $employee->prefixName = $prefixName;
 
         $employee->hrmd_pos = $hrmd->Positn ? $hrmd->Positn : '';
