@@ -375,7 +375,7 @@ class SuspensionEntryCtrl extends Controller
                         ->update(['EmpID' => $approver]);
                 }
 
-                $sus_details->update(['FinalStatus' => $status, 'forwardto' => $next_approver[$approver]]);
+                $sus_details->update(['FinalStatus' => $status, 'forwardto' => $next_approver[$value['approver']]]);
             }
 
             return response()->json(['message' => 'Suspension Requests has been ' . $request->action]);
