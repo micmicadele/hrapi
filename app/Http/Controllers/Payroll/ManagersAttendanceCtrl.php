@@ -674,6 +674,9 @@ class ManagersAttendanceCtrl extends Controller
             while ($current_date <= $end_date) {
 
                 $pay_month = clone $current_date;
+
+                $dtrPeriod = $helpers->dateRangeHandler($pay_month->format('Y'), intval($pay_month->format('m')));
+
                 $pay_month->modify('+1 month');
                 $pay_month_name = $pay_month->format('F');
                 $current_month_int = $pay_month->format('m');
@@ -682,12 +685,12 @@ class ManagersAttendanceCtrl extends Controller
 
                 $date_periods = $helpers->dateRangeHandler($pay_year, intval($current_month_int));
 
-                $total_days_of_month = date('t', strtotime($date_periods->start_period));
+                $total_days_of_month = date('t', strtotime($dtrPeriod->start_period));
 
                 //fetch finalized data from tk to extract attendance summary
                 $emp = DTRFinal::select('DtrFinal.empid', 'tEmployee.Wname', 'tEmployee.PayFreq', 'tEmployee.Division', 'tEmployee.TimeID', 'tEmployee.LevelID')
                     ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'DtrFinal.empid')
-                    ->whereBetween('DtrFinal.trdate', [$date_periods->start_period, $date_periods->end_period])
+                    ->whereBetween('DtrFinal.trdate', [$dtrPeriod->start_period, $dtrPeriod->end_period])
                     ->where('DtrFinal.empid', '=', $request->EmpID)
                     ->first();
 
@@ -711,7 +714,7 @@ class ManagersAttendanceCtrl extends Controller
                     'empid',
                     'wname',
                     'pay_freq',
-                    DB::raw("'" . $date_periods->start_period . ' to ' . $date_periods->end_period . "'" . ' as period'),
+                    DB::raw("'" . $dtrPeriod->start_period . ' to ' . $dtrPeriod->end_period . "'" . ' as period'),
                     DB::raw("'" . trim($emp->Division) . "'" . "as Division"),
                     'pay_year',
                     'pay_month',
