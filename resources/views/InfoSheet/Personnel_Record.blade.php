@@ -125,7 +125,7 @@
 
                     </td>
                     <td width="25%" style="text-align: center;">
-                        {{ date('y', strtotime($head->dHired)) }}-{{ date('m', strtotime($head->DOB)) . date('y', strtotime($head->DOB)) }}-{{ $head->EmpID }}
+                        {{ date('y', strtotime(str_replace([':AM', ':PM'], '', $head->dHired))) }}-{{ date('m', strtotime($head->DOB)) . date('y', strtotime($head->DOB)) }}-{{ $head->EmpID }}
                     </td>
                 </tr>
                 <tr>
@@ -248,7 +248,9 @@
                     SEPARATION</th>
             </tr>
             <tr>
-                <th width="33%">{{ $head->dHired ? date('F d, Y', strtotime($head->dHired)) : '' }}</th>
+                <th width="33%">
+                    {{ str_replace([':AM', ':PM'], '', $head->dHired) ? date('F d, Y', strtotime(str_replace([':AM', ':PM'], '', $head->dHired))) : '' }}
+                </th>
                 <th width="34%">{{ $head->permanency ? date('F d, Y', strtotime($head->permanency)) : '' }}</th>
                 <th width="33%">{{ $head->separatedate ? date('F d, Y', strtotime($head->separatedate)) : '' }}
                 </th>

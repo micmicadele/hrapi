@@ -73,9 +73,13 @@
                     <td width="80%">
                         <b
                             style="text-decoration: underline; display: inline-block; min-width: 100%; text-align: justify;">
-                            {{ date('F d, Y', strtotime($head->dHired)) }}
+                            {{ date('F d, Y', strtotime(str_replace([':AM', ':PM'], '', $head->dHired))) }}
                             @php
-                                $len = 100 - strlen(trim(date('F d, Y', strtotime($head->dHired))));
+                                $len =
+                                    100 -
+                                    strlen(
+                                        trim(date('F d, Y', strtotime(str_replace([':AM', ':PM'], '', $head->dHired)))),
+                                    );
                                 for ($i = 0; $i <= $len; $i++) {
                                     echo '&nbsp;';
                                 }

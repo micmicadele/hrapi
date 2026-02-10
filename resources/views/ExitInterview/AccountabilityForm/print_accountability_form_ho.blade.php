@@ -88,7 +88,8 @@
                             style="font-weight:bold;">{{ $head->Wname }}</u> , <u style="font-weight:bold;">
                             {{ $head->Positn . ' - ' . $head->Division }}</u> will cease to be connected and <u
                             style="font-weight:bold;">{{ $status->reason }}</u> with the company at the close of office
-                        hours on <u style="font-weight:bold;">{{ date('F d, Y', strtotime($status->separation)) }}</u>
+                        hours on <u
+                            style="font-weight:bold;">{{ date('F d, Y', strtotime(str_replace([':AM', ':PM'], '', $status->separation))) }}</u>
                         before final payment on any amount due to employee is made, it is desired that a clearance form
                         from concerned company be secured.
                     </p>

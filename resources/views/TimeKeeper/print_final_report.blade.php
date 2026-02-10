@@ -67,7 +67,7 @@
 
             {{-- right side --}}
             <div style='position:absolute; right:2mm; top:12mm; font-size:12px;'>
-                <b>DATE HIRED: {{ date('M d, Y', strtotime($head->dHired)) }}</b>
+                <b>DATE HIRED: {{ date('M d, Y', strtotime(str_replace([':AM', ':PM'], '', $head->dHired))) }}</b>
             </div>
             <div style='position:absolute; right:2mm; top:18mm; font-size:12px;'>
                 <strong>{{ $head->YearsInService }}</strong>

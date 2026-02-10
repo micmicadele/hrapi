@@ -42,7 +42,7 @@
             // initialize
             date_default_timezone_set('Asia/Hong_Kong');
             $now = new DateTime();
-            $hired_date = new DateTime($head->dHired);
+            $hired_date = new DateTime(str_replace([':AM', ':PM'], '', $head->dHired));
             $interval = $now->diff($hired_date);
 
             // Calculate the total number of months
