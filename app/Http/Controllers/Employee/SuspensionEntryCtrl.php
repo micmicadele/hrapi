@@ -268,8 +268,10 @@ class SuspensionEntryCtrl extends Controller
             DB::raw('(SELECT RTRIM(Wname) from tEmployee where tEmployee.EmpID = tLBT_SuspensionHist.forwardto) as Approver'),
             'tLBT_SuspensionHist.*',
             'tSuspension.remarks as encoded_remarks',
+            'tEmployee.Wname as Employee',
         )
             ->leftJoin('tSuspension', 'tSuspension.headuid', '=', 'tLBT_SuspensionHist.RecordNo')
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tLBT_SuspensionHist.EmpId')
             ->where('UniqueId', '=', $headuid)
             ->first();
 
