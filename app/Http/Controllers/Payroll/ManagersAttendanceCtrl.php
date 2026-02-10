@@ -675,8 +675,10 @@ class ManagersAttendanceCtrl extends Controller
 
                 $pay_month = clone $current_date;
 
+                //use original month and year
                 $dtrPeriod = $helpers->dateRangeHandler($pay_month->format('Y'), intval($pay_month->format('m')));
 
+                //modify
                 $pay_month->modify('+1 month');
                 $pay_month_name = $pay_month->format('F');
                 $current_month_int = $pay_month->format('m');
