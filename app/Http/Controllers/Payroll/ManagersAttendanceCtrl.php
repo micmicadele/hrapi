@@ -674,7 +674,7 @@ class ManagersAttendanceCtrl extends Controller
             while ($current_date <= $end_date) {
 
                 $pay_month = clone $current_date;
-                $pay_month->modify('+1 month');
+                // $pay_month->modify('+1 month');
                 $pay_month_name = $pay_month->format('F');
                 $current_month_int = $pay_month->format('m');
 
