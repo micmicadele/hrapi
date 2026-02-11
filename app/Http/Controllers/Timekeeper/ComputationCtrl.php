@@ -223,6 +223,8 @@ class ComputationCtrl extends Controller
     public function processDTR(string $employee_id, $month, $year, $UserID)
     {
         set_time_limit(0);
+        ini_set('memory_limit', '2G');
+
 
         $helper = new HelpersCtrl();
         $utility = new UtilityCtrl();
