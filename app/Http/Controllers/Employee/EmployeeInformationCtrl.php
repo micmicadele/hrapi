@@ -400,7 +400,7 @@ class EmployeeInformationCtrl extends Controller
             ->where('EmpID', '=', $HrID)
             ->first();
 
-        if (($hrDetails?->LevelID) >= $primary_data->LevelID) {
+        if (($hrDetails?->LevelID) > $primary_data->LevelID) {
             $primary_data->BSAmt = 0;
         }
 
