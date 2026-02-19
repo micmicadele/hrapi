@@ -457,6 +457,7 @@ Route::group(
         Route::get('/for-pool', [ManpowerRequestCtrl::class, 'getApplicantsPool']);
         Route::get('/{id}', [ManpowerRequestCtrl::class, 'show']);
         Route::get('/', [ManpowerRequestCtrl::class, 'index']);
+        Route::post('/extract-charts-and-graph-data', [ManpowerRequestCtrl::class, 'fetchChartData']);
         Route::post('/extract-application-excel', [ManpowerRequestCtrl::class, 'uploadApplicants']);
         Route::post('/tag-requests-as-done', [ManpowerRequestCtrl::class, 'tagRequestAsDone']);
         Route::post('/extract-positions', [ManpowerRequestCtrl::class, 'getPositions']);

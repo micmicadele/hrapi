@@ -963,6 +963,7 @@ class ManpowerRequestCtrl extends Controller
     // chart data
     public function fetchChartData(Request $request)
     {
+        return $request;
         if ($request->data_type == 'mrf') {
             $data = $this->extractMRFData((object) $request->all());
         } else {

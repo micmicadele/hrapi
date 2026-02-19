@@ -225,7 +225,6 @@ class ComputationCtrl extends Controller
         set_time_limit(0);
         ini_set('memory_limit', '2G');
 
-
         $helper = new HelpersCtrl();
         $utility = new UtilityCtrl();
         $data_fetch = new DataFetchCtrl();
