@@ -859,6 +859,8 @@ Route::group(
 Route::group(
     ['prefix' => 'utility/libraries'],
     function () {
+        //extract coolumns
+        Route::get('/extract-columns', [LibraryCtrl::class, 'getExtractColumns']);
 
         //notif db
         Route::get('/notifications/dashboard/{empid}/{type}', [NotificationsCtrl::class, 'index']);

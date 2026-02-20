@@ -778,4 +778,120 @@ class EmployeeInformationCtrl extends Controller
             return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
         }
     }
+
+
+    public function extractEmployeeInformaiton(Request $request)
+    {
+        //userInfo
+        $user = EmployeeInformation::select('LevelID')
+            ->where('EmpID', $request->UserID)
+            ->first();
+
+        if (empty($user)) {
+            return response()->json([
+                'message' => 'You are not authorized, please re-login and try again.'
+            ]);
+        }
+
+        $userLevel = $user->LevelID;
+
+        $columns = '';
+
+        $columns .= implode(',', $request->columns);
+
+        // with salary
+        if ($request->withSalary) {
+
+            $columns .= "
+        CASE
+            WHEN tEmployee.LevelID >= {$userLevel}
+            THEN ZXBSAmt.BSAmt
+            ELSE 0
+        END as Salary
+    ";
+        }
+
+        //with age
+        if ($request->withAge) {
+
+            if ($columns != '') {
+                $columns .= ',';
+            }
+
+            $columns .= 'tEmployee.age';
+        }
+
+        //with taon in service
+        if ($request->withLength) {
+
+            if ($columns != '') {
+                $columns .= ',';
+            }
+
+            $columns .= 'tEmployee.taon as LengthOfService';
+        }
+
+        $query = EmployeeInformation::selectRaw($columns)
+            ->leftJoin('ZXBSAmt', 'tEmployee.EmpID', '=', 'ZXBSAmt.EmpID');
+
+        //branch
+        if ($request->division) {
+            $query->where('tEmployee.Division', $request->division);
+        }
+
+        //payco
+        if ($request->payco) {
+            $query->where('tEmployee.PayCo', $request->payco);
+        }
+
+        //payfreq
+        if ($request->payfreq) {
+            $query->where('tEmployee.PayFreq', $request->payfreq);
+        }
+
+        //birthmonth
+        if ($request->birthmonth) {
+            $query->where(DB::raw('MONTH(tEmployee.DOB)'), (int) $request->birthmonth);
+        }
+
+        //gender
+        if ($request->gender) {
+            $query->where('tEmployee.Sex', $request->gender);
+        }
+
+        //levelid
+        if ($request->level && count($request->level) > 0) {
+            $query->whereIn('tEmployee.LevelID', $request->level);
+        }
+
+        // if active
+        if ($request->isActive) {
+            $query->where('tEmployee.eRem', 'Active');
+        }
+
+        // if with date hired
+        if ($request->hiredFrom && $request->hiredTo) {
+            $query->whereBetween(DB::raw('CAST(tEmployee.dHired as date)'), [$request->hiredFrom, $request->hiredTo]);
+        }
+
+        if ($request->hiredFrom && !$request->hiredTo) {
+            $query->where(DB::raw('CAST(tEmployee.dHired as date)'), '>', $request->hiredFrom);
+        }
+
+        if (!$request->hiredFrom && $request->hiredTo) {
+            $query->where(DB::raw('CAST(tEmployee.dHired as date)'), '<', $request->hiredTo);
+        }
+
+        // if with sorting
+        if ($request->sorting) {
+            foreach ($request->sorting as $sort) {
+                $query->orderBy($sort);
+            }
+        }
+
+        $data = $query->get();
+
+        //type of report if excel or pdf
+        return $data;
+    }
 }

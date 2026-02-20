@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Other;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Employee\ExtractColumns;
 use App\Models\Libraries\BranchLibrary;
 use App\Models\Libraries\Department;
 use App\Models\Libraries\JobDescription;
@@ -22,6 +23,15 @@ use Illuminate\Http\Request;
 
 class LibraryCtrl extends Controller
 {
+
+    public function getExtractColumns()
+    {
+        $data = ExtractColumns::select('colname', 'coldesc')
+            ->get();
+
+        return response()->json($data);
+    }
+
     public function getBranches($EmpID, $type)
     {
         // $BrCodes = array();
