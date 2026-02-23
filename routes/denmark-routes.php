@@ -453,10 +453,16 @@ Route::group(
         Route::get('/requests-for-tech-assessments', [ManpowerRequestCtrl::class, 'getRequestsForAssessment']);
         Route::get('/approve/{mrf_no}', [ManpowerRequestCtrl::class, 'approveMRF']);
         Route::get('/requestor/{id}', [ManpowerRequestCtrl::class, 'getManpowerRequestByRequestor']);
+        // start
+        Route::get('/department-list/{division}', [ManpowerRequestCtrl::class, 'getDepartments']);
+        Route::get('/branch-list/{company}', [ManpowerRequestCtrl::class, 'getBranches']);
+        Route::get('/company-list', [ManpowerRequestCtrl::class, 'getCompanies']);
+        //   end
         Route::get('/print/{id}', [ManpowerRequestCtrl::class, 'printManpowerRequest']);
         Route::get('/for-pool', [ManpowerRequestCtrl::class, 'getApplicantsPool']);
         Route::get('/{id}', [ManpowerRequestCtrl::class, 'show']);
         Route::get('/', [ManpowerRequestCtrl::class, 'index']);
+
         Route::post('/extract-charts-and-graph-data', [ManpowerRequestCtrl::class, 'fetchChartData']);
         Route::post('/extract-application-excel', [ManpowerRequestCtrl::class, 'uploadApplicants']);
         Route::post('/tag-requests-as-done', [ManpowerRequestCtrl::class, 'tagRequestAsDone']);
