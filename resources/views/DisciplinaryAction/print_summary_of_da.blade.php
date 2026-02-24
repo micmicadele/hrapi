@@ -171,7 +171,7 @@
                             $row_count += $to_add;
                         @endphp
                         <td width="40%" style="text-align:center;">
-                            ** SEE DESCRIPTION BELOW ** {{ $row_count }}
+                            ** SEE DESCRIPTION BELOW **
                         </td>
                         <td width="10%" style="text-align: center;">
                             {{ $item->penalty }}
