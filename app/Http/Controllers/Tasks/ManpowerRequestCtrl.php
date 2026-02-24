@@ -998,17 +998,17 @@ END AS label")
         }
 
         // if with branchcle
-        if (isset($params->branch) && $params->branch) {
+        if (isset($params->branch) && $params->branch && $params->branch != 'all') {
             $query->where('tMrf.branch', $params->branch);
         }
 
         // if with department
-        if (isset($params->department) && $params->department) {
+        if (isset($params->department) && $params->department && $params->department != 'all') {
             $query->where('tMrf.department', $params->department);
         }
 
         // if with company
-        if (isset($params->company) && $params->company) {
+        if (isset($params->company) && $params->company && $params->company != 'all') {
             $query->where('lbBranch.Company', $params->company);
         }
 
@@ -1054,17 +1054,17 @@ END AS label")
         }
 
         // if with branch
-        if (isset($params->branch) && $params->branch) {
+        if (isset($params->branch) && $params->branch && $params->branch != 'all') {
             $query->where('tMrf.branch', $params->branch);
         }
 
         // if with department
-        if (isset($params->department) && $params->department) {
+        if (isset($params->department) && $params->department && $params->department != 'all') {
             $query->where('tMrf.department', $params->department);
         }
 
         // if with company
-        if (isset($params->company) && $params->company) {
+        if (isset($params->company) && $params->company && $params->company != 'all') {
             $query->where('lbBranch.Company', $params->company);
         }
 
