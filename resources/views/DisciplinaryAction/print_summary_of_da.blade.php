@@ -181,7 +181,7 @@
                         </td>
                         </tr>
                         <tr>
-                            <td width="100%" colspan="5"> {{ $item->description }}</td>
+                            <td width="100%" colspan="5">{!! $item->description !!}</td>
                         </tr>
                     @else
                         @php
@@ -194,7 +194,7 @@
                             $row_count += $to_add;
                         @endphp
                         <td width="40%">
-                            {{ $item->description }}
+                            {!! $item->description !!}
                         </td>
                         <td width="10%" style="text-align: center;">
                             {{ $item->penalty }}
