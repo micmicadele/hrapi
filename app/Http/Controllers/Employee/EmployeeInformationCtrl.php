@@ -780,7 +780,7 @@ class EmployeeInformationCtrl extends Controller
     }
 
 
-    public function extractEmployeeInformaiton(Request $request)
+    public function extractEmployeeInformation(Request $request)
     {
         //userInfo
         $user = EmployeeInformation::select('LevelID')
@@ -790,17 +790,23 @@ class EmployeeInformationCtrl extends Controller
         if (empty($user)) {
             return response()->json([
                 'message' => 'You are not authorized, please re-login and try again.'
-            ]);
+            ], 400);
         }
 
         $userLevel = $user->LevelID;
+
+        if (count($request->columns) == 0) {
+            return response()->json([
+                'message' => 'Please select atleast 1 data to extract.'
+            ], 400);
+        }
 
         $columns = '';
 
         $columns .= implode(',', $request->columns);
 
         // with salary
-        if ($request->withSalary) {
+        if ($request->includeSalary) {
 
             $columns .= "
         CASE
@@ -812,7 +818,7 @@ class EmployeeInformationCtrl extends Controller
         }
 
         //with age
-        if ($request->withAge) {
+        if ($request->includeAge) {
 
             if ($columns != '') {
                 $columns .= ',';
@@ -822,7 +828,7 @@ class EmployeeInformationCtrl extends Controller
         }
 
         //with taon in service
-        if ($request->withLength) {
+        if ($request->includeYears) {
 
             if ($columns != '') {
                 $columns .= ',';
@@ -835,13 +841,13 @@ class EmployeeInformationCtrl extends Controller
             ->leftJoin('ZXBSAmt', 'tEmployee.EmpID', '=', 'ZXBSAmt.EmpID');
 
         //branch
-        if ($request->division) {
-            $query->where('tEmployee.Division', $request->division);
+        if ($request->Branches) {
+            $query->where('tEmployee.Division', $request->Branches);
         }
 
         //payco
-        if ($request->payco) {
-            $query->where('tEmployee.PayCo', $request->payco);
+        if ($request->company) {
+            $query->where('tEmployee.PayCo', $request->company);
         }
 
         //payfreq
@@ -865,21 +871,21 @@ class EmployeeInformationCtrl extends Controller
         }
 
         // if active
-        if ($request->isActive) {
+        if ($request->activeOnly) {
             $query->where('tEmployee.eRem', 'Active');
         }
 
         // if with date hired
-        if ($request->hiredFrom && $request->hiredTo) {
-            $query->whereBetween(DB::raw('CAST(tEmployee.dHired as date)'), [$request->hiredFrom, $request->hiredTo]);
+        if ($request->dateFrom && $request->dateTo) {
+            $query->whereBetween(DB::raw('CAST(tEmployee.dHired as date)'), [$request->dateFrom, $request->dateTo]);
         }
 
-        if ($request->hiredFrom && !$request->hiredTo) {
-            $query->where(DB::raw('CAST(tEmployee.dHired as date)'), '>', $request->hiredFrom);
+        if ($request->dateFrom && !$request->dateTo) {
+            $query->where(DB::raw('CAST(tEmployee.dHired as date)'), '>', $request->dateFrom);
         }
 
-        if (!$request->hiredFrom && $request->hiredTo) {
-            $query->where(DB::raw('CAST(tEmployee.dHired as date)'), '<', $request->hiredTo);
+        if (!$request->dateFrom && $request->dateTo) {
+            $query->where(DB::raw('CAST(tEmployee.dHired as date)'), '<', $request->dateTo);
         }
 
         // if with sorting
@@ -892,6 +898,14 @@ class EmployeeInformationCtrl extends Controller
         $data = $query->get();
 
         //type of report if excel or pdf
-        return $data;
+        if ($request->type == 'excel') {
+            return response()->json($data);
+        }
+
+        if ($request->type == 'print') {
+            //pdf return
+        }
+
+        return response()->json(['message' => 'No Selected Type, No Data will be given, please select a type and try again'], 400);
     }
 }

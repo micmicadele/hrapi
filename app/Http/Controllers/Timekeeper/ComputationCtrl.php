@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Timekeeper;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Employee\EmployeeSuspensions;
 use App\Models\Employee\TemporaryBranchAssignment;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TDTRBranch;
@@ -181,6 +182,10 @@ class ComputationCtrl extends Controller
                         ->whereDate('trdate', '=', $value['trdate'])
                         ->orderBy('trdate')
                         ->first();
+
+                    EmployeeSuspensions::where('empid', '=', $value['empid'])
+                        ->whereDate('dFrom', '=', $value['trdate'])
+                        ->update(['done' => 1]);
 
                     if (empty($check_if_existing)) {
                         TempDTRFinal::create($dtr);

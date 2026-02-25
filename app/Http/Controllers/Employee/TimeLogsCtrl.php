@@ -125,8 +125,13 @@ class TimeLogsCtrl extends Controller
             array_push($final_array, ['head' => $head, 'body' => $data->dtr, 'time_schedules' => $data->time_id, 'remarks' => $data->remarks, 'manager' => $managers]);
         }
 
-        $pdf = Pdf::loadView('TimeKeeper.print_tk_range', ['main' => $final_array])->setPaper('legal', 'portrait');
-        return $pdf->stream('compiled_daily_time_record_.' . $request->particulars . ".pdf"); // ->download
+        if ($request->typeOfDoc == 'print') {
+
+            $pdf = Pdf::loadView('TimeKeeper.print_tk_range', ['main' => $final_array])->setPaper('legal', 'portrait');
+            return $pdf->stream('compiled_daily_time_record_.' . $request->particulars . ".pdf"); // ->download
+        } else {
+            return response()->json($final_array);
+        }
     }
 
     public function printLogs(Request $request)
@@ -267,8 +272,12 @@ class TimeLogsCtrl extends Controller
             return response()->json(['message' => 'No Finalized DTR found on selected date range.'], 400);
         }
 
-        $pdf = Pdf::loadView('TimeKeeper.print_tk_range', ['main' => $final_array])->setPaper('legal', 'portrait');
-        return $pdf->stream('compiled_daily_time_record_.' . $request->particulars . ".pdf"); // ->download
+        if ($request->typeOfDoc == 'print') {
+            $pdf = Pdf::loadView('TimeKeeper.print_tk_range', ['main' => $final_array])->setPaper('legal', 'portrait');
+            return $pdf->stream('compiled_daily_time_record_.' . $request->particulars . ".pdf"); // ->download
+        } else {
+            return response()->json($final_array);
+        }
     }
 
     public function finalizedDtr($employee_id, $date_periods)
@@ -434,13 +443,13 @@ class TimeLogsCtrl extends Controller
             $time_schedule = TimeSchedLibrary::where('timeid', '=', $value['timeid'])->first();
 
             $rest_day = (object) [
-                'Sunday' => is_null($time_schedule->timeinsun1) && is_null($time_schedule->timeoutsun1) ? 0 : 10,
-                'Monday' => is_null($time_schedule->timein1) && is_null($time_schedule->timeout1) ? 1 : 10,
-                'Tuesday' => is_null($time_schedule->timeintue1) && is_null($time_schedule->timeouttue1) ? 2 : 10,
-                'Wednesday' => is_null($time_schedule->timeinwed1) && is_null($time_schedule->timeoutwed1) ? 3 : 10,
-                'Thursday' => is_null($time_schedule->timeinthu1) && is_null($time_schedule->timeoutthu1) ? 4 : 10,
-                'Friday' => is_null($time_schedule->timeinfri1) && is_null($time_schedule->timeoutfri1) ? 5 : 10,
-                'Saturday' => is_null($time_schedule->timeinsat1) && is_null($time_schedule->timeoutsat1) ? 6 : 10,
+                'Sunday' => is_null($time_schedule?->timeinsun1) && is_null($time_schedule?->timeoutsun1) ? 0 : 10,
+                'Monday' => is_null($time_schedule?->timein1) && is_null($time_schedule?->timeout1) ? 1 : 10,
+                'Tuesday' => is_null($time_schedule?->timeintue1) && is_null($time_schedule?->timeouttue1) ? 2 : 10,
+                'Wednesday' => is_null($time_schedule?->timeinwed1) && is_null($time_schedule?->timeoutwed1) ? 3 : 10,
+                'Thursday' => is_null($time_schedule?->timeinthu1) && is_null($time_schedule?->timeoutthu1) ? 4 : 10,
+                'Friday' => is_null($time_schedule?->timeinfri1) && is_null($time_schedule?->timeoutfri1) ? 5 : 10,
+                'Saturday' => is_null($time_schedule?->timeinsat1) && is_null($time_schedule?->timeoutsat1) ? 6 : 10,
             ];
 
 

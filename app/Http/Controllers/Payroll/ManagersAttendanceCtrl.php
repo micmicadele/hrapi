@@ -1108,8 +1108,7 @@ class ManagersAttendanceCtrl extends Controller
             //remove rd ot
             //rd and holiday working
             $rd_hol =  count($filtered_logs) > 0 ? 0 : (($required_logs['no_of_logs'] === 0 ? 1 : 0) + (float) $value['hol']);
-            $discreps = $rd_hol + (float) $value['el'] + (float) $value['absent'] + (float) $value['vl'] + (float) $value['sl'] + (float) $value['ml'] + (float) $value['pl'] + (float) $value['bl']
-                + (float) $value['wfh'];
+            $discreps = $rd_hol + (float) $value['el'] + (float) $value['absent'] + (float) $value['vl'] + (float) $value['sl'] + (float) $value['ml'] + (float) $value['pl'] + (float) $value['bl'] + (float) $value['wfh'];
 
             $total_array['total_days_of_month'] -= $discreps;
 
@@ -1164,7 +1163,8 @@ class ManagersAttendanceCtrl extends Controller
             array_push($final_array, $data);
         }
         // added this for excess and lost hours -kerbs
-        $difference = $total_array['total_rendered_hours'] - $total_array['required_rendered_hours'];
+        //add lost hours muna, kasi di na computed ni rendered un so di nasasama sa difference
+        $difference = $total_array['total_rendered_hours'] - $total_array['required_rendered_hours'] + $total_array['lost_hours'];
 
         $total_array['excess_hours'] = ($difference > 0 ? $difference : 0);
         // $total_array['lost_hours'] = $total_array['lost_hours'];
