@@ -354,7 +354,7 @@ class LVOBOTWFHCtrl extends Controller
             WHEN '{$typeOfExtract}' = 'single'
             THEN CAST(RecordNo AS VARCHAR(20))
             ELSE RTRIM(tEmployee.Wname)
-        END as Particulars,
+        END as Others,
         RecordNo,
         DateFiled as date_filed,
         {$col_names[$data?->Type]},
