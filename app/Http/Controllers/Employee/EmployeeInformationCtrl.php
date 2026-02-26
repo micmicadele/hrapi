@@ -13,6 +13,7 @@ use App\Models\Libraries\Position;
 use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\tEmployee;
 use App\Models\PayrollExtraction\ZXBSAmt;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -779,10 +780,11 @@ class EmployeeInformationCtrl extends Controller
         }
     }
 
-
     public function extractEmployeeInformation(Request $request)
     {
         //userInfo
+        $helper = new HelpersCtrl();
+
         $user = EmployeeInformation::select('LevelID')
             ->where('EmpID', $request->UserID)
             ->first();
@@ -807,14 +809,42 @@ class EmployeeInformationCtrl extends Controller
 
         // with salary
         if ($request->includeSalary) {
+            if ($columns != '') {
+                $columns .= ',';
+            }
 
             $columns .= "
         CASE
             WHEN tEmployee.LevelID >= {$userLevel}
-            THEN ZXBSAmt.BSAmt
+            THEN COALESCE(ZXBSAmt.BSAmt,0)
             ELSE 0
         END as Salary
     ";
+        }
+
+
+        //update
+        if ($request->includeAge || $request->includeYears) {
+            $employees = EmployeeInformation::selectRaw('EmpID, CAST(dHired as date) as dHired, CAST(DOB as date) as dBirth')
+                ->orderBy('wname', 'asc')
+                ->get();
+
+            foreach ($employees as $employee) {
+
+                if (!$employee?->dHired || !$employee?->dBirth) {
+                    continue;
+                }
+
+                $today = date('Y-m-d');
+                $hireDate = date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $employee->dHired)));
+                $dBirth = date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $employee->dBirth)));
+
+                $age = $helper->getInfoBetweenDate($dBirth, $today);
+                $length = $helper->getInfoBetweenDate($hireDate, $today);
+
+                EmployeeInformation::where('EmpID', '=', $employee->EmpID)
+                    ->update(['age' => $age->y, 'taon' => $length->y . ' year(s)' . ' and ' . $length->m . ' month(s)']);
+            }
         }
 
         //with age
@@ -841,8 +871,8 @@ class EmployeeInformationCtrl extends Controller
             ->leftJoin('ZXBSAmt', 'tEmployee.EmpID', '=', 'ZXBSAmt.EmpID');
 
         //branch
-        if ($request->Branches) {
-            $query->where('tEmployee.Division', $request->Branches);
+        if ($request->branch) {
+            $query->where('tEmployee.Division', $request->branch);
         }
 
         //payco
@@ -903,7 +933,9 @@ class EmployeeInformationCtrl extends Controller
         }
 
         if ($request->type == 'print') {
-            //pdf return
+
+            $pdf = Pdf::loadView('InfoSheet.ExtractedInfo', ['data' => json_decode($data, true)])->setPaper('legal', 'landscape');
+            return $pdf->stream("EMPLOYEE_INFORMATION_" . date('Ymd_Hi') . ".pdf");
         }
 
         return response()->json(['message' => 'No Selected Type, No Data will be given, please select a type and try again'], 400);
