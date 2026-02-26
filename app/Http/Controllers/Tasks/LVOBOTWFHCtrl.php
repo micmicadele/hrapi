@@ -268,7 +268,12 @@ class LVOBOTWFHCtrl extends Controller
     {
         try {
             $data = $this->getFiledApplication($request);
-            $signatories = $this->getSignatories($request?->Employee);
+
+            if ($request?->Employee) {
+                $signatories = $this->getSignatories($request?->Employee);
+            } else {
+                $signatories = [];
+            }
 
             return response()->json(['filed_applications' => $data, 'signatories' => $signatories]);
         } catch (QueryException $e) {
@@ -278,13 +283,35 @@ class LVOBOTWFHCtrl extends Controller
 
     public function getFiledApplication($data)
     {
-        $get_ee_details = EmployeeInformation::select('EmpID', 'Wname', 'Division')
-            ->where('EmpID', '=', $data?->Employee)
-            ->first();
+        $typeOfExtract = 'single';
 
-        if (empty($get_ee_details)) {
-            return response()->json(['message' => 'Employee does not exist found, please try again.'], 400);
+        if (empty($data?->Employee)) {
+            $typeOfExtract = 'multi';
+
+            // Fetch all employee IDs
+            $employeeIds = EmployeeInformation::pluck('EmpID')->toArray();
+
+            $get_ee_details = EmployeeInformation::select('EmpID', 'Wname', 'Division')
+                ->where('EmpID', '<', 4000)
+                ->get()
+                ->keyBy('EmpID'); // important for later lookup
+
+        } else {
+
+            $employeeIds = [$data->Employee];
+
+            $get_ee_details = EmployeeInformation::select('EmpID', 'Wname', 'Division')
+                ->whereIn('EmpID', $employeeIds)
+                ->get()
+                ->keyBy('EmpID');
+
+            if ($get_ee_details->isEmpty()) {
+                return response()->json([
+                    'message' => 'Employee does not exist, please try again.'
+                ], 400);
+            }
         }
+
 
         $tables = (array) [
             'LV' => "tLBT_LvHist",
@@ -298,14 +325,14 @@ class LVOBOTWFHCtrl extends Controller
         ];
 
         $col_names = (array) [
-            'LV' => "EmpId, CAST(StartDate as DATE) as first_date, CAST(EndDate as DATE) as second_date, CONCAT(RTRIM(LeaveType), ' ', NoOfDays, ' | ', Reason) as particulars",
-            'OBT' => "EmpId, CAST(DepDate as DATETIME) as first_date, CASE WHEN CAST(Edited as INT) = 0 THEN '' ELSE CAST(ArvDate as DATETIME) END AS second_date, CONCAT('OB ', EstNoDays, ' | ', Purpose) as particulars",
-            'OT' => "EmpId, CAST(StartTime as DATETIME) as first_date, CAST(EndTime as DATETIME) as second_date, Purpose as particulars",
-            'UT' => "EmpId, CAST(UtDate as DATE) as first_date, CAST(UtTime as DATETIME) as second_date, Reason as particulars",
-            'CRD' => "EmpId, CAST(Date1 as DATE) as first_date, CAST(Date2 as DATE) as second_date, Reason as particulars",
-            'OBL' => "EmpId, CAST(OBDate as DATE) as first_date, CAST(OBDate as DATE) as second_date, Purpose as particulars",
-            'WFH' => "EmpId, CAST(StartTime as DATE) as first_date, CAST(EndTime as DATE) as second_date, Reason as particulars",
-            'LTCONSIDERATION' => "EmpId, CAST(trdate as DATE) as first_date, CAST(trdate as DATE) as second_date, reason as particulars",
+            'LV' => $tables[$data?->Type] . ".EmpId, CAST(StartDate as DATE) as first_date, CAST(EndDate as DATE) as second_date, CONCAT(RTRIM(LeaveType), ' ', NoOfDays, ' | ', Reason) as particulars",
+            'OBT' => $tables[$data?->Type] . ".EmpId, CAST(DepDate as DATETIME) as first_date, CASE WHEN CAST(Edited as INT) = 0 THEN '' ELSE CAST(ArvDate as DATETIME) END AS second_date, CONCAT('OB ', EstNoDays, ' | ', Purpose) as particulars",
+            'OT' => $tables[$data?->Type] . ".EmpId, CAST(StartTime as DATETIME) as first_date, CAST(EndTime as DATETIME) as second_date, Purpose as particulars",
+            'UT' => $tables[$data?->Type] . ".EmpId, CAST(UtDate as DATE) as first_date, CAST(UtTime as DATETIME) as second_date, Reason as particulars",
+            'CRD' => $tables[$data?->Type] . ".EmpId, CAST(Date1 as DATE) as first_date, CAST(Date2 as DATE) as second_date, Reason as particulars",
+            'OBL' => $tables[$data?->Type] . ".EmpId, CAST(OBDate as DATE) as first_date, CAST(OBDate as DATE) as second_date, Purpose as particulars",
+            'WFH' => $tables[$data?->Type] . ".EmpId, CAST(StartTime as DATE) as first_date, CAST(EndTime as DATE) as second_date, Reason as particulars",
+            'LTCONSIDERATION' => $tables[$data?->Type] . ".EmpId, CAST(trdate as DATE) as first_date, CAST(trdate as DATE) as second_date, reason as particulars",
         ];
 
         $where_param = (array) [
@@ -319,33 +346,71 @@ class LVOBOTWFHCtrl extends Controller
             'LTCONSIDERATION' => "trdate",
         ];
 
-        $final_data = DB::connection('sqlsrv')
+        $query = DB::connection('sqlsrv')
             ->table($tables[$data?->Type])
-            ->selectRaw("RecordNo, DateFiled as date_filed," . $col_names[$data?->Type] . ",CONCAT(Approved1, ' | ', CAST(appr1date as DATE)) as first_approver, CONCAT(Approved2, ' | ', CAST(appr2date as DATE)) as second_approver, CONCAT(Approved3, ' | ', CAST(appr3date as DATE)) as third_approver, CONCAT(Approved4, ' | ', CAST(appr4date as DATE)) as fourth_approver, CONCAT(Approved5, ' | ', CAST(appr5date as DATE)) as fifth_approver, FinalStatus as status, COALESCE(is_deleted,0) as is_deleted")
-            ->where('EmpId', '=', $data?->Employee)
-            ->whereBetween(DB::raw('CAST(' . $where_param[$data?->Type] . ' as DATE)'), [date('Y-m-d', strtotime($data?->start_date)), date('Y-m-d', strtotime($data?->end_date))])
-            ->orderBy('DateFiled', 'asc')
-            ->get();
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', $tables[$data?->Type] . '.EmpId')
+            ->selectRaw("
+        CASE
+            WHEN '{$typeOfExtract}' = 'single'
+            THEN CAST(RecordNo AS VARCHAR(20))
+            ELSE RTRIM(tEmployee.Wname)
+        END as RecordNo,
+        DateFiled as date_filed,
+        {$col_names[$data?->Type]},
+        CONCAT(Approved1, ' | ', CAST(appr1date as DATE)) as first_approver,
+        CONCAT(Approved2, ' | ', CAST(appr2date as DATE)) as second_approver,
+        CONCAT(Approved3, ' | ', CAST(appr3date as DATE)) as third_approver,
+        CONCAT(Approved4, ' | ', CAST(appr4date as DATE)) as fourth_approver,
+        CONCAT(Approved5, ' | ', CAST(appr5date as DATE)) as fifth_approver,
+        FinalStatus as status,
+        COALESCE(is_deleted,0) as is_deleted
+    ")
+            ->whereBetween(
+                DB::raw('CAST(' . $where_param[$data?->Type] . ' as DATE)'),
+                [
+                    date('Y-m-d', strtotime($data?->start_date)),
+                    date('Y-m-d', strtotime($data?->end_date))
+                ]
+            )
+            ->orderBy('DateFiled', 'asc');
 
-        //check leave if emergency leave and if in el exemption
+        // ✅ Only apply whereIn if specific employees selected
+        if (!empty($employeeIds)) {
+            $query->whereIn($tables[$data?->Type] . '.EmpId', $employeeIds);
+        }
+
+        $final_data = $query->get();
+
         if ($data?->Type == 'LV') {
-            $division = trim($get_ee_details->Division);
 
-            foreach ($final_data as $key => &$value) {
+            foreach ($final_data as &$value) {
+
                 if (str_contains(trim($value->particulars), 'EL')) {
-                    //check ELExempt if the first_date is between the start and end date from el
-                    $first_date = new DateTime(str_replace([':AM', ':PM'], ['', ''], $value->first_date));
 
-                    $is_exempted = ELExempt::where('status', '=', 0)
-                        ->whereRaw('? between CAST(fromDate AS DATE) and CAST(toDate AS DATE)', [$first_date->format('Y-m-d')])
+                    $division = $get_ee_details[$value->EmpId]->Division ?? null;
+
+                    if (!$division) continue;
+
+                    $first_date = new DateTime(
+                        str_replace([':AM', ':PM'], ['', ''], $value->first_date)
+                    );
+
+                    $is_exempted = ELExempt::where('status', 0)
+                        ->whereRaw('? between CAST(fromDate AS DATE) and CAST(toDate AS DATE)', [
+                            $first_date->format('Y-m-d')
+                        ])
                         ->where(function ($query) use ($division) {
-                            $query->where('divisions', '=', $division)
-                                ->orWhere('divisions', '=', 'All');
+                            $query->where('divisions', $division)
+                                ->orWhere('divisions', 'All');
                         })
                         ->first();
 
-                    if (!empty($is_exempted)) {
-                        $value->particulars = str_replace('EL', '(EL) - Exempted (Paid)', $value->particulars);
+                    if ($is_exempted) {
+                        $value->particulars = str_replace(
+                            'EL',
+                            '(EL) - Exempted (Paid)',
+                            $value->particulars
+                        );
                     }
                 }
             }
