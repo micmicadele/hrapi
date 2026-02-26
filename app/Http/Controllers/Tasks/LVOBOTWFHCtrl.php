@@ -354,7 +354,8 @@ class LVOBOTWFHCtrl extends Controller
             WHEN '{$typeOfExtract}' = 'single'
             THEN CAST(RecordNo AS VARCHAR(20))
             ELSE RTRIM(tEmployee.Wname)
-        END as RecordNo,
+        END as Particulars,
+        RecordNo,
         DateFiled as date_filed,
         {$col_names[$data?->Type]},
         CONCAT(Approved1, ' | ', CAST(appr1date as DATE)) as first_approver,
