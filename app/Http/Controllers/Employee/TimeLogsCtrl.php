@@ -100,29 +100,65 @@ class TimeLogsCtrl extends Controller
 
         foreach ($all_summary as $val) {
 
-            $month = trim($val->month);
-            $year = $val->year;
+            if ($request->type == 'division') {
+                //get all employees of division
+                $employeeList = EmployeeInformation::select('EmpID')
+                    ->where('Division', '=', $request->particulars)
+                    ->orderBy('Wname', 'asc')
+                    ->get();
 
-            $month_int = date("m", strtotime($year . '-' . $month . '-01'));
+                foreach ($employeeList as $emps) {
 
-            $date_periods = $helper->dateRangeHandler($year, $month_int - 1);
+                    $month = trim($val->month_order);
+                    $year = $val->year;
 
-            $data = $this->finalizedDtr($request->particulars, $date_periods);
+                    $month_name = date("F", strtotime($year . '-' . ((int) $month - 1) . '-01'));
 
-            $head = $ee->getEmployeeInformation($request->particulars)->getData();
+                    $date_periods = $helper->dateRangeHandler($year, (int) $month - 1);
 
-            $head->month = $month;
-            $head->start_period = $date_periods->start_period;
-            $head->end_period = $date_periods->end_period;
-            //compute manager's attendance if == 1 and 2
-            $managers = null;
+                    $data = $this->finalizedDtr($emps->EmpID, $date_periods);
 
-            if ($head->LevelID <= 2) {
-                //
-                $managers = $this->computeManagersHours($data->dtr, $head);
+                    $head = $ee->getEmployeeInformation($emps->EmpID)->getData();
+
+                    $head->month = $month_name;
+                    $head->start_period = $date_periods->start_period;
+                    $head->end_period = $date_periods->end_period;
+                    //compute manager's attendance if == 1 and 2
+                    $managers = null;
+
+                    if ($head->LevelID <= 2) {
+                        //
+                        $managers = $this->computeManagersHours($data->dtr, $head);
+                    }
+
+                    array_push($final_array, ['head' => $head, 'body' => $data->dtr, 'time_schedules' => $data->time_id, 'remarks' => $data->remarks, 'manager' => $managers]);
+                }
+            } else {
+
+                $month = trim($val->month_order);
+                $year = $val->year;
+
+                $month_name = date("F", strtotime($year . '-' . ((int) $month - 1) . '-01'));
+
+                $date_periods = $helper->dateRangeHandler($year, (int) $month - 1);
+
+                $data = $this->finalizedDtr($request->particulars, $date_periods);
+
+                $head = $ee->getEmployeeInformation($request->particulars)->getData();
+
+                $head->month = $month_name;
+                $head->start_period = $date_periods->start_period;
+                $head->end_period = $date_periods->end_period;
+                //compute manager's attendance if == 1 and 2
+                $managers = null;
+
+                if ($head->LevelID <= 2) {
+                    //
+                    $managers = $this->computeManagersHours($data->dtr, $head);
+                }
+
+                array_push($final_array, ['head' => $head, 'body' => $data->dtr, 'time_schedules' => $data->time_id, 'remarks' => $data->remarks, 'manager' => $managers]);
             }
-
-            array_push($final_array, ['head' => $head, 'body' => $data->dtr, 'time_schedules' => $data->time_id, 'remarks' => $data->remarks, 'manager' => $managers]);
         }
 
         if ($request->typeOfDoc == 'print') {
@@ -243,29 +279,65 @@ class TimeLogsCtrl extends Controller
 
         foreach ($all_summary as $val) {
 
-            $month = trim($val->month_order);
-            $year = $val->year;
+            if ($request->type == 'division') {
+                //get all employees of division
+                $employeeList = EmployeeInformation::select('EmpID')
+                    ->where('Division', '=', $request->particulars)
+                    ->orderBy('Wname', 'asc')
+                    ->get();
 
-            $month_name = date("F", strtotime($year . '-' . ((int) $month - 1) . '-01'));
+                foreach ($employeeList as $emps) {
 
-            $date_periods = $helper->dateRangeHandler($year, (int) $month - 1);
+                    $month = trim($val->month_order);
+                    $year = $val->year;
 
-            $data = $this->finalizedDtr($request->particulars, $date_periods);
+                    $month_name = date("F", strtotime($year . '-' . ((int) $month - 1) . '-01'));
 
-            $head = $ee->getEmployeeInformation($request->particulars)->getData();
+                    $date_periods = $helper->dateRangeHandler($year, (int) $month - 1);
 
-            $head->month = $month_name;
-            $head->start_period = $date_periods->start_period;
-            $head->end_period = $date_periods->end_period;
-            //compute manager's attendance if == 1 and 2
-            $managers = null;
+                    $data = $this->finalizedDtr($emps->EmpID, $date_periods);
 
-            if ($head->LevelID <= 2) {
-                //
-                $managers = $this->computeManagersHours($data->dtr, $head);
+                    $head = $ee->getEmployeeInformation($emps->EmpID)->getData();
+
+                    $head->month = $month_name;
+                    $head->start_period = $date_periods->start_period;
+                    $head->end_period = $date_periods->end_period;
+                    //compute manager's attendance if == 1 and 2
+                    $managers = null;
+
+                    if ($head->LevelID <= 2) {
+                        //
+                        $managers = $this->computeManagersHours($data->dtr, $head);
+                    }
+
+                    array_push($final_array, ['head' => $head, 'body' => $data->dtr, 'time_schedules' => $data->time_id, 'remarks' => $data->remarks, 'manager' => $managers]);
+                }
+            } else {
+
+                $month = trim($val->month_order);
+                $year = $val->year;
+
+                $month_name = date("F", strtotime($year . '-' . ((int) $month - 1) . '-01'));
+
+                $date_periods = $helper->dateRangeHandler($year, (int) $month - 1);
+
+                $data = $this->finalizedDtr($request->particulars, $date_periods);
+
+                $head = $ee->getEmployeeInformation($request->particulars)->getData();
+
+                $head->month = $month_name;
+                $head->start_period = $date_periods->start_period;
+                $head->end_period = $date_periods->end_period;
+                //compute manager's attendance if == 1 and 2
+                $managers = null;
+
+                if ($head->LevelID <= 2) {
+                    //
+                    $managers = $this->computeManagersHours($data->dtr, $head);
+                }
+
+                array_push($final_array, ['head' => $head, 'body' => $data->dtr, 'time_schedules' => $data->time_id, 'remarks' => $data->remarks, 'manager' => $managers]);
             }
-
-            array_push($final_array, ['head' => $head, 'body' => $data->dtr, 'time_schedules' => $data->time_id, 'remarks' => $data->remarks, 'manager' => $managers]);
         }
 
         if (count($final_array) == 0) {
