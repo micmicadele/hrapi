@@ -21,6 +21,7 @@ use App\Models\PayrollExtraction\SMAdjustment;
 use App\Models\PayrollExtraction\SMPayMaster;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\PayrollExtraction\tEmployee;
+use Carbon\Carbon;
 use DateTime;
 use Exception;
 use Illuminate\Database\Eloquent\Model;
@@ -1162,6 +1163,119 @@ class HelpersCtrl extends Controller
                 }
 
                 $final[] = $data_array;
+            }
+
+            return response()->json(['data' => $data_from_excel, 'final' => $final]);
+        }
+    }
+
+    public function uploadLogs(Request $request)
+    {
+        $helper = new HelpersCtrl();
+
+        $validator = Validator::make($request->all(), [
+            'file' => 'required|mimes:xlsx,xls,csv',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $data_from_excel = $helper->extractExcel($request)->getData();
+
+        $requiredHeaders = [
+            'empid',
+            'transactiontime',
+        ];
+
+        // Check if data is an array and has at least one row
+        if (!empty($data_from_excel)) {
+            // Assume the first row contains the headers
+            if (is_array($data_from_excel[0])) {
+                // If the first row is an array
+                $headers = array_keys($data_from_excel[0]);
+            } elseif (is_object($data_from_excel[0])) {
+                // If the first row is an object
+                $headers = array_keys(get_object_vars($data_from_excel[0]));
+            } else {
+                // Handle invalid or empty data
+                return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+            }
+
+            // Check if all required headers are present
+            $missingHeaders = array_diff($requiredHeaders, $headers);
+
+            if (!empty($missingHeaders)) {
+                // Handle missing headers
+                return response()->json([
+                    'message' => 'Missing required headers: ' . implode(', ', $missingHeaders),
+                ], 400);
+            }
+
+            $grouped = [];
+
+            foreach ($data_from_excel as $row) {
+                $empid = is_array($row) ? $row['empid'] : $row->empid;
+                $transactiontime = is_array($row) ? $row['transactiontime'] : $row->transactiontime;
+
+                if (!$empid || !$transactiontime) {
+                    continue;
+                }
+
+                $datetime = Carbon::parse($transactiontime);
+                $date = $datetime->toDateString();
+
+                $grouped[$empid][$date][] = $datetime;
+            }
+
+            // ===============================
+            // PROCESS EACH EMPLOYEE PER DAY
+            // ===============================
+            $final = [];
+
+            foreach ($grouped as $empid => $dates) {
+                foreach ($dates as $date => $logs) {
+
+                    // Sort logs ascending
+                    usort($logs, function ($a, $b) {
+                        return $a->timestamp <=> $b->timestamp;
+                    });
+
+                    // Remove logs less than 10 minutes apart
+                    $filteredLogs = [];
+                    $lastLog = null;
+
+                    foreach ($logs as $log) {
+                        if (!$lastLog || $log->diffInMinutes($lastLog) >= 10) {
+                            $filteredLogs[] = $log;
+                            $lastLog = $log;
+                        }
+                    }
+
+                    // Prepare record structure
+                    $record = [
+                        'empid' => $empid,
+                        'date' => $date,
+                        'in1' => null,
+                        'out1' => null,
+                        'in2' => null,
+                        'out2' => null,
+                    ];
+
+                    // Assign sequentially
+                    foreach ($filteredLogs as $index => $log) {
+
+                        if ($index == 0) $record['in1'] = $log->format('H:i:s');
+                        if ($index == 1) $record['out1'] = $log->format('H:i:s');
+                        if ($index == 2) $record['in2'] = $log->format('H:i:s');
+                        if ($index == 3) $record['out2'] = $log->format('H:i:s');
+
+                        // Ignore logs beyond 4
+                        if ($index >= 3) break;
+                    }
+
+                    $final[] = $record;
+                }
             }
 
             return response()->json(['data' => $data_from_excel, 'final' => $final]);
