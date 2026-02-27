@@ -712,42 +712,42 @@ class ManagersAttendanceCtrl extends Controller
 
                 $helpers->saveTransactionHistory($data);
 
-                $existing_data = ManagerAttendanceSummary::select(
-                    'empid',
-                    'wname',
-                    'pay_freq',
-                    DB::raw("'" . $dtrPeriod->start_period . ' to ' . $dtrPeriod->end_period . "'" . ' as period'),
-                    DB::raw("'" . trim($emp->Division) . "'" . "as Division"),
-                    'pay_year',
-                    'pay_month',
-                    'total_days_of_month',
-                    'total_rendered_hours',
-                    'required_rendered_hours',
-                    'lost_hours',
-                    'excess_hours',
-                    'awop',
-                    'el',
-                    'vl',
-                    'sl',
-                    'bl',
-                    'pl',
-                    'ml',
-                    'ob',
-                    'wfh',
-                    "hol",
-                    "rd",
-                )
-                    ->where('pay_month', '=', $pay_month_name)
-                    ->where('empid', '=', $request->EmpID)
-                    ->where('pay_year', '=', $pay_year)
-                    ->first();
+                // $existing_data = ManagerAttendanceSummary::select(
+                //     'empid',
+                //     'wname',
+                //     'pay_freq',
+                //     DB::raw("'" . $dtrPeriod->start_period . ' to ' . $dtrPeriod->end_period . "'" . ' as period'),
+                //     DB::raw("'" . trim($emp->Division) . "'" . "as Division"),
+                //     'pay_year',
+                //     'pay_month',
+                //     'total_days_of_month',
+                //     'total_rendered_hours',
+                //     'required_rendered_hours',
+                //     'lost_hours',
+                //     'excess_hours',
+                //     'awop',
+                //     'el',
+                //     'vl',
+                //     'sl',
+                //     'bl',
+                //     'pl',
+                //     'ml',
+                //     'ob',
+                //     'wfh',
+                //     "hol",
+                //     "rd",
+                // )
+                //     ->where('pay_month', '=', $pay_month_name)
+                //     ->where('empid', '=', $request->EmpID)
+                //     ->where('pay_year', '=', $pay_year)
+                //     ->first();
 
-                if (!empty($existing_data)) {
-                    //if data already exists, push to array for final return then skip to the next month
-                    $attendance_array[] = $existing_data->toArray();
-                    $current_date->add($interval);
-                    continue;
-                }
+                // if (!empty($existing_data)) {
+                //     //if data already exists, push to array for final return then skip to the next month
+                //     $attendance_array[] = $existing_data->toArray();
+                //     $current_date->add($interval);
+                //     continue;
+                // }
 
                 //remove data
                 $this->deleteData($pay_month_name, $pay_year, $request->EmpID);
