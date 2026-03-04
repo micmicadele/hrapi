@@ -879,7 +879,8 @@ class ManagersAttendanceCtrl extends Controller
             }
 
             $rendered_hours = 0;
-            $full_day_minutes = ($employee_details->Division === 'Eternal Gardens - Head Office') ? 540 : 480;
+            // $full_day_minutes = ($employee_details->Division === 'Eternal Gardens - Head Office') ? 540 : 480;
+            $full_day_minutes = 540;
 
             $has_full_leave = in_array(1, [$value['sl'], $value['vl'], $value['el'], $value['ml'], $value['pl'], $value['bl']]);
 
