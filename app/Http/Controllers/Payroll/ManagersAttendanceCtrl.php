@@ -889,6 +889,25 @@ class ManagersAttendanceCtrl extends Controller
 
                 $time_in_obj = clone $filtered_logs[0];
 
+                // =====================================================
+                // STRICT 10AM RULE
+                // =====================================================
+                $half_day_absent = false;
+                $half_day_cutoff = new DateTime($trdate . ' 10:00:00');
+                $half_day_start  = new DateTime($trdate . ' 13:30:00'); // 1:30 PM start
+
+                if ($time_in_obj > $half_day_cutoff) {
+                    $half_day_absent = true;
+
+                    // Force rendering start at 1:30 PM
+                    if ($time_in_obj < $half_day_start) {
+                        $time_in_obj = clone $half_day_start;
+                    }
+
+                    // Tag 0.5 absent automatically
+                    $value['absent'] = 0.5;
+                }
+
                 if ($obArr && $obArr > $obDep) {
                     $time_out_obj =  clone end($filtered_logs) < $obArr ? $obArr : clone end($filtered_logs);
                 } else {
@@ -908,8 +927,10 @@ class ManagersAttendanceCtrl extends Controller
                 $rendered_hours = ($interval->format('%h') * 60) + $interval->format('%i');
 
                 // SUBTRACT LUNCH FOR FULL DAY
-                $rendered_hours -= 60;
-                if ($rendered_hours < 0) $rendered_hours = 0;
+                if ($rendered_hours > 0 && $value['ob'] < 1) {
+                    $rendered_hours -= 60;
+                    if ($rendered_hours < 0) $rendered_hours = 0;
+                }
 
                 $in = clone $time_in_obj;
                 $out = clone $time_out_obj;
@@ -968,6 +989,11 @@ class ManagersAttendanceCtrl extends Controller
                 $required_hours = $full_day_minutes;
             }
 
+            // If half day absent → required is half
+            if (!empty($value['absent']) && $value['absent'] == 0.5) {
+                $required_hours = $full_day_minutes / 2;
+            }
+
             // full leave override
             if ($has_full_leave) {
                 $rendered_hours = $full_day_minutes;
@@ -975,9 +1001,12 @@ class ManagersAttendanceCtrl extends Controller
             }
 
             // LOST / EXCESS
+
             if ($required_hours > $rendered_hours) {
+
                 $lost_hours = $required_hours - $rendered_hours;
             } else {
+
                 $lost_hours = 0;
             }
 
