@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Timekeeper\DataFetchCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Employee\TemporaryBranchAssignment;
 use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\PayrollExtraction\BusinessTrip;
 use App\Models\PayrollExtraction\DTRFinal;
@@ -882,7 +883,21 @@ class ManagersAttendanceCtrl extends Controller
             }
 
             $rendered_hours = 0;
-            $full_day_minutes = ($employee_details->Division === 'Eternal Gardens - Head Office') ? 540 : 480;
+
+            $division = $employee_details->Division;
+
+            $tempo = TemporaryBranchAssignment::where('EmpID', $employee_details->EmpID)
+                ->where(function ($query) use ($trdate) {
+                    $query->whereNull('To')
+                        ->orWhere('To', '>=', $trdate);
+                })
+                ->first();
+
+            if (!empty($tempo)) {
+                $division = $tempo->Division;
+            }
+
+            $full_day_minutes = ($division === 'Eternal Gardens - Head Office') ? 540 : 480;
 
             $has_full_leave = in_array(1, [$value['sl'], $value['vl'], $value['el'], $value['ml'], $value['pl'], $value['bl']]);
 
