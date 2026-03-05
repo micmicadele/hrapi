@@ -68,6 +68,7 @@ use App\Http\Controllers\Timekeeper\UtilityCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Http\Controllers\Library\EarlyDismissalController;
 use App\Http\Controllers\Payroll\ProRateComputationCtrl;
+use App\Http\Controllers\Reports\HealthDeclarationCtrl;
 use App\Http\Controllers\Tasks\ELExemptController;
 use Illuminate\Support\Facades\Route;
 
@@ -367,6 +368,13 @@ Route::group(
         Route::get('/best-in-attendance/{quarter}/{year}/{brcode}/{UserID}', [AwardsCtrl::class, 'extractBestInAttendance']);
         Route::get('/service-year-awardees/{year}/{UserID}', [AwardsCtrl::class, 'getServiceYearAwardees']);
         Route::get('/birthday-celebrants/{month}/{UserID}', [AwardsCtrl::class, 'getBirthdayCelebrants']);
+    }
+);
+
+Route::group(
+    ['prefix' => 'reports/health-declaration'],
+    function () {
+        Route::post('/extract', [HealthDeclarationCtrl::class, 'fetchData']);
     }
 );
 

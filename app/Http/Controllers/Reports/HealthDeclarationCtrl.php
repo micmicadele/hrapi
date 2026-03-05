@@ -17,10 +17,10 @@ class HealthDeclarationCtrl extends Controller
             "tEmployee.Wname, tEmployee.EmpID, tbl_ecq_hd_form.Temperature, tbl_ecq_hd_form.Travel, tbl_ecq_hd_form.Exposed, tbl_ecq_hd_form.Cough, tbl_ecq_hd_form.Colds, tbl_ecq_hd_form.SoreThroat, tbl_ecq_hd_form.ShortnessofBreath, tbl_ecq_hd_form.Diarrhea, tbl_ecq_hd_form.LossofSmell, tbl_ecq_hd_form.LossofTaste, tbl_ecq_hd_form.Chills"
         )
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tbl_ecq_hd_form.Empid')
-            ->whereBetween(DB::raw('CAST(tbl_ecq_hd_form.TrDate as date)'), [$request->dateFrom, $request->dateTo]);
+            ->where(DB::raw('CAST(tbl_ecq_hd_form.TrDate as date)'), $request->dateFrom);
 
-        if ($request->division) {
-            $query->where('tEmployee.Division', '=', $request->division);
+        if ($request->Branches) {
+            $query->where('tEmployee.Division', '=', $request->Branches);
         }
 
         if ($request->type == 'alarming') {
@@ -41,8 +41,8 @@ class HealthDeclarationCtrl extends Controller
 
             $query = tEmployee::select('tEmployee.Wname', 'tEmployee.Positn');
 
-            if ($request->division) {
-                $query->where('tEmployee.Division', $request->division);
+            if ($request->Branches) {
+                $query->where('tEmployee.Division', $request->Branches);
             }
 
             $query->whereNotIn('tEmployee.EmpID', $submittedEmpIds);

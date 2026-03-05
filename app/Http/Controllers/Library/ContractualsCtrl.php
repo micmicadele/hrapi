@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Library;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\Contractuals;
 use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\Tasks\TimeLogsNitGen;
@@ -160,12 +162,12 @@ class ContractualsCtrl extends Controller
         $validator = Validator::make(
             $request->all(),
             [
-                'empid' => ['required', 'string'],
+                'Employee' => ['required', 'string'],
                 'dateFrom' => ['required'],
                 'dateTo' => ['required'],
             ],
-            [
-                'empid.required' => 'Please indicate employee!',
+            messages: [
+                'Employee.required' => 'Please indicate employee!',
                 'dateFrom.required' => 'Please indicate complete date period!',
                 'dateTo.required' => 'Please indicate complete date period!',
             ]
@@ -177,7 +179,7 @@ class ContractualsCtrl extends Controller
 
         try {
 
-            $contractuals = Contractuals::find($request->empid);
+            $contractuals = Contractuals::find($request->Employee);
 
             if (empty($contractuals)) {
                 return response()->json(['message' => 'Employee not found, please try again!'], 400);
@@ -186,11 +188,11 @@ class ContractualsCtrl extends Controller
             if ($contractuals->type == 'sec') {
                 $query = TimeLogsNitGen::select('TransactionTime')
                     ->whereBetween(DB::raw('CAST(TransactionTime as date'), [$request->dateFrom, $request->dateTo])
-                    ->where('userid', '=', $request->empid)
+                    ->where('userid', '=', $request->Employee)
                     ->orderBy('TransactionTime');
             } else {
                 $query = TDTRBranch::selectRaw('trdate, in1, out1, in2, out2, in1brcode, out1brcode, in2brcode, out2brcode')
-                    ->where('empid', '=', $request->empid)
+                    ->where('empid', '=', $request->Employee)
                     ->whereBetween(DB::raw('CAST(trdate as date'), [$request->dateFrom, $request->dateTo])
                     ->orderBy('trdate');
             }
@@ -201,9 +203,16 @@ class ContractualsCtrl extends Controller
                 return response()->json(['message' => 'No logs found, please try a different date period.'], 400);
             }
 
+            $signatories = [
+                'preparedBy' => $this->fetchSignatories($request->prepBy),
+                'checkedBy' => $this->fetchSignatories($request->checkedBy),
+                'approvedBy' => $this->fetchSignatories($request->approvedBy),
+            ];
+
             $pdf = Pdf::loadView('TimeKeeper.print_dtr_per_emp_' . $contractuals->type, [
                 'head' => $contractuals,
                 'data' => $logs,
+                'signatories' => $signatories,
             ])->setPaper('legal', 'portrait');
 
             return $pdf->stream("DTR_" . $request->empid . "_" . $request->dateFrom . "_" . $request->dateTo . ".pdf");
@@ -211,5 +220,14 @@ class ContractualsCtrl extends Controller
             return response()->json(['message' => $ex->getMessage()], 400);
             // Note any method of class PDOException can be called on $ex.
         }
+    }
+
+    private function fetchSignatories($empid)
+    {
+        $data = EmployeeInformation::selectRaw("RTRIM(Wname) as EmpName, RTRIM(Positn) as Position")
+            ->where('EmpID', $empid)
+            ->first();
+
+        return empty($data) ? (object) ['EmpName' => '', 'Position' => ''] : $data;
     }
 }
