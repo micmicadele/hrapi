@@ -871,6 +871,9 @@ class ManagersAttendanceCtrl extends Controller
             ];
             $filtered_logs = array_values(array_filter($logs));
 
+            $inToPresent = count($filtered_logs) > 0 ? min($filtered_logs) : null;
+            $outToPresent = count($filtered_logs) > 0 ? max($filtered_logs) : null;
+
             // OB
             $obDep = $obArr = null;
             if (!empty($official_business_trip)) {
@@ -896,7 +899,7 @@ class ManagersAttendanceCtrl extends Controller
                 $half_day_cutoff = new DateTime($trdate . ' 10:00:00');
                 $half_day_start  = new DateTime($trdate . ' 13:30:00'); // 1:30 PM start
 
-                if ($time_in_obj > $half_day_cutoff) {
+                if ($time_in_obj > $half_day_cutoff && empty($ob_time1) && $value['ob'] == 0) {
                     $half_day_absent = true;
 
                     // Force rendering start at 1:30 PM
@@ -944,12 +947,13 @@ class ManagersAttendanceCtrl extends Controller
                     $start_times = [$in];
                     $end_times = [$out];
 
-                    // if ($ob_time1 > $in) $start_times[] = $ob_time1;
-                    // if ($ob_time2 > $out) $end_times[] = $ob_time2;
-
                     if ($value['ob'] >= 1) {
                         $rendered_hours = $full_day_minutes;
                     } else {
+
+                        if ($ob_time1 > $in) $start_times[] = $ob_time1;
+                        if ($ob_time2 > $out) $end_times[] = $ob_time2;
+
                         $start = min(array_filter($start_times));
                         $end   = max(array_filter($end_times));
 
@@ -1041,8 +1045,8 @@ class ManagersAttendanceCtrl extends Controller
 
             $final_array[] = [
                 'trdate' => $value['trdate'],
-                'in1' => $time_in_obj && $value['ob'] < 1 ? $time_in_obj->format('Y-m-d H:i:s') : null,
-                'out1' => $time_out_obj && $value['ob'] < 1 ? $time_out_obj->format('Y-m-d H:i:s') : null,
+                'in1' => $inToPresent ? $inToPresent->format('Y-m-d H:i:s') : null,
+                'out1' => $outToPresent && ($outToPresent != $inToPresent) ? $outToPresent->format('Y-m-d H:i:s') : null,
                 'rendered_hours' => $rendered_hours,
                 'required_hours' => $required_hours,
                 'lost_hours' => $lost_hours,
