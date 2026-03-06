@@ -7,6 +7,7 @@ use App\Http\Controllers\Timekeeper\DataFetchCtrl;
 use App\Http\Controllers\Timekeeper\FaceRecogCtrl;
 use App\Http\Controllers\Timekeeper\ManagersLogsEncodingCtrl;
 use App\Http\Controllers\Timekeeper\UtilityCtrl;
+use App\Http\Controllers\Utilities\HelpersCtrl;
 use Illuminate\Support\Facades\Route;
 
 Route::group(
@@ -65,9 +66,10 @@ Route::group(
             function () {
                 Route::get('/calculate/{employee_id}/{month}/{year}/{UserID}', [ComputationCtrl::class, 'processDTR']);
                 Route::get('/getTotalEL/{employee_id}/{start_date}/{Division}', [DataFetchCtrl::class, 'getTotalEL']);
-                Route::post('/check-unextracted-dtr', [ComputationCtrl::class, 'checkUnextracted']);
-                Route::post('/finalize-dtr', [ComputationCtrl::class, 'finalizeData']);
                 Route::post('/arrange-dtr/{employee_id}/{start_period}/{end_period}', [UtilityCtrl::class, 'arrangeLogs']);
+                Route::post('/check-unextracted-dtr', [ComputationCtrl::class, 'checkUnextracted']);
+                Route::post('/upload-dtr-excel', [HelpersCtrl::class, 'uploadLogs']);
+                Route::post('/finalize-dtr', [ComputationCtrl::class, 'finalizeData']);
             }
         );
 

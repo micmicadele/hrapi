@@ -39,24 +39,24 @@
         }
 
         .name {
-            font-size: 13px;
+            font-size: 11px;
             color: #333;
         }
 
         .name1 {
-            font-size: 12px;
+            font-size: 10px;
             color: #333;
         }
 
         .name2 {
-            font-size: 11px;
+            font-size: 9px;
             color: #333;
         }
 
         .chip {
             padding: 0 12px;
-            font-size: 12px;
-            line-height: 12px;
+            font-size: 11px;
+            line-height: 11px;
             border-radius: 16px;
             background-color: #03b6fc;
             color: black;
@@ -74,8 +74,8 @@
         /* FOR MEDIUM ARRAY DATA */
         .chip1 {
             padding: 0 12px;
-            font-size: 9.5px;
-            line-height: 12px;
+            font-size: 9px;
+            line-height: 10px;
             border-radius: 16px;
             background-color: #03b6fc;
             color: black;
@@ -96,7 +96,7 @@
             padding: 0 12px;
             width: 90%;
             font-size: 7px;
-            line-height: 12px;
+            line-height: 10px;
             border-radius: 16px;
             background-color: #03b6fc;
             color: black;

@@ -13,6 +13,7 @@ use App\Models\Libraries\Position;
 use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\tEmployee;
 use App\Models\PayrollExtraction\ZXBSAmt;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -376,7 +377,7 @@ class EmployeeInformationCtrl extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $EmpID)
+    public function show(string $EmpID, string $HrID)
     {
         $utilities = new HelpersCtrl();
 
@@ -396,7 +397,11 @@ class EmployeeInformationCtrl extends Controller
             ->orderBy('id', 'desc')
             ->first();
 
-        if ($primary_data->LevelID <= 2) {
+        $hrDetails = EmployeeInformation::select('LevelID')
+            ->where('EmpID', '=', $HrID)
+            ->first();
+
+        if (($hrDetails?->LevelID) > $primary_data->LevelID) {
             $primary_data->BSAmt = 0;
         }
 
@@ -773,5 +778,166 @@ class EmployeeInformationCtrl extends Controller
             // Handle empty or invalid data
             return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
         }
+    }
+
+    public function extractEmployeeInformation(Request $request)
+    {
+        //userInfo
+        $helper = new HelpersCtrl();
+
+        $user = EmployeeInformation::select('LevelID')
+            ->where('EmpID', $request->UserID)
+            ->first();
+
+        if (empty($user)) {
+            return response()->json([
+                'message' => 'You are not authorized, please re-login and try again.'
+            ], 400);
+        }
+
+        $userLevel = $user->LevelID;
+
+        if (count($request->columns) == 0) {
+            return response()->json([
+                'message' => 'Please select atleast 1 data to extract.'
+            ], 400);
+        }
+
+        $columns = '';
+
+        $columns .= implode(',', $request->columns);
+
+        // with salary
+        if ($request->includeSalary) {
+            if ($columns != '') {
+                $columns .= ',';
+            }
+
+            $columns .= "
+        CASE
+            WHEN tEmployee.LevelID >= {$userLevel}
+            THEN COALESCE(ZXBSAmt.BSAmt,0)
+            ELSE 0
+        END as Salary
+    ";
+        }
+
+
+        //update
+        if ($request->includeAge || $request->includeYears) {
+            $employees = EmployeeInformation::selectRaw('EmpID, CAST(dHired as date) as dHired, CAST(DOB as date) as dBirth')
+                ->orderBy('wname', 'asc')
+                ->get();
+
+            foreach ($employees as $employee) {
+
+                if (!$employee?->dHired || !$employee?->dBirth) {
+                    continue;
+                }
+
+                $today = date('Y-m-d');
+                $hireDate = date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $employee->dHired)));
+                $dBirth = date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $employee->dBirth)));
+
+                $age = $helper->getInfoBetweenDate($dBirth, $today);
+                $length = $helper->getInfoBetweenDate($hireDate, $today);
+
+                EmployeeInformation::where('EmpID', '=', $employee->EmpID)
+                    ->update(['age' => $age->y, 'taon' => $length->y . ' year(s)' . ' and ' . $length->m . ' month(s)']);
+            }
+        }
+
+        //with age
+        if ($request->includeAge) {
+
+            if ($columns != '') {
+                $columns .= ',';
+            }
+
+            $columns .= 'tEmployee.age';
+        }
+
+        //with taon in service
+        if ($request->includeYears) {
+
+            if ($columns != '') {
+                $columns .= ',';
+            }
+
+            $columns .= 'tEmployee.taon as LengthOfService';
+        }
+
+        $query = EmployeeInformation::selectRaw($columns)
+            ->leftJoin('ZXBSAmt', 'tEmployee.EmpID', '=', 'ZXBSAmt.EmpID');
+
+        //branch
+        if ($request->branch) {
+            $query->where('tEmployee.Division', $request->branch);
+        }
+
+        //payco
+        if ($request->company) {
+            $query->where('tEmployee.PayCo', $request->company);
+        }
+
+        //payfreq
+        if ($request->payfreq) {
+            $query->where('tEmployee.PayFreq', $request->payfreq);
+        }
+
+        //birthmonth
+        if ($request->birthmonth) {
+            $query->where(DB::raw('MONTH(tEmployee.DOB)'), (int) $request->birthmonth);
+        }
+
+        //gender
+        if ($request->gender) {
+            $query->where('tEmployee.Sex', $request->gender);
+        }
+
+        //levelid
+        if ($request->level && count($request->level) > 0) {
+            $query->whereIn('tEmployee.LevelID', $request->level);
+        }
+
+        // if active
+        if ($request->activeOnly) {
+            $query->where('tEmployee.eRem', 'Active');
+        }
+
+        // if with date hired
+        if ($request->dateFrom && $request->dateTo) {
+            $query->whereBetween(DB::raw('CAST(tEmployee.dHired as date)'), [$request->dateFrom, $request->dateTo]);
+        }
+
+        if ($request->dateFrom && !$request->dateTo) {
+            $query->where(DB::raw('CAST(tEmployee.dHired as date)'), '>', $request->dateFrom);
+        }
+
+        if (!$request->dateFrom && $request->dateTo) {
+            $query->where(DB::raw('CAST(tEmployee.dHired as date)'), '<', $request->dateTo);
+        }
+
+        // if with sorting
+        if ($request->sorting) {
+            foreach ($request->sorting as $sort) {
+                $query->orderBy($sort);
+            }
+        }
+
+        $data = $query->get();
+
+        //type of report if excel or pdf
+        if ($request->type == 'excel') {
+            return response()->json($data);
+        }
+
+        if ($request->type == 'print') {
+
+            $pdf = Pdf::loadView('InfoSheet.ExtractedInfo', ['data' => json_decode($data, true)])->setPaper('legal', 'landscape');
+            return $pdf->stream("EMPLOYEE_INFORMATION_" . date('Ymd_Hi') . ".pdf");
+        }
+
+        return response()->json(['message' => 'No Selected Type, No Data will be given, please select a type and try again'], 400);
     }
 }

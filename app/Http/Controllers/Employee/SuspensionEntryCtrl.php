@@ -130,7 +130,7 @@ class SuspensionEntryCtrl extends Controller
 
         try {
             if ($request->is_hr == false) {
-                $isCreated = SuspensionEntry::create($data);
+                $isCreated = SuspensionEntry::create($data + ['filedby' => $request->UserID]);
 
                 if ($isCreated) {
                     Notification::create([
@@ -149,7 +149,7 @@ class SuspensionEntryCtrl extends Controller
                 $data['FinalStatus'] = 1;
                 $data['forwardto'] = null;
 
-                SuspensionEntry::create($data);
+                SuspensionEntry::create($data + ['filedby' => $request->UserID]);
 
                 foreach ($request->SuspensionDates as $value) {
                     $sus = (array) [
@@ -265,23 +265,24 @@ class SuspensionEntryCtrl extends Controller
     {
         $data = SuspensionEntry::select(
             DB::raw('(SELECT RTRIM(lbBranch.Company) from tEmployee left join lbBranch on tEmployee.Division = lbBranch.BrLoc where tEmployee.EmpID = tLBT_SuspensionHist.EmpId) as Company'),
-            DB::raw('(SELECT RTRIM(Wname) from tEmployee where tEmployee.EmpID = tLBT_SuspensionHist.EmpId) as Employee'),
             DB::raw('(SELECT RTRIM(Wname) from tEmployee where tEmployee.EmpID = tLBT_SuspensionHist.forwardto) as Approver'),
             'tLBT_SuspensionHist.*',
             'tSuspension.remarks as encoded_remarks',
+            'tEmployee.Wname as Employee',
         )
             ->leftJoin('tSuspension', 'tSuspension.headuid', '=', 'tLBT_SuspensionHist.RecordNo')
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tLBT_SuspensionHist.EmpId')
             ->where('UniqueId', '=', $headuid)
             ->first();
 
-        $data->hr_encoded_empid = $data->Employee;
-
-        if (!empty($data) && !empty($data->encoded_remarks) && str_contains($data->encoded_remarks, 'Encoded by HR')) {
-            // Extract only HR EmpID from remarks
-            if (preg_match('/Encoded by HR with ID (\d+)/', $data->encoded_remarks, $matches)) {
-                $data->hr_encoded_empid = EmployeeInformation::where('EmpID', $matches[1])->first()?->Wname ?? "n/a";
-            }
+        if (empty($data?->filedby)) {
+            $data->filedby = "n/a";
+        } else {
+            $data->filedby = EmployeeInformation::select(DB::raw("CONCAT(Lname, ', ', Fname) as fullname"))
+                ->where('EmpID', $data?->filedby)
+                ->first()->fullname;
         }
+
 
         return response()->json($data);
     }
@@ -376,7 +377,7 @@ class SuspensionEntryCtrl extends Controller
                         ->update(['EmpID' => $approver]);
                 }
 
-                $sus_details->update(['FinalStatus' => $status, 'forwardto' => $next_approver[$approver]]);
+                $sus_details->update(['FinalStatus' => $status, 'forwardto' => $approver]);
             }
 
             return response()->json(['message' => 'Suspension Requests has been ' . $request->action]);

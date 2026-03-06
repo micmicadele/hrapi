@@ -12,6 +12,7 @@ use App\Models\Employee\ProRateSalary;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\OTDetails;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use DateTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Validator;
 
 class ProRateComputationCtrl extends Controller
 {
-    //
+    //å
     public function index(Request $request)
     {
         $validate = Validator::make($request->all(), [
@@ -285,8 +286,17 @@ class ProRateComputationCtrl extends Controller
             return response()->json(['message' => 'New salary must be greater than old salary.'], 422);
         }
 
-        if (strtotime($request->EffectiveDate) >= strtotime($request->CutoffDate)) {
+        $effectiveDate = Carbon::parse(str_replace([':AM', ':PM'], '', $request->EffectiveDate));
+        $cutoffDate = Carbon::parse(str_replace([':AM', ':PM'], '', $request->CutoffDate));
+
+        // Check if cutoff date is after effective date
+        if ($cutoffDate <= $effectiveDate) {
             return response()->json(['message' => 'Cutoff date must be after effective date.'], 422);
+        }
+
+        // Check if the difference is at least 1 month
+        if ($cutoffDate->diffInMonths($effectiveDate) < 1) {
+            return response()->json(['message' => 'Cutoff date must be at least 1 month after effective date.'], 422);
         }
 
         //save data

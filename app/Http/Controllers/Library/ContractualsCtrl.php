@@ -3,7 +3,12 @@
 namespace App\Http\Controllers\Library;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\Contractuals;
+use App\Models\PayrollExtraction\TDTRBranch;
+use App\Models\Tasks\TimeLogsNitGen;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -99,7 +104,7 @@ class ContractualsCtrl extends Controller
             }
 
             return response()->json($data);
-        } catch (\Illuminate\Database\QueryException $ex) {
+        } catch (QueryException $ex) {
             return response()->json(['message' => $ex->getMessage()], 400);
             // Note any method of class PDOException can be called on $ex.
         }
@@ -146,9 +151,83 @@ class ContractualsCtrl extends Controller
             ]);
 
             return response()->json(['message' => 'Employee has been tagged as inactive.']);
-        } catch (\Illuminate\Database\QueryException $ex) {
+        } catch (QueryException $ex) {
             return response()->json(['message' => $ex->getMessage()], 400);
             // Note any method of class PDOException can be called on $ex.
         }
+    }
+
+    public function fetchLogs(Request $request)
+    {
+        $validator = Validator::make(
+            $request->all(),
+            [
+                'Employee' => ['required', 'string'],
+                'dateFrom' => ['required'],
+                'dateTo' => ['required'],
+            ],
+            messages: [
+                'Employee.required' => 'Please indicate employee!',
+                'dateFrom.required' => 'Please indicate complete date period!',
+                'dateTo.required' => 'Please indicate complete date period!',
+            ]
+        );
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        try {
+
+            $contractuals = Contractuals::find($request->Employee);
+
+            if (empty($contractuals)) {
+                return response()->json(['message' => 'Employee not found, please try again!'], 400);
+            }
+
+            if ($contractuals->type == 'sec') {
+                $query = TimeLogsNitGen::select('TransactionTime')
+                    ->whereBetween(DB::raw('CAST(TransactionTime as date'), [$request->dateFrom, $request->dateTo])
+                    ->where('userid', '=', $request->Employee)
+                    ->orderBy('TransactionTime');
+            } else {
+                $query = TDTRBranch::selectRaw('trdate, in1, out1, in2, out2, in1brcode, out1brcode, in2brcode, out2brcode')
+                    ->where('empid', '=', $request->Employee)
+                    ->whereBetween(DB::raw('CAST(trdate as date'), [$request->dateFrom, $request->dateTo])
+                    ->orderBy('trdate');
+            }
+
+            $logs = $query->get();
+
+            if (count($logs) == 0) {
+                return response()->json(['message' => 'No logs found, please try a different date period.'], 400);
+            }
+
+            $signatories = [
+                'preparedBy' => $this->fetchSignatories($request->prepBy),
+                'checkedBy' => $this->fetchSignatories($request->checkedBy),
+                'approvedBy' => $this->fetchSignatories($request->approvedBy),
+            ];
+
+            $pdf = Pdf::loadView('TimeKeeper.print_dtr_per_emp_' . $contractuals->type, [
+                'head' => $contractuals,
+                'data' => $logs,
+                'signatories' => $signatories,
+            ])->setPaper('legal', 'portrait');
+
+            return $pdf->stream("DTR_" . $request->empid . "_" . $request->dateFrom . "_" . $request->dateTo . ".pdf");
+        } catch (QueryException $ex) {
+            return response()->json(['message' => $ex->getMessage()], 400);
+            // Note any method of class PDOException can be called on $ex.
+        }
+    }
+
+    private function fetchSignatories($empid)
+    {
+        $data = EmployeeInformation::selectRaw("RTRIM(Wname) as EmpName, RTRIM(Positn) as Position")
+            ->where('EmpID', $empid)
+            ->first();
+
+        return empty($data) ? (object) ['EmpName' => '', 'Position' => ''] : $data;
     }
 }

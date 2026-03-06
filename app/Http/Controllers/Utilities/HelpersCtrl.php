@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Utilities;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EmployeeViolations;
+use App\Models\Employee\LeaveHistHist;
 use App\Models\Libraries\LBUsers;
 use App\Models\Libraries\LeaveHistory;
 use App\Models\Other\HistoryTracker;
@@ -20,6 +21,7 @@ use App\Models\PayrollExtraction\SMAdjustment;
 use App\Models\PayrollExtraction\SMPayMaster;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\PayrollExtraction\tEmployee;
+use Carbon\Carbon;
 use DateTime;
 use Exception;
 use Illuminate\Database\Eloquent\Model;
@@ -1067,9 +1069,9 @@ class HelpersCtrl extends Controller
         $data_from_excel = $helper->extractExcel($request)->getData();
 
         $requiredHeaders = [
-            'Empid',
-            'Vlbalance',
-            'Slbalance'
+            'empid',
+            'vlbalance',
+            'slbalance'
         ];
 
         // Check if data is an array and has at least one row
@@ -1099,33 +1101,181 @@ class HelpersCtrl extends Controller
             $final = [];
 
             foreach ($data_from_excel as $data) {
-                $EmpID = is_array($data) ? $data['Empid'] : $data->Empid;
+                $EmpID = is_array($data) ? $data['empid'] : $data->empid;
 
-                $slbalance = is_array($data) ? $data['Slbalance'] : $data->Slbalance;
-                $vlbalance = is_array($data) ? $data['Vlbalance'] : $data->Vlbalance;
-
-                $existing = LeaveHistory::select('vlearned', 'slearned')
-                    ->where('empid', '=', $EmpID)
-                    ->first();
-
-                if (empty($existing)) {
-                    continue;
-                }
-
-                $usedSL = (float) $existing?->slearned - (float) $slbalance;
-                $usedVL = (float) $existing?->vlbalance - (float) $vlbalance;
+                $slbalance = is_array($data) ? $data['slbalance'] : $data->slbalance;
+                $vlbalance = is_array($data) ? $data['vlbalance'] : $data->vlbalance;
 
                 $data_array = [
                     'empid' => $EmpID,
-                    'vlused' => $usedVL,
+                    'vlused' => 0,
+                    'vlearned' => $vlbalance,
                     'vlbalance' => $vlbalance,
-                    'slused' => $usedSL,
+                    'slearned' => $slbalance,
+                    'slused' => 0,
                     'slbalance' => $slbalance,
+                    'nyear' => 2026,
+                    'remarks' => 'Temporary Credits 2026'
                 ];
+
+                $existing = LeaveHistory::select(
+                    'vlbalance',
+                    'vlused',
+                    'vlearned',
+                    'slearned',
+                    'slused',
+                    'slbalance',
+                    'empid',
+                    'nyear',
+                    'remarks'
+                )
+                    ->where('empid', $EmpID)
+                    ->where('nyear', 2025)
+                    ->first();
 
                 LeaveHistory::where('empid', '=', $EmpID)->update($data_array);
 
+                if ($existing) {
+
+                    $is_in_hist = LeaveHistHist::select('empid')
+                        ->where('empid', '=', $EmpID)
+                        ->where('nyear', '=', 2025)
+                        ->first();
+
+                    if (!empty($is_in_hist)) {
+                        continue;
+                    }
+
+                    LeaveHistHist::create([
+                        'vlbalance' => $existing->vlbalance,
+                        'vlused' => $existing->vlused,
+                        'vlearned' => $existing->vlearned,
+                        'slearned' => $existing->slearned,
+                        'slused' => $existing->slused,
+                        'slbalance' => $existing->slbalance,
+                        'empid' => $existing->empid,
+                        'nyear' => $existing->nyear,
+                    ]);
+
+                    LeaveHistory::where('empid', '=', $EmpID)
+                        ->where('nyear', '2025')
+                        ->delete();
+                }
+
                 $final[] = $data_array;
+            }
+
+            return response()->json(['data' => $data_from_excel, 'final' => $final]);
+        }
+    }
+
+    public function uploadLogs(Request $request)
+    {
+        $helper = new HelpersCtrl();
+
+        $validator = Validator::make($request->all(), [
+            'file' => 'required|mimes:xlsx,xls,csv',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $data_from_excel = $helper->extractExcel($request)->getData();
+
+        $requiredHeaders = [
+            'empid',
+            'transactiontime',
+        ];
+
+        // Check if data is an array and has at least one row
+        if (!empty($data_from_excel)) {
+            // Assume the first row contains the headers
+            if (is_array($data_from_excel[0])) {
+                // If the first row is an array
+                $headers = array_keys($data_from_excel[0]);
+            } elseif (is_object($data_from_excel[0])) {
+                // If the first row is an object
+                $headers = array_keys(get_object_vars($data_from_excel[0]));
+            } else {
+                // Handle invalid or empty data
+                return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+            }
+
+            // Check if all required headers are present
+            $missingHeaders = array_diff($requiredHeaders, $headers);
+
+            if (!empty($missingHeaders)) {
+                // Handle missing headers
+                return response()->json([
+                    'message' => 'Missing required headers: ' . implode(', ', $missingHeaders),
+                ], 400);
+            }
+
+            $grouped = [];
+
+            foreach ($data_from_excel as $row) {
+                $empid = is_array($row) ? $row['empid'] : $row->empid;
+                $transactiontime = is_array($row) ? $row['transactiontime'] : $row->transactiontime;
+
+                if (!$empid || !$transactiontime) {
+                    continue;
+                }
+
+                $datetime = Carbon::parse($transactiontime);
+                $date = $datetime->toDateString();
+
+                $grouped[$empid][$date][] = $datetime;
+            }
+
+            // ===============================
+            // PROCESS EACH EMPLOYEE PER DAY
+            // ===============================
+            $final = [];
+
+            foreach ($grouped as $empid => $dates) {
+                foreach ($dates as $date => $logs) {
+
+                    // Sort logs ascending
+                    usort($logs, function ($a, $b) {
+                        return $a->timestamp <=> $b->timestamp;
+                    });
+
+                    // Remove logs less than 10 minutes apart
+                    $filteredLogs = [];
+                    $lastLog = null;
+
+                    foreach ($logs as $log) {
+                        if (!$lastLog || $log->diffInMinutes($lastLog) >= 10) {
+                            $filteredLogs[] = $log;
+                            $lastLog = $log;
+                        }
+                    }
+
+                    // Prepare record structure
+                    $record = [
+                        'empid' => $empid,
+                        'date' => $date,
+                        'in1' => null,
+                        'out1' => null,
+                        'in2' => null,
+                        'out2' => null,
+                    ];
+
+                    // Assign sequentially
+                    foreach ($filteredLogs as $index => $log) {
+
+                        if ($index == 0) $record['in1'] = $log->format('H:i:s');
+                        if ($index == 1) $record['out1'] = $log->format('H:i:s');
+                        if ($index == 2) $record['in2'] = $log->format('H:i:s');
+                        if ($index == 3) $record['out2'] = $log->format('H:i:s');
+
+                        // Ignore logs beyond 4
+                        if ($index >= 3) break;
+                    }
+
+                    $final[] = $record;
+                }
             }
 
             return response()->json(['data' => $data_from_excel, 'final' => $final]);

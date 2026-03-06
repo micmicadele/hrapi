@@ -92,20 +92,22 @@
             <table width="100%" style="border: 1px solid black; margin-bottom:10px">
                 <tr>
                     <th width='28mm' height='15' style=" text-align:center; font-size:12px; ">
+                        #</th>
+                    <th width='28mm' height='15' style=" text-align:center; font-size:12px; ">
                         App Date</th>
-                    <th width='41mm' height='15' style=" text-align:center; font-size:12px; ">
+                    <th width='37mm' height='15' style=" text-align:center; font-size:12px; ">
                         From | To</th>
-                    <th width='43mm' height='15' style=" text-align:center; font-size:12px; ">
+                    <th width='39mm' height='15' style=" text-align:center; font-size:12px; ">
                         Particulars</th>
-                    <th width='25mm' height='15' style=" text-align:center; font-size:12px; ">
+                    <th width='21mm' height='15' style=" text-align:center; font-size:12px; ">
                         1st Appr</th>
-                    <th width='25mm' height='15' style=" text-align:center; font-size:12px; ">
+                    <th width='21mm' height='15' style=" text-align:center; font-size:12px; ">
                         2nd Appr</th>
-                    <th width='25mm' height='15' style=" text-align:center; font-size:12px; ">
+                    <th width='21mm' height='15' style=" text-align:center; font-size:12px; ">
                         3rd Appr</th>
-                    <th width='25mm' height='15' style=" text-align:center; font-size:12px; ">
+                    <th width='21mm' height='15' style=" text-align:center; font-size:12px; ">
                         4th Appr</th>
-                    <th width='25mm' height='15' style=" text-align:center; font-size:12px; ">
+                    <th width='21mm' height='15' style=" text-align:center; font-size:12px; ">
                         5th Appr</th>
                     <th width='15mm' height='15' style=" text-align:center; font-size:12px; ">
                         Status</th>
@@ -123,29 +125,33 @@
                 @foreach ($data as $details)
                     <tr>
                         <td width='28mm' height='15' style=" text-align:center; font-size:12px; ">
-                            {{ date('F d, Y', strtotime($details->date_filed)) }}
-                    
+                            {{ $details->Others }}
+
                         </td>
-                        <td width='41mm' height='15' style=" text-align:center; font-size:12px; ">
+                        <td width='28mm' height='15' style=" text-align:center; font-size:12px; ">
+                            {{ date('F d, Y', strtotime($details->date_filed)) }}
+
+                        </td>
+                        <td width='37mm' height='15' style=" text-align:center; font-size:12px; ">
                             {{ $details->first_date }} </br>
                             {{ $details->second_date == null ? '' : $details->second_date }}
                         </td>
-                        <td width='43mm' height='15' style=" text-align:left; font-size:12px; ">
+                        <td width='39mm' height='15' style=" text-align:left; font-size:12px; ">
                             {{ $details->particulars }}
                         </td>
-                        <td width='25mm' height='15' style=" text-align:center; font-size:12px; ">
+                        <td width='21mm' height='15' style=" text-align:center; font-size:12px; ">
                             {{ trim($details->first_approver) == '0 |' ? '-' : $details->first_approver }}
                         </td>
-                        <td width='25mm' height='15' style=" text-align:center; font-size:12px; ">
+                        <td width='21mm' height='15' style=" text-align:center; font-size:12px; ">
                             {{ trim($details->second_approver) == '0 |' ? '-' : $details->second_approver }}
                         </td>
-                        <td width='25mm' height='15' style=" text-align:center; font-size:12px; ">
+                        <td width='21mm' height='15' style=" text-align:center; font-size:12px; ">
                             {{ trim($details->third_approver) == '0 |' ? '-' : $details->third_approver }}
                         </td>
-                        <td width='25mm' height='15' style=" text-align:center; font-size:12px; ">
+                        <td width='21mm' height='15' style=" text-align:center; font-size:12px; ">
                             {{ trim($details->fourth_approver) == '0 |' ? '-' : $details->fourth_approver }}
                         </td>
-                        <td width='25mm' height='15' style=" text-align:center; font-size:12px; ">
+                        <td width='21mm' height='15' style=" text-align:center; font-size:12px; ">
                             {{ trim($details->fifth_approver) == '0 |' ? '-' : $details->fifth_approver }}
                         </td>
                         <td width='15mm' height='15' style=" text-align:center; font-size:12px; color: white; ">
@@ -203,20 +209,22 @@
                 <table width="100%" style="border: 1px solid black; margin-bottom:10px">
                     <tr>
                         <th width='28mm' height='15' style=" text-align:center; font-size:12px; ">
+                            #</th>
+                        <th width='28mm' height='15' style=" text-align:center; font-size:12px; ">
                             App Date</th>
-                        <th width='41mm' height='15' style=" text-align:center; font-size:12px; ">
+                        <th width='37mm' height='15' style=" text-align:center; font-size:12px; ">
                             From | To</th>
-                        <th width='43mm' height='15' style=" text-align:center; font-size:12px; ">
+                        <th width='38mm' height='15' style=" text-align:center; font-size:12px; ">
                             Particulars</th>
-                        <th width='25mm' height='15' style=" text-align:center; font-size:12px; ">
+                        <th width='21mm' height='15' style=" text-align:center; font-size:12px; ">
                             1st Appr</th>
-                        <th width='25mm' height='15' style=" text-align:center; font-size:12px; ">
+                        <th width='21mm' height='15' style=" text-align:center; font-size:12px; ">
                             2nd Appr</th>
-                        <th width='25mm' height='15' style=" text-align:center; font-size:12px; ">
+                        <th width='21mm' height='15' style=" text-align:center; font-size:12px; ">
                             3rd Appr</th>
-                        <th width='25mm' height='15' style=" text-align:center; font-size:12px; ">
+                        <th width='21mm' height='15' style=" text-align:center; font-size:12px; ">
                             4th Appr</th>
-                        <th width='25mm' height='15' style=" text-align:center; font-size:12px; ">
+                        <th width='21mm' height='15' style=" text-align:center; font-size:12px; ">
                             5th Appr</th>
                         <th width='15mm' height='15' style=" text-align:center; font-size:12px; ">
                             Status</th>

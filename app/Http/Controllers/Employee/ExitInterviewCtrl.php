@@ -250,7 +250,7 @@ class ExitInterviewCtrl extends Controller
         $head->entry_salary = $entry_data->Salary;
         $head->entry_position = $entry_data->Positn;
 
-        $head->lengthofservice = $this->getLengthOfService(date('Y-m-d', strtotime($head->dHired)), date('Y-m-d', strtotime($head->separation)));
+        $head->lengthofservice = $this->getLengthOfService(date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $head->dHired))), date('Y-m-d', strtotime($head->separation)));
 
         if (empty($head)) {
             return response()->json(['message' => "Exit Interview does not exist."], 400);
@@ -299,7 +299,7 @@ class ExitInterviewCtrl extends Controller
             $head->entry_salary = $entry_data->Salary;
             $head->entry_position = $entry_data->Positn;
 
-            $head->lengthofservice = $this->getLengthOfService(date('Y-m-d', strtotime($head->dHired)), date('Y-m-d', strtotime($head->separation)));
+            $head->lengthofservice = $this->getLengthOfService(date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $head->dHired))), date('Y-m-d', strtotime($head->separation)));
         } else {
             $head = (object) [
                 'Wname' => '',

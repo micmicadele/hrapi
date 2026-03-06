@@ -68,6 +68,7 @@ use App\Http\Controllers\Timekeeper\UtilityCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Http\Controllers\Library\EarlyDismissalController;
 use App\Http\Controllers\Payroll\ProRateComputationCtrl;
+use App\Http\Controllers\Reports\HealthDeclarationCtrl;
 use App\Http\Controllers\Tasks\ELExemptController;
 use Illuminate\Support\Facades\Route;
 
@@ -97,7 +98,7 @@ Route::group(
         Route::get('/', [COECtrl::class, 'index']);
         Route::get('/{id}', [COECtrl::class, 'show']);
         Route::get('/requestor/{id}', [COECtrl::class, 'getCoeByRequestor']);
-        Route::get('/print/{id}', [COECtrl::class, 'printCoe']);
+        Route::get('/print/{id}/{empid}', [COECtrl::class, 'printCoe']);
         Route::post('/save', [COECtrl::class, 'store']);
         Route::patch('/update/{id}', [COECtrl::class, 'update']);
         Route::patch('/approval', [COECtrl::class, 'updateApproval']);
@@ -120,10 +121,11 @@ Route::group(
         Route::get('/get-contribution-status/{EmpID}', [EmployeeInformationCtrl::class, 'getContriStatus']);
         Route::get('/fetch-non-hr-data/{EmpID}', [EmployeeInformationCtrl::class, 'dataForNonHR']);
         Route::get('/get-requests-for-email', [EmployeeInformationCtrl::class, 'getEmailRequests']);
-        Route::get('/show/{EmpID}', [EmployeeInformationCtrl::class, 'show']);
+        Route::get('/show/{EmpID}/{HrID}', [EmployeeInformationCtrl::class, 'show']);
         Route::get('/last-emp-id', [EmployeeInformationCtrl::class, 'getLatestEmployeeID']);
         Route::get('/', [EmployeeInformationCtrl::class, 'index']);
         Route::post('/job-classification/upload-excel-file', [EmployeeInformationCtrl::class, 'updateJobClassification']);
+        Route::post('/extract-information-sheet', [EmployeeInformationCtrl::class, 'extractEmployeeInformation']);
         Route::post('/reset-password', [EmployeeInformationCtrl::class, 'resetPassword']);
         Route::post('/upload-image', [EmployeeInformationCtrl::class, 'saveImage']);
         Route::post('/set-email', [EmployeeInformationCtrl::class, 'setEmail']);
@@ -369,6 +371,13 @@ Route::group(
     }
 );
 
+Route::group(
+    ['prefix' => 'reports/health-declaration'],
+    function () {
+        Route::post('/extract', [HealthDeclarationCtrl::class, 'fetchData']);
+    }
+);
+
 //lvobotwfh monitoring
 Route::group(
     ['prefix' => 'reports/lvobotwfh-monitoring'],
@@ -453,10 +462,17 @@ Route::group(
         Route::get('/requests-for-tech-assessments', [ManpowerRequestCtrl::class, 'getRequestsForAssessment']);
         Route::get('/approve/{mrf_no}', [ManpowerRequestCtrl::class, 'approveMRF']);
         Route::get('/requestor/{id}', [ManpowerRequestCtrl::class, 'getManpowerRequestByRequestor']);
+        // start
+        Route::get('/department-list/{division}', [ManpowerRequestCtrl::class, 'getDepartments']);
+        Route::get('/branch-list/{company}', [ManpowerRequestCtrl::class, 'getBranches']);
+        Route::get('/company-list', [ManpowerRequestCtrl::class, 'getCompanies']);
+        //   end
         Route::get('/print/{id}', [ManpowerRequestCtrl::class, 'printManpowerRequest']);
         Route::get('/for-pool', [ManpowerRequestCtrl::class, 'getApplicantsPool']);
         Route::get('/{id}', [ManpowerRequestCtrl::class, 'show']);
         Route::get('/', [ManpowerRequestCtrl::class, 'index']);
+
+        Route::post('/extract-charts-and-graph-data', [ManpowerRequestCtrl::class, 'fetchChartData']);
         Route::post('/extract-application-excel', [ManpowerRequestCtrl::class, 'uploadApplicants']);
         Route::post('/tag-requests-as-done', [ManpowerRequestCtrl::class, 'tagRequestAsDone']);
         Route::post('/extract-positions', [ManpowerRequestCtrl::class, 'getPositions']);
@@ -858,6 +874,8 @@ Route::group(
 Route::group(
     ['prefix' => 'utility/libraries'],
     function () {
+        //extract coolumns
+        Route::get('/extract-columns', [LibraryCtrl::class, 'getExtractColumns']);
 
         //notif db
         Route::get('/notifications/dashboard/{empid}/{type}', [NotificationsCtrl::class, 'index']);

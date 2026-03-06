@@ -177,7 +177,8 @@
                                 <td width="33%" style="font-size: 12px;">{{ $header[$head->language]->hire }}</td>
                                 <td width="2%" style="font-size: 12px;">:</td>
                                 <td width="65%" style="font-size: 12px;">
-                                    {{ $head->dHired ? date('F d, Y', strtotime($head->dHired)) : '' }}</td>
+                                    {{ str_replace([':AM', ':PM'], '', $head->dHired) ? date('F d, Y', strtotime(str_replace([':AM', ':PM'], '', $head->dHired))) : '' }}
+                                </td>
                             </tr>
                             <tr>
                                 <td width="33%" style="font-size: 12px;">{{ $header[$head->language]->year }}</td>

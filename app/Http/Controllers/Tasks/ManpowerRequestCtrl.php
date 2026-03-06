@@ -963,75 +963,187 @@ class ManpowerRequestCtrl extends Controller
     // chart data
     public function fetchChartData(Request $request)
     {
-        if ($request->data_type == 'mrf') {
-            $data = $this->extractMRFData((object) $request->all());
-        } else {
-            $data = $this->extractApplicantData((object) $request->all());
-        }
+        $mrfStatus = $this->extractMRFData((object) $request->all());
 
-        return response()->json($data);
+        $applicantSource = $this->extractApplicantData((object) $request->all(), 'source');
+
+        $applicantStatus = $this->extractApplicantData((object) $request->all(), 'status');
+
+        return response()->json(['mrf' => $mrfStatus, 'appStat' => $applicantStatus, 'appSrc' => $applicantSource]);
     }
 
     private function extractMRFData($params)
     {
         //
-        $query = ManpowerRequest::selectRaw("COUNT(tMrf.status) as count, tMrf." . $params->groupByField . " as label")
+        $query = ManpowerRequest::selectRaw("COUNT(tMrf.status) as count, CASE
+    WHEN tMrf.status = 0 THEN 'Sourcing'
+    WHEN tMrf.status = 1 THEN 'Interview'
+    WHEN tMrf.status = 3 THEN 'Pre-Employment'
+    WHEN tMrf.status = 4 THEN 'Hired'
+    WHEN tMrf.status = 5 THEN 'For Approval'
+    ELSE 'Not Defined'
+END AS label")
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tMrf.branch')
             ->where('tMrf.active', 1)
-            ->whereDate('tMrf.rsdate', '>=', '2024-01-01');
+            ->whereNotNull('tMrf.status');
 
-        // if with date
-        if (isset($params->date_period) && $params->date_period) {
-            $query = $query->whereBetween(DB::raw('CAST(tMrf.rsdate as date)'), [$params->date_period->start_date, $params->date_period->end_date]);
+        if (!empty($params->date_period)) {
+            $query->whereBetween(
+                DB::raw('CAST(tMrf.rsdate as date)'),
+                [
+                    $params->date_period['start_date'],
+                    $params->date_period['end_date']
+                ]
+            );
         }
 
-        // if with branch
-        if (isset($params->branch) && $params->branch) {
-            $query = $query->where('tMrf.branch', $params->branch);
+        // if with branchcle
+        if (isset($params->branch) && $params->branch && $params->branch != 'all') {
+            $query->where('tMrf.branch', $params->branch);
+        }
+
+        // if with department
+        if (isset($params->department) && $params->department && $params->department != 'all') {
+            $query->where('tMrf.department', $params->department);
         }
 
         // if with company
-        if (isset($params->company) && $params->company) {
-            $query = $query->where('lbBranch.Company', $params->company);
+        if (isset($params->company) && $params->company && $params->company != 'all') {
+            $query->where('lbBranch.Company', $params->company);
         }
 
         // mrf
-        $data = $query->groupBy('tMrf.' . $params->groupByField)
-            ->orderBy('tMrf.' . $params->groupByField, 'asc')
+        $data = $query->groupBy('tMrf.status')
+            ->orderBy('tMrf.status', 'asc')
             ->get();
 
-        return $data;
+        $pieData = $data->map(function ($item) {
+            return [
+                'value' => $item->count,
+                'name'  => $item->label,
+            ];
+        });
+
+        $labels = $data->pluck('label');
+        $values = $data->pluck('count');
+
+        return [
+            'pieChart' => $pieData,
+            'barChart' => [
+                'labels' => $labels,
+                'values' => $values
+            ]
+        ];
     }
 
-    public function extractApplicantData($params)
+    private function extractApplicantData($params, $type)
     {
         //
-        $query = ApplicantMonitoring::selectRaw("COUNT(tMrf.status) as count, tMrf." . $params->groupByField . " as label")
-            ->leftJoin('tMrf', DB::raw('CAST(tMrf.rsno as int)'), '=', 'tApplicant.mrfID')
+        $query = ApplicantMonitoring::leftJoin('tMrf', DB::raw('CAST(tMrf.rsno as int)'), '=', 'tApplicant.mrfID')
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tMrf.branch')
-            ->where('tMrf.active', 1)
-            ->whereDate('tMrf.rsdate', '>=', '2024-01-01');
+            ->where('tMrf.active', 1);
 
-        // if with date
-        if (isset($params->date_period) && $params->date_period) {
-            $query = $query->whereBetween(DB::raw('CAST(tMrf.rsdate as date)'), [$params->date_period->start_date, $params->date_period->end_date]);
+        if (!empty($params->date_period)) {
+            $query->whereBetween(
+                DB::raw('CAST(tMrf.rsdate as date)'),
+                [
+                    $params->date_period['start_date'],
+                    $params->date_period['end_date']
+                ]
+            );
         }
 
         // if with branch
-        if (isset($params->branch) && $params->branch) {
-            $query = $query->where('tMrf.branch', $params->branch);
+        if (isset($params->branch) && $params->branch && $params->branch != 'all') {
+            $query->where('tMrf.branch', $params->branch);
+        }
+
+        // if with department
+        if (isset($params->department) && $params->department && $params->department != 'all') {
+            $query->where('tMrf.department', $params->department);
         }
 
         // if with company
-        if (isset($params->company) && $params->company) {
-            $query = $query->where('lbBranch.Company', $params->company);
+        if (isset($params->company) && $params->company && $params->company != 'all') {
+            $query->where('lbBranch.Company', $params->company);
         }
 
-        // mrf
-        $data = $query->groupBy('tMrf.' . $params->groupByField)
-            ->orderBy('tMrf.' . $params->groupByField, 'asc')
+        $sourceQuery = $statusQuery = (clone $query);
+
+        if ($type == 'source') {
+            $data = $sourceQuery->whereNotNull('tApplicant.applicantSource')
+                ->selectRaw("COUNT(tApplicant.applicantSource) as count, tApplicant.applicantSource as label")
+                ->groupBy('tApplicant.applicantSource')
+                ->orderBy('tApplicant.applicantSource', 'asc')
+                ->get();
+        } else {
+            $data = $statusQuery->whereIn('tApplicant.applicationStatus', ['For Pool', 'Hired', 'Ongoing', 'Unresponsive', 'Withdrawn'])
+                ->whereNotNull('tApplicant.applicationStatus')
+                ->selectRaw("COUNT(tApplicant.applicationStatus) as count, tApplicant.applicationStatus as label")
+                ->groupBy('tApplicant.applicationStatus')
+                ->orderBy('tApplicant.applicationStatus', 'asc')
+                ->get();
+        }
+
+        $pieData = $data->map(function ($item) {
+            return [
+                'value' => $item->count,
+                'name'  => $item->label,
+            ];
+        });
+
+        $labels = $data->pluck('label');
+        $values = $data->pluck('count');
+
+        return [
+            'pieChart' => $pieData,
+            'barChart' => [
+                'labels' => $labels,
+                'values' => $values
+            ]
+        ];
+    }
+
+    public function getCompanies()
+    {
+        $data = BranchLibrary::select(DB::raw('RTRIM(Company) as Company'))
+            ->where('Company', '!=', 'CONSTRUCTION')
+            ->distinct('Company')
+            ->orderBy('Company')
             ->get();
 
-        return $data;
+        return response()->json($data);
+    }
+
+    public function getBranches($company)
+    {
+        $query = BranchLibrary::select(DB::raw('RTRIM(BrLoc) as BrLoc'));
+
+        if ($company != 'all') {
+            $query->where('Company', '=', $company);
+        }
+
+        $data = $query->distinct('BrLoc')
+            ->orderBy('BrLoc')
+            ->get();
+
+        return response()->json($data);
+    }
+
+    public function getDepartments($division)
+    {
+        $query = ManpowerRequest::select('department')
+            ->where('department', '!=', '')
+            ->whereNotNull('department');
+
+        if ($division != 'all') {
+            $query->where('branch', '=', $division);
+        }
+
+        $data = $query->distinct('department')
+            ->orderBy('department')
+            ->get();
+
+        return response()->json($data);
     }
 }

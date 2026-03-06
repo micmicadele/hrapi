@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Timekeeper;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Models\Employee\EmployeeSuspensions;
 use App\Models\Employee\TemporaryBranchAssignment;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TDTRBranch;
@@ -182,6 +183,10 @@ class ComputationCtrl extends Controller
                         ->orderBy('trdate')
                         ->first();
 
+                    EmployeeSuspensions::where('empid', '=', $value['empid'])
+                        ->whereDate('dFrom', '=', $value['trdate'])
+                        ->update(['done' => 1]);
+
                     if (empty($check_if_existing)) {
                         TempDTRFinal::create($dtr);
 
@@ -223,6 +228,7 @@ class ComputationCtrl extends Controller
     public function processDTR(string $employee_id, $month, $year, $UserID)
     {
         set_time_limit(0);
+        ini_set('memory_limit', '2G');
 
         $helper = new HelpersCtrl();
         $utility = new UtilityCtrl();
@@ -719,15 +725,15 @@ class ComputationCtrl extends Controller
                         $requiredMins = $flexi_time->requiredMins;
                         $halfRequiredMins = $requiredMins - 120;
                         $renderedMins = $flexi_time->renderedMins;
-                        $undertime = $requiredMins - $renderedMins;
+                        $unrendered_mins = $requiredMins - $renderedMins;
 
-                        if ($undertime >= $halfRequiredMins) {
+                        if ($unrendered_mins >= $halfRequiredMins) {
                             $absent = 1;
                             $undertime = 0;
-                        } elseif ($undertime >= 120) {
+                        } elseif ($unrendered_mins >= 120) {
                             $undertime = 0;
                             $absent = 0.5;
-                        } elseif ($undertime < 120) {
+                        } elseif ($unrendered_mins < 120) {
                             $absent = 0;
                         }
                     }
@@ -787,14 +793,15 @@ class ComputationCtrl extends Controller
 
                     if ($vacation_leave || $emergency_leave || $sick_leave) {
                         if ($undertime || $late) {
-                            if ($undertime <= 120 && $late <= 120) {
-                                $sick_leave = 0;
-                                $vacation_leave = 0;
-                                $emergency_leave = 0;
-                            } else {
-                                $undertime = 0;
-                                $late = 0;
-                            }
+                            // feb 7 2026 - january dtr 1169 jan 2 el must reflect
+                            // if ($undertime <= 120 && $late <= 120) {
+                            //     $sick_leave = 0;
+                            //     $vacation_leave = 0;
+                            //     $emergency_leave = 0;
+                            // } else {
+                            $undertime = 0;
+                            $late = 0;
+                            // }
                         } else {
                             // not just check ob / ot but also check if total rendered is equal or more than 8 hours
                             if (!empty($filed_ob) || (count($filed_ot) == 0 && (float) $total_hours_rendered >= 8)) {
@@ -1237,7 +1244,7 @@ class ComputationCtrl extends Controller
             if (!$isRestDay && empty($ob)) {
                 $renderMinsInterval = $minRendered->diff($maxRendered);
 
-                $requiredMins = $this->computeFullOT($requiredMinLog, $requiredMaxLog, null, $time_id_details, $isHoliday);
+                $requiredMins = $this->computeRequiredHours($time_id_details);
             }
 
             if (!empty($ob)) {
@@ -1247,7 +1254,7 @@ class ComputationCtrl extends Controller
                 if ($estNumDays >= 0.5) { //Changes Jp March 26, 2024
                     return (object) ['isFlexi' => 1, 'requiredMins' => 0, 'renderedMins' => 0, 'isAbsent' => 0];
                 } elseif ($estNumDays < 1) {
-                    $requiredMins = $this->computeFullOT($requiredMinLog, $requiredMaxLog, null, $time_id_details, $isHoliday) / 2;
+                    $requiredMins = $this->computeRequiredHours($time_id_details) / 2;
                 }
             }
 
@@ -3808,7 +3815,7 @@ class ComputationCtrl extends Controller
         }
 
         $absent = 0;
-        $renderedHours = (int) $this->getTotalHours($rendered_logs['min_and_max_logs']);
+        $renderedHours = (float) $this->getTotalHours($rendered_logs['min_and_max_logs']);
 
         if ($rendered_logs['no_of_logs'] <= 1) {
             return 1;
@@ -4068,10 +4075,10 @@ class ComputationCtrl extends Controller
             : new DateTime($logs['max']['date']);
 
         $interval = $date1->diff($date2);
-        // Combine days and hours into a single total hour count
-        $totalHours = ($interval->days * 24) + $interval->h;
+        // Calculate total hours with minutes as decimal
+        $totalHours = ($interval->days * 24) + $interval->h + ($interval->i / 60);
 
-        return $totalHours;
+        return round($totalHours, 2);
     }
 
     public function computeMinutes($base_time, $end_time, $type)
@@ -4184,5 +4191,20 @@ class ComputationCtrl extends Controller
         $ot += $earlyOt + $lateOt;
 
         return $ot;
+    }
+
+    public function computeRequiredHours($time_id_details)
+    {
+        $totalRequiredHours = 0;
+
+        $minLog = $time_id_details['min_and_max_logs']['min'];
+        $maxLog = $time_id_details['min_and_max_logs']['max'];
+
+        $interval = $minLog->diff($maxLog);
+
+        $totalRequiredHours += (int) $interval->format('%h') * 60;
+        $totalRequiredHours += (int) $interval->format('%i');
+
+        return $totalRequiredHours - 60;
     }
 }
