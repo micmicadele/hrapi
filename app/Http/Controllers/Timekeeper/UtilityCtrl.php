@@ -639,13 +639,13 @@ class UtilityCtrl extends Controller
 
             if (trim($value->pay_freq) == 'Monthly') {
                 $monthly_days_work_to_pay = (floatval($value['days_work']) +
-                    floatval($value['official_business']) + floatval($value['work_from_home']) +
+                    floatval($value['official_business']) + floatval($value['magna_carta_leave']) + floatval($value['work_from_home']) +
                     floatval($value['vacation_leave']) + floatval($value['sick_leave']) +
                     floatval($value['bereavement_leave']) +
                     floatval($value['emergency_leave']));
             } else if (trim($value['pay_freq']) == 'Semi-Monthly') {
                 $monthly_days_work_to_pay = (floatval($value['days_work']) +
-                    floatval($value['official_business']) + floatval($value['work_from_home']) +
+                    floatval($value['official_business']) + floatval($value['magna_carta_leave']) + floatval($value['work_from_home']) +
                     floatval($value['vacation_leave']) + floatval($value['sick_leave']) +
                     floatval($value['bereavement_leave']) + floatval($value['rendered_SH']) +
                     floatval($value['rendered_LH']) +

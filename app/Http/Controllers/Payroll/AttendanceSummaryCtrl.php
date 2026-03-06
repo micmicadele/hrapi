@@ -141,6 +141,7 @@ class AttendanceSummaryCtrl extends Controller
                 DB::raw("SUM(pl) as sum_pl"),
                 DB::raw("SUM(ml) as sum_ml"),
                 DB::raw("SUM(wfh) as sum_wfh"),
+                DB::raw("SUM(mcl) as sum_mcl"),
             )
                 ->where('empid', '=', $employee_id)
                 ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
@@ -435,7 +436,7 @@ class AttendanceSummaryCtrl extends Controller
         // }
 
         $discreps = $sum_val->sum_absent + $total_ob + $sum_val->sum_sus + $total_rest_days +
-            $sum_val->sum_vl + $sum_val->sum_el + $sum_val->sum_sl + $sum_val->sum_bl + $total_wfh + $sum_val->sum_ml +
+            $sum_val->sum_vl + $sum_val->sum_el + $sum_val->sum_sl + $sum_val->sum_bl + $total_wfh + $sum_val->sum_ml + $sum_val->sum_mcl +
             $sum_val->sum_pl + $special_holiday + $legal_holiday + $ot_rendered['legal_ot'] + $ot_rendered['special_ot'] +
             $ot_rendered['rd_ot'] + $less_8_discreps;
 
@@ -466,6 +467,7 @@ class AttendanceSummaryCtrl extends Controller
             'sick_leave' => $sum_val->sum_sl,
             'paternity_leave' => $sum_val->sum_pl,
             'maternity_leave' => $sum_val->sum_ml,
+            'magna_carta_leave' => $sum_val->sum_mcl,
             'bereavement_leave' => $sum_val->sum_bl,
             'unrendered_SH' => $special_holiday,
             'rendered_SH' => $ot_rendered['special_ot'],
@@ -860,6 +862,16 @@ class AttendanceSummaryCtrl extends Controller
                     'branch' => [],
                 ]
             ],
+            'MAGNA CARTA LEAVE' => (array) [
+                'categ' => (array) [
+                    'ee_count' => 'Number of employees who availed',
+                    'total' => 'Number of man-days availed'
+                ],
+                'details' => (array) [
+                    'ho' => [],
+                    'branch' => [],
+                ]
+            ],
             'PERFECT ATTENDANCE' => (array) [
                 'categ' => (array) [
                     'ee_count' => 'Number of employees',
@@ -916,6 +928,7 @@ class AttendanceSummaryCtrl extends Controller
             'VACATION LEAVE' => (object) ['query' => ' AND (DtrFinal.vl > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(vl) as freq, SUM(vl) as total'],
             'MATERNITY LEAVE' => (object) ['query' => ' AND (DtrFinal.ml > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(ml) as freq, SUM(ml) as total'],
             'PATERNITY LEAVE' => (object) ['query' => ' AND (DtrFinal.pl > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(pl) as freq, SUM(pl) as total'],
+            'MAGNA CARTA LEAVE' => (object) ['query' => ' AND (DtrFinal.mcl > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(mcl) as freq, SUM(mcl) as total'],
             'BEREAVEMENT LEAVE' => (object) ['query' => ' AND (DtrFinal.bl > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(bl) as freq, SUM(bl) as total'],
             'OVERTIME' => (object) ['query' => 'AND DtrFinal.ot > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(ot) as freq, FLOOR(SUM(ot) / 60) as total'],
         ];
@@ -929,6 +942,7 @@ class AttendanceSummaryCtrl extends Controller
                     COALESCE(DTRFinal.el, 0) as el,
                     COALESCE(DTRFinal.vl, 0) as vl,
                     COALESCE(DTRFinal.pl, 0) as pl,
+                    COALESCE(DTRFinal.mcl, 0) as mcl,
                     COALESCE(DTRFinal.ml, 0) as ml,
                     COALESCE(DTRFinal.bl, 0) as bl,
                     COALESCE(DTRFinal.ot, 0) as ot';
@@ -1004,7 +1018,7 @@ class AttendanceSummaryCtrl extends Controller
             $with_leave = LeaveHist::select('EmpID')
                 ->where('EmpID', '=', $ee->EmpID)
                 ->where('FinalStatus', '=', 1)
-                ->whereIn('LeaveType', ['SL', 'EL', 'ML', 'PL', 'BL'])
+                ->whereIn('LeaveType', ['SL', 'EL', 'ML', 'PL', 'BL', 'MCL'])
                 ->whereBetween('StartDate', [$date_periods->start_period, $date_periods->end_period])
                 ->first();
 
