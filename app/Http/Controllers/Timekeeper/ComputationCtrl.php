@@ -166,6 +166,7 @@ class ComputationCtrl extends Controller
                         "bl" => (float) ($value['bl']),
                         "pl" => (float) ($value['pl']),
                         "ml" => (float) ($value['ml']),
+                        "mcl" => (float) ($value['mcl']),
                         "sus" => (float) ($value['sus']),
                         "ob" => (float) ($value['ob']),
                         "wfh" => (float) ($value['wfh']),
@@ -400,9 +401,11 @@ class ComputationCtrl extends Controller
                 $vacation_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'VACATION'), $total_vacation_leave, $obt, $filed_ot);
                 $emergency_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'EMERGENCY'), $total_vacation_leave, $obt, $filed_ot);
 
-                //PML and BL
+                //PML and BL and Magna carta
                 $pm_ternity_leave = count($data_fetch->getLeave($employee_id, $tr_date, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'ATERNITY'))) > 0 ? 1 : 0;
                 $bereavement_leave = count($data_fetch->getLeave($employee_id, $tr_date, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'BEREAVEMENT'))) > 0 ? 1 : 0;
+                $magna_carta_leave = count($data_fetch->getLeave($employee_id, $tr_date, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'MAGNA CARTA'))) > 0 ? 1 : 0;
+
 
                 //BL and SUS
                 $business_lunch = is_null($filed_business_lunch) ? 0 : 1;
@@ -612,6 +615,7 @@ class ComputationCtrl extends Controller
                     $emergency_leave = 0;
                     $pm_ternity_leave = 0;
                     $bereavement_leave = 0;
+                    $magna_carta_leave = 0;
                     // dtr shows filed leaves even tho its holi -krbs
                     $noSL = 0;
                     $noVL = 0;
@@ -668,6 +672,7 @@ class ComputationCtrl extends Controller
 
                     // Handle different types of leave
                     $leave_types = [
+                        'magna_carta_leave' => $magna_carta_leave,
                         'pm_ternity_leave' => $pm_ternity_leave,
                         'bereavement_leave' => $bereavement_leave,
                         'sick_leave' => $sick_leave,
@@ -840,7 +845,7 @@ class ComputationCtrl extends Controller
 
                 // Reset leave values if no required logs
                 if ($required_logs['no_of_logs'] == 0) {
-                    $leave_reset_values = ['sick_leave', 'vacation_leave', 'emergency_leave', 'pm_ternity_leave'];
+                    $leave_reset_values = ['sick_leave', 'vacation_leave', 'emergency_leave', 'pm_ternity_leave', 'magna_carta_leave'];
                     foreach ($leave_reset_values as $leave) {
                         $$leave = 0;
                     }
@@ -935,6 +940,7 @@ class ComputationCtrl extends Controller
                     "blInfo" => $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'BEREAVEMENT'), // Newly Added Jp
                     "pl" => $employee_details->Sex == 'Male' ? $this->formatNumbers($pm_ternity_leave) : 0,
                     "ml" => $employee_details->Sex == 'Female' ? $this->formatNumbers($pm_ternity_leave) : 0,
+                    "mcl" =>  $employee_details->Sex == 'Female' ? $this->formatNumbers($magna_carta_leave) : 0,
                     "sus" => $this->formatNumbers($suspension),
                     "ob" => $this->formatNumbers($obt),
                     "obInfo" => [$filed_ob], // Newly Added Jp

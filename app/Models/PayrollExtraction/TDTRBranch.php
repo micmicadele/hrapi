@@ -44,6 +44,7 @@ class TDTRBranch extends Model
         'Remarks',
         'posted',
         'modified',
+        'mcl'
     ];
 
     public $timestamps = false;

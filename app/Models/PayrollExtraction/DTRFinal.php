@@ -46,6 +46,7 @@ class DTRFinal extends Model
         'wsus',
         'slw',
         'status',
+        'mcl'
     ];
 
     public $timestamps = false;
