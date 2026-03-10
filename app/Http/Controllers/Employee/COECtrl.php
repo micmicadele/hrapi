@@ -256,7 +256,17 @@ class COECtrl extends Controller
 
         $hrmd = $helper->getEmployeeDetails(350);
 
-        $employee->salary = $staffInfo->LevelID <= $employee->LevelID ? ($salary->BSAmt ? $salary->BSAmt : 0) : 0;
+        $canSee = false;
+
+        if ($staffInfo->LevelID == 1) {
+            $canSee = $employee->LevelID >= 1 && $employee->LevelID <= 4;
+        } elseif ($staffInfo->LevelID == 2) {
+            $canSee = $employee->LevelID >= 2 && $employee->LevelID <= 4;
+        } elseif ($staffInfo->LevelID == 3 || $staffInfo->LevelID == 4) {
+            $canSee = $employee->LevelID >= 3 && $employee->LevelID <= 4;
+        }
+
+        $employee->salary = $canSee ? ($salary->BSAmt ? $salary->BSAmt : 0) : 0;
         $employee->prefixName = $prefixName;
 
         $employee->hrmd_pos = $hrmd->Positn ? $hrmd->Positn : '';
