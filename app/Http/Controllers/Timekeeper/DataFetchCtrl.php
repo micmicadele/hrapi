@@ -529,7 +529,6 @@ class DataFetchCtrl extends Controller
                 ->where('EmpID', '=', $employee_id)
                 ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(dArvDate AS DATE)', [$date->format('Y-m-d')])
                 ->whereYear('dArvDate', '>', 2000)
-                ->whereYear('ArvDateEdit', '>', 2000)
                 ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
                 ->orderBy('WorkID', 'desc')
                 ->first();
