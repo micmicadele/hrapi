@@ -162,7 +162,7 @@ class ContractualsCtrl extends Controller
         $validator = Validator::make(
             $request->all(),
             [
-                'Employee' => ['required', 'string'],
+                'Employee' => ['required'],
                 'dateFrom' => ['required'],
                 'dateTo' => ['required'],
             ],
@@ -187,13 +187,13 @@ class ContractualsCtrl extends Controller
 
             if ($contractuals->type == 'sec') {
                 $query = TimeLogsNitGen::select('TransactionTime')
-                    ->whereBetween(DB::raw('CAST(TransactionTime as date'), [$request->dateFrom, $request->dateTo])
+                    ->whereBetween(DB::raw('CAST(TransactionTime as date)'), [$request->dateFrom, $request->dateTo])
                     ->where('userid', '=', $request->Employee)
                     ->orderBy('TransactionTime');
             } else {
                 $query = TDTRBranch::selectRaw('trdate, in1, out1, in2, out2, in1brcode, out1brcode, in2brcode, out2brcode')
                     ->where('empid', '=', $request->Employee)
-                    ->whereBetween(DB::raw('CAST(trdate as date'), [$request->dateFrom, $request->dateTo])
+                    ->whereBetween(DB::raw('CAST(trdate as date)'), [$request->dateFrom, $request->dateTo])
                     ->orderBy('trdate');
             }
 
@@ -203,19 +203,24 @@ class ContractualsCtrl extends Controller
                 return response()->json(['message' => 'No logs found, please try a different date period.'], 400);
             }
 
-            $signatories = [
+            $signatories = (object) [
                 'preparedBy' => $this->fetchSignatories($request->prepBy),
                 'checkedBy' => $this->fetchSignatories($request->checkedBy),
                 'approvedBy' => $this->fetchSignatories($request->approvedBy),
             ];
 
-            $pdf = Pdf::loadView('TimeKeeper.print_dtr_per_emp_' . $contractuals->type, [
-                'head' => $contractuals,
-                'data' => $logs,
-                'signatories' => $signatories,
-            ])->setPaper('legal', 'portrait');
+            if ($request->reporttype == 'print') {
+                $pdf = Pdf::loadView('TimeKeeper.print_dtr_per_emp_' . $contractuals->type, [
+                    'head' => $contractuals,
+                    'data' => $logs,
+                    'signatories' => $signatories,
+                ])->setPaper('legal', 'portrait');
 
-            return $pdf->stream("DTR_" . $request->empid . "_" . $request->dateFrom . "_" . $request->dateTo . ".pdf");
+                return $pdf->stream("DTR_" . $request->empid . "_" . $request->dateFrom . "_" . $request->dateTo . ".pdf");
+            } else {
+
+                return response()->json(['head' => $contractuals, 'logs' => $logs]);
+            }
         } catch (QueryException $ex) {
             return response()->json(['message' => $ex->getMessage()], 400);
             // Note any method of class PDOException can be called on $ex.

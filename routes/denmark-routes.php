@@ -69,6 +69,7 @@ use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Http\Controllers\Library\EarlyDismissalController;
 use App\Http\Controllers\Payroll\ProRateComputationCtrl;
 use App\Http\Controllers\Reports\HealthDeclarationCtrl;
+use App\Http\Controllers\Reports\PayrollAdjustmentsCtrl;
 use App\Http\Controllers\Tasks\ELExemptController;
 use Illuminate\Support\Facades\Route;
 
@@ -375,6 +376,13 @@ Route::group(
     ['prefix' => 'reports/health-declaration'],
     function () {
         Route::post('/extract', [HealthDeclarationCtrl::class, 'fetchData']);
+    }
+);
+
+Route::group(
+    ['prefix' => 'reports/payroll-adjustment'],
+    function () {
+        Route::post('/extract', [PayrollAdjustmentsCtrl::class, 'extractData']);
     }
 );
 

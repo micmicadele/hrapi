@@ -13,24 +13,17 @@
             margin: 70px 25px;
         }
 
-        header {
-            position: fixed;
-            top: -60px;
-            left: 0px;
-            right: 0px;
-            height: 50px;
-        }
 
         footer {
             position: fixed;
-            bottom: -60px;
+            bottom: 0px;
             left: 0px;
             right: 0px;
             height: 50px;
         }
 
         .page-number:before {
-            content: "Page: " counter(page) " / " attr(data-total-pages);
+            content: "Page: " counter(page);
         }
     </style>
 </head>
@@ -52,9 +45,11 @@
             <div style='position:absolute; width:14mm; height:7mm; left:0mm; top:0mm; background:#A7A7A7; '>
             </div>
 
-            {{-- right side --}}
-            <div style='position:absolute; right:2mm; top:12mm; font-size:12px;'>
-                <strong>{{ ucwords(strtolower($head->fullname)) }}</strong>
+            <div style='position:absolute; left:2mm; top:12mm; font-size:12px;'>
+                Employee Name: <strong>{{ ucwords(strtolower($head->fullname)) }}</strong>
+            </div>
+            <div style='position:absolute; left:2mm; top:15mm; font-size:12px;'>
+                Employee ID: <strong>{{ $head->empid }}</strong>
             </div>
 
             <div style='position:absolute; width:200mm; height:7mm; left:0mm; top:30mm;'>
@@ -83,39 +78,39 @@
                     </tr>
 
 
-                    @foreach ($data->rows as $dt)
-                        <tr style="border:1px solid #A7A7A7; font-weight:bolder; {{ $style }}">
+                    @foreach ($data as $dt)
+                        <tr style="border:1px solid #A7A7A7; font-weight:bolder; ">
 
-                            <td width="20mm" align="left"
+                            <td width="20mm" align="center"
                                 style="padding-top:1mm; padding-left:1mm; font-size:9px; border:1px solid #A7A7A7;">
-                                {{ date('j-M Y', strtotime($row->trdate)) }}
+                                {{ date('j-M Y', strtotime($dt->trdate)) }}
                             </td>
                             <td width="45mm" align="center"
                                 style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7">
-                                {{ $row->in1 ? date('n-j > h:i A', strtotime($row->in1)) : '-- : --' }} -
-                                {{ $row->in1Loc }}
+                                {{ $dt->in1 ? date('n-j > h:i A', strtotime($dt->in1)) : '-- : --' }}
+                                {{ $dt->in1brcode ? '-' . $dt->in1brcode : '' }}
                             </td>
                             <td width="45mm" align="center"
                                 style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
-                                {{ $row->out1 ? date('n-j > h:i A', strtotime($row->out1)) : '-- : --' }} -
-                                {{ $row->out1Loc }}
+                                {{ $dt->out1 ? date('n-j > h:i A', strtotime($dt->out1)) : '-- : --' }}
+                                {{ $dt->out1brcode ? '-' . $dt->out1brcode : '' }}
                             </td>
                             <td width="45mm" align="center"
                                 style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
-                                {{ $row->in2 ? date('n-j > h:i A', strtotime($row->in2)) : '-- : --' }} -
-                                {{ $row->in2Loc }}
+                                {{ $dt->in2 ? date('n-j > h:i A', strtotime($dt->in2)) : '-- : --' }}
+                                {{ $dt->in2brcode ? '-' . $dt->in2brcode : '' }}
                             </td>
                             <td width="45mm" align="center"
                                 style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
-                                {{ $row->out2 ? date('n-j > h:i A', strtotime($row->out2)) : '-- : --' }} -
-                                {{ $row->out2Loc }}
+                                {{ $dt->out2 ? date('n-j > h:i A', strtotime($dt->out2)) : '-- : --' }}
+                                {{ $dt->out2brcode ? '-' . $dt->out2brcode : '' }}
                             </td>
 
                         </tr>
                     @endforeach
 
                     <tr>
-                        <td width="200mm" align="center"
+                        <td width="200mm" colspan="5" align="center"
                             style="padding-top:1mm; padding-left:1mm; font-size:9px; border:1px solid #A7A7A7;">
                             -------------------------------------------------- nothing follows
                             --------------------------------------------------
@@ -128,13 +123,50 @@
 
             <footer>
                 <table class='page_footer' style='width: 100%; font-size:15px; '>
+                    <tr style="border: 1px solid #7e7e7e">
+                        <td width="33%" colspan="1" style="height:6mm; text-align:center; color:#222222;"
+                            bgcolor='E3E3E3'>
+                            <b>PREPARED BY</b>
+                        </td>
+                        <td width="33%" colspan="1" style="height:6mm; text-align:center; color:#222222;"
+                            bgcolor='E3E3E3'>
+                            <b>CHECKED BY</b>
+                        </td>
+                        <td width="33%" colspan="1" style="height:6mm; text-align:center; color:#222222;"
+                            bgcolor='E3E3E3'>
+                            <b>APPROVED BY</b>
+                        </td>
+                    </tr>
+
+                    <tr style="border: 1px solid #7e7e7e">
+                        <td width="33%" colspan="1"
+                            style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                            <b>{{ $signatories->preparedBy->EmpName }}</b> <br />
+                            <p style="font-size:8px!important;margin-bottom:0;">
+                                {{ $signatories->preparedBy->Position }}
+                            </p>
+                        </td>
+                        <td width="33%" colspan="1"
+                            style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                            <b>{{ $signatories->checkedBy->EmpName }}</b> <br />
+                            <p style="font-size:8px!important;margin-bottom:0;">
+                                {{ $signatories->checkedBy->Position }}
+                            </p>
+                        </td>
+                        <td width="33%" colspan="1"
+                            style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                            <b>{{ $signatories->approvedBy->EmpName }}</b> <br />
+                            <p style="font-size:8px!important;margin-bottom:0;">
+                                {{ $signatories->approvedBy->Position }}</p>
+                        </td>
+                    </tr>
                     <tr style="border-top: solid 1px #A7A7A7;">
-                        <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
-                        echo date('j-F Y h:i a'); ?> | HRv2
+                        <td colspan="2" style='text-align: left; width: 66%; font-size:9px;'><b>Run
+                                date:<?php
+                                echo date('j-F Y h:i a'); ?> | HRv2
                                 |
-                                DTR - Per Employee</b></td>
-                        <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
-                                data-total-pages={{ 1 }}></strong>
+                                DTR - Per Employee (FAV)</b></td>
+                        <td style='text-align: right; width: 33%; font-size:9px;'><strong class="page-number"></strong>
                         </td>
                     </tr>
                 </table>
