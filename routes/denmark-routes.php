@@ -70,6 +70,7 @@ use App\Http\Controllers\Library\EarlyDismissalController;
 use App\Http\Controllers\Payroll\ProRateComputationCtrl;
 use App\Http\Controllers\Reports\HealthDeclarationCtrl;
 use App\Http\Controllers\Reports\PayrollAdjustmentsCtrl;
+use App\Http\Controllers\Reports\TimeAdjustmentReportCtrl;
 use App\Http\Controllers\Tasks\ELExemptController;
 use Illuminate\Support\Facades\Route;
 
@@ -383,6 +384,14 @@ Route::group(
     ['prefix' => 'reports/payroll-adjustment'],
     function () {
         Route::post('/extract', [PayrollAdjustmentsCtrl::class, 'extractData']);
+    }
+);
+
+Route::group(
+    ['prefix' => 'reports/time-adjustment'],
+    function () {
+        Route::post('/extract', [TimeAdjustmentReportCtrl::class, 'extractData']);
+        Route::post('/print', [TimeAdjustmentReportCtrl::class, 'printTimeAdjustment']);
     }
 );
 
