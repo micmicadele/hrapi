@@ -377,6 +377,7 @@ Route::group(
     ['prefix' => 'reports/health-declaration'],
     function () {
         Route::post('/extract', [HealthDeclarationCtrl::class, 'fetchData']);
+        Route::post('/print', [HealthDeclarationCtrl::class, 'printHealthDeclaration']);
     }
 );
 
