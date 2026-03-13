@@ -181,7 +181,7 @@ class StaffSchedulingCtrl extends Controller
 
         if (!empty($query)) {
 
-            $body = StaffSchedulingBody::select(DB::raw("CONCAT(RTRIM(tEmployee.Lname), ', ',RTRIM(tEmployee.Fname), ' ',LEFT(tEmployee.Mname,1), '.') as Wname", 'tEmployee.EmpID as EmpID'))
+            $body = StaffSchedulingBody::selectRaw("CONCAT(RTRIM(tEmployee.Lname), ', ',RTRIM(tEmployee.Fname), ' ',LEFT(tEmployee.Mname,1), '.') as Wname, tEmployee.EmpID as EmpID")
                 ->leftJoin('tEmployee', 'tEmployee.EmpID', 'tbl_staff_scheduling_body.EmpID')
                 ->where('tbl_staff_scheduling_body.head_id', '=', $query->schedule_id)
                 ->whereIn('tbl_staff_scheduling_body.EmpID', array_column($data->staff, 'empid'))

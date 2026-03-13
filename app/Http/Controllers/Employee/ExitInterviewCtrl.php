@@ -207,10 +207,13 @@ class ExitInterviewCtrl extends Controller
         }
     }
 
-    public function print(string $headid, string $empid)
+    public function print(Request $request)
     {
         set_time_limit(0);
         $utilities = new HelpersCtrl();
+
+        $headid = $request->headid;
+        $empid = $request->empid;
 
         $head = ExitInterview::select(
             DB::raw('RTRIM(tEmployee.Wname) as Wname'),
@@ -261,10 +264,13 @@ class ExitInterviewCtrl extends Controller
 
     }
 
-    public function printBlank(string $language, string $empid)
+    public function printBlank(Request $request)
     {
         set_time_limit(0);
         $utilities = new HelpersCtrl();
+
+        $language = $request->headid;
+        $empid = $request->empid;
 
         $head = EmployeeInformation::select(
             DB::raw('RTRIM(tEmployee.Wname) as Wname'),
@@ -362,8 +368,11 @@ class ExitInterviewCtrl extends Controller
         }
     }
 
-    public function getSummaryReportOfReasons($start_date, $end_date)
+    public function getSummaryReportOfReasons(Request $request)
     {
+        $start_date = $request->start_date;
+        $end_date = $request->end_date;
+
         $data = ExitInterview::selectRaw(
             "sum(case when check1 = '1' then 1 else 0 end) as health_reason,
             sum(case when check2 = '1' then 1 else 0 end) as another_job,

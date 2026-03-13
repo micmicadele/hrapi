@@ -227,7 +227,7 @@
                                 </td>
                                 <td width="30mm" align="center"
                                     style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
-                                    {{ $row->out1 ? date('m/d - h:i A', strtotime($row->out1)) : '-- : --' }}<br />
+                                    {{ $row->out1 ? date('m/d - h:i A', strtotime($row->out1)) : '-- : --' }} <br />
                                     {{ $row->out1Loc }}
                                 </td>
                                 <td width="30mm" align="center"

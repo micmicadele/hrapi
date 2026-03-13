@@ -15,11 +15,17 @@ use DateInterval;
 use DatePeriod;
 use DateTime;
 use Exception;
+use Illuminate\Http\Request;
 
 class DailyLogsRecordCtrl extends Controller
 {
-    public function printDTR($EmpID, $start_period, $end_period, $UserID)
+    public function printDTR(Request $request)
     {
+        $EmpID = $request->EmpID;
+        $start_period = $request->start_period;
+        $end_period = $request->end_period;
+        $UserID = $request->UserID;
+
         $ee = new DataFetchCtrl();
         $helper = new HelpersCtrl();
         $history_data = (object) [
@@ -48,12 +54,18 @@ class DailyLogsRecordCtrl extends Controller
         return $pdf->stream('daily-time-record-per-emp-.' . $EmpID . ".pdf"); // ->download
     }
 
-    public function printBranchDTR($division, $pay_freq, $start_period, $end_period, $UserID)
+    public function printBranchDTR(Request $request)
     {
         $ee = new DataFetchCtrl();
         $helper = new HelpersCtrl();
 
         $main_array = (array) [];
+
+        $division = $request->division;
+        $pay_freq = $request->pay_freq;
+        $start_period = $request->start_period;
+        $end_period = $request->end_period;
+        $UserID = $request->UserID;
 
         $employees = EmployeeInformation::select('EmpID')
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
@@ -727,10 +739,10 @@ class DailyLogsRecordCtrl extends Controller
                     "out1" => $rendered_logs['renderedLogs']['LOG2']?->format('Y-m-d H:i'),
                     "in2" => $rendered_logs['renderedLogs']['LOG3']?->format('Y-m-d H:i'),
                     "out2" => $rendered_logs['renderedLogs']['LOG4']?->format('Y-m-d H:i'),
-                    "in1Loc" => $rendered_logs['dtr_info']->in1brcode ? "[" . substr(trim($rendered_logs['dtr_info']->in1brcode), 8) . "]" : '',
-                    "out1Loc" => $rendered_logs['dtr_info']->out1brcode ? "[" . substr(trim($rendered_logs['dtr_info']->out1brcode), 8) . "]" : '',
-                    "in2Loc" => $rendered_logs['dtr_info']->in2brcode ? "[" . substr(trim($rendered_logs['dtr_info']->in2brcode), 8) . "]" : '',
-                    "out2Loc" => $rendered_logs['dtr_info']->out2brcode ? "[" . substr(trim($rendered_logs['dtr_info']->out2brcode), 8) . "]" : '',
+                    "in1Loc" => $rendered_logs['dtr_info']->in1brcode ? "[" . substr(($rendered_logs['dtr_info']->in1brcode), 8) . "]" : '',
+                    "out1Loc" => $rendered_logs['dtr_info']->out1brcode ? "[" . substr(($rendered_logs['dtr_info']->out1brcode), 8) . "]" : '',
+                    "in2Loc" => $rendered_logs['dtr_info']->in2brcode ? "[" . substr(($rendered_logs['dtr_info']->in2brcode), 8) . "]" : '',
+                    "out2Loc" => $rendered_logs['dtr_info']->out2brcode ? "[" . substr(($rendered_logs['dtr_info']->out2brcode), 8) . "]" : '',
                     "trdate" => $tr_date,
                     "late" => $timekeeper->formatNumbers($late),
                     "ut" => $timekeeper->formatNumbers($undertime),
@@ -912,7 +924,7 @@ class DailyLogsRecordCtrl extends Controller
             foreach ($dtr_details as $value) {
                 $employee_details = $data_fetch->getEmployeeInformation($employee_id)->getData();
                 $early_dismissal = $data_fetch->getDismissal($value['trdate'], $employee_details->Division);
-
+                $rendered_logs = $data_fetch->getRenderedLogs($value['trdate'], $employee_details);
                 $work_suspension = $data_fetch->getWorkSuspension($value['trdate'], $employee_details->Division);
                 $rendered_logs = $data_fetch->getRenderedLogs($value['trdate'], $employee_details);
                 $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, $rendered_logs['dtr_info'], $work_suspension);
@@ -928,10 +940,10 @@ class DailyLogsRecordCtrl extends Controller
                     "out1" => $value['out1'],
                     "in2" => $value['in2'],
                     "out2" => $value['out2'],
-                    "in1Loc" => '',
-                    "out1Loc" => '',
-                    "in2Loc" => '',
-                    "out2Loc" => '',
+                    "in1Loc" => $rendered_logs['dtr_info']->in1brcode ? "[" . substr(($rendered_logs['dtr_info']->in1brcode), 8) . "]" : '',
+                    "out1Loc" => $rendered_logs['dtr_info']->out1brcode ? "[" . substr(($rendered_logs['dtr_info']->out1brcode), 8) . "]" : '',
+                    "in2Loc" => $rendered_logs['dtr_info']->in2brcode ? "[" . substr(($rendered_logs['dtr_info']->in2brcode), 8) . "]" : '',
+                    "out2Loc" => $rendered_logs['dtr_info']->out2brcode ? "[" . substr(($rendered_logs['dtr_info']->out2brcode), 8) . "]" : '',
                     "trdate" => $value['trdate'],
                     "late" => $timekeeper->formatNumbers($value['late']),
                     "ut" => $timekeeper->formatNumbers($value['ut']),

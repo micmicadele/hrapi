@@ -415,7 +415,6 @@ class DisciplinaryActionCtrl extends Controller
         $no_finalized_data = TempDTRFinal::whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->first();
 
-
         $table = 'tempDtrFinal';
 
         if (empty($is_processed) && empty($no_finalized_data)) {

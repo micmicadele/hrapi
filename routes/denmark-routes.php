@@ -204,10 +204,10 @@ Route::group(
     function () {
         Route::get('/{year}', [ExitInterviewCtrl::class, 'index']);
         Route::get('/tagInterviewAsFinished/{headid}/{empid}', [ExitInterviewCtrl::class, 'tagInterviewAsFinished']);
-        Route::get('/print-summary-report/{start_date}/{end_date}', [ExitInterviewCtrl::class, 'getSummaryReportOfReasons']);
         Route::get('/show/{headid}/{empid}', [ExitInterviewCtrl::class, 'show']);
-        Route::get('/print/{headid}/{empid}', [ExitInterviewCtrl::class, 'print']);
-        Route::get('/print-blank/{language}/{empid}', [ExitInterviewCtrl::class, 'printBlank']);
+        Route::post('/print-summary-report', [ExitInterviewCtrl::class, 'getSummaryReportOfReasons']);
+        Route::post('/print-blank', [ExitInterviewCtrl::class, 'printBlank']);
+        Route::post('/print', [ExitInterviewCtrl::class, 'print']);
         Route::patch('/update/{headid}', [ExitInterviewCtrl::class, 'update']);
         Route::patch('/setInterview/{headid}', [ExitInterviewCtrl::class, 'setInterview']);
     }
@@ -521,10 +521,10 @@ Route::group(
 Route::group(
     ['prefix' => 'tasks/acknowledgement-letter'],
     function () {
-        Route::get('/print/{empid}/{interview_status}/{interview_date}/{meeting_id}/{meeting_passcode}/{language}/{notice}/{resignation_date}/{UserID}', [AcknowledgementLetterCtrl::class, 'printAL']);
         Route::get('/employees/resigned', [AcknowledgementLetterCtrl::class, 'getResignedEmployees']);
-        Route::get('/generate-clearance-forms/{empid}', [AcknowledgementLetterCtrl::class, 'printClearanceForms']);
-        Route::get('/generate-summary-of-accountability-forms/{empid}/{type}', [AcknowledgementLetterCtrl::class, 'printAccountabilityForms']);
+        Route::post('/generate-summary-of-accountability-forms', [AcknowledgementLetterCtrl::class, 'printAccountabilityForms']);
+        Route::post('/generate-clearance-forms', [AcknowledgementLetterCtrl::class, 'printClearanceForms']);
+        Route::post('/print', [AcknowledgementLetterCtrl::class, 'printAL']);
     }
 );
 

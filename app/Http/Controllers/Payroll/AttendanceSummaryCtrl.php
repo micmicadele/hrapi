@@ -527,7 +527,7 @@ class AttendanceSummaryCtrl extends Controller
     {
         $is_true = false;
 
-        $start_period = date('Y-m-15', strtotime($date_period->start_period));
+        $start_period = date('Y-m-01', strtotime($date_period->start_period));
         $end_period = date('Y-m-t', strtotime($date_period->start_period));
 
         $check_if_new_hire = tEmployee::whereBetween(DB::raw('CAST(dHired as date)'), [$start_period, $end_period])
