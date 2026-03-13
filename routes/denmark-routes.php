@@ -860,8 +860,9 @@ Route::group(
         Route::get('', [TimeSchedCtrl::class, 'index']);
         Route::post('', [TimeSchedCtrl::class, 'store']);
         Route::get('/{id}', [TimeSchedCtrl::class, 'show']);
-        Route::patch('/{id}', [TimeSchedCtrl::class, 'update']);
+        Route::patch('/format-time-sched-names', [TimeSchedCtrl::class, 'timeScheduleDescriptionFormatter']);
         Route::patch('/change-status/{id}', [TimeSchedCtrl::class, 'changeStatus']);
+        Route::patch('/{id}', [TimeSchedCtrl::class, 'update']);
     }
 );
 
