@@ -84,20 +84,29 @@ class HolidayCtrl extends Controller
         $data = (object) [
             'CalDesc' => $request->CalDesc,
             'CalDate' => $request->CalDate,
-            'Branch' => $request->Branch,
+            'Branch' => null,
         ];
 
-        $Branch = $request->Branch ? $request->Branch : null;
-
-        $check_if_existing = $this->checkIfExisting($data, 0);
-
-        if (!empty($check_if_existing)) {
-            return $check_if_existing;
-        }
+        $Branch = $request->Branches ? $request->Branches : null;
 
         try {
 
-            Holiday::create($request->all() + ['UserDate' => date('Y-m-d h:i:s')] + ['Branch' => trim($Branch)]);
+            if ($Branch && count($Branch) > 0) {
+                foreach ($Branch as $br) {
+                    $data->Branch = $br;
+
+                    $check_if_existing = $this->checkIfExisting($data, 0);
+
+                    if (!empty($check_if_existing)) {
+                        return $check_if_existing;
+                    }
+
+                    Holiday::create($request->all() + ['UserDate' => date('Y-m-d h:i:s')] + ['Branch' => trim($br)]);
+                }
+            } else {
+                Holiday::create($request->all() + ['UserDate' => date('Y-m-d h:i:s')] + ['Branch' => trim($Branch)]);
+            }
+
 
             $history_data = (object) [
                 'program_name' => 'HRv2',
