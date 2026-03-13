@@ -143,7 +143,7 @@ class OrganizationalChartCtrl extends Controller
                 ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee.EmpID')
                 ->where('tEmployee.eRem', '=', 'Active')
                 ->where('table_org_chart_cols.head_uid', '=', $head_uid)
-                ->orderByRaw("CASE 
+                ->orderByRaw("CASE
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm6' THEN 1
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm5' THEN 2
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm4' THEN 3
@@ -169,7 +169,7 @@ class OrganizationalChartCtrl extends Controller
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd3' THEN 23
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd2' THEN 24
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd1' THEN 25
-                    ELSE 999 
+                    ELSE 999
                 END")
                 ->orderBy('tEmployee.dHired', 'asc')
                 ->orderBy('tEmployee.Wname', 'asc')
@@ -420,7 +420,7 @@ class OrganizationalChartCtrl extends Controller
                     ->where('head_uid', '=', $uid)
                     ->where('row', '=', $Level)
                     ->where('col', '=', $employees_under->Supervisor)
-                    ->orderByRaw("CASE 
+                    ->orderByRaw("CASE
                         WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm6' THEN 1
                         WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm5' THEN 2
                         WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm4' THEN 3
@@ -446,7 +446,7 @@ class OrganizationalChartCtrl extends Controller
                         WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd3' THEN 23
                         WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd2' THEN 24
                         WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd1' THEN 25
-                        ELSE 999 
+                        ELSE 999
                     END")
                     ->orderBy('tEmployee.wname', 'asc')
                     ->get();
@@ -493,7 +493,7 @@ class OrganizationalChartCtrl extends Controller
             ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee.EmpID')
             ->where('tEmployee.eRem', '=', 'Active')
             ->where('table_org_chart_cols.head_uid', '=', $uid)
-            ->orderByRaw("CASE 
+            ->orderByRaw("CASE
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm6' THEN 1
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm5' THEN 2
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm4' THEN 3
@@ -519,7 +519,7 @@ class OrganizationalChartCtrl extends Controller
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd3' THEN 23
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd2' THEN 24
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd1' THEN 25
-                    ELSE 999 
+                    ELSE 999
                 END")
             ->orderBy('tEmployee.dHired', 'asc')
             ->orderBy('tEmployee.Wname', 'asc')
