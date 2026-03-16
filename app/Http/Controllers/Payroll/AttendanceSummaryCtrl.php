@@ -362,9 +362,9 @@ class AttendanceSummaryCtrl extends Controller
                     $total_rest_days++;
                 }
 
-                //if semi and is rd deduct ob to prevent overpayment
-                //remove ob if restday ot semi monthly
-                if ($rest_days == $today && $is_holiday == 0) {
+                //if semi and is rd/holiday deduct ob to prevent overpayment
+                //remove ob if restday or holiday on ot semi monthly
+                if ($rest_days == $today || $is_holiday == 1) {
                     if (trim($employee_details->pay_freq) == 'Semi-Monthly' && $ot > 0 && $ob > 0) {
                         $ob = 0;
                     }
