@@ -295,7 +295,7 @@ class PayrollAdjustmentCtrl extends Controller
 
             $payroll = PayMaster::select('empid')
                 ->where('pmonth', '=', $data->month)
-                ->where('year', '=', $data->year)
+                ->where('pyear', '=', $data->year)
                 ->first();
 
             if (!empty($payroll)) {
