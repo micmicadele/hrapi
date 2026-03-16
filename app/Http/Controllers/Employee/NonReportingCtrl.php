@@ -24,9 +24,11 @@ class NonReportingCtrl extends Controller
                 DB::raw('RTRIM(e.Wname) as fullname'),
                 DB::raw('MAX(t.in1) as last_log'),
                 DB::raw('MAX(t.trdate) as last_row'),
-                DB::raw('DATEDIFF(CURDATE(), COALESCE(MAX(t.in1), MAX(t.trdate))) as days_absent')
+                DB::raw('DATEDIFF(DAY, COALESCE(MAX(t.in1), MAX(t.trdate)), GETDATE()) as days_absent')
             )
             ->join('tEmployee as e', 'e.EmpID', '=', 't.empid')
+            ->where('e.eRem', 'Active')
+            ->where('e.EmpID', '<', 4000)
             ->groupBy('e.EmpID', 'e.Wname')
             ->havingRaw('COALESCE(MAX(t.in1), MAX(t.trdate)) <= ?', [$parameters])
             ->orderByDesc('days_absent')
@@ -35,8 +37,6 @@ class NonReportingCtrl extends Controller
         //check employee if with filed leave or suspension or kung ano pa
         //check ko muna
         $nonReporting = $this->checkIfWithLeave($data);
-
-
 
         return response()->json($nonReporting);
     }

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Dashboard\AnalyticsCtrl;
 use App\Http\Controllers\Employee\CertificatesCtrl;
+use App\Http\Controllers\Employee\NonReportingCtrl;
 use App\Http\Controllers\Library\ContractualsCtrl;
 use App\Http\Controllers\Employee\COECtrl;
 use App\Http\Controllers\Employee\DisciplinaryActionCtrl;
@@ -303,6 +304,13 @@ Route::group(
     }
 );
 
+//non reporting
+Route::group(
+    ['prefix' => 'employee/non-reporting'],
+    function () {
+        Route::post('/dashboard', [NonReportingCtrl::class, 'getNonReporting']);
+    }
+);
 
 // Leave ledger
 Route::group(

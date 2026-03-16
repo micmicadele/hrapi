@@ -316,6 +316,7 @@ class AttendanceSummaryCtrl extends Controller
             $absent = (float) $dtr->absent;
             $ot_code = (int) $dtr->otcode;
             $ob = (float) $dtr->ob;
+            $ot = (float) $dtr->ot;
             $wfh = (float) $dtr->wfh;
             $sus = (float) $dtr->sus;
 
@@ -361,6 +362,15 @@ class AttendanceSummaryCtrl extends Controller
                     $total_rest_days++;
                 }
 
+                //if semi and is rd deduct ob to prevent overpayment
+                //remove ob if restday ot semi monthly
+                if ($rest_days == $today && $is_holiday == 0) {
+                    if (trim($employee_details->pay_freq) == 'Semi-Monthly' && $ot > 0 && $ob > 0) {
+                        $ob = 0;
+                    }
+                }
+                //
+
                 //HOLIDAY WORK
                 //if inside holiday, deduct ob,wfh,rd,sus count
                 if ($is_holiday >= 1 && $sus <= 0) {
@@ -374,6 +384,7 @@ class AttendanceSummaryCtrl extends Controller
                     }
 
                     if ($rest_days == $today) {
+
                         $total_rest_days -= 1;
                     }
 
