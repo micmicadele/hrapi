@@ -164,8 +164,16 @@ class PayrollAdjustmentCtrl extends Controller
             return response()->json(['message' => 'Payroll Adjustment request was already filed, please check and try again!']);
         }
 
-        if (($request->min > 1 && $request->min < 60 && !is_null($request->otno)) || ($request->day < 0.5)) {
-            return response()->json(['message' => 'Invalid min/day, please check and try again!'], 400);
+        if (($request->min > 1 && $request->min < 60 && !is_null($request->otno)) && $request->type == 'min') {
+            return response()->json(['message' => 'Invalid minutes, please check and try again!'], 400);
+        }
+
+        if ($request->day < 0.5 && $request->type == 'day') {
+            return response()->json(['message' => 'Invalid no. of days, please check and try again!'], 400);
+        }
+
+        if ($request->amt == 0) {
+            return response()->json(['message' => 'Invalid amount, please check and try again!'], 400);
         }
 
         try {
