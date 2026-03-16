@@ -575,7 +575,7 @@ class PayslipCtrl extends Controller
         if ($pay_data->levelid == 3 || $pay_data->levelid == 4) {
             foreach ($details as $dtr_details) {
 
-                if ($dtr_details->ot > 0) {
+                if ($dtr_details->ot > 0 && $pay_data->ot > 0) {
                     $ot_code = $dtr_details->otcode;
                     $under_8 = 0;
                     $excess_8 = 0;
