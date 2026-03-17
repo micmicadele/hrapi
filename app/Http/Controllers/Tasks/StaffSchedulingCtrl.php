@@ -48,7 +48,9 @@ class StaffSchedulingCtrl extends Controller
             $staff_schedules->where('division', 'LIKE', '%' . $location . '%');
         }
 
-        $data = $staff_schedules->orderBy('period_to', 'desc')
+        $data = $staff_schedules
+            ->where('status', '!=', 4)
+            ->orderBy('period_to', 'desc')
             ->get();
 
         return response()->json($data);
@@ -293,6 +295,10 @@ class StaffSchedulingCtrl extends Controller
 
         if (!empty($schedule)) {
 
+            if ($schedule?->status == 4) {
+                return response()->json(['message' => 'Schedule does not exist.'], 400);
+            }
+
             if ($schedule?->status == 2) {
                 return response()->json(['message' => 'Schedule is already approved!'], 400);
             }
@@ -322,29 +328,29 @@ class StaffSchedulingCtrl extends Controller
         return response()->json(['message' => 'Schedule does not exist.'], 400);
     }
 
-    public function delete($id)
-    {
-        $is_existing = StaffScheduling::find($id);
+    // public function delete($id)
+    // {
+    //     $is_existing = StaffScheduling::find($id);
 
-        if (empty($is_existing)) {
-            return response()->json(['message' => 'Reference id does`nt match any records, action was cancelled.'], 400);
-        }
+    //     if (empty($is_existing)) {
+    //         return response()->json(['message' => 'Reference id does`nt match any records, action was cancelled.'], 400);
+    //     }
 
-        try {
-            $remove = $is_existing->delete();
+    //     try {
+    //         $remove = $is_existing->delete();
 
-            if ($remove) {
-                StaffSchedulingBody::where('head_id', '=', $is_existing->schedule_id)
-                    ->delete();
-            }
+    //         if ($remove) {
+    //             StaffSchedulingBody::where('head_id', '=', $is_existing->schedule_id)
+    //                 ->delete();
+    //         }
 
-            DB::commit();
-            return response()->json(['message' => 'Schedule was successfully removed!']);
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return response()->json(['message' => $e->getMessage()], 400);
-        }
-    }
+    //         DB::commit();
+    //         return response()->json(['message' => 'Schedule was successfully removed!']);
+    //     } catch (\Exception $e) {
+    //         DB::rollBack();
+    //         return response()->json(['message' => $e->getMessage()], 400);
+    //     }
+    // }
 
     function generateSchedule(Request $request)
     {
@@ -726,6 +732,10 @@ class StaffSchedulingCtrl extends Controller
 
         if (!empty($schedule)) {
 
+            if ($schedule->status == 4) {
+                return response()->json(['message' => 'Schedule does not exist.'], 400);
+            }
+
             $sched_body = StaffSchedulingBody::select('tbl_staff_scheduling_body.*', DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"))
                 ->leftJoin('tEmployee', 'tEmployee.EmpID', 'tbl_staff_scheduling_body.EmpID')
                 ->where('tbl_staff_scheduling_body.head_id', $id)
@@ -743,5 +753,37 @@ class StaffSchedulingCtrl extends Controller
         }
 
         return response()->json(['message' => 'Schedule does not exist.'], 400);
+    }
+
+    public function delete(Request $request)
+    {
+        $headuid = $request->headuid;
+
+        $schedule = StaffScheduling::find($headuid);
+
+        if (empty($schedule)) {
+            return response()->json(['message' => 'Removal of schedule has been cancelled, no record found.'], 404);
+        }
+
+        if ($schedule->status != 0) {
+            return response()->json(['message' => 'Action has been cancelled, you can only remove pending schedules.'], 404);
+        }
+
+        try {
+            DB::beginTransaction();
+
+            $schedule->update(['status' => 4, 'approver' => $request->empid]);
+
+            StaffSchedulingBody::where('tbl_staff_scheduling_body.head_id', $headuid)
+                ->update(['status' => 4]);
+
+            $this->disableNotif($headuid);
+
+            DB::commit();
+            return response()->json(['message' => 'Staff schedule has been removed.'], 200);
+        } catch (QueryException $e) {
+            DB::rollBack();
+            return response()->json(['message' => $e->getMessage()], 500);
+        }
     }
 }

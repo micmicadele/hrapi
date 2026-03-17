@@ -120,7 +120,7 @@
 
                 {{-- start of table --}}
                 <div
-                    style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:20mm; border:solid 0px;font-size:18px;'>
+                    style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:22mm; border:solid 0px;font-size:18px;'>
                     <hr
                         style="
                         border: none;
@@ -130,12 +130,12 @@
                 </div>
 
                 <div
-                    style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:24mm; border:solid 0px;font-size:13px; font-weight:bold; text-decoration:underline;'>
+                    style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:26mm; border:solid 0px;font-size:13px; font-weight:bold; text-decoration:underline;'>
                     EMPLOYEE SCHEDULE
                 </div>
 
                 <div
-                    style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:25mm; border:solid 0px;font-size:18px;'>
+                    style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:27mm; border:solid 0px;font-size:18px;'>
                     <hr
                         style="
                     border: none;

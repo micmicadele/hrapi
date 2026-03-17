@@ -475,6 +475,7 @@ Route::group(
         Route::get('/view/{id}', [StaffSchedulingCtrl::class, 'show']);
         Route::post('/generate-schedule', [StaffSchedulingCtrl::class, 'generateSchedule']);
         Route::post('/branch/employees', [LibraryCtrl::class, 'getEmployeesByBranch']);
+        Route::post('/delete', [StaffSchedulingCtrl::class, 'delete']);
         Route::post('/save', [StaffSchedulingCtrl::class, 'store']);
         Route::patch('/update/{id}', [StaffSchedulingCtrl::class, 'update']);
         Route::patch('/approve', [StaffSchedulingCtrl::class, 'approveSchedule']);
