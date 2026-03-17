@@ -10,6 +10,7 @@ use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\Libraries\EarlyDismissal;
+use App\Models\Libraries\LateArrivalConsiderationHist;
 use Carbon\Carbon;
 use DateInterval;
 use DatePeriod;
@@ -1232,20 +1233,20 @@ class ComputationCtrl extends Controller
         // ito binabasa kapag pumasok flexi kahit holiday. nagkaka-awop
         // ps. eg- cabuyao - 614 - ms. punsalan, novina - kerbs
         if ($isFlexi && !$isAbsent && !$isNoLogOut && !$isHoliday) {
-            $requiredMinLog = '';
-            $requiredMaxLog = '';
+            // $requiredMinLog = '';
+            // $requiredMaxLog = '';
             $minRendered = $rendered_logs['min_and_max_logs']['min'];
             $maxRendered = $rendered_logs['min_and_max_logs']['max'];
             $renderMinsInterval = '';
 
-            if ($time_id_details['no_of_logs'] == 4) {
-                $requiredMinLog = $time_id_details['requiredLogs']['LOG1'];
-                $requiredMaxLog = $time_id_details['requiredLogs']['LOG4'];
-            }
-            if ($time_id_details['no_of_logs'] == 2) {
-                $requiredMinLog = $time_id_details['requiredLogs']['LOG1'];
-                $requiredMaxLog = $time_id_details['requiredLogs']['LOG2'];
-            }
+            // if ($time_id_details['no_of_logs'] == 4) {
+            //     $requiredMinLog = $time_id_details['requiredLogs']['LOG1'];
+            //     $requiredMaxLog = $time_id_details['requiredLogs']['LOG4'];
+            // }
+            // if ($time_id_details['no_of_logs'] == 2) {
+            //     $requiredMinLog = $time_id_details['requiredLogs']['LOG1'];
+            //     $requiredMaxLog = $time_id_details['requiredLogs']['LOG2'];
+            // }
 
             if (!$isRestDay && empty($ob)) {
                 $renderMinsInterval = $minRendered->diff($maxRendered);
@@ -3989,6 +3990,15 @@ class ComputationCtrl extends Controller
 
     public function computeLates(object $employee_details, $holiday, $rendered_logs, $time_id_details, $ob)
     {
+        //check date if with late arrival consideration
+        $isConsidered = LateArrivalConsiderationHist::where('EmpId', $employee_details->EmpID)
+            ->where('trdate', $rendered_logs['dtr_info']->trdate)
+            ->where('FinalStatus', 1)
+            ->first();
+
+        if (!empty($isConsidered)) {
+            return 0;
+        }
 
         $totalLates = 0;
         $req_no_of_logs = $time_id_details['no_of_logs'];
