@@ -79,7 +79,7 @@ class SuspensionEntryCtrl extends Controller
         $helper = new HelpersCtrl();
 
         $history_data = (object) [
-            'program_name' => 'HRv2 SUSPENSION ENTRY',
+            'program_name' => 'PeopleHub SUSPENSION ENTRY',
             'action_type' => 'Encode Suspension for VID # ' . $request->ViolationID['violation_id'] . ' -  EE #' . $request->EmpID,
             'UserID' => $request->UserID,
             'employee' => $request->EmpID,

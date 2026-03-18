@@ -93,7 +93,7 @@ class EmploymentRecordsCtrl extends Controller
     {
         //save
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'Employment Record Entry for ID # ' . $request->EmpId,
             'UserID' => $request->UserID,
         ];
@@ -150,7 +150,7 @@ class EmploymentRecordsCtrl extends Controller
             ]);
 
             $history_data = (object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'Employment Record Removal for ID # ' . $record?->EmpId . ' and UID # ' . $id,
                 'UserID' => $UserID,
             ];

@@ -29,7 +29,7 @@ class DailyLogsRecordCtrl extends Controller
         $ee = new DataFetchCtrl();
         $helper = new HelpersCtrl();
         $history_data = (object) [
-            'program_name' => 'HRv2 DTR PER EMP',
+            'program_name' => 'PeopleHub DTR PER EMP',
             'action_type' => 'Extract DTR of Employee #' . $EmpID,
             'UserID' => $UserID,
             'employee' => $EmpID,
@@ -81,7 +81,7 @@ class DailyLogsRecordCtrl extends Controller
 
         foreach ($employees as $emp) {
             $history_data = (object) [
-                'program_name' => 'HRv2 DTR PER EMP',
+                'program_name' => 'PeopleHub DTR PER EMP',
                 'action_type' => 'Extract DTR of Branch -' . $division,
                 'UserID' => $UserID,
                 'employee' => $emp->EmpID,

@@ -62,7 +62,7 @@
                         <div style='position:absolute; left:2mm; font-size:10px;'>
                             <b>Run
                                 date:<?php
-                                echo date('j-F Y h:i a'); ?> | HRv2
+                                echo date('j-F Y h:i a'); ?> | PeopleHub
                             </b>
                         </div><br />
                     </th>

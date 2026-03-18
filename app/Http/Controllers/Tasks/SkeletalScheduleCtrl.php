@@ -103,7 +103,7 @@ class SkeletalScheduleCtrl extends Controller
     public function store(Request $request)
     {
         $history_data = (object) [
-            'program_name' => 'HRv2 Skeletal Schedule',
+            'program_name' => 'PeopleHub Skeletal Schedule',
             'action_type' => 'Add Skeletal Schedule ',
             'UserID' => $request?->Prepby,
             'transaction_date' => date('Y-m-d'),

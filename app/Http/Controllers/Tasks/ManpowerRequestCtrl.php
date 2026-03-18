@@ -246,7 +246,7 @@ class ManpowerRequestCtrl extends Controller
         $helper = new HelpersCtrl();
 
         $history_data = (object) [
-            'program_name' => 'HRv2 Requests for Tech Assessment',
+            'program_name' => 'PeopleHub Requests for Tech Assessment',
             'action_type' => 'Tech Assessment tagging as Done',
             'UserID' => $request?->UserID,
             'employee' => null,

@@ -412,7 +412,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
             </tr>
 
             <tr>
-                <td colspan="3" style='text-align: left; width: 75%; font-size:9px;'><b>HRv2 | Run
+                <td colspan="3" style='text-align: left; width: 75%; font-size:9px;'><b>PeopleHub | Run
                         date:<?php
                         echo date('j-F Y h:i a'); ?> | Disciplinary Action Form
                         {{ $head->memoserved ? '| Served - ' . date('F d, Y', strtotime($head->memoserved)) : '' }}</b>

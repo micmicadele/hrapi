@@ -42,7 +42,7 @@ class AcknowledgementLetterCtrl extends Controller
         set_time_limit(0);
         $helper = new HelpersCtrl();
         $history_data = (object) [
-            'program_name' => 'HRv2 Acknoledgement Letter',
+            'program_name' => 'PeopleHub Acknoledgement Letter',
             'action_type' => 'Printing of AL for - ' . $empid . ' - ' . $interview_status . ' - ' . $interview_date . ' - ' . $meeting_id . ' - ' . $meeting_passcode . ' - ' . $language . ' - ' . $notice . ' - ' . $resignation_date,
             'UserID' => $UserID,
             'employee' => $empid,

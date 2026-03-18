@@ -224,7 +224,7 @@ class EmployeeInformationCtrl extends Controller
     public function store(Request $request)
     {
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'NEW Employee Information with ID # ' . $request->EmpID,
             'UserID' => $request->UserID,
             'employee' => $request->EmpID,
@@ -438,7 +438,7 @@ class EmployeeInformationCtrl extends Controller
     {
 
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'UPDATING Employee Information with ID # ' . $EmpID,
             'UserID' => $request->UserID,
             'employee' => $EmpID,
@@ -580,7 +580,7 @@ class EmployeeInformationCtrl extends Controller
     public function changeContriStatus(Request $request, $EmpID)
     {
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'Change contribution status of ' . $EmpID . ' to ' . $request->eSSSstat . ' and sect to = ' . $request->sect,
             'UserID' => $request->UserID,
         ];
@@ -668,7 +668,7 @@ class EmployeeInformationCtrl extends Controller
                 return response()->json(['message' => 'No details found.'], 400);
             }
             $history_data = (object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'Set corporate email of ' . $request->EmpID . ' to ' . $request->corp_email,
                 'UserID' => $request?->UserID,
             ];

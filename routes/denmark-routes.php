@@ -72,6 +72,7 @@ use App\Http\Controllers\Payroll\ProRateComputationCtrl;
 use App\Http\Controllers\Reports\HealthDeclarationCtrl;
 use App\Http\Controllers\Reports\PayrollAdjustmentsCtrl;
 use App\Http\Controllers\Reports\TimeAdjustmentReportCtrl;
+use App\Http\Controllers\Reports\TimeAdjustmentsCtrl;
 use App\Http\Controllers\Tasks\ELExemptController;
 use Illuminate\Support\Facades\Route;
 
@@ -399,7 +400,9 @@ Route::group(
 Route::group(
     ['prefix' => 'reports/time-adjustment'],
     function () {
+        Route::post('fetch-logs', [TimeAdjustmentsCtrl::class, 'fetchLogs']);
         Route::post('/extract', [TimeAdjustmentReportCtrl::class, 'extractData']);
+        Route::post('/delete', [TimeAdjustmentsCtrl::class, 'removeFiledApplication']);
         Route::post('/print', [TimeAdjustmentReportCtrl::class, 'printTimeAdjustment']);
     }
 );

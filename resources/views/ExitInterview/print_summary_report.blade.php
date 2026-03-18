@@ -157,7 +157,7 @@
                         </td>
                     </tr>
                 @endforeach
-        
+
 
             </table>
 
@@ -173,7 +173,7 @@
 
 
                 <tr style="border-top: solid 1px #A7A7A7;">
-                    <td style='text-align: left; width: 50%; font-size:9px;'><b>HRv2 | Run
+                    <td style='text-align: left; width: 50%; font-size:9px;'><b>PeopleHub | Run
                             date:<?php
                             echo date('j-F Y h:i a'); ?> | Exit Interview Summary</b></td>
                     <td style='text-align: right; width: 50%; font-size:9px;' class="page-number"></td>

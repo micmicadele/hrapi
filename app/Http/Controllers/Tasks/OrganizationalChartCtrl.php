@@ -196,7 +196,7 @@ class OrganizationalChartCtrl extends Controller
             DB::beginTransaction();
 
             $history_data = (object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'ENTRY OF ORG CHART FOR ' . strtoupper($request->Branches),
                 'UserID' => $request->UserID,
             ];
@@ -567,7 +567,7 @@ class OrganizationalChartCtrl extends Controller
             $is_existing->update(['status' => 1]);
 
             $helper->saveTransactionHistory((object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'REMOVAL OF ORG CHART FOR ' . strtoupper($is_existing->division),
                 'UserID' => $request->UserID,
             ]);

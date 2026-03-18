@@ -63,7 +63,7 @@
             <footer>
                 <table class='page_footer' style='width: 100%; border-top: solid 1px #000;'>
                     <tr>
-                        <td style='text-align: left; width: 100%; font-size:9px;'><b>HRv2 | Run
+                        <td style='text-align: left; width: 100%; font-size:9px;'><b>PeopleHub | Run
                                 date:<?php
                                 echo date('j-F Y h:i a'); ?> | {{ strtoupper(strtolower($dept)) }}</b>
                         </td>

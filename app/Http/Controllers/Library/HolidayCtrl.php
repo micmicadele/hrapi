@@ -109,7 +109,7 @@ class HolidayCtrl extends Controller
 
 
             $history_data = (object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'ENTRY OF HOLIDAY',
                 'UserID' => $request->UserID,
             ];
@@ -159,7 +159,7 @@ class HolidayCtrl extends Controller
     public function update(Request $request, $id)
     {
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'UPDATING HOLIDAY WITH ID ' . $id,
             'UserID' => $request->UserID,
         ];
@@ -214,7 +214,7 @@ class HolidayCtrl extends Controller
             $hol_details = Holiday::find($id);
 
             $history_data = (object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'DELETING HOLIDAY ' . trim($hol_details->CalDesc),
                 'UserID' => $UserID,
             ];

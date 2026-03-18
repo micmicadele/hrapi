@@ -323,7 +323,7 @@ class ManagersAttendanceCtrl extends Controller
 
         //save history of action with date and time and program name (add empid in future)
         $data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'MANAGERS ATTENDANCE',
             'UserID' => $request->UserID,
         ];
@@ -706,7 +706,7 @@ class ManagersAttendanceCtrl extends Controller
 
                 //save history of action with date and time and program name (add empid in future)
                 $data = (object) [
-                    'program_name' => 'HRv2',
+                    'program_name' => 'PeopleHub',
                     'action_type' => 'EXTRACT MANAGERS ATTENDANCE FOR ' . $emp->Wname . ' for the month of ' . $pay_month_name . ' ' . $pay_year,
                     'UserID' => $request->UserID,
                 ];

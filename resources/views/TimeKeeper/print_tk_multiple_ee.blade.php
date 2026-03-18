@@ -768,7 +768,7 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
             <table class='page_footer' style='width: 100%; font-size:15px; '>
                 <tr style="border-top: solid 1px #A7A7A7;">
                     <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
-                    echo date('j-F Y h:i a'); ?> | HRv2
+                    echo date('j-F Y h:i a'); ?> | PeopleHub
                             |
                             Finalized DTR</b></td>
                     <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"

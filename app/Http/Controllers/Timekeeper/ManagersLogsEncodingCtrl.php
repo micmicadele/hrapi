@@ -133,7 +133,7 @@ class ManagersLogsEncodingCtrl extends Controller
 
         //history
         $data = (object) [
-            'program_name' => 'HRv2 MANAGERS LOGS ENCODING',
+            'program_name' => 'PeopleHub MANAGERS LOGS ENCODING',
             'action_type' => 'INITIALIZATION OF FORM FOR MANAGERS LOGS ENCODING ID#' . $employee_details->EmpID,
             'UserID' => $request->UserID,
         ];
@@ -170,7 +170,7 @@ class ManagersLogsEncodingCtrl extends Controller
             }
             //history
             $data = (object) [
-                'program_name' => 'HRv2 MANAGERS LOGS ENCODING',
+                'program_name' => 'PeopleHub MANAGERS LOGS ENCODING',
                 'action_type' => 'SAVING OF MANAGERS LOGS ENCODING ID#' . $request?->EmpID,
                 'UserID' => $request->UserID,
             ];

@@ -82,7 +82,7 @@ class StaffSchedulingCtrl extends Controller
     public function store(Request $request)
     {
         $history_data = (object) [
-            'program_name' => 'HRv2 Staff Scheduling',
+            'program_name' => 'PeopleHub Staff Scheduling',
             'action_type' => 'Add Staff Schedule ',
             'UserID' => $request?->UserID,
             'transaction_date' => date('Y-m-d h:i:s'),
@@ -200,7 +200,7 @@ class StaffSchedulingCtrl extends Controller
     public function update(Request $request, $id)
     {
         $history_data = (object) [
-            'program_name' => 'HRv2 Staff Scheduling',
+            'program_name' => 'PeopleHub Staff Scheduling',
             'action_type' => 'Edit Staff Schedule ' . $id,
             'UserID' => $request?->UserID,
             'transaction_date' => date('Y-m-d h:i:s'),
@@ -697,12 +697,12 @@ class StaffSchedulingCtrl extends Controller
                                 'empid' => $sched->EmpID,
                                 'trdate' => $tr_date,
                                 'timeid' => $time_id_set,
-                                'Remarks' => 'TIME ID was Auto set by HRv2 Staff Scheduling with ID: ' . $head->schedule_id,
+                                'Remarks' => 'TIME ID was Auto set by PeopleHub Staff Scheduling with ID: ' . $head->schedule_id,
                             ];
 
                             TDTRBranch::create($data);
                         } else {
-                            $log->update(['timeid' => $time_id_set, 'Remarks' => $check_log->Remarks . ' - TIME ID was Auto set by HRv2 Staff Scheduling with ID: ' . $head->schedule_id]);
+                            $log->update(['timeid' => $time_id_set, 'Remarks' => $check_log->Remarks . ' - TIME ID was Auto set by PeopleHub Staff Scheduling with ID: ' . $head->schedule_id]);
                         }
                     }
                     //end setting

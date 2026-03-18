@@ -182,7 +182,7 @@ class EmployeeSalaryEntryCtrl extends Controller
         }
 
         $history_data = (object) [
-            'program_name' => 'HRv2 Salary Entry',
+            'program_name' => 'PeopleHub Salary Entry',
             'action_type' => 'Edited Salary of ' . $EmpID,
             'UserID' => $request?->UserID,
             'employee' => $EmpID,

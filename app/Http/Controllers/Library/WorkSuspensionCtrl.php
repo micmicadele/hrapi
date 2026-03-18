@@ -51,7 +51,7 @@ class WorkSuspensionCtrl extends Controller
     {
         //Validate Form Data before trying to save
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => (is_null($request?->recordno) ? 'New' : 'Updating') . ' Work Suspension!',
             'UserID' => $request->UserID,
         ];
@@ -132,7 +132,7 @@ class WorkSuspensionCtrl extends Controller
     {
 
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'Removal of Work Suspension with recordno# ' . $id,
             'UserID' => $UserID,
         ];

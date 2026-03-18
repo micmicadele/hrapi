@@ -207,7 +207,7 @@ class ComputationCtrl extends Controller
                     ->update(['posted' => 1, 'status' => 1]);
 
                 $history_data = (object) [
-                    'program_name' => 'HRv2 Time Keeper',
+                    'program_name' => 'PeopleHub Time Keeper',
                     'action_type' => 'Finalize DTR of ' . $request?->division,
                     'UserID' => $request?->UserID,
                     'employee' => null,
@@ -261,7 +261,7 @@ class ComputationCtrl extends Controller
         $final_array = array();
 
         $history_data = (object) [
-            'program_name' => 'HRv2 Time Keeper',
+            'program_name' => 'PeopleHub Time Keeper',
             'action_type' => 'Attempt Extraction of Employee #' . $employee_id,
             'UserID' => $UserID,
             'employee' => $employee_id,
@@ -975,7 +975,7 @@ class ComputationCtrl extends Controller
             }
 
             $finished_extraction = (object) [
-                'program_name' => 'HRv2 Time Keeper',
+                'program_name' => 'PeopleHub Time Keeper',
                 'action_type' => 'Successful Extraction of Employee #' . $employee_id,
                 'UserID' => $UserID,
                 'employee' => $employee_id,

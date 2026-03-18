@@ -62,7 +62,7 @@ class SSSCtrl extends Controller
         $helper = new HelpersCtrl();
         //Validate Form Data before trying to save
         $history_data = (object) [
-            'program_name' => 'HRv2 ' . $request->type . ' Library',
+            'program_name' => 'PeopleHub ' . $request->type . ' Library',
             'action_type' => 'Edit ' . $request->type . ' Library',
             'UserID' => $request->UserID,
         ];

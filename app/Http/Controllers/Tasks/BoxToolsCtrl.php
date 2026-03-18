@@ -337,7 +337,7 @@ class BoxToolsCtrl extends Controller
     {
 
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => '9 Box Tools Printing of Blank Form',
             'UserID' => $UserID,
         ];

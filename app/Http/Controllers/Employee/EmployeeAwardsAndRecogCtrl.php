@@ -44,7 +44,7 @@ class EmployeeAwardsAndRecogCtrl extends Controller
     {
         //save
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'Employment Record Entry for ID # ' . $request->EmpID,
             'UserID' => $request->UserID,
         ];
@@ -96,7 +96,7 @@ class EmployeeAwardsAndRecogCtrl extends Controller
             $record->delete();
 
             $history_data = (object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'Employment Record Removal for ID # ' . $record?->EmpId . ' and UID # ' . $id,
                 'UserID' => $UserID,
             ];

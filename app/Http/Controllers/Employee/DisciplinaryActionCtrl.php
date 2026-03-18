@@ -117,7 +117,7 @@ class DisciplinaryActionCtrl extends Controller
             );
 
             $history_data = (object) [
-                'program_name' => 'HRv2 Disciplinary Action',
+                'program_name' => 'PeopleHub Disciplinary Action',
                 'action_type' => 'Disciplinary Action',
                 'UserID' => $request?->UserID,
                 'employee' => $request->Employee,

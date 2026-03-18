@@ -204,7 +204,7 @@ class PayrollAdjustmentCtrl extends Controller
             );
 
             $history_data = (object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'Adjustment Request Entry with ADJ#:' . $adjustment->adjid,
                 'UserID' => $request->UserID,
             ];
@@ -275,7 +275,7 @@ class PayrollAdjustmentCtrl extends Controller
             );
 
             $history_data = (object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'Adjustment Request Editing with ADJ#:' . $adjid,
                 'UserID' => $request->UserID,
             ];
@@ -345,7 +345,7 @@ class PayrollAdjustmentCtrl extends Controller
 
         try {
             $history_data = (object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'Adjustment Request Deletion with ADJ#:' . $adjid,
                 'UserID' => $UserID,
             ];

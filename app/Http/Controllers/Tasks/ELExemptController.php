@@ -64,7 +64,7 @@ class ELExemptController extends Controller
             ELExempt::updateOrCreate(['id' => $request->id], $request->all());
 
             $history_data = (object) [
-                'program_name' => 'HRv2 EL Exemption',
+                'program_name' => 'PeopleHub EL Exemption',
                 'action_type' => 'Profiling of EL Exempt',
                 'UserID' => $request->UserID,
                 'employee' => null,
@@ -112,7 +112,7 @@ class ELExemptController extends Controller
 
 
         $history_data = (object) [
-            'program_name' => 'HRv2 EL Exemption',
+            'program_name' => 'PeopleHub EL Exemption',
             'action_type' => 'Cancellation of EL Exempt',
             'UserID' => $UserID,
             'employee' => null,

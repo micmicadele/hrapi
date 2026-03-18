@@ -157,7 +157,7 @@ class LoanLedgerCtrl extends Controller
             $helper = new HelpersCtrl();
 
             $history_data = (object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'NEW Loan with ID # ' . $loan->LoanID,
                 'UserID' => $request->UserID,
             ];
@@ -228,7 +228,7 @@ class LoanLedgerCtrl extends Controller
             $helper = new HelpersCtrl();
 
             $history_data = (object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'Updated Loan with ID # ' . $loan_id,
                 'UserID' => $request->UserID,
             ];

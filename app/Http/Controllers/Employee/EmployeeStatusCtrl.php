@@ -197,7 +197,7 @@ class EmployeeStatusCtrl extends Controller
     public function save(Request $request)
     {
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'Employment Status Entry for ID # ' . $request->Employee,
             'UserID' => $request->UserID,
         ];

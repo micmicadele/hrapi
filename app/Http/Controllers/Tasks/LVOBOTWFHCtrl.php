@@ -115,7 +115,7 @@ class LVOBOTWFHCtrl extends Controller
         $helper = new HelpersCtrl();
 
         $history_data = (object) [
-            'program_name' => 'HRv2 LVOBOTWFH Monitoring',
+            'program_name' => 'PeopleHub LVOBOTWFH Monitoring',
             'action_type' => 'Removal of Record ' . $request->RecordNo . ' - ' . $request->type,
             'UserID' => $request?->UserID,
             'employee' => null,
@@ -496,7 +496,7 @@ class LVOBOTWFHCtrl extends Controller
         $helper = new HelpersCtrl();
 
         $history_data = (object) [
-            'program_name' => 'HRv2 LVOBOTWFH Monitoring',
+            'program_name' => 'PeopleHub LVOBOTWFH Monitoring',
             'action_type' => 'Arrival of OB',
             'UserID' => $request?->UserID,
             'employee' => null,
@@ -1078,7 +1078,7 @@ class LVOBOTWFHCtrl extends Controller
             $approvalModel::create($apprData);
 
             $history_data = (object) [
-                'program_name' => 'HRv2 LVOBOTWFH Monitoring',
+                'program_name' => 'PeopleHub LVOBOTWFH Monitoring',
                 'action_type' => 'Filed application for ' . $request->type . ' record # ' . $application->RecordNo,
                 'UserID' => $request?->UserID,
                 'employee' => $EmpID,
@@ -1182,7 +1182,7 @@ class LVOBOTWFHCtrl extends Controller
         }
 
         $history_data = (object) [
-            'program_name' => 'HRv2 LVOBOTWFH Monitoring',
+            'program_name' => 'PeopleHub LVOBOTWFH Monitoring',
             'action_type' => 'Print OB Form with record #' . $recordNo,
             'UserID' => $UserID,
             'employee' => $ob_data->EmpId,

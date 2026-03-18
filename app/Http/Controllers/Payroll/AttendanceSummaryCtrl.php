@@ -61,7 +61,7 @@ class AttendanceSummaryCtrl extends Controller
         }
 
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'Finalization of ' . $request->pay_freq . ' - ' . $request->division . ' on pay period - month of ' . $pay_month_name . ' on year ' . $request->pay_year,
             'UserID' => $request?->UserID ? $request->UserID : '',
         ];
@@ -107,7 +107,7 @@ class AttendanceSummaryCtrl extends Controller
         }
 
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'ATTENDANCE EXTRACTION of ' . $request->pay_freq . ' - ' . $request->division,
             'UserID' => $request->UserID,
         ];
@@ -524,7 +524,7 @@ class AttendanceSummaryCtrl extends Controller
     //     );
 
     //     $history_data = (object) [
-    //         'program_name' => 'HRv2',
+    //         'program_name' => 'PeopleHub',
     //         'action_type' => 'Adjustment Request Entry from Attendance Summary with ADJ#:' . $adjustment->adjid,
     //         'UserID' => $UserID,
     //     ];
@@ -738,7 +738,7 @@ class AttendanceSummaryCtrl extends Controller
     public function getAbsencesReport($month, $year, $UserID)
     {
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'EXTRACTED SUMMARY OF ABSENCES',
             'UserID' => $UserID,
         ];
@@ -771,7 +771,7 @@ class AttendanceSummaryCtrl extends Controller
         $date_periods = $this->dateRangeHandler($month <= 1 ? $year - 1 : $year, $month <= 1 ? 12 : $month - 1);
 
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'EXTRACTED TOTAL MONTHLY AVG NO. OF EMPLOYEES ' . $pay_month_name . ' - ' . $year,
             'UserID' => $UserID,
         ];
@@ -1188,7 +1188,7 @@ class AttendanceSummaryCtrl extends Controller
         }
 
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'Request for re-finalization of ' . $request->division . ' division(s) on pay period - month of ' . $pay_month_name . ' on year ' . $request->pay_year,
             'UserID' => $request?->UserID ? $request->UserID : '',
         ];

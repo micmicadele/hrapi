@@ -3,9 +3,136 @@
 namespace App\Http\Controllers\Reports;
 
 use App\Http\Controllers\Controller;
+use App\Models\Libraries\ApprovedTimeAdjustment;
+use App\Models\Libraries\TimeAdjustmentApproval;
+use App\Models\PayrollExtraction\DTRFinal;
+use App\Models\PayrollExtraction\TDTRBranch;
+use App\Models\PayrollExtraction\TempDTRFinal;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class TimeAdjustmentsCtrl extends Controller
 {
     //
+    public function fetchLogs(Request $request)
+    {
+        $validator = Validator::make($request->all(), ['trdate' => 'required', 'empid' => 'required'], ['trdate.required' => 'Please indicate date.', 'empid' => 'Please indicate employee.']);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        //check if finalized
+        $posted = DTRFinal::select('trdate')
+            ->whereDate('trdate', '=', $request->trdate)
+            ->where('empid', '=', $request->empid)
+            ->first();
+
+        if (!empty($posted)) {
+            return response()->json(['message' => 'Date selected is already posted, please file for payroll adjustment instead.'], 422);
+        }
+
+        $finalized = TempDTRFinal::select('trdate')
+            ->whereDate('trdate', '=', $request->trdate)
+            ->where('empid', '=', $request->empid)
+            ->first();
+
+        if (!empty($finalized)) {
+            return response()->json(['message' => 'Date selected is already finalized, please contact HR staff.'], 422);
+        }
+
+        try {
+            //fetch
+            $data = TDTRBranch::select('trdate', 'in1', 'out1', 'in2', 'out2')
+                ->whereDate('trdate', '=', $request->trdate)
+                ->where('empid', '=', $request->empid)
+                ->first();
+
+            if (empty($data)) {
+                return response()->json(['message' => 'Date selected has no data, please try a different period.'], 422);
+            }
+
+            $timeDetails = (object) [
+                'trdate' => date('Y-m-d', strtotime(str_replace([":AM", ':PM'], '', $data->trdate))),
+                'in1' => $data?->in1 ? date('Y-m-d h:i A', strtotime(str_replace([":AM", ':PM'], '', $data->in1))) : '',
+                'out1' => $data?->out1 ? date('Y-m-d h:i A', strtotime(str_replace([":AM", ':PM'], '', $data->out1))) : '',
+                'in2' => $data?->in2 ? date('Y-m-d h:i A', strtotime(str_replace([":AM", ':PM'], '', $data->in2))) : '',
+                'out2' => $data?->out2 ? date('Y-m-d h:i A', strtotime(str_replace([":AM", ':PM'], '', $data->out2))) : '',
+                'editin1' => $data?->in1 ? date('Y-m-d h:i A', strtotime(str_replace([":AM", ':PM'], '', $data->in1))) : '',
+                'edit1out' => $data?->out1 ? date('Y-m-d h:i A', strtotime(str_replace([":AM", ':PM'], '', $data->out1))) : '',
+                'edit2in' => $data?->in2 ? date('Y-m-d h:i A', strtotime(str_replace([":AM", ':PM'], '', $data->in2))) : '',
+                'edit2out' => $data?->out2 ? date('Y-m-d h:i A', strtotime(str_replace([":AM", ':PM'], '', $data->out2))) : '',
+            ];
+
+            return response()->json($timeDetails);
+        } catch (QueryException $e) {
+            return response()->json(['message' => $e->getMessage()], 400);
+        }
+    }
+
+    public function saveTimeAdjustment(Request $request)
+    {
+        //
+        $validator = Validator::make($request->all(), ['empid' => 'required', 'reason' => 'required'], ['empid.required' => 'Please indicate employee.', 'reason.required' => 'Please indicate reason']);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        try {
+            $timeAdjustment = ApprovedTimeAdjustment::create($request->all());
+
+            //approval
+            TimeAdjustmentApproval::create([]);
+
+            return response()->json(['message' => 'Time adjustments has been saved.', 'adjustment_id' => $timeAdjustment->id]);
+        } catch (QueryException $e) {
+            return response()->json(['message' => $e->getMessage()], 400);
+        }
+    }
+
+    private function checkIfDuplicate($data)
+    {
+        $status = false;
+
+        $timeAdjustment = ApprovedTimeAdjustment::select('trdate')
+            ->whereDate('trdate', '=', $data->trdate)
+            ->where('empid', '=', $data->empid)
+            ->first();
+
+        if (!empty($timeAdjustment)) {
+            $status = true;
+        }
+
+        return $status;
+    }
+
+    public function removeFiledApplication(Request $request)
+    {
+        $headuid = $request->adjno;
+
+        $timeAdjustment = ApprovedTimeAdjustment::find($headuid);
+
+        if (empty($timeAdjustment)) {
+            return response()->json(['message' => 'Removal of Time adjustment has been cancelled, no record found.'], 404);
+        }
+
+        if ($timeAdjustment->status != 0) {
+            return response()->json(['message' => 'Action has been cancelled, you can only remove pending time adjustments.'], 404);
+        }
+
+        try {
+            DB::beginTransaction();
+
+            $timeAdjustment->update(['is_deleted' => 1]);
+
+            DB::commit();
+            return response()->json(['message' => 'Time Adjustment has been removed.'], 200);
+        } catch (QueryException $e) {
+            DB::rollBack();
+            return response()->json(['message' => $e->getMessage()], 500);
+        }
+    }
 }

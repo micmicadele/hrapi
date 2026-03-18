@@ -41,7 +41,7 @@ class EmployeeEnrollmentCtrl extends Controller
     public function showApprovers($EmpID, $UserID)
     {
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'Extract Approvers of Employee #' . $EmpID,
             'UserID' => $UserID,
         ];
@@ -186,7 +186,7 @@ class EmployeeEnrollmentCtrl extends Controller
             }
 
             $history_data = (object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'Set Approvers for Employee # ' . $EmpID,
                 'UserID' => $request->UserID,
             ];

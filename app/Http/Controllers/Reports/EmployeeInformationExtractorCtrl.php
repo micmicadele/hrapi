@@ -63,7 +63,7 @@ class EmployeeInformationExtractorCtrl extends Controller
     {
 
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'Extract Information for ' . ($request->Branches == '' ? 'All Branches' : $request->Branches),
             'UserID' => $request->EmpID,
         ];
