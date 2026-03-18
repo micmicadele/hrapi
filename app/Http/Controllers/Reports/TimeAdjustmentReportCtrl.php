@@ -16,21 +16,11 @@ class TimeAdjustmentReportCtrl extends Controller
 
     public function extractData(Request $request)
     {
-        // $validate = Validator::make($request->all(), $this->rules(), $this->message());
-
-        // if ($validate->fails()) {
-        //     return response()->json(['message' => $validate->errors()->first()], 400);
-        // }
-
-        // if (strtotime(str_replace([':AM', ':PM'], '', $request->dateFrom)) < strtotime(str_replace([':AM', ':PM'], '', $request->dateTo))) {
-        //     return response()->data(['message' => 'Invalid date range, please select different dates.'], 400);
-        // }
 
         try {
             //
             $query = ApprovedTimeAdjustment::select('tEmployee.Division', 'tEmployee.Wname', 'tDtrAdj.*')
                 ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tDtrAdj.empid');
-            // ->whereBetween(DB::raw("CAST(tDtrAdj.trdate as date)"), [date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $request->dateFrom))), date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $request->dateTo)))]);
 
             if ($request->Employee) {
                 $query->where('tEmployee.EmpID', '=', $request->Employee);
@@ -74,7 +64,7 @@ class TimeAdjustmentReportCtrl extends Controller
             ->where(DB::raw('YEAR(trdate)'), '=', date('Y', strtotime(str_replace([':AM', ':PM'], '', $data->trdate))))
             ->get();
 
-        $pdf = Pdf::loadView('Reports.TimeAdjustment.print-time-adjustment', ['head' => $head, 'data' => $data, 'freq' => count($freqCount)])->setPaper('legal', 'portrait');
+        $pdf = Pdf::loadView('Reports.TimeAdjustment.print-time-adjustment', ['head' => $head, 'data' => $data, 'freq' => count($freqCount)])->setPaper('letter', 'portrait');
         return $pdf->stream('adjustment_report_' . $request->adjno . '_empid_' . $head->empid . ".pdf"); // ->
     }
 }

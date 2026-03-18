@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Reports;
 
 use App\Http\Controllers\Controller;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\ApprovedTimeAdjustment;
+use App\Models\Libraries\LBUsers;
 use App\Models\Libraries\TimeAdjustmentApproval;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TDTRBranch;
@@ -60,7 +62,7 @@ class TimeAdjustmentsCtrl extends Controller
                 'out1' => $data?->out1 ? date('Y-m-d h:i A', strtotime(str_replace([":AM", ':PM'], '', $data->out1))) : '',
                 'in2' => $data?->in2 ? date('Y-m-d h:i A', strtotime(str_replace([":AM", ':PM'], '', $data->in2))) : '',
                 'out2' => $data?->out2 ? date('Y-m-d h:i A', strtotime(str_replace([":AM", ':PM'], '', $data->out2))) : '',
-                'editin1' => $data?->in1 ? date('Y-m-d h:i A', strtotime(str_replace([":AM", ':PM'], '', $data->in1))) : '',
+                'edit1in' => $data?->in1 ? date('Y-m-d h:i A', strtotime(str_replace([":AM", ':PM'], '', $data->in1))) : '',
                 'edit1out' => $data?->out1 ? date('Y-m-d h:i A', strtotime(str_replace([":AM", ':PM'], '', $data->out1))) : '',
                 'edit2in' => $data?->in2 ? date('Y-m-d h:i A', strtotime(str_replace([":AM", ':PM'], '', $data->in2))) : '',
                 'edit2out' => $data?->out2 ? date('Y-m-d h:i A', strtotime(str_replace([":AM", ':PM'], '', $data->out2))) : '',
@@ -78,16 +80,45 @@ class TimeAdjustmentsCtrl extends Controller
         $validator = Validator::make($request->all(), ['empid' => 'required', 'reason' => 'required'], ['empid.required' => 'Please indicate employee.', 'reason.required' => 'Please indicate reason']);
 
         if ($validator->fails()) {
-            return response()->json(['message' => $validator->errors()->first()], 400);
+            return response()->json(['message' => $validator->errors()->first()], 422);
         }
 
+        $is_duplicate = $this->checkIfDuplicate($request);
+
+        if ($is_duplicate) {
+            return response()->json(['message' => 'Duplicate data found, please double check and try again.'], 422);
+        }
+
+        $approver = LBUsers::select('tEmployee.PayFreq', 'tEmployee.Division', 'tLBT_Users.Supervisor', 'tLBT_Users.Manager', 'tLBT_Users.Executive1', 'tLBT_Users.Executive2', 'tLBT_Users.Executive3')
+            ->leftJoin('tEmployee', 'tLBT_Users.EmpID', 'tEmployee.EmpID')
+            ->where('tLBT_Users.EmpID', $request->empid)
+            ->first();
+
+        if (empty($approver)) {
+            return response()->json(['message' => 'Approvers are not profiled yet, please contact HR.'], 422);
+        }
+
+        $approverDetails = EmployeeInformation::select('Wname')
+            ->where('EmpID', '=', $approver->Supervisor)
+            ->first();
+
+        $request['notedby'] = $approverDetails ? trim($approverDetails->Wname) : '';
+
         try {
+            $level = 1;
+
             $timeAdjustment = ApprovedTimeAdjustment::create($request->all());
 
             //approval
-            TimeAdjustmentApproval::create([]);
+            TimeAdjustmentApproval::create([
+                'ApproverID' => $approver->Supervisor,
+                'EmpId' => $request->empid,
+                'RecordNo' => $timeAdjustment->adjno,
+                'cStatus' => 'PENDING',
+                'ApprLevel' => $level,
+            ]);
 
-            return response()->json(['message' => 'Time adjustments has been saved.', 'adjustment_id' => $timeAdjustment->id]);
+            return response()->json(['message' => 'Time adjustment request has been saved.', 'adjustment_id' => $timeAdjustment->adjno]);
         } catch (QueryException $e) {
             return response()->json(['message' => $e->getMessage()], 400);
         }
@@ -100,6 +131,7 @@ class TimeAdjustmentsCtrl extends Controller
         $timeAdjustment = ApprovedTimeAdjustment::select('trdate')
             ->whereDate('trdate', '=', $data->trdate)
             ->where('empid', '=', $data->empid)
+            ->where('is_deleted', '=', 0)
             ->first();
 
         if (!empty($timeAdjustment)) {

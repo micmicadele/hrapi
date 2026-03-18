@@ -404,6 +404,7 @@ Route::group(
         Route::post('/extract', [TimeAdjustmentReportCtrl::class, 'extractData']);
         Route::post('/delete', [TimeAdjustmentsCtrl::class, 'removeFiledApplication']);
         Route::post('/print', [TimeAdjustmentReportCtrl::class, 'printTimeAdjustment']);
+        Route::post('/save', [TimeAdjustmentsCtrl::class, 'saveTimeAdjustment']);
     }
 );
 
