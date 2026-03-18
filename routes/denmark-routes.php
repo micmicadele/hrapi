@@ -247,6 +247,7 @@ Route::group(
         Route::get('/{year}', [DisciplinaryActionCtrl::class, 'index']);
         Route::post('/save-da', [DisciplinaryActionCtrl::class, 'store']);
         Route::post('/extract', [DisciplinaryActionCtrl::class, 'extractForDA']);
+        Route::post('/print', [DisciplinaryActionCtrl::class, 'printForDA']);
         Route::patch('/update/{id}', [DisciplinaryActionCtrl::class, 'update']);
     }
 );

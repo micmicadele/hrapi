@@ -464,6 +464,83 @@ class DisciplinaryActionCtrl extends Controller
         return response()->json($data);
     }
 
+    public function printForDA(Request $request)
+    {
+        set_time_limit(0);
+
+        $validator = Validator::make(
+            $request->all(),
+            ['dateFrom' => 'required', 'dateTo' => 'required', 'type' => 'required'],
+            ['dateFrom.required' => 'Please complete data period.', 'dateTo.required' => 'Please complete data period.', 'type.required' => 'Please select a type.']
+        );
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $date_periods = (object) [
+            'start_period' => date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $request->dateFrom))),
+            'end_period' => date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $request->dateTo))),
+        ];
+
+        $is_processed = DTRFinal::whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->first();
+
+        $no_finalized_data = TempDTRFinal::whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->first();
+
+        $table = 'tempDtrFinal';
+
+        if (empty($is_processed) && empty($no_finalized_data)) {
+            return response()->json(['message' => 'No Finalized data yet, please try a different period.'], 400);
+        }
+
+        if (!empty($is_processed)) {
+            $table = 'DtrFinal';
+        };
+
+        $details = (object) [
+            'start_period' => $date_periods->start_period,
+            'end_period' => $date_periods->end_period,
+            'pay_freq' => $request->pay_freq,
+            'table' => $table,
+            'type' => $request->type,
+            'category' => $request->category,
+            'type_meaning' => $request->type_meaning,
+            'query_mode' => $request->query_mode,
+        ];
+
+        //late filing
+        if ($request->category == 'LATE') {
+            $data = $this->getLateFilings($details);
+        } else if ($request->category == 'TARDINESS') {
+            $data = $this->getTardiness($details);
+        } else if ($request->category == 'NON') {
+            //non filing
+            $data = $this->getNonFilings($details);
+        } else {
+            //habitual
+            $data = $this->getHabitual($details);
+        }
+
+        $signatories = (object) [
+            'preparedBy' => $this->fetchSignatories($request->userID),
+        ];
+
+        $pdf = Pdf::loadView('DisciplinaryAction.print_extracted_da_report', ['head' => $details, 'details' => $data,  'signatories' => $signatories,])->setPaper('portrait', 'landscape');
+        return $pdf->stream("EXTRACTED_DISCIPLINARY_ACTION_REPORT" . ".pdf");
+    }
+
+
+    private function fetchSignatories($empid)
+    {
+        $data = EmployeeInformation::selectRaw("RTRIM(Wname) as EmpName, RTRIM(Positn) as Position")
+            ->where('EmpID', $empid)
+            ->first();
+
+        return empty($data) ? (object) ['EmpName' => '', 'Position' => ''] : $data;
+    }
+
     private function getTardiness($details)
     {
         $with_violations = array();
@@ -508,7 +585,16 @@ class DisciplinaryActionCtrl extends Controller
 
         foreach ($lates as $late) {
             if ($late->total_late > 60 || $late->late_freq > 7) {
-                $with_violations[] = $late;
+
+                $with_violations[] = [
+                    'EmpID' => $late->EmpID,
+                    'Wname' => $late->Wname,
+                    'Division' => $late->Division,
+                    'particulars' => $late->particulars,
+                    'type' => 'emp',
+                    'year' => date('Y', strtotime('+1 month ' . $details->start_period)),
+                    'month' => date('m', strtotime('+1 month ' . $details->start_period))
+                ];
             }
         }
 
@@ -552,9 +638,21 @@ class DisciplinaryActionCtrl extends Controller
             ->get();
 
         foreach ($employees as $key => &$emp) {
-            $hire_date = date('Y-m-d', strtotime($emp->date_hired));
-            $start_date = ($hire_date > $details->start_period) ? $hire_date : $details->start_period;
-            $end_period = (strtotime(date('Y-m-d')) > strtotime($details->end_period)) ? date('Y-m-d') : $details->end_period;
+            $hireDate = Carbon::parse(str_replace([':AM', ':PM'], '', $emp->date_hired))->startOfDay();
+            $startPeriod = Carbon::parse(str_replace([':AM', ':PM'], '', $details->start_period))->startOfDay();
+            $endPeriod = Carbon::parse(str_replace([':AM', ':PM'], '', $details->end_period))->startOfDay();
+            $today = Carbon::today();
+
+            $start_date = $hireDate->greaterThan($startPeriod)
+                ? $hireDate
+                : $startPeriod;
+
+            $end_period = $today->greaterThan($endPeriod)
+                ? $today
+                : $endPeriod;
+
+            $start_date = $start_date->format('Y-m-d');
+            $end_period = $end_period->format('Y-m-d');
 
             $non_filing = DB::connection('sqlsrv')
                 ->table($details?->table)
@@ -596,7 +694,10 @@ class DisciplinaryActionCtrl extends Controller
                     'EmpID' => $emp->EmpID,
                     'Wname' => $emp->Wname,
                     'Division' => $emp->Division,
-                    'particulars' => $particulars
+                    'particulars' => $particulars,
+                    'type' => 'emp',
+                    'year' => date('Y', strtotime('+1 month ' . $details->start_period)),
+                    'month' => date('m', strtotime('+1 month ' . $details->start_period))
                 ];
             }
         }
@@ -626,19 +727,31 @@ class DisciplinaryActionCtrl extends Controller
             ->get();
 
         foreach ($employees as $key => &$emp) {
-            $hire_date = date('Y-m-d', strtotime($emp->date_hired));
-            $start_date = ($hire_date > $details->start_period) ? $hire_date : $details->start_period;
-            $end_period = (strtotime(date('Y-m-d')) > strtotime($details->end_period)) ? date('Y-m-d') : $details->end_period;
+            $hireDate = Carbon::parse(str_replace([':AM', ':PM'], '', $emp->date_hired))->startOfDay();
+            $startPeriod = Carbon::parse(str_replace([':AM', ':PM'], '', $details->start_period))->startOfDay();
+            $endPeriod = Carbon::parse(str_replace([':AM', ':PM'], '', $details->end_period))->startOfDay();
+            $today = Carbon::today();
+
+            $start_date = $hireDate->greaterThan($startPeriod)
+                ? $hireDate
+                : $startPeriod;
+
+            $end_period = $today->greaterThan($endPeriod)
+                ? $today
+                : $endPeriod;
+
+            $start_date = $start_date->format('Y-m-d');
+            $end_period = $end_period->format('Y-m-d');
 
             $absents = DB::connection('sqlsrv')
                 ->table($details?->table)
-                ->selectRaw("STUFF((SELECT CONCAT(CAST(trdate as date), '/') FROM " . $details?->table . " WHERE CAST(absent as float) > 0 and empid = " . $emp->EmpID . " and trdate between '" . $start_date . "' AND '" . $end_period . "' FOR XML PATH('')), 0,1, '') AS details, SUM(cast(absent as float)) as total")
+                ->selectRaw("STUFF((SELECT CONCAT(CAST(trdate as date), '/') FROM " . $details?->table . " WHERE CAST(absent as float) > 0 and empid = " . $emp->EmpID . " and trdate between '" . $start_date . "' AND '" . $end_period . "' FOR XML PATH('')), 1,0, '') AS details, SUM(cast(absent as float)) as total")
                 ->whereBetween('trdate', [$start_date, $end_period])
                 ->where('EmpID', '=', $emp->EmpID)
                 ->where(DB::raw('CAST(absent as float)'), '>', 0.4)
                 ->first();
 
-            $sl = LVMgt::selectRaw("STUFF((SELECT CONCAT(CAST(dFrom as date),' - ',CAST(dTo as date) , '/') FROM tLvMgt WHERE CAST(NumDays as float) > 0 and LvType = 'SICK LEAVE' and EmpID = " . $emp->EmpID . " and dFrom between '" . $start_date . "' AND '" . $end_period . "' FOR XML PATH('')), 0,1, '') AS details, SUM(cast(NumDays as float)) as total")
+            $sl = LVMgt::selectRaw("STUFF((SELECT CONCAT(CAST(dFrom as date),' - ',CAST(dTo as date) , '/') FROM tLvMgt WHERE CAST(NumDays as float) > 0 and LvType = 'SICK LEAVE' and EmpID = " . $emp->EmpID . " and dFrom between '" . $start_date . "' AND '" . $end_period . "' FOR XML PATH('')), 1,0, '') AS details, SUM(cast(NumDays as float)) as total")
                 ->whereBetween('dFrom', [$start_date, $end_period])
                 ->where('EmpID', '=', $emp->EmpID)
                 ->where(DB::raw('CAST(NumDays as float)'), '>', 0.4)
@@ -646,7 +759,7 @@ class DisciplinaryActionCtrl extends Controller
                 ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
                 ->first();
 
-            $vl = LVMgt::selectRaw("STUFF((SELECT CONCAT(CAST(dFrom as date),'/') FROM tLvMgt WHERE CAST(NumDays as float) > 0 and LvType = 'VACATION LEAVE' and EmpID = " . $emp->EmpID . " and dFrom between '" . $start_date . "' AND '" . $end_period . "' FOR XML PATH('')), 0,1, '') AS details, SUM(cast(NumDays as float)) as total")
+            $vl = LVMgt::selectRaw("STUFF((SELECT CONCAT(CAST(dFrom as date),'/') FROM tLvMgt WHERE CAST(NumDays as float) > 0 and LvType = 'VACATION LEAVE' and EmpID = " . $emp->EmpID . " and dFrom between '" . $start_date . "' AND '" . $end_period . "' FOR XML PATH('')), 1,0, '') AS details, SUM(cast(NumDays as float)) as total")
                 ->whereBetween('dFrom', [$start_date, $end_period])
                 ->where('EmpID', '=', $emp->EmpID)
                 ->where(DB::raw('CAST(NumDays as float)'), '>', 0.4)
@@ -660,7 +773,7 @@ class DisciplinaryActionCtrl extends Controller
                 })
                 ->first();
 
-            $el = LVMgt::selectRaw("STUFF((SELECT CONCAT(CAST(dFrom as date), '/') FROM tLvMgt WHERE CAST(NumDays as float) > 0 and LvType = 'EMERGENCY LEAVE' and EmpID = " . $emp->EmpID . " and dFrom between '" . $start_date . "' AND '" . $end_period . "' FOR XML PATH('')), 0,1, '') AS details, SUM(cast(NumDays as float)) as total")
+            $el = LVMgt::selectRaw("STUFF((SELECT CONCAT(CAST(dFrom as date), '/') FROM tLvMgt WHERE CAST(NumDays as float) > 0 and LvType = 'EMERGENCY LEAVE' and EmpID = " . $emp->EmpID . " and dFrom between '" . $start_date . "' AND '" . $end_period . "' FOR XML PATH('')), 1,0, '') AS details, SUM(cast(NumDays as float)) as total")
                 ->whereBetween('dFrom', [$start_date, $end_period])
                 ->where('EmpID', '=', $emp->EmpID)
                 ->where(DB::raw('CAST(NumDays as float)'), '>', 0.4)
@@ -674,6 +787,11 @@ class DisciplinaryActionCtrl extends Controller
                     'Wname' => $emp->Wname,
                     'Division' => $emp->Division,
                     'particulars' => ($absents?->total > 0 ? 'AWOP: ' . $absents?->details : '') . ($sl?->total > 0 ? ' SL: ' .  $sl?->details : '') . ($vl?->total > 0 ? ' VL: ' .  $vl?->details : '') . ($el?->total > 0 ? ' EL: ' .  $el?->details : ''),
+                    'type' => 'emp',
+                    'year' => date('Y', strtotime('+1 month ' . $start_date)),
+                    'month' => date('m', strtotime('+1 month ' . $start_date)),
+                    'start' => $start_date,
+                    'end' => $end_period,
                 ];
             }
         }
@@ -747,8 +865,8 @@ class DisciplinaryActionCtrl extends Controller
         foreach ($final as $key => $val) {
 
             $startDate = Carbon::parse(str_replace([':AM', ':PM'], '', $val->start_date))->startOfDay();
-            $endDate   = Carbon::parse(str_replace([':AM', ':PM'], '', $val->end_date))->startOfDay();
-            $fileDate  = Carbon::parse(str_replace([':AM', ':PM'], '', $val->DateFiled))->startOfDay();
+            $endDate = Carbon::parse(str_replace([':AM', ':PM'], '', $val->end_date))->startOfDay();
+            $fileDate = Carbon::parse(str_replace([':AM', ':PM'], '', $val->DateFiled))->startOfDay();
 
             if ($details->query_mode == 2) {
                 $EmpID = $val->EmpID;
@@ -775,11 +893,14 @@ class DisciplinaryActionCtrl extends Controller
                                 'EmpID' => $val->EmpID,
                                 'Wname' => $val->Wname,
                                 'Division' => $val->Division,
-
                                 'particulars' =>
                                 'Filed Leave: ' . $startDate->format('Y-m-d')
                                     . ' to ' . $endDate->format('Y-m-d')
-                                    . ' | Filed On: ' . $fileDate->format('Y-m-d')
+                                    . ' | Filed On: ' . $fileDate->format('Y-m-d'),
+                                'type' => 'emp',
+                                'year' => date('Y', strtotime('+1 month ' . $details->start_period)),
+                                'month' => date('m', strtotime('+1 month ' . $details->start_period)),
+
                             ];
                         }
                     }
@@ -791,10 +912,12 @@ class DisciplinaryActionCtrl extends Controller
                 'EmpID' => $val->EmpID,
                 'Wname' => $val->Wname,
                 'Division' => $val->Division,
-
                 'particulars' => 'Filed Leave: ' . $startDate->format('Y-m-d')
                     . ' to ' . $endDate->format('Y-m-d')
-                    . ' | Filed On: ' . $fileDate->format('Y-m-d')
+                    . ' | Filed On: ' . $fileDate->format('Y-m-d'),
+                'type' => 'emp',
+                'year' => date('Y', strtotime('+1 month ' . $details->start_period)),
+                'month' => date('m', strtotime('+1 month ' . $details->start_period))
             ];
         }
 
