@@ -18,7 +18,7 @@ class ApprovedTimeAdjustment extends Model
         'out1',
         'in2',
         'out2',
-        'editin1',
+        'edit1in',
         'edit1out',
         'edit2in',
         'edit2out',

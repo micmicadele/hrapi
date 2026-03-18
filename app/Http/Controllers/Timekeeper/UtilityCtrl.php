@@ -9,6 +9,7 @@ use App\Models\Libraries\ApprovedCRD;
 use App\Models\Libraries\ApprovedLeave;
 use App\Models\Libraries\ApprovedOB;
 use App\Models\Libraries\ApprovedOvertime;
+use App\Models\Libraries\ApprovedTimeAdjustment;
 use App\Models\Libraries\ApprovedWFH;
 use App\Models\Libraries\Position;
 use App\Models\PayrollExtraction\AttendanceSummary;
@@ -25,6 +26,7 @@ use DateInterval;
 use DatePeriod;
 use DateTime;
 use App\Models\Libraries\JobClass;
+use App\Models\Libraries\TimeAdjustmentApproval;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -113,7 +115,7 @@ class UtilityCtrl extends Controller
     {
         $history_data = (object) [
             'program_name' => 'Attendance Evaluator',
-            'action_type' => 'Edit Time Logs of employee # ' . $request->EmpID . ' from ' . $request->old_log . ' to ' . $request->new_log,
+            'action_type' => 'Edit Time Logs Request of employee # ' . $request->EmpID . ' from ' . $request->old_log . ' to ' . $request->new_log,
             'UserID' => $request->UserID,
             'employee' => $request->EmpID,
             'transaction_date' => $request->trdate,
@@ -124,13 +126,51 @@ class UtilityCtrl extends Controller
 
             $helper->saveTransactionHistory($history_data);
 
-            TDTRBranch::where('empid', '=', $request->EmpID)
+            $log = TDTRBranch::where('empid', '=', $request->EmpID)
                 ->whereDate('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
-                ->update([$request->column => is_null($request->new_log) ? null : date('Y-m-d H:i', strtotime($request->new_log))]);
+                ->first();
+
+            if (empty($log)) {
+                return response()->json(['message' => 'No records found in dtr, please try again'], 400);
+            }
+
+
+            $is_duplicate = $this->checkIfDuplicate((object) ['empid' => $request->EmpID, 'trdate' => $log->trdate]);
+
+            if ($is_duplicate) {
+                return response()->json(['message' => 'Duplicate data found, please double check and try again.'], 422);
+            }
+
+            $timeAdjustment = ApprovedTimeAdjustment::create([
+                'empid' => $request->EmpID,
+                'in1' => $log->in1,
+                'out1' => $log->out1,
+                'in2' => $log->in2,
+                'out2' => $log->out2,
+                'edit1in' => $request->column == 'in1' ? $request->new_log : $log->in1,
+                'edit1out' => $request->column == 'out1' ? $request->new_log : $log->out1,
+                'edit2in' => $request->column == 'in2' ? $request->new_log : $log->in2,
+                'edit2out' => $request->column == 'out2' ? $request->new_log : $log->out2,
+                'trdate' => $log->trdate,
+                'reason' => 'Auto Encoded Time Adjustment (Logs Edited in Timekeeper by ' . $request->UserID . ') ' . date('Y-m-d h:i A'),
+                'notedby' => '',
+                'status' => 2,
+                'requestdate' => date('Y-m-d H:i:s')
+            ]);
+
+            //approval
+            TimeAdjustmentApproval::create([
+                'ApproverID' => 350,
+                'EmpId' => $request->EmpID,
+                'RecordNo' => $timeAdjustment->adjno,
+                'cStatus' => 'PENDING',
+                'ApprLevel' => 2,
+            ]);
+            // comment auto change of log //
 
             DB::commit();
             return response()
-                ->json(['message' => "You have successfully updated the logs"]);
+                ->json(['message' => "You have successfully sent the logs for approval"]);
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();
@@ -150,7 +190,7 @@ class UtilityCtrl extends Controller
 
                 $history_data = (object) [
                     'program_name' => 'Attendance Evaluator',
-                    'action_type' => 'Edit Time Logs of employee # ' . $value['empid'] . ' on ' . $value['trdate'],
+                    'action_type' => 'Edit Time Logs Request of employee # ' . $value['empid'] . ' on ' . $value['trdate'],
                     'UserID' => $request->UserID,
                     'employee' => $value['empid'],
                     'transaction_date' => $value['trdate'],
@@ -158,19 +198,51 @@ class UtilityCtrl extends Controller
 
                 $helper->saveTransactionHistory($history_data);
 
-                TDTRBranch::where('empid', '=', $value['empid'])
+                $log = TDTRBranch::where('empid', '=', $value['empid'])
                     ->whereDate('trdate', '=', date('Y-m-d', strtotime($value['trdate'])))
-                    ->update([
-                        'in1' => is_null($value['in1']) ? null : date('Y-m-d H:i', strtotime($value['in1'])),
-                        'out1' => is_null($value['out1']) ? null : date('Y-m-d H:i', strtotime($value['out1'])),
-                        'in2' => is_null($value['in2']) ? null : date('Y-m-d H:i', strtotime($value['in2'])),
-                        'out2' => is_null($value['out2']) ? null : date('Y-m-d H:i', strtotime($value['out2'])),
-                    ]);
+                    ->first();
+
+                if (empty($log)) {
+                    continue;
+                }
+
+                $is_duplicate = $this->checkIfDuplicate((object) ['empid' => $value['empid'], 'trdate' => $log->trdate]);
+
+                if ($is_duplicate) {
+                    continue;
+                }
+
+
+                $timeAdjustment = ApprovedTimeAdjustment::create([
+                    'empid' => $value['empid'],
+                    'in1' => $log->in1,
+                    'out1' => $log->out1,
+                    'in2' => $log->in2,
+                    'out2' => $log->out2,
+                    'edit1in' => is_null($value['in1']) ? null : date('Y-m-d H:i', strtotime($value['in1'])),
+                    'edit1out' => is_null($value['out1']) ? null : date('Y-m-d H:i', strtotime($value['out1'])),
+                    'edit2in' => is_null($value['in2']) ? null : date('Y-m-d H:i', strtotime($value['in2'])),
+                    'edit2out' => is_null($value['out2']) ? null : date('Y-m-d H:i', strtotime($value['out2'])),
+                    'trdate' => $log->trdate,
+                    'reason' => 'Auto Encoded Time Adjustment (Logs Edited in Timekeeper by ' . $request->UserID . ') ' . date('Y-m-d h:i A'),
+                    'notedby' => '',
+                    'status' => 2,
+                    'requestdate' => date('Y-m-d H:i:s')
+                ]);
+
+                //approval
+                TimeAdjustmentApproval::create([
+                    'ApproverID' => 350,
+                    'EmpId' => $value['empid'],
+                    'RecordNo' => $timeAdjustment->adjno,
+                    'cStatus' => 'PENDING',
+                    'ApprLevel' => 2,
+                ]);
             }
 
             DB::commit();
             return response()
-                ->json(['message' => "You have successfully updated the logs"]);
+                ->json(['message' => "You have successfully sent the logs for approval"]);
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();
@@ -179,6 +251,23 @@ class UtilityCtrl extends Controller
                 'message' => 'Error: ' . $e->getMessage(),
             ]);
         }
+    }
+
+    private function checkIfDuplicate($data)
+    {
+        $status = false;
+
+        $timeAdjustment = ApprovedTimeAdjustment::select('trdate')
+            ->whereDate('trdate', '=', $data->trdate)
+            ->where('empid', '=', $data->empid)
+            ->where('is_deleted', '=', 0)
+            ->first();
+
+        if (!empty($timeAdjustment)) {
+            $status = true;
+        }
+
+        return $status;
     }
 
     public function updateRemarks(Request $request)
