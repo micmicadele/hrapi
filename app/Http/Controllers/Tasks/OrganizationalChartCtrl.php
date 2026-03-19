@@ -116,6 +116,8 @@ class OrganizationalChartCtrl extends Controller
     public function getOrganizationData($head_uid)
     {
 
+        $current_date = date('Y-m-d');
+
         $head = OrgChartHead::where('status', '=', 0)
             ->where('head_uid', '=', $head_uid)
             ->first();
@@ -142,6 +144,10 @@ class OrganizationalChartCtrl extends Controller
                 ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'table_org_chart_cols.employee_id')
                 ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee.EmpID')
                 ->where('tEmployee.eRem', '=', 'Active')
+                ->where(function ($query) use ($current_date) {
+                    $query->where('tEmployee.separatedate', '=', null)
+                        ->orWhereDate('tEmployee.separatedate', '>', $current_date);
+                })
                 ->where('table_org_chart_cols.head_uid', '=', $head_uid)
                 ->orderByRaw("CASE
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm6' THEN 1
@@ -283,6 +289,7 @@ class OrganizationalChartCtrl extends Controller
 
     public function setOrganizationalData(Request $request)
     {
+        $current_date = date('Y-m-d');
         $division = trim($request?->Branches);
         $department = trim($request?->Department);
 
@@ -317,6 +324,10 @@ class OrganizationalChartCtrl extends Controller
         )
             ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee.EmpID')
             ->where('tEmployee.eRem', '=', 'Active')
+            ->where(function ($query) use ($current_date) {
+                $query->where('tEmployee.separatedate', '=', null)
+                    ->orWhereDate('tEmployee.separatedate', '>', $current_date);
+            })
             ->where('tEmployee.Division', '=', $division);
 
         if ($department) {
@@ -367,6 +378,7 @@ class OrganizationalChartCtrl extends Controller
     {
         set_time_limit(0);
         ini_set('memory_limit', '2G');
+        $current_date = date('Y-m-d');
 
         $head = OrgChartHead::where('status', '=', 0)
             ->where('head_uid', '=', $uid)
@@ -417,6 +429,11 @@ class OrganizationalChartCtrl extends Controller
                     "img_src",
                 )
                     ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'table_org_chart_cols.employee_id')
+                    ->where('eRem', 'Active')
+                    ->where(function ($query) use ($current_date) {
+                        $query->where('tEmployee.separatedate', '=', null)
+                            ->orWhereDate('tEmployee.separatedate', '>', $current_date);
+                    })
                     ->where('head_uid', '=', $uid)
                     ->where('row', '=', $Level)
                     ->where('col', '=', $employees_under->Supervisor)
@@ -464,6 +481,7 @@ class OrganizationalChartCtrl extends Controller
     {
         set_time_limit(0);
         ini_set('memory_limit', '2G');
+        $current_date = date('Y-m-d');
 
         $head = OrgChartHead::where('status', '=', 0)
             ->where('head_uid', '=', $uid)
@@ -492,6 +510,10 @@ class OrganizationalChartCtrl extends Controller
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'table_org_chart_cols.employee_id')
             ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee.EmpID')
             ->where('tEmployee.eRem', '=', 'Active')
+            ->where(function ($query) use ($current_date) {
+                $query->where('tEmployee.separatedate', '=', null)
+                    ->orWhereDate('tEmployee.separatedate', '>', $current_date);
+            })
             ->where('table_org_chart_cols.head_uid', '=', $uid)
             ->orderByRaw("CASE
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm6' THEN 1
@@ -537,6 +559,8 @@ class OrganizationalChartCtrl extends Controller
 
     public function getEmployeesForSelection()
     {
+        $current_date = date('Y-m-d');
+
         $employees = EmployeeInformation::selectRaw(
             "tEmployee.EmpID as empid,
             CONCAT(RTRIM(tEmployee.Lname), ', ', RTRIM(tEmployee.Fname), ' ', LEFT(tEmployee.Mname,1), '.' ) as Name,
@@ -548,6 +572,10 @@ class OrganizationalChartCtrl extends Controller
         )
             ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee.EmpID')
             ->where('tEmployee.eRem', '=', 'Active')
+            ->where(function ($query) use ($current_date) {
+                $query->where('tEmployee.separatedate', '=', null)
+                    ->orWhereDate('tEmployee.separatedate', '>', $current_date);
+            })
             ->orderBy('tEmployee.Wname', 'asc')
             ->get();
 
