@@ -375,7 +375,6 @@ class LVOBOTWFHCtrl extends Controller
             )
             ->orderBy('DateFiled', 'asc');
 
-        // ✅ Only apply whereIn if specific employees selected
         if (!empty($employeeIds)) {
             $query->whereIn($tables[$data?->Type] . '.EmpId', $employeeIds);
         }

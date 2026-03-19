@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Employee;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
-use App\Models\Employee\EmployeeSuspensions;
 use App\Models\Employee\EmployeeViolations;
 use App\Models\Libraries\ExecutivePositions;
 use App\Models\Libraries\ViolationPenalty;
@@ -14,8 +13,10 @@ use App\Models\Libraries\ViolationTypes;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\LVMgt;
 use App\Models\PayrollExtraction\TempDTRFinal;
+use App\Models\Tasks\ELExempt;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
+use DateTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -949,5 +950,145 @@ class DisciplinaryActionCtrl extends Controller
 
         $pdf = Pdf::loadView('DisciplinaryAction.print_summary_of_da', ['head' => $head, 'data' => $da])->setPaper('portrait', 'landscape');
         return $pdf->stream("DISCIPLINARY_ACTION_REPORT_SUMMARY_" . $empid  . ".pdf");
+    }
+
+    public function getFiledApplications(Request $request)
+    {
+        $typeOfExtract = 'single';
+        $final_result = array();
+
+        $types = (array) [
+            'LV',
+            'OBT',
+            'OT',
+            'UT',
+            'CRD',
+            'OBL',
+            'WFH',
+            'LTCONSIDERATION',
+        ];
+
+        $tables = (array) [
+            'LV' => "tLBT_LvHist",
+            'OBT' => "tLBT_ObHist",
+            'OT' => "tLBT_OtHist",
+            'UT' => "tLBT_UtHist",
+            'CRD' => "tLBT_CdrHist",
+            'OBL' => "tLBT_ObLunch",
+            'WFH' => "tLBT_WfhHist",
+            'LTCONSIDERATION' => "tLBT_LateArrivalConsideration",
+        ];
+
+        $employeeIds = [$request->empid];
+
+        $get_ee_details = EmployeeInformation::select('EmpID', 'Wname', 'Division')
+            ->whereIn('EmpID', $employeeIds)
+            ->get()
+            ->keyBy('EmpID');
+
+        if ($get_ee_details->isEmpty()) {
+            return response()->json([
+                'message' => 'Employee does not exist, please try again.'
+            ], 400);
+        }
+
+        foreach ($types as $data) {
+            $col_names = (array) [
+                'LV' => $tables[$data] . ".EmpId, CAST(StartDate as DATE) as first_date, CAST(EndDate as DATE) as second_date, CONCAT(RTRIM(LeaveType), ' ', NoOfDays, ' | ', Reason) as particulars",
+                'OBT' => $tables[$data] . ".EmpId, CAST(DepDate as DATETIME) as first_date, CASE WHEN CAST(Edited as INT) = 0 THEN '' ELSE CAST(ArvDate as DATETIME) END AS second_date, CONCAT('OB ', EstNoDays, ' | ', Purpose) as particulars",
+                'OT' => $tables[$data] . ".EmpId, CAST(StartTime as DATETIME) as first_date, CAST(EndTime as DATETIME) as second_date, Purpose as particulars",
+                'UT' => $tables[$data] . ".EmpId, CAST(UtDate as DATE) as first_date, CAST(UtTime as DATETIME) as second_date, Reason as particulars",
+                'CRD' => $tables[$data] . ".EmpId, CAST(Date1 as DATE) as first_date, CAST(Date2 as DATE) as second_date, Reason as particulars",
+                'OBL' => $tables[$data] . ".EmpId, CAST(OBDate as DATE) as first_date, CAST(OBDate as DATE) as second_date, Purpose as particulars",
+                'WFH' => $tables[$data] . ".EmpId, CAST(StartTime as DATE) as first_date, CAST(EndTime as DATE) as second_date, Reason as particulars",
+                'LTCONSIDERATION' => $tables[$data] . ".EmpId, CAST(trdate as DATE) as first_date, CAST(trdate as DATE) as second_date, reason as particulars",
+            ];
+
+            $where_param = (array) [
+                'LV' => "StartDate",
+                'OBT' => "DepDate",
+                'OT' => "StartTime",
+                'UT' => "UtDate",
+                'CRD' => "Date1",
+                'OBL' => "OBDate",
+                'WFH' => "StartTime",
+                'LTCONSIDERATION' => "trdate",
+            ];
+
+            $query = DB::connection('sqlsrv')
+                ->table($tables[$data])
+                ->leftJoin('tEmployee', 'tEmployee.EmpID', $tables[$data] . '.EmpId')
+                ->selectRaw("
+            '{$data}' as typeOfFiling,
+        CASE
+            WHEN '{$typeOfExtract}' = 'single'
+            THEN CAST(RecordNo AS VARCHAR(20))
+            ELSE RTRIM(tEmployee.Wname)
+        END as Others,
+        RecordNo,
+        DateFiled as date_filed,
+        {$col_names[$data]},
+        CONCAT(Approved1, ' | ', CAST(appr1date as DATE)) as first_approver,
+        CONCAT(Approved2, ' | ', CAST(appr2date as DATE)) as second_approver,
+        CONCAT(Approved3, ' | ', CAST(appr3date as DATE)) as third_approver,
+        CONCAT(Approved4, ' | ', CAST(appr4date as DATE)) as fourth_approver,
+        CONCAT(Approved5, ' | ', CAST(appr5date as DATE)) as fifth_approver,
+        FinalStatus as status,
+        COALESCE(is_deleted,0) as is_deleted
+    ")
+                ->whereBetween(
+                    DB::raw('CAST(' . $where_param[$data] . ' as DATE)'),
+                    [
+                        date('Y-m-d', strtotime($request?->start_date)),
+                        date('Y-m-d', strtotime($request?->end_date))
+                    ]
+                )
+                ->orderBy('DateFiled', 'asc');
+
+            if (!empty($employeeIds)) {
+                $query->whereIn($tables[$data] . '.EmpId', $employeeIds);
+            }
+
+            $final_data = $query->get();
+
+            if ($data == 'LV') {
+
+                foreach ($final_data as &$value) {
+
+                    if (str_contains(trim($value->particulars), 'EL')) {
+
+                        $division = $get_ee_details[$value->EmpId]->Division ?? null;
+
+                        if (!$division) continue;
+
+                        $first_date = new DateTime(
+                            str_replace([':AM', ':PM'], ['', ''], $value->first_date)
+                        );
+
+                        $is_exempted = ELExempt::where('status', 0)
+                            ->whereRaw('? between CAST(fromDate AS DATE) and CAST(toDate AS DATE)', [
+                                $first_date->format('Y-m-d')
+                            ])
+                            ->where(function ($query) use ($division) {
+                                $query->where('divisions', $division)
+                                    ->orWhere('divisions', 'All');
+                            })
+                            ->first();
+
+                        if ($is_exempted) {
+                            $value->particulars = str_replace(
+                                'EL',
+                                '(EL) - Exempted (Paid)',
+                                $value->particulars
+                            );
+                        }
+                    }
+                }
+            }
+
+            $final_result = array_merge($final_result, $final_data->toArray());
+        }
+
+        return response()->json($final_result);
     }
 }

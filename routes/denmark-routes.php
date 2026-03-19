@@ -245,6 +245,7 @@ Route::group(
         Route::get('/show-da/{id}', [DisciplinaryActionCtrl::class, 'show']);
         Route::get('/fetch/{EmpID}', [DisciplinaryActionCtrl::class, 'getEmployeeViolations']);
         Route::get('/{year}', [DisciplinaryActionCtrl::class, 'index']);
+        Route::post('/extract-filings', [DisciplinaryActionCtrl::class, 'getFiledApplications']);
         Route::post('/save-da', [DisciplinaryActionCtrl::class, 'store']);
         Route::post('/extract', [DisciplinaryActionCtrl::class, 'extractForDA']);
         Route::post('/print', [DisciplinaryActionCtrl::class, 'printForDA']);
