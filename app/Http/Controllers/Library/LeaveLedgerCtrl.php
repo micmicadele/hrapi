@@ -66,7 +66,6 @@ class LeaveLedgerCtrl extends Controller
             DB::raw("SUM(COALESCE($table.slused, 0)) as Used_SL"),
             DB::raw("SUM(COALESCE($table.vlbalance, 0)) as Remaining_VL"),
             DB::raw("SUM(COALESCE($table.slbalance, 0)) as Remaining_SL"),
-
         )
             ->leftJoin($table, $table . '.empid', '=', 'tEmployee.EmpID')
             ->where($table . '.nyear', '=', $request->year);

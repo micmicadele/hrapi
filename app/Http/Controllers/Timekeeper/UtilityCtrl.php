@@ -138,7 +138,7 @@ class UtilityCtrl extends Controller
             $is_duplicate = $this->checkIfDuplicate((object) ['empid' => $request->EmpID, 'trdate' => $log->trdate]);
 
             if ($is_duplicate) {
-                return response()->json(['message' => 'Duplicate data found, please double check and try again.'], 422);
+                return response()->json(['message' => 'Updating of log was cancelled, please check pending time adjustments and and try again.'], 422);
             }
 
             $timeAdjustment = ApprovedTimeAdjustment::create([
@@ -261,6 +261,7 @@ class UtilityCtrl extends Controller
             ->whereDate('trdate', '=', $data->trdate)
             ->where('empid', '=', $data->empid)
             ->where('is_deleted', '=', 0)
+            ->where('status', '!=', 3)
             ->first();
 
         if (!empty($timeAdjustment)) {
