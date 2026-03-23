@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Timekeeper;
 
+use App\Services\Common\DateRangeService;
+use App\Services\Common\DateDifferenceService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EmployeeSuspensions;
 use App\Models\Employee\EmployeeViolations;
-use App\Models\Employee\TemporaryBranchAssignment;
 use App\Models\Libraries\ApprovedCRD;
 use App\Models\Libraries\ApprovedLeave;
 use App\Models\Libraries\ApprovedOB;
@@ -68,8 +68,10 @@ class DataFetchCtrl extends Controller
         return response()->json([]);
     }
 
-    public function getEmployeesByBranch(string $division, string $pay_freq, string $status = 'Active', string $employee_id)
+    public function getEmployeesByBranch(string $division, string $pay_freq, string $status, string $employee_id)
     {
+        $status = $status === '' ? 'Active' : $status;
+
         $employee_details = EmployeeInformation::select('EmpID', DB::raw('RTRIM(Wname) as Wname'))
             ->where('Division', '=', $division)
             ->where('PayFreq', '=', $pay_freq)
@@ -105,7 +107,6 @@ class DataFetchCtrl extends Controller
 
     public function getEmployeeInformation(string $employee_id)
     {
-        $helper = new HelpersCtrl();
 
         $employee_details = EmployeeInformation::select(
             'tEmployee.EmpID',
@@ -160,7 +161,7 @@ class DataFetchCtrl extends Controller
             $currentDate = new DateTime($employee_details->separateDate);
         }
 
-        $interval = $helper->getInfoBetweenDate($dateHired->format('Y-m-d'), $currentDate->format('Y-m-d'));
+        $interval = app(DateDifferenceService::class)->between($dateHired->format('Y-m-d'), $currentDate->format('Y-m-d'));
 
         $monthDiff = $interval->format('%m');
         $yearDiff = $interval->format('%y');
@@ -186,16 +187,14 @@ class DataFetchCtrl extends Controller
         $employee_details->VL = $this->roundLeave($employee_details->VL, $yearDiff);
         $employee_details->SL = $this->roundLeave($employee_details->SL, $yearDiff);
 
-
         return response()->json($employee_details);
     }
 
     //fetch pending
     public function getPendingLeave(string $employee_id, string $month, int $year, $type)
     {
-        $helper = new HelpersCtrl();
 
-        $date_periods = $helper->dateRangeHandler($year, $month);
+        $date_periods = app(DateRangeService::class)->monthRange($year, $month);
 
         $leave = LeaveApplications::where('EmpID', '=', $employee_id)
             ->whereBetween('StartDate', [$date_periods->start_period, $date_periods->end_period])
@@ -216,8 +215,7 @@ class DataFetchCtrl extends Controller
 
     public function getPendingOB(string $employee_id, string $month, string $year)
     {
-        $helper = new HelpersCtrl();
-        $date_periods = $helper->dateRangeHandler($year, $month);
+        $date_periods = app(DateRangeService::class)->monthRange($year, $month);
 
         $ob = OBApplications::select('DepDate as Departure_Time', 'EstNoDays as Estimated_Days', 'Purpose')
             ->where('EmpID', '=', $employee_id)
@@ -240,9 +238,8 @@ class DataFetchCtrl extends Controller
 
     public function getUneditedOB(string $employee_id, string $month, int $year)
     {
-        $helper = new HelpersCtrl();
 
-        $date_periods = $helper->dateRangeHandler($year, $month);
+        $date_periods = app(DateRangeService::class)->monthRange($year, $month);
 
         $ob = ApprovedOB::select('bDepTime as Departure_Time', 'EstNumDays as Estimated_Days', 'Description as Purpose')
             ->where('EmpID', '=', $employee_id)

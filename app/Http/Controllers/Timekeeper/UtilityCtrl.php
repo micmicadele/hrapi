@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Timekeeper;
 
+use App\Services\Common\ExcelImportService;
+use App\Services\Common\DateRangeService;
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\ApprovedCRD;
 use App\Models\Libraries\ApprovedLeave;
@@ -122,9 +124,8 @@ class UtilityCtrl extends Controller
         ];
 
         try {
-            $helper = new HelpersCtrl();
 
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             $log = TDTRBranch::where('empid', '=', $request->EmpID)
                 ->whereDate('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
@@ -133,7 +134,6 @@ class UtilityCtrl extends Controller
             if (empty($log)) {
                 return response()->json(['message' => 'No records found in dtr, please try again'], 400);
             }
-
 
             $is_duplicate = $this->checkIfDuplicate((object) ['empid' => $request->EmpID, 'trdate' => $log->trdate]);
 
@@ -184,7 +184,6 @@ class UtilityCtrl extends Controller
     public function updateMassLogs(Request $request)
     {
         try {
-            $helper = new HelpersCtrl();
 
             foreach ($request->logs as $value) {
 
@@ -196,7 +195,7 @@ class UtilityCtrl extends Controller
                     'transaction_date' => $value['trdate'],
                 ];
 
-                $helper->saveTransactionHistory($history_data);
+                app(TransactionHistoryService::class)->record($history_data);
 
                 $log = TDTRBranch::where('empid', '=', $value['empid'])
                     ->whereDate('trdate', '=', date('Y-m-d', strtotime($value['trdate'])))
@@ -211,7 +210,6 @@ class UtilityCtrl extends Controller
                 if ($is_duplicate) {
                     continue;
                 }
-
 
                 $timeAdjustment = ApprovedTimeAdjustment::create([
                     'empid' => $value['empid'],
@@ -284,9 +282,8 @@ class UtilityCtrl extends Controller
 
         try {
             $data_fetch = new DataFetchCtrl();
-            $helper = new HelpersCtrl();
 
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             $is_existing = $data_fetch->getTKRemarks($request->EmpID, $request->trdate);
 
@@ -305,7 +302,6 @@ class UtilityCtrl extends Controller
                     'dateModified' => date('Y-m-d H:i:s')
                 ]);
             }
-
 
             TDTRBranch::where('empid', '=', $request->EmpID)
                 ->whereDate('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
@@ -556,7 +552,6 @@ class UtilityCtrl extends Controller
         }
 
         try {
-            $helper = new HelpersCtrl();
 
             //if with filed crd and is approved head straight, else create a for approval first
             $crd = ApprovedCRD::where('EmpID', '=', $request->EmpID)
@@ -596,7 +591,7 @@ class UtilityCtrl extends Controller
 
                 $history_data->action_type = 'REQUEST FOR CHANGE OF RECORD DATE of employee # ' . $request->EmpID . ' on ' . $request->trdate . ' from ID ' . $crd->TimeId1 . ' to ID ' . $request->TimeID;
 
-                $helper->saveTransactionHistory($history_data);
+                app(TransactionHistoryService::class)->record($history_data);
 
                 return response()
                     ->json(['message' => "You have successfully sent a request for editing the Time ID!, please wait for approval"]);
@@ -606,7 +601,7 @@ class UtilityCtrl extends Controller
                 ->whereDate('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
                 ->update(['timeid' => strval($request->TimeID)]);
 
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             DB::commit();
             return response()
@@ -656,9 +651,8 @@ class UtilityCtrl extends Controller
         }
 
         try {
-            $helper = new HelpersCtrl();
 
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             TDTRBranch::where('empid', '=', $request->EmpID)
                 ->whereBetween('trdate', [$request->date_from, $request->date_to])
@@ -682,15 +676,14 @@ class UtilityCtrl extends Controller
         set_time_limit(0);
         $final_array = array();
 
-        $helper = new HelpersCtrl();
         $monthName = date('F', strtotime($year . '-' . $month . '-01'));
         $past_month = date('F', strtotime($year . '-' . ($month - 1) . '-01'));
 
-        $date_periods = $helper->dateRangeHandler($year, $month - 1);
+        $date_periods = app(DateRangeService::class)->monthRange($year, $month - 1);
         // set date period
         $period = $date_periods->start_period . ' - ' . $date_periods->end_period;
 
-        $actual_date_period =  $helper->dateRangeHandler($year, $month);
+        $actual_date_period =  app(DateRangeService::class)->monthRange($year, $month);
         $end_period = $actual_date_period->end_period;
 
         //get last month
@@ -763,12 +756,11 @@ class UtilityCtrl extends Controller
     public function printTimekeeper(string $employee_id, string $month, string $year)
     {
         set_time_limit(0);
-        $helper = new HelpersCtrl();
         $ee = new DataFetchCtrl();
 
         $month_name = DateTime::createFromFormat('!m', intval($month))->format('F');
 
-        $date_periods = $helper->dateRangeHandler($year, $month);
+        $date_periods = app(DateRangeService::class)->monthRange($year, $month);
 
         $time_id = DTRFinal::select('DtrFinal.timeid', 'lbTimeSched.descript')
             ->leftJoin('lbTimeSched', 'lbTimeSched.timeid', '=', 'DtrFinal.timeid')
@@ -1014,7 +1006,6 @@ class UtilityCtrl extends Controller
 
     public function uploadExcelTest(Request $request)
     {
-        $helper = new HelpersCtrl();
 
         $validator = Validator::make($request->all(), [
             'file' => 'required|mimes:xlsx,xls,csv',
@@ -1024,7 +1015,7 @@ class UtilityCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $data_from_excel = $helper->extractExcel($request)->getData();
+        $data_from_excel = app(ExcelImportService::class)->extractRowsFromRequest($request);
 
         $requiredHeaders = [
             'name',

@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers\Payroll;
 
+use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\Holiday;
 use App\Models\Libraries\LeaveHist;
@@ -66,9 +67,7 @@ class AttendanceSummaryCtrl extends Controller
             'UserID' => $request?->UserID ? $request->UserID : '',
         ];
 
-        $helper = new HelpersCtrl();
-
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
 
         $details = (object) [
             'pmonth' => $pay_month_name,
@@ -112,9 +111,7 @@ class AttendanceSummaryCtrl extends Controller
             'UserID' => $request->UserID,
         ];
 
-        $helper = new HelpersCtrl();
-
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
 
         DB::beginTransaction();
         //if dtr final has entries then loop through each individual employee
@@ -529,9 +526,7 @@ class AttendanceSummaryCtrl extends Controller
     //         'UserID' => $UserID,
     //     ];
 
-    //     $helper = new HelpersCtrl();
-
-    //     $helper->saveTransactionHistory($history_data);
+    //     app(TransactionHistoryService::class)->record($history_data);
     // }
 
     public function checkIfNewHire($date_period, $empid, $employee_payfreq)
@@ -610,7 +605,6 @@ class AttendanceSummaryCtrl extends Controller
 
             array_push($merged_attendance_and_ot, ['attendance' => $ot] + ['ot' => $ot_details]);
         }
-
 
         return $merged_attendance_and_ot;
     }
@@ -743,9 +737,7 @@ class AttendanceSummaryCtrl extends Controller
             'UserID' => $UserID,
         ];
 
-        $helper = new HelpersCtrl();
-
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
 
         $data = AttendanceSummary::select(
             DB::raw("RTRIM(tSummOfAttendance.Division) as Division"),
@@ -776,9 +768,7 @@ class AttendanceSummaryCtrl extends Controller
             'UserID' => $UserID,
         ];
 
-        $helper = new HelpersCtrl();
-
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
 
         $total = $this->getTMANE($pay_month_name, $year);
 
@@ -915,8 +905,8 @@ class AttendanceSummaryCtrl extends Controller
         }
 
         $signatories = (object) [
-            'prepared' => $helper->getEmployeeDetails($UserID),
-            'noted' => $helper->getEmployeeDetails(350),
+            'prepared' => app(EmployeeLookupService::class)->getEmployeeDetails($UserID),
+            'noted' => app(EmployeeLookupService::class)->getEmployeeDetails(350),
         ];
 
         $pdf = Pdf::loadView('TimeKeeper.print_tmane_report', ['tmane' => $total, 'all' => $report_details, 'date_period' => $date_periods, 'signatories' => $signatories])->setPaper('letter', 'portrait');
@@ -970,7 +960,6 @@ class AttendanceSummaryCtrl extends Controller
                  " . $queries[$type]->query . "
                 ) as unique_entries"));
 
-
         $query->selectRaw(
             $queries[$type]->select
         );
@@ -978,7 +967,6 @@ class AttendanceSummaryCtrl extends Controller
         $data = $query->setBindings([$date_periods->start_period, $date_periods->end_period])
             ->where('Division', $key == 'ho' ? '=' : '!=', 'Eternal Gardens - Head Office')
             ->first();
-
 
         return $data;
     }
@@ -1193,9 +1181,7 @@ class AttendanceSummaryCtrl extends Controller
             'UserID' => $request?->UserID ? $request->UserID : '',
         ];
 
-        $helper = new HelpersCtrl();
-
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
 
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
@@ -1238,7 +1224,6 @@ class AttendanceSummaryCtrl extends Controller
     {
         try {
             foreach ($request->Data as $value) {
-
 
                 $request->validate([
                     'Data' => 'required',

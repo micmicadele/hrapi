@@ -2,25 +2,14 @@
 
 namespace App\Http\Controllers\Dashboard;
 
+use App\Services\Common\DateRangeService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\tEmployee;
-
-use Illuminate\Support\Collection;
-
 use Illuminate\Support\Facades\DB;
 
 class AnalyticsCtrl extends Controller
 {
-
-    private HelpersCtrl $helper;
-
-    public function __construct()
-    {
-        $this->helper = new HelpersCtrl();
-    }
-
     public function fetchHRAnalytics($year)
     {
         $total_employees = tEmployee::selectRaw(
@@ -120,7 +109,7 @@ class AnalyticsCtrl extends Controller
         return response()->json(['retention_details' => $retention_details, 'resignation_frequency' => $resignation_frequency]);
     }
 
-    public function tallyOfDTRFinalPerBranch($month = null, $year)
+    public function tallyOfDTRFinalPerBranch($year, $month = null)
     {
         $summary_of_details = DTRFinal::selectRaw(
             "
@@ -145,7 +134,7 @@ class AnalyticsCtrl extends Controller
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'DtrFinal.empid');
 
         if (isset($month) && $month != null) {
-            $datePeriods = $this->helper->dateRangeHandler($year, $month);
+            $datePeriods = app(DateRangeService::class)->monthRange($year, $month);
 
             $summary_of_details->whereBetween(DB::raw('CAST(DtrFinal.trdate as date)'), [$datePeriods->start_period, $datePeriods->end_period]);
         } else {

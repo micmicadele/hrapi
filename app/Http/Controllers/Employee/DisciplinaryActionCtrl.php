@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers\Employee;
 
+use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EmployeeViolations;
 use App\Models\Libraries\ExecutivePositions;
@@ -125,9 +126,7 @@ class DisciplinaryActionCtrl extends Controller
                 'transaction_date' => date('Y-m-d'),
             ];
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             DB::connection('sqlsrv')->commit();
             return response()->json(['message' => "Disciplinary action details has been saved!"]);
@@ -329,8 +328,6 @@ class DisciplinaryActionCtrl extends Controller
     {
         set_time_limit(0);
 
-        $helper = new HelpersCtrl();
-
         $head = EmployeeInformation::select(
             DB::raw("CONCAT(RTRIM(tEmployee.Lname), ', ',RTRIM(tEmployee.Fname), ' ',LEFT(tEmployee.Mname,1), '.') as Wname"),
             'tEmployee.Positn',
@@ -365,10 +362,10 @@ class DisciplinaryActionCtrl extends Controller
         ];
 
         $signatories = (object) [
-            'prepared' => $helper->getEmployeeDetails($UserID),
-            'noted' => $helper->getEmployeeDetails(350),
+            'prepared' => app(EmployeeLookupService::class)->getEmployeeDetails($UserID),
+            'noted' => app(EmployeeLookupService::class)->getEmployeeDetails(350),
             'approved' => $this->getCompanyApprover(trim($head->Company), isset($approver_signatory[trim($head->Company)]) ? $approver_signatory[trim($head->Company)] : 0),
-            'received' => $helper->getEmployeeDetails($head->empid),
+            'received' => app(EmployeeLookupService::class)->getEmployeeDetails($head->empid),
         ];
 
         if ($head->memoserved === null || $head->memoserved === '') {
@@ -531,7 +528,6 @@ class DisciplinaryActionCtrl extends Controller
         $pdf = Pdf::loadView('DisciplinaryAction.print_extracted_da_report', ['head' => $details, 'details' => $data,  'signatories' => $signatories,])->setPaper('portrait', 'landscape');
         return $pdf->stream("EXTRACTED_DISCIPLINARY_ACTION_REPORT" . ".pdf");
     }
-
 
     private function fetchSignatories($empid)
     {
@@ -929,8 +925,6 @@ class DisciplinaryActionCtrl extends Controller
     {
         set_time_limit(0);
 
-        $helper = new HelpersCtrl();
-
         $da = EmployeeViolations::selectRaw("RTRIM(violationtype) as violationtype, RTRIM(description) as description, CAST(vdate as date) as offense_date,penalty, susdates")
             ->where('empid', '=', $empid)
             ->whereBetween('vdate', [$date_from, $date_to])
@@ -942,7 +936,7 @@ class DisciplinaryActionCtrl extends Controller
             return response()->json(['message' => 'No Violations found!'], 400);
         }
 
-        $head = $helper->getEmployeeDetails($empid);
+        $head = app(EmployeeLookupService::class)->getEmployeeDetails($empid);
 
         if (empty($head)) {
             return response()->json(['message' => 'Employee not found!'], 400);

@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Library;
 
+use App\Services\Common\EmployeeLookupService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\LogsEncoders;
 use Illuminate\Database\QueryException;
@@ -30,7 +30,6 @@ class LogsEncoderCtrl extends Controller
 
     public function index()
     {
-        $util = new HelpersCtrl();
 
         $data = LogsEncoders::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), 'manager_id', 'lib_log_encoders.id')
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'lib_log_encoders.encoder')
@@ -45,7 +44,7 @@ class LogsEncoderCtrl extends Controller
             foreach ($manager as $id) {
 
                 if ($id) {
-                    array_push($managers, $util->getEmployeeDetails($id));
+                    array_push($managers, app(EmployeeLookupService::class)->getEmployeeDetails($id));
                 }
             }
 

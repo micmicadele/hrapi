@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Library;
 
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Libraries\WorkSuspension;
 use App\Models\PayrollExtraction\DTRFinal;
 use Illuminate\Database\QueryException;
@@ -56,9 +56,7 @@ class WorkSuspensionCtrl extends Controller
             'UserID' => $request->UserID,
         ];
 
-        $helper = new HelpersCtrl();
-
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
         if ($validator->fails()) {
@@ -137,9 +135,7 @@ class WorkSuspensionCtrl extends Controller
             'UserID' => $UserID,
         ];
 
-        $helper = new HelpersCtrl();
-
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
 
         try {
             $data = WorkSuspension::find($id);

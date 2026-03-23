@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers\Timekeeper;
 
+use App\Services\Common\DateRangeService;
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\LogsEncoders;
 use App\Models\PayrollExtraction\DTRFinal;
@@ -58,10 +59,9 @@ class ManagersLogsEncodingCtrl extends Controller
 
     public function initializeForm(Request $request)
     {
-        $helper = new HelpersCtrl();
         $data_fetch = new DataFetchCtrl();
 
-        $date_periods = $helper->dateRangeHandler((int) $request->year, (int) $request->month);
+        $date_periods = app(DateRangeService::class)->monthRange((int) $request->year, (int) $request->month);
 
         $start_period = new DateTime($date_periods->start_period);
         $end_period = new DateTime($date_periods->end_period);
@@ -130,7 +130,6 @@ class ManagersLogsEncodingCtrl extends Controller
             ->orderBy('trdate')
             ->get();
 
-
         //history
         $data = (object) [
             'program_name' => 'PeopleHub MANAGERS LOGS ENCODING',
@@ -138,14 +137,13 @@ class ManagersLogsEncodingCtrl extends Controller
             'UserID' => $request->UserID,
         ];
 
-        $helper->saveTransactionHistory($data);
+        app(TransactionHistoryService::class)->record($data);
 
         return response()->json($employee_details);
     }
 
     public function store(Request $request)
     {
-        $helper = new HelpersCtrl();
 
         if (empty($request?->logs)) {
             return response()->json(['message' => 'No data to process, please try again!'], 400);
@@ -175,7 +173,7 @@ class ManagersLogsEncodingCtrl extends Controller
                 'UserID' => $request->UserID,
             ];
 
-            $helper->saveTransactionHistory($data);
+            app(TransactionHistoryService::class)->record($data);
 
             DB::commit();
             return response()->json(['message' => 'Data has been saved!']);

@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Tasks;
 
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\ExitInterview;
 use App\Models\Libraries\ExecutivePositions;
@@ -40,7 +40,6 @@ class AcknowledgementLetterCtrl extends Controller
         $UserID = $request->UserID;
 
         set_time_limit(0);
-        $helper = new HelpersCtrl();
         $history_data = (object) [
             'program_name' => 'PeopleHub Acknoledgement Letter',
             'action_type' => 'Printing of AL for - ' . $empid . ' - ' . $interview_status . ' - ' . $interview_date . ' - ' . $meeting_id . ' - ' . $meeting_passcode . ' - ' . $language . ' - ' . $notice . ' - ' . $resignation_date,
@@ -48,7 +47,7 @@ class AcknowledgementLetterCtrl extends Controller
             'employee' => $empid,
         ];
 
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
 
         $employee_info = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Lname),', ', RTRIM(Fname), ' ', RTRIM(Mname)) as Wname"), 'Sex', 'Lname', 'Mname', 'Fname', 'Positn', 'Division', 'eStatus', 'Company')
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')

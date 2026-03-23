@@ -2,20 +2,17 @@
 
 namespace App\Http\Controllers\Employee;
 
+use App\Services\Common\DateRangeService;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Timekeeper\DataFetchCtrl;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\TimeSchedLibrary;
-use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
-use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 
 class TimeLogsCtrl extends Controller
 {
@@ -63,7 +60,6 @@ class TimeLogsCtrl extends Controller
         set_time_limit(0);
         ini_set('memory_limit', '2G');
 
-        $helper = new HelpersCtrl();
         $ee = new DataFetchCtrl();
         $final_array = (array) [];
 
@@ -114,7 +110,7 @@ class TimeLogsCtrl extends Controller
 
                     $month_name = date("F", strtotime($year . '-' . ((int) $month - 1) . '-01'));
 
-                    $date_periods = $helper->dateRangeHandler($year, (int) $month - 1);
+                    $date_periods = app(DateRangeService::class)->monthRange($year, (int) $month - 1);
 
                     $data = $this->finalizedDtr($emps->EmpID, $date_periods);
 
@@ -140,7 +136,7 @@ class TimeLogsCtrl extends Controller
 
                 $month_name = date("F", strtotime($year . '-' . ((int) $month - 1) . '-01'));
 
-                $date_periods = $helper->dateRangeHandler($year, (int) $month - 1);
+                $date_periods = app(DateRangeService::class)->monthRange($year, (int) $month - 1);
 
                 $data = $this->finalizedDtr($request->particulars, $date_periods);
 
@@ -173,7 +169,6 @@ class TimeLogsCtrl extends Controller
     public function printLogs(Request $request)
     {
         set_time_limit(0);
-        $helper = new HelpersCtrl();
         $ee = new DataFetchCtrl();
 
         $all_data = [];
@@ -183,7 +178,7 @@ class TimeLogsCtrl extends Controller
 
         $month_int = date("m", strtotime($year . '-' . $month . '-01'));
 
-        $date_periods = $helper->dateRangeHandler($year, $month_int - 1);
+        $date_periods = app(DateRangeService::class)->monthRange($year, $month_int - 1);
 
         $query = EmployeeInformation::select('EmpID');
 
@@ -234,7 +229,6 @@ class TimeLogsCtrl extends Controller
     {
         set_time_limit(0);
         ini_set('memory_limit', '2G');
-        $helper = new HelpersCtrl();
         $ee = new DataFetchCtrl();
         $final_array = (array) [];
 
@@ -293,7 +287,7 @@ class TimeLogsCtrl extends Controller
 
                     $month_name = date("F", strtotime($year . '-' . ((int) $month - 1) . '-01'));
 
-                    $date_periods = $helper->dateRangeHandler($year, (int) $month - 1);
+                    $date_periods = app(DateRangeService::class)->monthRange($year, (int) $month - 1);
 
                     $data = $this->finalizedDtr($emps->EmpID, $date_periods);
 
@@ -319,7 +313,7 @@ class TimeLogsCtrl extends Controller
 
                 $month_name = date("F", strtotime($year . '-' . ((int) $month - 1) . '-01'));
 
-                $date_periods = $helper->dateRangeHandler($year, (int) $month - 1);
+                $date_periods = app(DateRangeService::class)->monthRange($year, (int) $month - 1);
 
                 $data = $this->finalizedDtr($request->particulars, $date_periods);
 
@@ -509,7 +503,6 @@ class TimeLogsCtrl extends Controller
             //data from dtr
             $today = date("w", strtotime($value['trdate']));
 
-
             //get rest day based on time id
 
             $time_schedule = TimeSchedLibrary::where('timeid', '=', $value['timeid'])->first();
@@ -523,7 +516,6 @@ class TimeLogsCtrl extends Controller
                 'Friday' => is_null($time_schedule?->timeinfri1) && is_null($time_schedule?->timeoutfri1) ? 5 : 10,
                 'Saturday' => is_null($time_schedule?->timeinsat1) && is_null($time_schedule?->timeoutsat1) ? 6 : 10,
             ];
-
 
             if ($rest_day->Sunday == $today) {
                 $value['is_rd'] = 1;
@@ -869,12 +861,11 @@ class TimeLogsCtrl extends Controller
         set_time_limit(0);
         ini_set('memory_limit', '2G');
 
-        $helper = new HelpersCtrl();
         $ee = new DataFetchCtrl();
 
         $month_int = 7;
 
-        $date_periods = $helper->dateRangeHandler(2025, $month_int);
+        $date_periods = app(DateRangeService::class)->monthRange(2025, $month_int);
 
         $all_data = [];
 

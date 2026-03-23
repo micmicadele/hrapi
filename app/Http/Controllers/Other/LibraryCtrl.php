@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Other;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\ExtractColumns;
 use App\Models\Libraries\BranchLibrary;
@@ -338,7 +337,6 @@ class LibraryCtrl extends Controller
             $results = $staff
                 ->orderBy('wname')
                 ->get();
-
 
             return response()->json($results);
         } catch (\Exception $e) {

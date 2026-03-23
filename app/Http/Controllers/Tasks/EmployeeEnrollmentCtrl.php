@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Tasks;
 
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\ApprovedCRD;
 use App\Models\Libraries\ApprovedOBL;
@@ -46,9 +46,7 @@ class EmployeeEnrollmentCtrl extends Controller
             'UserID' => $UserID,
         ];
 
-        $helper = new HelpersCtrl();
-
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
 
         $data = EmployeeInformation::select(
             DB::raw("RTRIM(tEmployee.Wname) as name"),
@@ -191,9 +189,7 @@ class EmployeeEnrollmentCtrl extends Controller
                 'UserID' => $request->UserID,
             ];
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             DB::commit();
             return response()->json(['message' => 'Approvers has been successfully set.']);

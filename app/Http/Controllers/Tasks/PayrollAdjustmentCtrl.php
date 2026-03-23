@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers\Tasks;
 
+use App\Services\Common\ExcelImportService;
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\AdjustmentLibrary;
 use App\Models\Libraries\OVType;
@@ -209,9 +210,7 @@ class PayrollAdjustmentCtrl extends Controller
                 'UserID' => $request->UserID,
             ];
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             DB::commit();
 
@@ -280,9 +279,7 @@ class PayrollAdjustmentCtrl extends Controller
                 'UserID' => $request->UserID,
             ];
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             DB::commit();
 
@@ -350,9 +347,7 @@ class PayrollAdjustmentCtrl extends Controller
                 'UserID' => $UserID,
             ];
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             //remove
             AdjustmentRequest::where('adjid', '=', $adjid)
@@ -368,7 +363,6 @@ class PayrollAdjustmentCtrl extends Controller
 
     public function uploadAdjustments(Request $request)
     {
-        $helper = new HelpersCtrl();
 
         $validator = Validator::make($request->all(), [
             'file' => 'required|mimes:xlsx,xls,csv',
@@ -379,7 +373,7 @@ class PayrollAdjustmentCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $data_from_excel = $helper->extractExcel($request)->getData();
+        $data_from_excel = app(ExcelImportService::class)->extractRowsFromRequest($request);
 
         $requiredHeaders = [
             'empid',

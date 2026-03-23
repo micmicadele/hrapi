@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Timekeeper;
 
+use App\Services\Common\DateRangeService;
+use App\Services\Common\DateDifferenceService;
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeSuspensions;
 use App\Models\Employee\TemporaryBranchAssignment;
 use App\Models\PayrollExtraction\DTRFinal;
@@ -71,9 +73,7 @@ class ComputationCtrl extends Controller
     {
         set_time_limit(0);
 
-
-        $helper = new HelpersCtrl();
-        $date_periods = $helper->dateRangeHandler((int) $request->year, (int) $request->month);
+        $date_periods = app(DateRangeService::class)->monthRange((int) $request->year, (int) $request->month);
 
         $params = (object) [
             'start_period' => $date_periods->start_period,
@@ -95,9 +95,8 @@ class ComputationCtrl extends Controller
     {
         set_time_limit(0);
 
-        $helper = new HelpersCtrl();
         $data_fetch = new DataFetchCtrl();
-        $date_periods = $helper->dateRangeHandler((int) $request->year, (int) $request->month);
+        $date_periods = app(DateRangeService::class)->monthRange((int) $request->year, (int) $request->month);
 
         $is_finalized = DTRFinal::select('DtrFinal.empid')
             ->leftJoin('tEmployee', 'DtrFinal.empid', '=', 'tEmployee.EmpID')
@@ -213,7 +212,7 @@ class ComputationCtrl extends Controller
                     'employee' => null,
                 ];
 
-                $helper->saveTransactionHistory($history_data);
+                app(TransactionHistoryService::class)->record($history_data);
 
                 //commit data
                 DB::commit();
@@ -232,10 +231,9 @@ class ComputationCtrl extends Controller
         set_time_limit(0);
         ini_set('memory_limit', '2G');
 
-        $helper = new HelpersCtrl();
         $utility = new UtilityCtrl();
         $data_fetch = new DataFetchCtrl();
-        $date_periods = $helper->dateRangeHandler((int) $year, (int) $month);
+        $date_periods = app(DateRangeService::class)->monthRange((int) $year, (int) $month);
 
         // check if there is finalized data
         $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
@@ -267,7 +265,7 @@ class ComputationCtrl extends Controller
             'employee' => $employee_id,
         ];
 
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
 
         try {
 
@@ -361,7 +359,7 @@ class ComputationCtrl extends Controller
                 $filed_business_lunch = $data_fetch->getBusinessLunch($tr_date, $employee_details->EmpID);
                 $rendered_suspension = $data_fetch->getSuspension($employee_details->EmpID, $tr_date);
 
-                $year = $helper->getInfoBetweenDate($date_hired, $tr_date);
+                $year = app(DateDifferenceService::class)->between($date_hired, $tr_date);
 
                 if ((int) $year->y == 0) {
                     $total_vacation_leave = 0;
@@ -376,7 +374,6 @@ class ComputationCtrl extends Controller
                     'vl' => $total_vacation_leave,
                     'el' => $total_emergency_leave,
                 ];
-
 
                 // cancel out work sus when in ot
                 // $work_suspension = ($overtime > 0 || $rendered_logs['no_of_logs'] > 0) ? null : $work_suspension;
@@ -406,7 +403,6 @@ class ComputationCtrl extends Controller
                 $pm_ternity_leave = count($data_fetch->getLeave($employee_id, $tr_date, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'ATERNITY'))) > 0 ? 1 : 0;
                 $bereavement_leave = count($data_fetch->getLeave($employee_id, $tr_date, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'BEREAVEMENT'))) > 0 ? 1 : 0;
                 $magna_carta_leave = count($data_fetch->getLeave($employee_id, $tr_date, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'MAGNA CARTA'))) > 0 ? 1 : 0;
-
 
                 //BL and SUS
                 $business_lunch = is_null($filed_business_lunch) ? 0 : 1;
@@ -777,8 +773,6 @@ class ComputationCtrl extends Controller
                     }
                 }
 
-
-
                 // Adjust absent value based on total logs
                 if ($total_hours_rendered < 8 && $total_hours_rendered >= 6) {
                     if ($vacation_leave || $emergency_leave || $sick_leave) {
@@ -981,7 +975,7 @@ class ComputationCtrl extends Controller
                 'employee' => $employee_id,
             ];
 
-            $helper->saveTransactionHistory($finished_extraction);
+            app(TransactionHistoryService::class)->record($finished_extraction);
 
             return response()->json(['rows' => $final_array, 'is_finalized' => 0]);
         } catch (Exception $e) {
@@ -1351,7 +1345,6 @@ class ComputationCtrl extends Controller
             $isNoLogOut = $rendered_logs['min_and_max_logs']['min']->format('H:i m-d-y') == $rendered_logs['min_and_max_logs']['max']->format('H:i m-d-y');
         }
 
-
         // return zero if 2 of them is missing // must be restday and holiday
         if ((int) $isAbsent + empty($ob) + (count($overtime) == 0) > 1 && ($isRestDay || $isHoliday)) {
             return 0;
@@ -1543,7 +1536,6 @@ class ComputationCtrl extends Controller
                             $ot_from = new DateTime($ot->tFrom);
                             $ot_to = new DateTime($ot->tTo);
 
-
                             $date1 = $ob_from >= $ot_from ? $ob_from : $ot_from;
                             // no need to check if below start night diff
                             // because it's already indicated that this is early ot nd - kerbs
@@ -1576,7 +1568,6 @@ class ComputationCtrl extends Controller
                             if ($ot_to <= $date2) {
                                 $date2 = $ot_to;
                             }
-
 
                             $total += $this->computeFullOT($date1, $date2, 'ND', $required_logs, $isHoliday);
                         } else if ($rendered_logs['no_of_logs'] == 0 || $rendered_logs['no_of_logs'] == 1) {
@@ -1700,7 +1691,6 @@ class ComputationCtrl extends Controller
                         $total += $this->computeFullOT($date1, $date2, 'ND', $required_logs, $isHoliday);
                     }
 
-
                     // this will check if time within night diff and above 6am
                     if ($isEarlyOTND && $ot_from->format('H') < 6 && !$inBetweenND) {
                         $date1 = $minRenderedLogs;
@@ -1738,7 +1728,6 @@ class ComputationCtrl extends Controller
 
                             $ot_from = new DateTime($ot->tFrom);
                             $ot_to = new DateTime($ot->tTo);
-
 
                             $date1 = $ob_from >= $ot_from ? $ob_from : $ot_from;
                             // no need to check if below start night diff
@@ -1786,7 +1775,6 @@ class ComputationCtrl extends Controller
                 }
             }
         }
-
 
         if ($total > 480) {
             return 480;
@@ -1898,7 +1886,6 @@ class ComputationCtrl extends Controller
                 if ($ot_date1->format('H') < 6) {
                     $date1 = $ot_date1 > $ob_time1 ? $ot_date1 : $ob_time1;
                     $date2 = $endND;
-
 
                     $earlyNd = $this->computeFullOT($date1, $date2, "ND", $required_logs, $isHoliday);
                 }

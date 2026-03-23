@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Employee;
 
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeSuspensions;
 use App\Models\Employee\EmployeeViolations;
 use App\Models\Employee\SuspensionEntry;
@@ -76,8 +76,6 @@ class SuspensionEntryCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $helper = new HelpersCtrl();
-
         $history_data = (object) [
             'program_name' => 'PeopleHub SUSPENSION ENTRY',
             'action_type' => 'Encode Suspension for VID # ' . $request->ViolationID['violation_id'] . ' -  EE #' . $request->EmpID,
@@ -85,7 +83,7 @@ class SuspensionEntryCtrl extends Controller
             'employee' => $request->EmpID,
         ];
 
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
 
         $approver_details = EmployeeEnrollment::select('Supervisor', 'Manager', 'Executive1', 'Executive2', 'Executive3')
             ->where('EmpId', '=', $request->EmpID)
@@ -283,7 +281,6 @@ class SuspensionEntryCtrl extends Controller
                 ->first()->fullname;
         }
 
-
         return response()->json($data);
     }
 
@@ -324,7 +321,6 @@ class SuspensionEntryCtrl extends Controller
                         $approver_details->Executive3 => null,
                     ];
                 }
-
 
                 $id = $value['id'];
 

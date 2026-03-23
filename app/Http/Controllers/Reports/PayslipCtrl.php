@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Reports;
 
+use App\Services\Common\DateDifferenceService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Mail\MailPayslip;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\OVType;
@@ -203,7 +203,6 @@ class PayslipCtrl extends Controller
 
     public function printPaySlip($month, $year, $empid, $UserID, $type)
     {
-        $helper = new HelpersCtrl();
 
         $tables = $this->tableAndColumns();
 
@@ -262,7 +261,7 @@ class PayslipCtrl extends Controller
 
         $end_date = is_null($employee->separatedate) ? date('Y-m-d') : $employee->separatedate;
 
-        $year_in_service = $helper->getInfoBetweenDate($employee->dHired, $end_date);
+        $year_in_service = app(DateDifferenceService::class)->between($employee->dHired, $end_date);
 
         if ($year_in_service->y >= 1) {
             $pay_data->sl_balance = $pay_data->slleft;
@@ -362,7 +361,6 @@ class PayslipCtrl extends Controller
 
     public function printBatchPaySlip($month, $year, $division, $pay_freq, $UserID)
     {
-        $helper = new HelpersCtrl();
 
         $tables = $this->tableAndColumns();
 
@@ -402,7 +400,6 @@ class PayslipCtrl extends Controller
 
             $pay_frequency = 'Monthly';
 
-
             $pay_data = DB::connection('sqlsrv')
                 ->table($tables[$pay_frequency]['table'])
                 ->selectRaw($tables[$pay_frequency]['columns'])
@@ -434,7 +431,7 @@ class PayslipCtrl extends Controller
 
             $end_date = is_null($employee->separatedate) ? date('Y-m-d') : $employee->separatedate;
 
-            $year_in_service = $helper->getInfoBetweenDate($employee->dHired, $end_date);
+            $year_in_service = app(DateDifferenceService::class)->between($employee->dHired, $end_date);
 
             if ($year_in_service->y >= 1) {
                 $pay_data->sl_balance = $pay_data->slleft;
@@ -526,7 +523,6 @@ class PayslipCtrl extends Controller
 
         return $pdf->stream('batchPAYSLIP_' . $division . '_' . $pay_freq . '_FOR_' . $month . '_' . $year . '.pdf');
     }
-
 
     public function getPayDetails($empid, $pay_freq, $month, $year, &$pay_data)
     {
@@ -715,7 +711,6 @@ class PayslipCtrl extends Controller
 
     public function emailPayslip(object $ee)
     {
-        $helper = new HelpersCtrl();
 
         $receiverName = strtolower($ee->receiver_name);
 
@@ -775,7 +770,7 @@ class PayslipCtrl extends Controller
 
         $end_date = is_null($employee->separatedate) ? date('Y-m-d') : $employee->separatedate;
 
-        $year_in_service = $helper->getInfoBetweenDate($employee->dHired, $end_date);
+        $year_in_service = app(DateDifferenceService::class)->between($employee->dHired, $end_date);
 
         if ($year_in_service->y >= 1) {
             $pay_data->sl_balance = $pay_data->slleft;

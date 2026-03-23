@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Payroll;
 
+use App\Services\Common\ExcelImportService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\ProRate;
 use App\Models\Employee\ProRateDetails;
@@ -55,8 +55,6 @@ class ProRateComputationCtrl extends Controller
     public function extractExcelFile(Request $request)
     {
         //similar to index but export to excel
-        $helper = new HelpersCtrl();
-
         $validator = Validator::make($request->all(), [
             'file' => 'required|mimes:xlsx,xls,csv',
         ]);
@@ -65,7 +63,7 @@ class ProRateComputationCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $data_from_excel = $helper->extractExcel($request)->getData();
+        $data_from_excel = app(ExcelImportService::class)->extractRowsFromRequest($request);
 
         $requiredHeaders = [
             'empid',
@@ -456,163 +454,6 @@ class ProRateComputationCtrl extends Controller
 
         $pdf = Pdf::loadView('ProRate.print_pro_rate', ['head' => $details, 'preparedby' => $request->UserID])->setPaper('letter', 'portrait');
         return $pdf->stream('PRORATE_REPORT_.' . $details->EmpID . '_' . date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $details->EffectiveDate))) . ".pdf");
-    }
-
-    private function computeUT($otherDetails, $data)
-    {
-        $rates = [
-            'old' => $data->OldSalary,
-            'new' => $data->NewSalary,
-        ];
-
-        $result = [
-            'oldAmount' => 0,
-            'newAmount' => 0,
-        ];
-
-        foreach ($rates as $key => $salary) {
-
-            $payroll_frequency = ($data->PayFreq == 'Monthly') ? 'Monthly' : 'Semi-Monthly';
-
-            if ($payroll_frequency == 'Monthly') {
-                $daily_rate = floatval(($salary * 12) / 365);
-            } else {
-                $daily_rate = $salary;
-            }
-
-            $hourly_rate = floatval($daily_rate / 8);
-            $minute_rate = floatval($hourly_rate / 60);
-
-            foreach ($otherDetails as $other) {
-                //ut
-                $ut_amount = $minute_rate * (floatval($other->undertime) ?? 0);
-
-                $result[$key . 'Amount'] += $ut_amount;
-            }
-        }
-
-        return $result;
-    }
-
-    private function computeOthers($otherDetails, $data)
-    {
-        $rates = [
-            'old' => $data->OldSalary,
-            'new' => $data->NewSalary,
-        ];
-
-        $result = [
-            'oldAmount' => 0,
-            'newAmount' => 0,
-        ];
-
-        foreach ($rates as $key => $salary) {
-
-            $payroll_frequency = ($data->PayFreq == 'Monthly') ? 'Monthly' : 'Semi-Monthly';
-
-            if ($payroll_frequency == 'Monthly') {
-                $daily_rate = floatval(($salary * 12) / 365);
-            } else {
-                $daily_rate = $salary;
-            }
-
-            $hourly_rate = floatval($daily_rate / 8);
-            $minute_rate = floatval($hourly_rate / 60);
-
-            foreach ($otherDetails as $other) {
-                //lates
-                $lates_amount = $minute_rate * (floatval($other->lates) ?? 0);
-                //nd
-                $nd_amount = (($minute_rate) * (floatval($other->nightdiff) ?? 0) * .1);
-
-                $result[$key . 'Amount'] += ($lates_amount + $nd_amount);
-            }
-        }
-
-        return $result;
-    }
-
-    private function computeOvertimeSummary($otDetails, $data)
-    {
-        $rates = [
-            'old' => $data->OldSalary,
-            'new' => $data->NewSalary,
-        ];
-
-        $result = [
-            'oldAmount' => 0,
-            'newAmount' => 0,
-        ];
-
-        foreach ($rates as $key => $salary) {
-
-            $payroll_frequency = ($data->PayFreq == 'Monthly') ? 'Monthly' : 'Semi-Monthly';
-
-            if ($payroll_frequency == 'Monthly') {
-                $daily_rate = floatval(($salary * 12) / 365);
-            } else {
-                $daily_rate = $salary;
-            }
-
-            $hourly_rate = floatval($daily_rate / 8);
-            $minute_rate = floatval($hourly_rate / 60);
-
-            if ($data->LevelID == 3 || $data->LevelID == 4) {
-
-                foreach ($otDetails as $ot) {
-                    $overtime_rate = ((int) $data->LevelID === 3) ? 1 : ($ot->OvRate / 100);
-                    $overtime_excess_rate = ((int) $data->LevelID === 3) ? 1 : ($ot->PlusXS / 100);
-                    $overtime_minute_8 = $ot->less8;
-                    $overtime_minute_excess_8 = $ot->greater8;
-
-                    //if ot code is 1 then compute differently
-                    if ((int) $ot->otcode == 1) {
-                        $overtime_amount_excess_8 = (($minute_rate * $overtime_minute_excess_8) * $overtime_rate);
-                    } else {
-                        $overtime_amount_excess_8 = ((($minute_rate * $overtime_minute_excess_8) * $overtime_rate) * $overtime_excess_rate);
-                    }
-
-                    //remove 2 and 6
-                    if ($payroll_frequency == 'Semi-Monthly' && ((int) $ot->otcode == 3 || (int) $ot->otcode == 7)) {
-                        $overtime_rate -= 1;
-                    }
-
-                    //if ot is excess
-                    $overtime_amount_8 = ($minute_rate * $overtime_minute_8) * $overtime_rate;
-
-                    $result[$key . 'Amount'] += $overtime_amount_8 + $overtime_amount_excess_8;
-                }
-            }
-        }
-
-        return $result;
-    }
-
-    private function computeBasicDetails($salaryDetails, $data)
-    {
-        $rates = [
-            'old' => $data->OldSalary,
-            'new' => $data->NewSalary,
-        ];
-
-        $result = [
-            'oldAmount' => 0,
-            'newAmount' => 0,
-        ];
-
-        foreach ($rates as $key => $salary) {
-
-            foreach ($salaryDetails as $sal) {
-
-                $particulars = (float) $sal->particulars;
-
-                $amount = $salary * $particulars;
-
-                $result[$key . 'Amount'] += $amount;
-            }
-        }
-
-        return $result;
     }
 
     private function periodRange($startDate, $endDate)

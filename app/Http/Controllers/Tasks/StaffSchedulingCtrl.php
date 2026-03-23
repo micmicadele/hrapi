@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers\Tasks;
 
+use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\BranchLibrary;
 use App\Models\Libraries\TimeSchedLibrary;
@@ -18,7 +19,6 @@ use DateTime;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
 class StaffSchedulingCtrl extends Controller
@@ -88,8 +88,6 @@ class StaffSchedulingCtrl extends Controller
             'transaction_date' => date('Y-m-d h:i:s'),
         ];
 
-        $helper = new HelpersCtrl();
-
         $validator = Validator::make(
             $request->all(),
             $this->rules,
@@ -158,7 +156,7 @@ class StaffSchedulingCtrl extends Controller
 
                 DB::commit();
 
-                $helper->saveTransactionHistory($history_data);
+                app(TransactionHistoryService::class)->record($history_data);
                 return response()->json(['message' => "Staff Schedule details has been saved!"]);
             }
 
@@ -205,8 +203,6 @@ class StaffSchedulingCtrl extends Controller
             'UserID' => $request?->UserID,
             'transaction_date' => date('Y-m-d h:i:s'),
         ];
-
-        $helper = new HelpersCtrl();
 
         $validator = Validator::make(
             $request->all(),
@@ -276,8 +272,7 @@ class StaffSchedulingCtrl extends Controller
                         'status' => 0,
                     ]);
 
-
-                $helper->saveTransactionHistory($history_data);
+                app(TransactionHistoryService::class)->record($history_data);
                 DB::commit();
                 return response()->json(['message' => "Staff Schedule details has been saved!"]);
             }
@@ -492,7 +487,6 @@ class StaffSchedulingCtrl extends Controller
 
                 $location = last(explode(' - ', $value['division']));
 
-
                 $manager = EmployeeInformation::select('EmpID')
                     ->where('LevelID', '=', 2)
                     ->where('Division', 'LIKE', '%' . $location . '%')
@@ -597,7 +591,6 @@ class StaffSchedulingCtrl extends Controller
                             if ($time_is_set == false) {
                                 $description .= ($sched->in1) . ' - ' . ($sched->out2 == '-' ? $sched->out1 :  $sched->out2) . ' ';
                                 $time_is_set = true;
-
 
                                 //check if schedule is next day
                                 if ($next_day_is_checked == false) {
@@ -726,8 +719,6 @@ class StaffSchedulingCtrl extends Controller
     public function printSchedule($id, $UserID)
     {
 
-        $helper = new HelpersCtrl();
-
         $schedule = StaffScheduling::find($id);
 
         if (!empty($schedule)) {
@@ -745,7 +736,7 @@ class StaffSchedulingCtrl extends Controller
             $schedule->body = $sched_body;
 
             $signatories = (object) [
-                'prepared' => $helper->getEmployeeDetails($UserID),
+                'prepared' => app(EmployeeLookupService::class)->getEmployeeDetails($UserID),
             ];
 
             $pdf = Pdf::loadView('StaffSchedule.print_staff_schedule', ['data' => $schedule, 'signatories' => $signatories])->setPaper('letter', 'portrait');

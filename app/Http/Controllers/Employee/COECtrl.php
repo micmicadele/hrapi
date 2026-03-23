@@ -2,17 +2,14 @@
 
 namespace App\Http\Controllers\Employee;
 
+use App\Services\Common\EmployeeLookupService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Timekeeper\UtilityCtrl;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\CertificateOfEmployment;
-use App\Models\Employee\EmployeeInformation;
 use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
 use App\Models\PayrollExtraction\tEmployee;
 use App\Models\PayrollExtraction\ZXBSAmt;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -224,7 +221,6 @@ class COECtrl extends Controller
 
     public function printCoe($id, $empid)
     {
-        $helper = new HelpersCtrl();
 
         $coe = CertificateOfEmployment::find($id);
 
@@ -254,7 +250,7 @@ class COECtrl extends Controller
             $prefixName = 'Mr.';
         }
 
-        $hrmd = $helper->getEmployeeDetails(350);
+        $hrmd = app(EmployeeLookupService::class)->getEmployeeDetails(350);
 
         $canSee = false;
 

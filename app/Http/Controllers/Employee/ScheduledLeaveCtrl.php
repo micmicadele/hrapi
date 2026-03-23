@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Employee;
 
+use App\Services\Common\DateDifferenceService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\ScheduledLeave;
 use App\Models\Libraries\Holiday;
@@ -64,7 +64,6 @@ class ScheduledLeaveCtrl extends Controller
 
     public function getEmployeeDetails($EmpID, $year)
     {
-        $utilities = new HelpersCtrl();
 
         $data = EmployeeInformation::select(DB::raw('CAST(tEmployee.dHired as date) as DateHired'), 'tEmployee.TimeID', DB::raw('RTRIM(tEmployee.Division) as Division'))
             ->where('eRem', '=', 'Active')
@@ -75,7 +74,7 @@ class ScheduledLeaveCtrl extends Controller
             return response()->json(['message' => 'Employee might be inactive or non existing, please try again!'], 400);
         }
 
-        $service_data = $utilities->getInfoBetweenDate($data->DateHired, date('Y-m-d'));
+        $service_data = app(DateDifferenceService::class)->between($data->DateHired, date('Y-m-d'));
 
         $data->year_in_service = $service_data->y;
         $data->rest_days = $this->getTimeSchedule($data->TimeID);
@@ -286,7 +285,6 @@ class ScheduledLeaveCtrl extends Controller
                             'approver' =>  $approver_details?->Supervisor,
                         ],
                 );
-
 
                 Notification::create([
                     'EmpID' => $approver_details?->Supervisor,
@@ -539,7 +537,6 @@ class ScheduledLeaveCtrl extends Controller
         return $data;
     }
 
-
     public function approveSchedLeaveRequest(Request $request)
     {
         try {
@@ -588,10 +585,8 @@ class ScheduledLeaveCtrl extends Controller
                         ->update(['EmpID' => $approver]);
                 }
 
-
                 $sched_leave->update(['approver' => $approver, 'isRescheduled' => $status]);
             }
-
 
             return response()->json(['message' => 'Scheduled leave requests has been ' . $request->action]);
         } catch (QueryException $e) {

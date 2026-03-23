@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers\Employee;
 
+use App\Services\Common\DateDifferenceService;
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Timekeeper\ComputationCtrl;
 use App\Http\Controllers\Timekeeper\DataFetchCtrl;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\TemporaryBranchAssignment;
 use App\Models\PayrollExtraction\DTRFinal;
@@ -27,7 +28,6 @@ class DailyLogsRecordCtrl extends Controller
         $UserID = $request->UserID;
 
         $ee = new DataFetchCtrl();
-        $helper = new HelpersCtrl();
         $history_data = (object) [
             'program_name' => 'PeopleHub DTR PER EMP',
             'action_type' => 'Extract DTR of Employee #' . $EmpID,
@@ -35,7 +35,7 @@ class DailyLogsRecordCtrl extends Controller
             'employee' => $EmpID,
         ];
 
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
 
         $date_periods = (object) ['start_period' => $start_period, 'end_period' => $end_period];
 
@@ -57,7 +57,6 @@ class DailyLogsRecordCtrl extends Controller
     public function printBranchDTR(Request $request)
     {
         $ee = new DataFetchCtrl();
-        $helper = new HelpersCtrl();
 
         $main_array = (array) [];
 
@@ -87,7 +86,7 @@ class DailyLogsRecordCtrl extends Controller
                 'employee' => $emp->EmpID,
             ];
 
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             $date_periods = (object) ['start_period' => $start_period, 'end_period' => $end_period];
 
@@ -109,7 +108,6 @@ class DailyLogsRecordCtrl extends Controller
     {
         set_time_limit(0);
 
-        $helper = new HelpersCtrl();
         $data_fetch = new DataFetchCtrl();
         $timekeeper = new ComputationCtrl();
 
@@ -209,7 +207,7 @@ class DailyLogsRecordCtrl extends Controller
                 $filed_business_lunch = $data_fetch->getBusinessLunch($tr_date, $employee_details->EmpID);
                 $rendered_suspension = $data_fetch->getSuspension($employee_details->EmpID, $tr_date);
 
-                $year = $helper->getInfoBetweenDate($date_hired, $tr_date);
+                $year = app(DateDifferenceService::class)->between($date_hired, $tr_date);
 
                 if ((int) $year->y == 0) {
                     $total_vacation_leave = 0;
@@ -507,7 +505,6 @@ class DailyLogsRecordCtrl extends Controller
                         $undertime = 0;
                         $late = 0;
                     }
-
 
                     // Handle different types of leave
                     $leave_types = [

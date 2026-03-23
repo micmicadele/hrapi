@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers\Employee;
 
+use App\Services\Common\ExcelImportService;
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeEducation;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EmploymentRecords;
@@ -114,9 +115,7 @@ class EmploymentRecordsCtrl extends Controller
                 ]
             );
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             DB::commit();
 
@@ -155,9 +154,7 @@ class EmploymentRecordsCtrl extends Controller
                 'UserID' => $UserID,
             ];
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             return response()->json(['message' => 'Deleted the record successfully!']);
         }
@@ -256,7 +253,6 @@ class EmploymentRecordsCtrl extends Controller
 
     public function uploadRecords(Request $request)
     {
-        $helper = new HelpersCtrl();
 
         $validator = Validator::make($request->all(), [
             'file' => 'required|mimes:xlsx,xls,csv',
@@ -267,7 +263,7 @@ class EmploymentRecordsCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $data_from_excel = $helper->extractExcel($request)->getData();
+        $data_from_excel = app(ExcelImportService::class)->extractRowsFromRequest($request);
 
         $requiredHeaders = [
             'empid',

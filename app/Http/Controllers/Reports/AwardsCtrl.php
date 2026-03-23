@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers\Reports;
 
+use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\DateRangeService;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Other\LibraryCtrl;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\BranchLibrary;
 use App\Models\Libraries\EarlyDismissal;
@@ -22,21 +23,20 @@ class AwardsCtrl extends Controller
     {
         set_time_limit(0);
 
-        $helper = new HelpersCtrl();
         $library = new LibraryCtrl();
 
         $signatories = (object) [
-            'prepared' => $helper->getEmployeeDetails($UserID),
-            'checked' => $helper->getEmployeeDetails(350),
-            'noted' => $helper->getEmployeeDetails(413),
-            'approved' => $helper->getEmployeeDetails(5),
+            'prepared' => app(EmployeeLookupService::class)->getEmployeeDetails($UserID),
+            'checked' => app(EmployeeLookupService::class)->getEmployeeDetails(350),
+            'noted' => app(EmployeeLookupService::class)->getEmployeeDetails(413),
+            'approved' => app(EmployeeLookupService::class)->getEmployeeDetails(5),
         ];
 
         $employee_attendance = array();
         $discrepancies = array();
 
         $branch = $library->getBranch($brcode);
-        $date_periods = $helper->quarterDateRangeHandler($year, $quarter);
+        $date_periods = app(DateRangeService::class)->quarterRange($year, $quarter);
         $is_null = null;
 
         $others = (object) [
@@ -202,11 +202,10 @@ class AwardsCtrl extends Controller
     {
         set_time_limit(0);
 
-        $helper = new HelpersCtrl();
         $date = date('Y-m-d', strtotime(($year) . '-12-31'));
 
         $signatories = (object) [
-            'prepared' => $helper->getEmployeeDetails($UserID),
+            'prepared' => app(EmployeeLookupService::class)->getEmployeeDetails($UserID),
         ];
 
         $all_awardees = array();
@@ -258,10 +257,8 @@ class AwardsCtrl extends Controller
     {
         set_time_limit(0);
 
-        $helper = new HelpersCtrl();
-
         $signatories = (object) [
-            'prepared' => $helper->getEmployeeDetails($UserID),
+            'prepared' => app(EmployeeLookupService::class)->getEmployeeDetails($UserID),
         ];
 
         $all_celebrants = array();

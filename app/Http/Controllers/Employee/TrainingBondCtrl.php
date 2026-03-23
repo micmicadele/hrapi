@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers\Employee;
 
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Libraries\ExecutivePositions;
-use App\Models\Tasks\TrainingAndEval;
 use App\Models\Tasks\TrainingBond;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
@@ -115,9 +114,7 @@ class TrainingBondCtrl extends Controller
                 'UserID' => $request->UserID,
             ];
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             DB::commit();
             return response()
@@ -177,9 +174,7 @@ class TrainingBondCtrl extends Controller
                 'UserID' => $UserID,
             ];
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             DB::commit();
             return response()

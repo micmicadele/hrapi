@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Tasks;
 
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Tasks\ELExempt;
 use DateTime;
 use Illuminate\Http\Request;
@@ -12,14 +12,6 @@ use Illuminate\Support\Facades\Validator;
 
 class ELExemptController extends Controller
 {
-    //
-    private $helper;
-
-    public function __construct()
-    {
-        $this->helper = new HelpersCtrl();
-    }
-
     public function index()
     {
         $data = ELExempt::where('status', 0)
@@ -70,7 +62,7 @@ class ELExemptController extends Controller
                 'employee' => null,
             ];
 
-            $this->helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             DB::commit();
             return response()->json(['message' => 'Exemption created successfully.'], 201);
@@ -118,7 +110,7 @@ class ELExemptController extends Controller
             'employee' => null,
         ];
 
-        $this->helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
 
         $data->update(['status' => 1]);
 

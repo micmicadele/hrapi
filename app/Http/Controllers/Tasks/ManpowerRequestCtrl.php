@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Tasks;
 
+use App\Services\Common\ExcelImportService;
+use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Libraries\BranchLibrary;
 use App\Models\Libraries\ExecutivePositions;
 use App\Models\Other\Notification;
@@ -243,7 +245,6 @@ class ManpowerRequestCtrl extends Controller
 
     public function tagRequestAsDone(Request $request)
     {
-        $helper = new HelpersCtrl();
 
         $history_data = (object) [
             'program_name' => 'PeopleHub Requests for Tech Assessment',
@@ -266,7 +267,7 @@ class ManpowerRequestCtrl extends Controller
                 $this->disableNotif($id);
             }
 
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             return response()->json(['message' => 'Requests has been tagged as ' . $request->action]);
         } catch (QueryException $e) {
@@ -287,7 +288,6 @@ class ManpowerRequestCtrl extends Controller
     public function show(string $id)
     {
         $hasJd = ManpowerRequest::join('tbl_mrf_jd', 'tmrf.rsno', '=', 'tbl_mrf_jd.mrf_id')->where('tmrf.rsno', '=', $id)->get();
-
 
         $mrfID = str_pad($id, 8, '0', STR_PAD_LEFT);
         $manpower =  ManpowerRequest::where('rsno', $mrfID)->first();
@@ -378,9 +378,8 @@ class ManpowerRequestCtrl extends Controller
 
     public function getManpowerRequestByRequestor($id)
     {
-        $util = new HelpersCtrl();
 
-        $id_details = $util->getEmployeeDetails($id);
+        $id_details = app(EmployeeLookupService::class)->getEmployeeDetails($id);
 
         if (!empty($id_details)) {
 
@@ -389,7 +388,6 @@ class ManpowerRequestCtrl extends Controller
                 ->groupBy('tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno')
                 ->orderBy('rsno', 'desc')
                 ->where('active', 1);
-
 
             if ($id_details->Division != 'Eternal Gardens - Head Office' && $id_details->LevelID <= 2) {
                 $data =
@@ -760,7 +758,6 @@ class ManpowerRequestCtrl extends Controller
 
     public function uploadMRFExcel(Request $request)
     {
-        $helpers = new HelpersCtrl();
 
         DB::beginTransaction();
         try {
@@ -774,7 +771,7 @@ class ManpowerRequestCtrl extends Controller
                 return response()->json(['message' => $validator->errors()->first()], 400);
             }
 
-            $data_from_excel = $helpers->extractExcel($request)->getData();
+            $data_from_excel = app(ExcelImportService::class)->extractRowsFromRequest($request);
 
             $requiredHeaders = [
                 'rsno',
@@ -883,7 +880,6 @@ class ManpowerRequestCtrl extends Controller
 
     public function uploadApplicants(Request $request)
     {
-        $helpers = new HelpersCtrl();
 
         DB::beginTransaction();
 
@@ -897,7 +893,7 @@ class ManpowerRequestCtrl extends Controller
                 return response()->json(['message' => $validator->errors()->first()], 400);
             }
 
-            $data_from_excel = $helpers->extractExcel($request)->getData();
+            $data_from_excel = app(ExcelImportService::class)->extractRowsFromRequest($request);
 
             $requiredHeaders = [
                 'rsno',

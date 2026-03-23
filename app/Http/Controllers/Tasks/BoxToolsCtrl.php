@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Tasks;
 
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
 use App\Models\Tasks\BoxToolBody;
@@ -107,7 +107,6 @@ class BoxToolsCtrl extends Controller
         'empid.required' => 'You are not authorized to do this!',
     ];
 
-
     /**
      * Display a listing of the resource.
      */
@@ -191,7 +190,6 @@ class BoxToolsCtrl extends Controller
 
                 BoxToolBody::create($req);
             }
-
 
             return response()->json(['message' => '9 Box Tool Evaluation has been saved.']);
         } catch (QueryException $e) {
@@ -342,9 +340,7 @@ class BoxToolsCtrl extends Controller
             'UserID' => $UserID,
         ];
 
-        $helper = new HelpersCtrl();
-
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
 
         //print
         $pdf = Pdf::loadView('9BoxTools.print_9_box_tool_blank', [])->setPaper('legal', 'portrait');

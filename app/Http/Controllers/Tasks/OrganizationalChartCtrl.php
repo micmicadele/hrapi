@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Tasks;
 
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EvaluatorBody;
 use App\Models\Employee\EvaluatorHead;
@@ -207,9 +207,7 @@ class OrganizationalChartCtrl extends Controller
                 'UserID' => $request->UserID,
             ];
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             //start saving
             $org_head = OrgChartHead::updateOrCreate(
@@ -472,7 +470,6 @@ class OrganizationalChartCtrl extends Controller
             }
         }
 
-
         $pdf = Pdf::loadView('OrgChart.print-org-chart2', ['head' => $head, 'rows' => $row_data])->setPaper('letter', 'landscape');
         return $pdf->stream('Organizational_Chart_' . $uid . '.pdf');
     }
@@ -584,7 +581,6 @@ class OrganizationalChartCtrl extends Controller
 
     public function removeOrgChart(Request $request)
     {
-        $helper = new HelpersCtrl();
         $is_existing = OrgChartHead::find($request->head_uid);
 
         if (empty($is_existing)) {
@@ -594,7 +590,7 @@ class OrganizationalChartCtrl extends Controller
             DB::beginTransaction();
             $is_existing->update(['status' => 1]);
 
-            $helper->saveTransactionHistory((object) [
+            app(TransactionHistoryService::class)->record((object) [
                 'program_name' => 'PeopleHub',
                 'action_type' => 'REMOVAL OF ORG CHART FOR ' . strtoupper($is_existing->division),
                 'UserID' => $request->UserID,
