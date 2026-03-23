@@ -903,6 +903,8 @@ class EmployeeInformationCtrl extends Controller
         // if active
         if ($request->activeOnly) {
             $query->where('tEmployee.eRem', 'Active');
+        } else {
+            $query->where('tEmployee.eRem', 'Inactive');
         }
 
         // if with date hired
