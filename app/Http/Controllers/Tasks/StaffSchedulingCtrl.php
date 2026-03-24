@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tasks;
 
 use App\Services\Common\EmployeeLookupService;
 use App\Services\Common\TransactionHistoryService;
+use App\Services\Tasks\StaffScheduleApprovalService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\BranchLibrary;
@@ -109,19 +110,11 @@ class StaffSchedulingCtrl extends Controller
         }
 
         try {
-            $location = last(explode(' - ', $request->Branches));
-
-            $manager = EmployeeInformation::select('EmpID')
-                ->where('LevelID', '=', 2)
-                ->where('Division', 'LIKE', '%' . $location . '%')
-                ->where('eRem', '=', 'Active')
-                ->where('Positn', 'like', '%MANAGER%')
-                ->orderBy('EmpID', 'asc')
-                ->first();
+            $approverId = app(StaffScheduleApprovalService::class)->resolveApproverId($request->Branches, $request->is_hr);
 
             $head = StaffScheduling::create(
                 [
-                    'approver' => empty($manager) || str_contains($request->Branches, 'Head Office') || $request->is_hr == 1 ? 350 : $manager->EmpID,
+                    'approver' => $approverId,
                     'title' => 'Staff schedule for ' . $request->Branches . ' periods ' . $request->period_from . ' to ' . $request->period_to,
                     'division' => $request->Branches,
                 ] +
@@ -147,7 +140,7 @@ class StaffSchedulingCtrl extends Controller
 
                 //notify
                 Notification::create([
-                    'EmpID' => empty($manager) || str_contains($request->Branches, 'Head Office') || $request->is_hr == 1 ? 350 : $manager->EmpID,
+                    'EmpID' => $approverId,
                     'transaction_id' => $head->schedule_id,
                     'transaction_type' => '12',
                     'remarks' => 'Staff schedule for approval!',
@@ -224,21 +217,13 @@ class StaffSchedulingCtrl extends Controller
             return response()->json(['message' => 'Schedule for the selected date period has already been set, please double check ang try again!', 'data' => $is_duplicate['data']], 400);
         }
 
-        $location = last(explode(' - ', $request->Branches ?? ''));
-
         try {
-            $manager = EmployeeInformation::select('EmpID')
-                ->where('LevelID', '=', 2)
-                ->where('Division', 'LIKE', '%' . $location . '%')
-                ->where('eRem', '=', 'Active')
-                ->where('Positn', 'like', '%MANAGER%')
-                ->orderBy('EmpID', 'asc')
-                ->first();
+            $approverId = app(StaffScheduleApprovalService::class)->resolveApproverId($request->Branches, $request->is_hr);
 
             $head = StaffScheduling::updateOrCreate(
                 ['schedule_id' => $id],
                 [
-                    'approver' => empty($manager) || str_contains($request->Branches, 'Head Office') || $request->is_hr == 1 ? 350 : $manager->EmpID,
+                    'approver' => $approverId,
                     'title' => 'Staff schedule for ' . $request->Branches . ' periods ' . $request->period_from . ' to ' . $request->period_to,
                     'division' => $request->Branches,
                 ] +
@@ -268,7 +253,7 @@ class StaffSchedulingCtrl extends Controller
                 Notification::where('transaction_id', '=', $head->schedule_id)
                     ->where('transaction_type', '=', '12')
                     ->update([
-                        'EmpID' => empty($manager) || str_contains($request->Branches, 'Head Office') || $request->is_hr == 1 ? 350 : $manager->EmpID,
+                        'EmpID' => $approverId,
                         'status' => 0,
                     ]);
 
@@ -483,22 +468,7 @@ class StaffSchedulingCtrl extends Controller
                     'Data' => 'required',
                     'action' => 'required',
                 ]);
-                $location = last(explode(' - ',  $value['division']));
-
-                $location = last(explode(' - ', $value['division']));
-
-                $manager = EmployeeInformation::select('EmpID')
-                    ->where('LevelID', '=', 2)
-                    ->where('Division', 'LIKE', '%' . $location . '%')
-                    ->where('eRem', '=', 'Active')
-                    ->where('Positn', 'like', '%MANAGER%')
-                    ->orderBy('EmpID', 'asc')
-                    ->first();
-
-                $next_approver = (array) [
-                    empty($manager) ? 350 : $manager->EmpID =>  empty($manager) ? null : 350,
-                    350 =>  null,
-                ];
+                $next_approver = app(StaffScheduleApprovalService::class)->getNextApproverMap($value['division']);
 
                 $id = $value['schedule_id'];
 
@@ -718,6 +688,22 @@ class StaffSchedulingCtrl extends Controller
 
     public function printSchedule($id, $UserID)
     {
+        return $this->streamSchedulePdf($id, $UserID);
+    }
+
+    public function printSchedulePost(Request $request)
+    {
+        return $this->streamSchedulePdf(
+            $request->id ?? $request->schedule_id,
+            $request->UserID ?? $request->user_id,
+        );
+    }
+
+    private function streamSchedulePdf($id, $UserID)
+    {
+        if (blank($id) || blank($UserID)) {
+            return response()->json(['message' => 'Schedule ID and User ID are required.'], 400);
+        }
 
         $schedule = StaffScheduling::find($id);
 

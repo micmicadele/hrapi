@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Reports;
 
 use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\LibraryReferenceService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Other\LibraryCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\OTHist;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -15,7 +15,6 @@ class OvertimeAuthorizationCtrl extends Controller
     public function printOvertimeAuthorization(string $params)
     {
         $request = json_decode($params);
-        $library = new LibraryCtrl();
 
         $ee_source = EmployeeInformation::select('BrCode')
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
@@ -24,7 +23,7 @@ class OvertimeAuthorizationCtrl extends Controller
 
         $BrCode = $ee_source->BrCode ? $ee_source->BrCode : '001';
 
-        $head = $library->getBranch($BrCode);
+        $head = app(LibraryReferenceService::class)->getBranch($BrCode);
 
         $data = $this->getOvertimeDetails($head->BrLoc, $request->start, $request->end);
 
@@ -55,7 +54,6 @@ class OvertimeAuthorizationCtrl extends Controller
     public function extractOvertime(string $params)
     {
         $request = json_decode($params);
-        $library = new LibraryCtrl();
 
         $ee_source = EmployeeInformation::select('BrCode')
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
@@ -64,7 +62,7 @@ class OvertimeAuthorizationCtrl extends Controller
 
         $BrCode = $ee_source->BrCode ? $ee_source->BrCode : '001';
 
-        $head = $library->getBranch($BrCode);
+        $head = app(LibraryReferenceService::class)->getBranch($BrCode);
 
         $data = $this->getOvertimeDetails($head->BrLoc, $request->start, $request->end);
 

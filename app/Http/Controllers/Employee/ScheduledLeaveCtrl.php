@@ -2,14 +2,13 @@
 
 namespace App\Http\Controllers\Employee;
 
+use App\Services\Common\AttendanceCalendarService;
 use App\Services\Common\DateDifferenceService;
+use App\Services\Common\EmployeeLookupService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\ScheduledLeave;
-use App\Models\Libraries\Holiday;
-use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Other\Notification;
-use App\Models\Tasks\EmployeeEnrollment;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
 use Illuminate\Database\QueryException;
@@ -75,105 +74,23 @@ class ScheduledLeaveCtrl extends Controller
         }
 
         $service_data = app(DateDifferenceService::class)->between($data->DateHired, date('Y-m-d'));
+        $attendanceCalendarService = app(AttendanceCalendarService::class);
 
         $data->year_in_service = $service_data->y;
-        $data->rest_days = $this->getTimeSchedule($data->TimeID);
-        $data->dates_with_events = $this->getRestDaysAndHolidays($data->Division, $data->TimeID, $year ? $year : date('Y'));
+        $data->rest_days = $attendanceCalendarService->getRestDayNames($data->TimeID);
+        $data->dates_with_events = $attendanceCalendarService->getRestDayAndHolidayEvents($data->Division, $data->TimeID, $year ? $year : date('Y'));
 
         return response()->json($data);
     }
 
     public function getRestDaysAndHolidays($Division, $TimeID, $year)
     {
-        $startDate = new DateTime($year . '-01-01');
-        $endDate = new DateTime($year . '-12-31');
-        $endDate->modify('+1 day');
-
-        $time_schedule = TimeSchedLibrary::find($TimeID);
-
-        $final_array = array();
-
-        while ($startDate < $endDate) {
-
-            $today = $startDate->format('w');
-            $is_rd = false;
-            $is_hol = false;
-
-            $rest_day = (object) [
-                'Sunday' => is_null($time_schedule->timeinsun1) && is_null($time_schedule->timeoutsun1) ? 0 : 10,
-                'Monday' => is_null($time_schedule->timein1) && is_null($time_schedule->timeout1) ? 1 : 10,
-                'Tuesday' => is_null($time_schedule->timeintue1) && is_null($time_schedule->timeouttue1) ? 2 : 10,
-                'Wednesday' => is_null($time_schedule->timeinwed1) && is_null($time_schedule->timeoutwed1) ? 3 : 10,
-                'Thursday' => is_null($time_schedule->timeinthu1) && is_null($time_schedule->timeoutthu1) ? 4 : 10,
-                'Friday' => is_null($time_schedule->timeinfri1) && is_null($time_schedule->timeoutfri1) ? 5 : 10,
-                'Saturday' => is_null($time_schedule->timeinsat1) && is_null($time_schedule->timeoutsat1) ? 6 : 10,
-            ];
-
-            if ($rest_day->Sunday == $today) {
-                $is_rd = true;
-            } elseif ($rest_day->Monday == $today) {
-                $is_rd = true;
-            } elseif ($rest_day->Tuesday == $today) {
-                $is_rd = true;
-            } elseif ($rest_day->Wednesday == $today) {
-                $is_rd = true;
-            } elseif ($rest_day->Thursday == $today) {
-                $is_rd = true;
-            } elseif ($rest_day->Friday == $today) {
-                $is_rd = true;
-            } elseif ($rest_day->Saturday == $today) {
-                $is_rd = true;
-            }
-
-            //fetch if transaction date is a holiday
-            $holiday = Holiday::where('CalDate', '=', $startDate->format('Y-m-d'))->get();
-
-            foreach ($holiday as $hol) {
-                if (trim($hol->Branch) == trim($Division) || $hol->Branch == null) {
-                    $is_hol = true;
-                }
-            }
-
-            $event_details = (object) [
-                'date' => $startDate->format('Y/m/d'),
-                'is_restday' => $is_rd,
-                'is_holiday' => $is_hol,
-            ];
-
-            if ($is_rd || $is_hol) {
-
-                array_push($final_array, $event_details);
-            }
-
-            $startDate->modify('+1 day');
-        }
-
-        return $final_array;
+        return app(AttendanceCalendarService::class)->getRestDayAndHolidayEvents($Division, $TimeID, $year);
     }
 
     public function getTimeSchedule($TimeID)
     {
-        $time_schedule = TimeSchedLibrary::find($TimeID);
-
-        $rest_day = (array) [
-            'Monday' => is_null($time_schedule->timein1) && is_null($time_schedule->timeout1) ? 1 : 10,
-            'Tuesday' => is_null($time_schedule->timeintue1) && is_null($time_schedule->timeouttue1) ? 2 : 10,
-            'Wednesday' => is_null($time_schedule->timeinwed1) && is_null($time_schedule->timeoutwed1) ? 3 : 10,
-            'Thursday' => is_null($time_schedule->timeinthu1) && is_null($time_schedule->timeoutthu1) ? 4 : 10,
-            'Friday' => is_null($time_schedule->timeinfri1) && is_null($time_schedule->timeoutfri1) ? 5 : 10,
-            'Saturday' => is_null($time_schedule->timeinsat1) && is_null($time_schedule->timeoutsat1) ? 6 : 10,
-            'Sunday' => is_null($time_schedule->timeinsun1) && is_null($time_schedule->timeoutsun1) ? 0 : 10,
-        ];
-
-        $rest_days = '';
-
-        foreach ($rest_day as $key => $value) {
-            if ($value != 10) {
-                $rest_days = $rest_days . ($rest_days == '' ? '' : '/') . $key;
-            }
-        }
-
-        return $rest_days;
+        return app(AttendanceCalendarService::class)->getRestDayNames($TimeID);
     }
 
     public function computeCredits(Request $request)
@@ -182,69 +99,17 @@ class ScheduledLeaveCtrl extends Controller
             ->where('eRem', '=', 'Active')
             ->where('EmpID', '=', $request->empID)
             ->first();
-
-        $time_schedule = TimeSchedLibrary::find($data->TimeID);
+        $attendanceCalendarService = app(AttendanceCalendarService::class);
 
         $schedules = $request->schedule;
 
         foreach ($schedules as &$sched) {
-            $sched['totalLeave'] = 0;
-
-            $startDate = new DateTime($sched['leaveFrom']);
-            $endDate = new DateTime($sched['leaveTo']);
-            $endDate->modify('+1 day');
-
-            while ($startDate < $endDate) {
-                $sched['totalLeave']++;
-
-                $today = $startDate->format('w');
-                $is_rd = false;
-
-                $rest_day = (object) [
-                    'Sunday' => is_null($time_schedule->timeinsun1) && is_null($time_schedule->timeoutsun1) ? 0 : 10,
-                    'Monday' => is_null($time_schedule->timein1) && is_null($time_schedule->timeout1) ? 1 : 10,
-                    'Tuesday' => is_null($time_schedule->timeintue1) && is_null($time_schedule->timeouttue1) ? 2 : 10,
-                    'Wednesday' => is_null($time_schedule->timeinwed1) && is_null($time_schedule->timeoutwed1) ? 3 : 10,
-                    'Thursday' => is_null($time_schedule->timeinthu1) && is_null($time_schedule->timeoutthu1) ? 4 : 10,
-                    'Friday' => is_null($time_schedule->timeinfri1) && is_null($time_schedule->timeoutfri1) ? 5 : 10,
-                    'Saturday' => is_null($time_schedule->timeinsat1) && is_null($time_schedule->timeoutsat1) ? 6 : 10,
-                ];
-
-                if ($rest_day->Sunday == $today) {
-                    $is_rd = true;
-                    $sched['totalLeave']--;
-                } elseif ($rest_day->Monday == $today) {
-                    $is_rd = true;
-                    $sched['totalLeave']--;
-                } elseif ($rest_day->Tuesday == $today) {
-                    $is_rd = true;
-                    $sched['totalLeave']--;
-                } elseif ($rest_day->Wednesday == $today) {
-                    $is_rd = true;
-                    $sched['totalLeave']--;
-                } elseif ($rest_day->Thursday == $today) {
-                    $is_rd = true;
-                    $sched['totalLeave']--;
-                } elseif ($rest_day->Friday == $today) {
-                    $is_rd = true;
-                    $sched['totalLeave']--;
-                } elseif ($rest_day->Saturday == $today) {
-                    $is_rd = true;
-                    $sched['totalLeave']--;
-                }
-
-                //fetch if transaction date is a holiday
-                $holiday = Holiday::where('CalDate', '=', $startDate->format('Y-m-d'))->get();
-                foreach ($holiday as $hol) {
-                    if (trim($hol->Branch) == trim($data->Division) || $hol->Branch == null) {
-                        if ($is_rd == false) {
-                            $sched['totalLeave']--;
-                        }
-                    }
-                }
-
-                $startDate->modify('+1 day');
-            }
+            $sched['totalLeave'] = $attendanceCalendarService->countChargeableLeaveDays(
+                $data->Division,
+                $data->TimeID,
+                $sched['leaveFrom'],
+                $sched['leaveTo'],
+            );
         }
 
         return response()->json($schedules);
@@ -269,9 +134,7 @@ class ScheduledLeaveCtrl extends Controller
 
         try {
             foreach ($request->schedule as $sched) {
-                $approver_details = EmployeeEnrollment::select('Supervisor', 'Manager', 'Executive1', 'Executive2', 'Executive3')
-                    ->where('EmpId', '=', $sched['empID'])
-                    ->first();
+                $approverId = app(EmployeeLookupService::class)->getInitialApproverId($sched['empID']);
 
                 $scheduled_leave = ScheduledLeave::updateOrCreate(
                     ['id' => $sched['id']],
@@ -282,12 +145,12 @@ class ScheduledLeaveCtrl extends Controller
                             'modifiedAt' => date('Y-m-d'),
                             'isRescheduled' => 0,
                             'reschedReference' => 0,
-                            'approver' =>  $approver_details?->Supervisor,
+                            'approver' => $approverId,
                         ],
                 );
 
                 Notification::create([
-                    'EmpID' => $approver_details?->Supervisor,
+                    'EmpID' => $approverId,
                     'transaction_id' => $scheduled_leave->id,
                     'transaction_type' => '8',
                     'remarks' => 'Scheduled Leave for Approval!',
@@ -329,10 +192,7 @@ class ScheduledLeaveCtrl extends Controller
             }
 
             foreach ($request->schedule as $sched) {
-
-                $approver_details = EmployeeEnrollment::select('Supervisor', 'Manager', 'Executive1', 'Executive2', 'Executive3')
-                    ->where('EmpId', '=', $sched['empID'])
-                    ->first();
+                $approverId = app(EmployeeLookupService::class)->getInitialApproverId($sched['empID']);
 
                 $scheduled_leave = ScheduledLeave::create(
                     [
@@ -345,13 +205,13 @@ class ScheduledLeaveCtrl extends Controller
                         'modifiedAt' => date('Y-m-d'),
                         'isRescheduled' => 0,
                         'reschedReference' => $old->id,
-                        'approver' => $approver_details?->Supervisor,
+                        'approver' => $approverId,
                     ],
                 );
             }
 
             Notification::create([
-                'EmpID' => $approver_details?->Supervisor,
+                'EmpID' => $approverId,
                 'transaction_id' => $scheduled_leave->id,
                 'transaction_type' => '8',
                 'remarks' => 'Scheduled Leave for Approval!',
@@ -441,6 +301,22 @@ class ScheduledLeaveCtrl extends Controller
 
     public function printScheduledLeave($EmpID, $year)
     {
+        return $this->streamScheduledLeavePdf($EmpID, $year);
+    }
+
+    public function printScheduledLeavePost(Request $request)
+    {
+        return $this->streamScheduledLeavePdf(
+            $request->EmpID ?? $request->empID,
+            $request->year,
+        );
+    }
+
+    private function streamScheduledLeavePdf($EmpID, $year)
+    {
+        if (blank($EmpID) || blank($year)) {
+            return response()->json(['message' => 'Employee ID and year are required.'], 400);
+        }
 
         $employee_information = EmployeeInformation::select('EmpID', 'Wname', 'Division', 'Positn')
             ->where('eRem', '=', 'Active')
@@ -458,7 +334,6 @@ class ScheduledLeaveCtrl extends Controller
 
         $pdf = Pdf::loadView('ScheduledLeave.print-scheduled-leave', ['head' => $employee_information, 'body' => $schedule])->setPaper('letter', 'portrait');
         return $pdf->stream('scheduled_leave_empid#_.' . $EmpID . ".pdf"); // ->stream
-
     }
 
     public function getLeaveSchedules($UserID, $year)
@@ -547,17 +422,7 @@ class ScheduledLeaveCtrl extends Controller
                     'action' => 'required',
                 ]);
 
-                $approver_details = EmployeeEnrollment::select('Supervisor', 'Manager', 'Executive1', 'Executive2', 'Executive3')
-                    ->where('EmpId', '=', $value['EmpID'])
-                    ->first();
-
-                $next_approver = (array) [
-                    $approver_details->Supervisor => $approver_details->Manager != 0 ? $approver_details->Manager : null,
-                    $approver_details->Manager => $approver_details->Executive1 != 0 ?  $approver_details->Executive1 : null,
-                    $approver_details->Executive1 => $approver_details->Executive2 != 0 ? $approver_details->Executive2 : null,
-                    $approver_details->Executive2 => $approver_details->Executive3 != 0 ? $approver_details->Executive3 : null,
-                    $approver_details->Executive3 => null,
-                ];
+                $next_approver = app(EmployeeLookupService::class)->getNextApproverMap($value['EmpID']);
 
                 $id = $value['id'];
 

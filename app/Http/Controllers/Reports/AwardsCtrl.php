@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Reports;
 
 use App\Services\Common\EmployeeLookupService;
 use App\Services\Common\DateRangeService;
+use App\Services\Common\LibraryReferenceService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Other\LibraryCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\BranchLibrary;
 use App\Models\Libraries\EarlyDismissal;
@@ -23,8 +23,6 @@ class AwardsCtrl extends Controller
     {
         set_time_limit(0);
 
-        $library = new LibraryCtrl();
-
         $signatories = (object) [
             'prepared' => app(EmployeeLookupService::class)->getEmployeeDetails($UserID),
             'checked' => app(EmployeeLookupService::class)->getEmployeeDetails(350),
@@ -35,7 +33,7 @@ class AwardsCtrl extends Controller
         $employee_attendance = array();
         $discrepancies = array();
 
-        $branch = $library->getBranch($brcode);
+        $branch = app(LibraryReferenceService::class)->getBranch($brcode);
         $date_periods = app(DateRangeService::class)->quarterRange($year, $quarter);
         $is_null = null;
 

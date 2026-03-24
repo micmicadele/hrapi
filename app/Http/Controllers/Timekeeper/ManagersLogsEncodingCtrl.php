@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Timekeeper;
 
 use App\Services\Common\DateRangeService;
+use App\Services\Common\EmployeeLookupService;
 use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
@@ -59,8 +60,6 @@ class ManagersLogsEncodingCtrl extends Controller
 
     public function initializeForm(Request $request)
     {
-        $data_fetch = new DataFetchCtrl();
-
         $date_periods = app(DateRangeService::class)->monthRange((int) $request->year, (int) $request->month);
 
         $start_period = new DateTime($date_periods->start_period);
@@ -91,7 +90,7 @@ class ManagersLogsEncodingCtrl extends Controller
             $end_period,
         );
 
-        $employee_details = $data_fetch->getEmployeeInformation($request?->EmpID)->getData();
+        $employee_details = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($request?->EmpID);
 
         if (empty($employee_details)) {
             return response()->json(['message' => 'Employee was not found, please try again!'], 400);

@@ -283,6 +283,7 @@ Route::group(
         Route::get('/get-employee-schedules/{UserID}/{year}', [ScheduledLeaveCtrl::class, 'getLeaveSchedules']);
         Route::get('/get-employee-details/{EmpID}/{year}', [ScheduledLeaveCtrl::class, 'getEmployeeDetails']);
         Route::get('/print/{EmpID}/{year}', [ScheduledLeaveCtrl::class, 'printScheduledLeave']);
+        Route::post('/print', [ScheduledLeaveCtrl::class, 'printScheduledLeavePost']);
         Route::get('/get-dashboard/{EmpID}/{year}', [ScheduledLeaveCtrl::class, 'index']);
         Route::get('/show-details/{id}', [ScheduledLeaveCtrl::class, 'show']);
         Route::get('/for-approval/{EmpID}', [ScheduledLeaveCtrl::class, 'forApproval']);
@@ -474,6 +475,7 @@ Route::group(
     ['prefix' => 'tasks/staff-scheduling'],
     function () {
         Route::get('/print-schedule/{id}/{UserID}', [StaffSchedulingCtrl::class, 'printSchedule']);
+        Route::post('/print-schedule', [StaffSchedulingCtrl::class, 'printSchedulePost']);
         Route::get('/branches/{UserID}/{is_hr}', [StaffSchedulingCtrl::class, 'getBranchAccess']);
         Route::get('/get-all/{UserID}/{is_hr}', [StaffSchedulingCtrl::class, 'index']);
         Route::get('/for-approval/{empid}', [StaffSchedulingCtrl::class, 'forApproval']);

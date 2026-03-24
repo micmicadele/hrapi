@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Library;
 
+use App\Services\Common\EmployeeLookupService;
 use App\Http\Controllers\Controller;
-use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\Contractuals;
 use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\Tasks\TimeLogsNitGen;
@@ -203,9 +203,9 @@ class ContractualsCtrl extends Controller
             }
 
             $signatories = (object) [
-                'preparedBy' => $this->fetchSignatories($request->prepBy),
-                'checkedBy' => $this->fetchSignatories($request->checkedBy),
-                'approvedBy' => $this->fetchSignatories($request->approvedBy),
+                'preparedBy' => app(EmployeeLookupService::class)->getPrintSignatoryDetails($request->prepBy),
+                'checkedBy' => app(EmployeeLookupService::class)->getPrintSignatoryDetails($request->checkedBy),
+                'approvedBy' => app(EmployeeLookupService::class)->getPrintSignatoryDetails($request->approvedBy),
             ];
 
             if ($request->reporttype == 'print') {
@@ -224,14 +224,5 @@ class ContractualsCtrl extends Controller
             return response()->json(['message' => $ex->getMessage()], 400);
             // Note any method of class PDOException can be called on $ex.
         }
-    }
-
-    private function fetchSignatories($empid)
-    {
-        $data = EmployeeInformation::selectRaw("RTRIM(Wname) as EmpName, RTRIM(Positn) as Position")
-            ->where('EmpID', $empid)
-            ->first();
-
-        return empty($data) ? (object) ['EmpName' => '', 'Position' => ''] : $data;
     }
 }

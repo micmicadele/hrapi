@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Reports;
 
+use App\Services\Common\EmployeeLookupService;
 use App\Http\Controllers\Controller;
-use App\Models\Employee\EmployeeInformation;
 use App\Models\PayrollExtraction\AdjustmentRequest;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -34,10 +34,10 @@ class PayrollAdjustmentsCtrl extends Controller
         }
 
         $signatories = (object) [
-            'preparedBy' => $this->fetchSignatories($request->preparedBy),
-            'checkedBy' => $this->fetchSignatories($request->checkedBy),
-            'notedBy' => $this->fetchSignatories($request->notedBy),
-            'approvedBy' => $this->fetchSignatories($request->approvedBy),
+            'preparedBy' => app(EmployeeLookupService::class)->getPrintSignatoryDetails($request->preparedBy),
+            'checkedBy' => app(EmployeeLookupService::class)->getPrintSignatoryDetails($request->checkedBy),
+            'notedBy' => app(EmployeeLookupService::class)->getPrintSignatoryDetails($request->notedBy),
+            'approvedBy' => app(EmployeeLookupService::class)->getPrintSignatoryDetails($request->approvedBy),
         ];
 
         $data = $query->where('tAdjRequest.year', '=', $request->year)
@@ -51,14 +51,5 @@ class PayrollAdjustmentsCtrl extends Controller
         ])->setPaper('legal', 'landscape');
 
         return $pdf->stream(($request->is_ho == 1 ? 'HO' : 'BRANCH')  . "_PAYROLL_ADJUSTMENT_REPORT_" . $request->month . "_" . $request->year . "_" . $request->payfreq . "_" . $request->type . ".pdf");
-    }
-
-    private function fetchSignatories($empid)
-    {
-        $data = EmployeeInformation::selectRaw("RTRIM(Wname) as EmpName, RTRIM(Positn) as Position")
-            ->where('EmpID', $empid)
-            ->first();
-
-        return empty($data) ? (object) ['EmpName' => '', 'Position' => ''] : $data;
     }
 }

@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Payroll;
 
+use App\Services\Common\AttendanceCalendarService;
 use App\Services\Common\DateRangeService;
+use App\Services\Common\TimekeepingAttendanceContextService;
+use App\Services\Common\TimekeepingMathService;
 use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Timekeeper\DataFetchCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\TemporaryBranchAssignment;
 use App\Models\PayrollExtraction\DTRFinal;
@@ -149,7 +151,6 @@ class ManagersAttendanceCtrl extends Controller
     {
         set_time_limit(0);
 
-        $data_fetch = new DataFetchCtrl();
         $final_array = array();
 
         // issue: string month 'April' vs '04' or '4' -krbs
@@ -215,7 +216,6 @@ class ManagersAttendanceCtrl extends Controller
     {
         set_time_limit(0);
 
-        $data_fetch = new DataFetchCtrl();
         $final_array = array();
 
         $fetch_summaries = ManagerAttendanceSummary::select('uid', 'empid', 'pay_month', 'pay_year')
@@ -286,7 +286,6 @@ class ManagersAttendanceCtrl extends Controller
     {
         set_time_limit(0);
 
-        $data_fetch = new DataFetchCtrl();
         $final_array = array();
 
         //date handling
@@ -363,9 +362,7 @@ class ManagersAttendanceCtrl extends Controller
 
     public function formatNumbers($val)
     {
-        $value = (float) $val;
-
-        return $value >= 0.5 ? round($value, 1) : 0;
+        return app(TimekeepingMathService::class)->formatNumbers($val);
     }
 
     /**
@@ -494,7 +491,6 @@ class ManagersAttendanceCtrl extends Controller
     {
         set_time_limit(0);
 
-        $data_fetch = new DataFetchCtrl();
         $data_to_print = array();
 
         $cutoffs = $this->getCutOff($EmpID)->getData();
@@ -557,7 +553,6 @@ class ManagersAttendanceCtrl extends Controller
     {
         set_time_limit(0);
 
-        $data_fetch = new DataFetchCtrl();
         $data_to_print = array();
 
         $cutoffs = DTRFinal::select(
@@ -832,13 +827,13 @@ class ManagersAttendanceCtrl extends Controller
             "rd" => 0,
         ];
 
-        $data_fetch = new DataFetchCtrl();
+        $attendanceContext = app(TimekeepingAttendanceContextService::class);
 
         foreach ($final_data as $value) {
 
-            $work_suspension = $data_fetch->getWorkSuspension($value['trdate'], $employee_details->Division);
-            $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, (object)$value, $work_suspension);
-            $official_business_trip = $data_fetch->getBusinessTrip(
+            $work_suspension = app(AttendanceCalendarService::class)->getWorkSuspension($value['trdate'], $employee_details->Division);
+            $required_logs = $attendanceContext->getRequiredLogs($value['trdate'], $employee_details, (object) $value, $work_suspension);
+            $official_business_trip = $attendanceContext->getBusinessTrip(
                 $employee_details->EmpID,
                 $value['trdate'],
                 $employee_details->LevelID

@@ -2,8 +2,14 @@
 
 namespace App\Http\Controllers\Timekeeper;
 
+use App\Services\Common\AttendanceCalendarService;
 use App\Services\Common\DateRangeService;
 use App\Services\Common\DateDifferenceService;
+use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\TimekeepingAttendanceContextService;
+use App\Services\Common\TimekeepingCreditService;
+use App\Services\Common\TimekeepingLogPreparationService;
+use App\Services\Common\TimekeepingMathService;
 use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeSuspensions;
@@ -231,7 +237,6 @@ class ComputationCtrl extends Controller
         set_time_limit(0);
         ini_set('memory_limit', '2G');
 
-        $utility = new UtilityCtrl();
         $data_fetch = new DataFetchCtrl();
         $date_periods = app(DateRangeService::class)->monthRange((int) $year, (int) $month);
 
@@ -269,15 +274,16 @@ class ComputationCtrl extends Controller
 
         try {
 
-            $employee_details = $data_fetch->getEmployeeInformation($employee_id)->getData();
+            $employee_details = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($employee_id);
+            $attendanceContext = app(TimekeepingAttendanceContextService::class);
 
             if (empty($employee_details)) {
                 return response()->json(['message' => 'Employee not found.'], 404);
             }
 
             //check logs if next day out then fix
-            $is_sorted = $utility->sortLogs($employee_id, $date_periods);
-            $is_arranged = $utility->arrangeLogs($employee_id, $date_periods);
+            $is_sorted = app(TimekeepingLogPreparationService::class)->sortLogs($employee_id, $date_periods);
+            $is_arranged = app(TimekeepingLogPreparationService::class)->arrangeLogs($employee_id, $date_periods);
 
             if (!$is_arranged || !$is_sorted) {
                 return response()->json(['message' => 'Something is wrong with his/her logs, please try again.'], 400);
@@ -325,11 +331,11 @@ class ComputationCtrl extends Controller
                     $employee_details->TimeID = $filed_crd->TimeId1;
                 }
 
-                $work_suspension = $data_fetch->getWorkSuspension($tr_date, $employee_details->Division);
+                $work_suspension = app(AttendanceCalendarService::class)->getWorkSuspension($tr_date, $employee_details->Division);
 
                 //dtr info
                 $rendered_logs = $data_fetch->getRenderedLogs($tr_date, $employee_details);
-                $required_logs = $data_fetch->getRequiredLogs($tr_date, $employee_details, $rendered_logs['dtr_info'], $work_suspension);
+                $required_logs = $attendanceContext->getRequiredLogs($tr_date, $employee_details, $rendered_logs['dtr_info'], $work_suspension);
 
                 if (!empty($filed_crd)) {
                     if (!str_contains($rendered_logs['dtr_info']->Remarks, 'Change Rest Day')) {
@@ -346,7 +352,7 @@ class ComputationCtrl extends Controller
                 $nextday_rendered_out = $required_logs['min_and_max_logs']['max'] && $required_logs['min_and_max_logs']['max']->format('Y-m-d') != $tr_date;
 
                 //filings, holidays, dismissals, adjustments etc
-                $early_dismissal = $data_fetch->getDismissal($tr_date, $employee_details->Division);
+                $early_dismissal = $attendanceContext->getDismissal($tr_date, $employee_details->Division);
                 $holiday = $data_fetch->getHoliday($tr_date, $employee_details->Division);
 
                 $filed_time_adjustment = $data_fetch->approvedTimeAdjustment($employee_details->EmpID, $tr_date);
@@ -355,7 +361,7 @@ class ComputationCtrl extends Controller
                 $filed_ot_desc_nd = $data_fetch->getOvertimeForNightDiff($tr_date, $employee_details->EmpID, $isNextDayLogOut);
 
                 $filed_wfh = $data_fetch->getWFH($employee_details->EmpID, $tr_date);
-                $filed_ob = $data_fetch->getBusinessTrip($employee_details->EmpID, $tr_date, $employee_details->LevelID);
+                $filed_ob = $attendanceContext->getBusinessTrip($employee_details->EmpID, $tr_date, $employee_details->LevelID);
                 $filed_business_lunch = $data_fetch->getBusinessLunch($tr_date, $employee_details->EmpID);
                 $rendered_suspension = $data_fetch->getSuspension($employee_details->EmpID, $tr_date);
 
@@ -381,7 +387,7 @@ class ComputationCtrl extends Controller
                 //computations
                 $overtime = $this->computeOverTime($tr_date, $required_logs, $rendered_logs, $filed_ob, $holiday['is_holiday'], $filed_ot, $filed_wfh, $employee_details, $ee_leave);
 
-                $overtime_code = ($overtime > 0) ? $data_fetch->getOTCodes($required_logs, $holiday, $work_suspension) : 0;
+                $overtime_code = ($overtime > 0) ? app(TimekeepingCreditService::class)->getOTCodes($required_logs, $holiday, $work_suspension) : 0;
 
                 $late = $this->computeLates($employee_details, $holiday, $rendered_logs, $required_logs, $filed_ob);
                 $undertime = $this->computeUnderTime($employee_details, $required_logs, $holiday, $rendered_logs, $filed_wfh, $filed_time_adjustment, $filed_business_lunch, $filed_ot, $filed_ob);
@@ -393,11 +399,11 @@ class ComputationCtrl extends Controller
                 $total_hours_rendered = $this->getTotalHours($rendered_logs['min_and_max_logs']);
 
                 //OBT SL VL EL
-                $obt = $data_fetch->computeBusinessTrip($employee_details, $filed_ob, $rendered_logs, $tr_date);
-                $sick_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'SICK'), $total_sick_leave, $obt, $filed_ot);
+                $obt = app(TimekeepingCreditService::class)->computeBusinessTrip($employee_details, $filed_ob, $rendered_logs, $tr_date);
+                $sick_leave = app(TimekeepingCreditService::class)->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'SICK'), $total_sick_leave, $obt, $filed_ot);
 
-                $vacation_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'VACATION'), $total_vacation_leave, $obt, $filed_ot);
-                $emergency_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'EMERGENCY'), $total_vacation_leave, $obt, $filed_ot);
+                $vacation_leave = app(TimekeepingCreditService::class)->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'VACATION'), $total_vacation_leave, $obt, $filed_ot);
+                $emergency_leave = app(TimekeepingCreditService::class)->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'EMERGENCY'), $total_vacation_leave, $obt, $filed_ot);
 
                 //PML and BL and Magna carta
                 $pm_ternity_leave = count($data_fetch->getLeave($employee_id, $tr_date, $data_fetch->getLeave($employee_details->EmpID, $tr_date, 'ATERNITY'))) > 0 ? 1 : 0;
@@ -409,7 +415,7 @@ class ComputationCtrl extends Controller
                 $suspension = count($rendered_suspension) > 0 ? 1 : 0;
 
                 //GET WFH
-                $work_from_home = $data_fetch->computeWFH($filed_wfh, $required_logs, $employee_details);
+                $work_from_home = app(TimekeepingCreditService::class)->computeWFH($filed_wfh, $required_logs, $employee_details);
 
                 //absent
                 $absent = $this->computeAbsent($tr_date, $employee_details, $required_logs, $rendered_logs, $filed_time_adjustment, $rendered_suspension, $isFlexi, $holiday['is_holiday'], $filed_ob, $filed_ot);
@@ -985,9 +991,7 @@ class ComputationCtrl extends Controller
 
     public function formatNumbers($val)
     {
-        $value = (float) $val;
-
-        return $value >= 0.5 ? round($value, 1) : 0;
+        return app(TimekeepingMathService::class)->formatNumbers($val);
     }
 
     public function getFinalizedDTR(string $employee_id, object $date_periods)
@@ -1116,18 +1120,19 @@ class ComputationCtrl extends Controller
         if ($temp_dtr_final->isNotEmpty() || $dtr_final->isNotEmpty()) {
 
             $dtr_details = $temp_dtr_final->isNotEmpty() ? $temp_dtr_final : $dtr_final;
+            $attendanceContext = app(TimekeepingAttendanceContextService::class);
 
             foreach ($dtr_details as $value) {
-                $employee_details = $data_fetch->getEmployeeInformation($employee_id)->getData();
-                $early_dismissal = $data_fetch->getDismissal($value['trdate'], $employee_details->Division);
+                $employee_details = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($employee_id);
+                $early_dismissal = $attendanceContext->getDismissal($value['trdate'], $employee_details->Division);
                 $rendered_logs = $data_fetch->getRenderedLogs($value['trdate'], $employee_details);
-                $work_suspension = $data_fetch->getWorkSuspension($value['trdate'], $employee_details->Division);
-                $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, $rendered_logs['dtr_info'], $work_suspension);
+                $work_suspension = app(AttendanceCalendarService::class)->getWorkSuspension($value['trdate'], $employee_details->Division);
+                $required_logs = $attendanceContext->getRequiredLogs($value['trdate'], $employee_details, $rendered_logs['dtr_info'], $work_suspension);
                 $filed_business_lunch = $data_fetch->getBusinessLunch($value['trdate'], $employee_details->EmpID);
                 $isNextDayLogOut = $required_logs['schedule']->NextDayLogOut;
                 $filed_ot = $data_fetch->getOvertime($value['trdate'], $employee_details->EmpID, $isNextDayLogOut);
                 $filed_wfh = $data_fetch->getWFH($employee_details->EmpID, $value['trdate']);
-                $filed_ob = $data_fetch->getBusinessTrip($employee_details->EmpID, $value['trdate'], $employee_details->LevelID);
+                $filed_ob = $attendanceContext->getBusinessTrip($employee_details->EmpID, $value['trdate'], $employee_details->LevelID);
 
                 // check sl and absent
                 $noSL = 0;
@@ -2556,10 +2561,10 @@ class ComputationCtrl extends Controller
         $leave_credits = 1;
 
         // get leaves
-        $obt = $data_fetch->computeBusinessTrip($ee_info, $ob, $rendered_logs, $tr_date);
-        $sick_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($ee_info->EmpID, $tr_date, 'SICK'), $leave->sl, $obt, $overtime);
-        $vacation_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($ee_info->EmpID, $tr_date, 'VACATION'), $leave->vl, $obt, $overtime);
-        $emergency_leave = $data_fetch->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($ee_info->EmpID, $tr_date, 'EMERGENCY'), $leave->vl, $obt, $overtime);
+        $obt = app(TimekeepingCreditService::class)->computeBusinessTrip($ee_info, $ob, $rendered_logs, $tr_date);
+        $sick_leave = app(TimekeepingCreditService::class)->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($ee_info->EmpID, $tr_date, 'SICK'), $leave->sl, $obt, $overtime);
+        $vacation_leave = app(TimekeepingCreditService::class)->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($ee_info->EmpID, $tr_date, 'VACATION'), $leave->vl, $obt, $overtime);
+        $emergency_leave = app(TimekeepingCreditService::class)->computeLeave($required_logs, $rendered_logs, $data_fetch->getLeave($ee_info->EmpID, $tr_date, 'EMERGENCY'), $leave->vl, $obt, $overtime);
 
         if ($emergency_leave > 0 && $leave->el > 5) {
             $leave_credits = 0;
@@ -4065,23 +4070,7 @@ class ComputationCtrl extends Controller
 
     public function getTotalHours($logs)
     {
-        if (empty($logs['min']) || empty($logs['max'])) {
-            return 0;
-        }
-
-        $date1 = $logs['min'] instanceof DateTime
-            ? clone $logs['min']
-            : new DateTime($logs['min']['date']);
-
-        $date2 = $logs['max'] instanceof DateTime
-            ? clone $logs['max']
-            : new DateTime($logs['max']['date']);
-
-        $interval = $date1->diff($date2);
-        // Calculate total hours with minutes as decimal
-        $totalHours = ($interval->days * 24) + $interval->h + ($interval->i / 60);
-
-        return round($totalHours, 2);
+        return app(TimekeepingMathService::class)->getTotalHours($logs);
     }
 
     public function computeMinutes($base_time, $end_time, $type)

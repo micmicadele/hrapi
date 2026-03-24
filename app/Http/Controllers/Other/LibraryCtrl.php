@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Other;
 
 use App\Http\Controllers\Controller;
+use App\Services\Common\LibraryReferenceService;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\ExtractColumns;
 use App\Models\Libraries\BranchLibrary;
@@ -86,18 +87,12 @@ class LibraryCtrl extends Controller
 
     public function getBranch($brcode)
     {
-        $branch = BranchLibrary::where('brcode', '=', $brcode)
-            ->first();
-
-        return $branch;
+        return app(LibraryReferenceService::class)->getBranch($brcode);
     }
 
     public function getBranchByDivName($BrLoc)
     {
-        $branch = BranchLibrary::where('BrLoc', '=', $BrLoc)
-            ->first();
-
-        return $branch;
+        return app(LibraryReferenceService::class)->getBranchByDivisionName($BrLoc);
     }
 
     public function getActiveEmployees($type)
@@ -353,73 +348,16 @@ class LibraryCtrl extends Controller
 
     public function getHolidays($Division)
     {
-        date_default_timezone_set("Asia/Singapore");
-
-        $start = date('Y-m-t', strtotime('last day of -1 month'));
-        $end = date('Y-m-d', strtotime('last day of +1 month'));
-
-        $query = DB::table('lbHolCal')
-            ->select('CalDesc', 'HCalID', 'Caldate', 'holcode1', 'lbHoliday.HolType')
-            ->leftJoin('lbHoliday', 'lbHolCal.holcode1', '=', 'lbHoliday.HolID')
-            ->whereBetween('caldate', [$start, $end]);
-
-        if ($Division !== 'Eternal Gardens - Head Office') {
-            $query->where(function ($query)  use ($Division) {
-                $query->whereNull('Branch')
-                    ->orWhere('Branch', '=', $Division);
-            });
-        }
-
-        $holidays = $query->get();
-
-        return ($holidays);
+        return app(LibraryReferenceService::class)->getSkeletalScheduleHolidays($Division);
     }
 
     public function getSignatoriesForScheletalSched($Department, $branch_details)
     {
-
-        $query = DB::table('tEmployee')
-            ->select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), DB::raw('RTRIM(tEmployee.Positn) as Positn'), 'EmpID',)
-            ->where('erem', 'Active')
-            ->where(function ($query) {
-                $query->where('positn', 'like', '%MANAGER%')
-                    ->orWhere('positn', 'like', '%Supervisor%')
-                    ->orWhere('positn', 'like', '%OFFICER - IN - CHARGE%');
-            });
-
-        if ($Department == 'Central Engineering') {
-            $query->where('department', $Department)
-                ->where('positn', 'like', '%MANAGER%');
-        } elseif ($branch_details->BrCode == '000') {
-            $query->where(function ($query) {
-                $query->where('Division', 'like', '%Cagayan De Oro%')
-                    ->orWhere('Division', 'like', '%Opol%');
-            });
-        } else {
-
-            $branch_loc = explode('-', $branch_details->BrLoc);
-
-            $query->where(function ($query) use ($branch_loc) {
-                $query->where('Division', 'like', '%' . ($branch_loc[1] ?? $branch_loc[0]) . '%');
-            });
-        }
-
-        $signatories = $query
-            ->orderBy('Wname')
-            ->get();
-
-        return ($signatories);
+        return app(LibraryReferenceService::class)->getSkeletalScheduleSignatories($Department, $branch_details);
     }
 
     public function getAllEmployeesOfBranch($Division)
     {
-        $employees = EmployeeInformation::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), DB::raw('RTRIM(tEmployee.Positn) as Positn'), 'EmpID', 'tEmployee.TimeID', DB::raw('RTRIM(lbTimeSched.descript) as descript'))
-            ->leftJoin('lbTimeSched', 'lbTimeSched.timeid', '=', 'tEmployee.TimeID')
-            ->where('eRem', '=', 'Active')
-            ->where('Division', '=', $Division)
-            ->orderBy('Wname')
-            ->get();
-
-        return $employees;
+        return app(LibraryReferenceService::class)->getEmployeesOfBranch($Division);
     }
 }

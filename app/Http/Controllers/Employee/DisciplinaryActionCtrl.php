@@ -522,20 +522,11 @@ class DisciplinaryActionCtrl extends Controller
         }
 
         $signatories = (object) [
-            'preparedBy' => $this->fetchSignatories($request->userID),
+            'preparedBy' => app(EmployeeLookupService::class)->getPrintSignatoryDetails($request->userID),
         ];
 
         $pdf = Pdf::loadView('DisciplinaryAction.print_extracted_da_report', ['head' => $details, 'details' => $data,  'signatories' => $signatories,])->setPaper('portrait', 'landscape');
         return $pdf->stream("EXTRACTED_DISCIPLINARY_ACTION_REPORT" . ".pdf");
-    }
-
-    private function fetchSignatories($empid)
-    {
-        $data = EmployeeInformation::selectRaw("RTRIM(Wname) as EmpName, RTRIM(Positn) as Position")
-            ->where('EmpID', $empid)
-            ->first();
-
-        return empty($data) ? (object) ['EmpName' => '', 'Position' => ''] : $data;
     }
 
     private function getTardiness($details)

@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers\Tasks;
 
+use App\Services\Common\AttendanceCalendarService;
 use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\TimekeepingAttendanceContextService;
 use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Timekeeper\DataFetchCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\ApprovedCRD;
 use App\Models\Libraries\ApprovedOB;
@@ -14,7 +15,6 @@ use App\Models\Libraries\ApprovedOvertime;
 use App\Models\Libraries\ApprovedWFH;
 use App\Models\Libraries\LateArrivalConsiderationApproval;
 use App\Models\Libraries\LateArrivalConsiderationHist;
-use App\Models\Libraries\LBUsers;
 use App\Models\Libraries\LeaveHist;
 use App\Models\Libraries\LogsEncoders;
 use App\Models\Libraries\OBApplications;
@@ -33,7 +33,6 @@ use App\Models\Reports\OBApproval;
 use App\Models\Reports\OTApproval;
 use App\Models\Reports\UTApproval;
 use App\Models\Reports\WFHApproval;
-use App\Models\Tasks\EmployeeEnrollment;
 use App\Models\Tasks\ELExempt;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
@@ -432,7 +431,7 @@ class LVOBOTWFHCtrl extends Controller
     {
 
         $signatories = array();
-        $approvers = EmployeeEnrollment::find($EmpID);
+        $approvers = app(EmployeeLookupService::class)->getEmployeeApproverDetails($EmpID);
 
         if (!empty($approvers)) {
 
@@ -717,10 +716,9 @@ class LVOBOTWFHCtrl extends Controller
 
     public function checkIfForDA(Request $request)
     {
-        $data_fetch = new DataFetchCtrl();
         $today = date('Y-m-d');
         $filed_date = new DateTime($today);
-        $employee = $data_fetch->getEmployeeInformation($request->EmpId)->getData();
+        $employee = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($request->EmpId);
 
         if (empty($employee)) {
             return response()->json(['message' => 'Employee not found, please try again.'], 400);
@@ -849,8 +847,8 @@ class LVOBOTWFHCtrl extends Controller
 
     public function checkIfDataIsValid(Request $request)
     {
-        $data_fetch = new DataFetchCtrl();
-        $employee = $data_fetch->getEmployeeInformation($request->EmpId)->getData();
+        $attendanceContext = app(TimekeepingAttendanceContextService::class);
+        $employee = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($request->EmpId);
 
         //check if dtr is not yet finalized
         $columns_to_utilize = (array) [
@@ -909,9 +907,9 @@ class LVOBOTWFHCtrl extends Controller
                 ->where('trdate', '=', date('Y-m-d', strtotime($request->Date1)))
                 ->first();
 
-            $work_suspension = $data_fetch->getWorkSuspension($request->Date1, $employee->Division);
+            $work_suspension = app(AttendanceCalendarService::class)->getWorkSuspension($request->Date1, $employee->Division);
 
-            $getRequiredLogs = $data_fetch->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0], $work_suspension);
+            $getRequiredLogs = $attendanceContext->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0], $work_suspension);
 
             if ($getRequiredLogs['is_required']) {
                 return response()->json(['message' => 'Selected scheduled rest day is not valid, this date is registered as regular working day, please check and try again'], 400);
@@ -934,8 +932,8 @@ class LVOBOTWFHCtrl extends Controller
 
     public function saveFiledApplication(Request $request)
     {
-        $data_fetch = new DataFetchCtrl();
-        $employee = $data_fetch->getEmployeeInformation($request->EmpId)->getData();
+        $attendanceContext = app(TimekeepingAttendanceContextService::class);
+        $employee = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($request->EmpId);
 
         DB::beginTransaction('sqlsrv');
         try {
@@ -965,19 +963,7 @@ class LVOBOTWFHCtrl extends Controller
             $dateFiled = date('Y-m-d H:i:s');
 
             //get approver
-            $approver = LBUsers::select('Supervisor', 'Manager', 'Executive1', 'Executive2', 'Executive3')
-                ->where('EmpID', $request->EmpId)
-                ->first();
-
-            if (empty($approver)) {
-                $approver = (object) [
-                    'Supervisor' => 350, // Default Supervisor ID
-                    'Manager' => 0,
-                    'Executive1' => 0,
-                    'Executive2' => 0,
-                    'Executive3' => 0,
-                ];
-            }
+            $approver = app(EmployeeLookupService::class)->getEmployeeApproverDetails($request->EmpId);
 
             $histModel = $tables['hist'][$request->type];
             $approvalModel = $tables['approval'][$request->type];
@@ -1001,9 +987,9 @@ class LVOBOTWFHCtrl extends Controller
                     ->where('trdate', '=', date('Y-m-d', strtotime($request->Date1)))
                     ->first();
 
-                $work_suspension = $data_fetch->getWorkSuspension($request->Date1, $employee->Division);
+                $work_suspension = app(AttendanceCalendarService::class)->getWorkSuspension($request->Date1, $employee->Division);
 
-                $getRequiredLogs = $data_fetch->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0], $work_suspension);
+                $getRequiredLogs = $attendanceContext->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0], $work_suspension);
 
                 $request['TimeId1'] = $getRequiredLogs['schedule']->timeid;
 
@@ -1261,17 +1247,7 @@ class LVOBOTWFHCtrl extends Controller
         try {
             foreach ($request->Data as $value) {
 
-                $approver_details = EmployeeEnrollment::select('Supervisor', 'Manager', 'Executive1', 'Executive2', 'Executive3')
-                    ->where('EmpId', '=', $value['EmpId'])
-                    ->first();
-
-                $next_approver = (array) [
-                    $approver_details->Supervisor => $approver_details->Manager != 0 ? $approver_details->Manager : null,
-                    $approver_details->Manager => $approver_details->Executive1 != 0 ?  $approver_details->Executive1 : null,
-                    $approver_details->Executive1 => $approver_details->Executive2 != 0 ? $approver_details->Executive2 : null,
-                    $approver_details->Executive2 => $approver_details->Executive3 != 0 ? $approver_details->Executive3 : null,
-                    $approver_details->Executive3 => null,
-                ];
+                $next_approver = app(EmployeeLookupService::class)->getNextApproverMap($value['EmpId']);
 
                 $id = $value['RecordNo'];
 

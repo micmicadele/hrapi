@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Employee;
 
+use App\Services\Common\AttendanceCalendarService;
+use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\TimekeepingAttendanceContextService;
 use App\Services\Common\DateRangeService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Timekeeper\DataFetchCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\PayrollExtraction\DTRFinal;
@@ -60,7 +62,6 @@ class TimeLogsCtrl extends Controller
         set_time_limit(0);
         ini_set('memory_limit', '2G');
 
-        $ee = new DataFetchCtrl();
         $final_array = (array) [];
 
         $query = DTRFinal::select(
@@ -114,7 +115,7 @@ class TimeLogsCtrl extends Controller
 
                     $data = $this->finalizedDtr($emps->EmpID, $date_periods);
 
-                    $head = $ee->getEmployeeInformation($emps->EmpID)->getData();
+                    $head = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($emps->EmpID);
 
                     $head->month = $month_name;
                     $head->start_period = $date_periods->start_period;
@@ -140,7 +141,7 @@ class TimeLogsCtrl extends Controller
 
                 $data = $this->finalizedDtr($request->particulars, $date_periods);
 
-                $head = $ee->getEmployeeInformation($request->particulars)->getData();
+                $head = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($request->particulars);
 
                 $head->month = $month_name;
                 $head->start_period = $date_periods->start_period;
@@ -169,8 +170,6 @@ class TimeLogsCtrl extends Controller
     public function printLogs(Request $request)
     {
         set_time_limit(0);
-        $ee = new DataFetchCtrl();
-
         $all_data = [];
 
         $year = $request->year;
@@ -203,7 +202,7 @@ class TimeLogsCtrl extends Controller
                 }
             }
 
-            $head = $ee->getEmployeeInformation($employee->EmpID)->getData();
+            $head = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($employee->EmpID);
 
             $head->month = $month;
             $head->start_period = $date_periods->start_period;
@@ -229,7 +228,6 @@ class TimeLogsCtrl extends Controller
     {
         set_time_limit(0);
         ini_set('memory_limit', '2G');
-        $ee = new DataFetchCtrl();
         $final_array = (array) [];
 
         $start_date = $request->start_period;
@@ -291,7 +289,7 @@ class TimeLogsCtrl extends Controller
 
                     $data = $this->finalizedDtr($emps->EmpID, $date_periods);
 
-                    $head = $ee->getEmployeeInformation($emps->EmpID)->getData();
+                    $head = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($emps->EmpID);
 
                     $head->month = $month_name;
                     $head->start_period = $date_periods->start_period;
@@ -317,7 +315,7 @@ class TimeLogsCtrl extends Controller
 
                 $data = $this->finalizedDtr($request->particulars, $date_periods);
 
-                $head = $ee->getEmployeeInformation($request->particulars)->getData();
+                $head = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($request->particulars);
 
                 $head->month = $month_name;
                 $head->start_period = $date_periods->start_period;
@@ -547,14 +545,14 @@ class TimeLogsCtrl extends Controller
             'excess_hours' => 0,
         ];
 
-        $data_fetch = new DataFetchCtrl();
+        $attendanceContext = app(TimekeepingAttendanceContextService::class);
 
         foreach ($data as $value) {
-            $work_suspension = $data_fetch->getWorkSuspension($value['trdate'], $employee_details->Division);
+            $work_suspension = app(AttendanceCalendarService::class)->getWorkSuspension($value['trdate'], $employee_details->Division);
 
-            $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, (object) $value, $work_suspension);
+            $required_logs = $attendanceContext->getRequiredLogs($value['trdate'], $employee_details, (object) $value, $work_suspension);
 
-            $official_business_trip = $data_fetch->getBusinessTrip($employee_details->EmpID, $value['trdate'], $employee_details->LevelID);
+            $official_business_trip = $attendanceContext->getBusinessTrip($employee_details->EmpID, $value['trdate'], $employee_details->LevelID);
 
             $trdate = date('Y-m-d', strtotime($value['trdate']));
 
@@ -861,8 +859,6 @@ class TimeLogsCtrl extends Controller
         set_time_limit(0);
         ini_set('memory_limit', '2G');
 
-        $ee = new DataFetchCtrl();
-
         $month_int = 7;
 
         $date_periods = app(DateRangeService::class)->monthRange(2025, $month_int);
@@ -886,7 +882,7 @@ class TimeLogsCtrl extends Controller
                 continue;
             }
 
-            $head = $ee->getEmployeeInformation($employee_id)->getData();
+            $head = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($employee_id);
 
             $head->month = 'July';
             $head->start_period = $date_periods->start_period;

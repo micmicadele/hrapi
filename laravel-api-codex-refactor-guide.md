@@ -42,6 +42,62 @@
   Notes: extracted leave-credit workflows into `LeaveCreditService`, moved years-worked reporting to `EmployeeMetricsService`, converted the audited `HelpersCtrl` methods into thin wrappers, removed the now-dead `exitInterviewQuestions()` helper, and centralized repeated Excel upload validation/header parsing inside `HelpersCtrl` for the remaining spreadsheet-based utility endpoints.
   Verified scope: `loadLeaveLedger`, `utilRoute`, `extractLeaveDetails`, `getYearsWorked`, `generateVLSL`, and `updateCredits` in `HelpersCtrl`, plus the shared Excel-request handling used by `extractExcel`, `getAdjustments`, `loadMessage`, and `uploadLogs`.
   Skip note: this audited leave-utility and employee-metrics slice is complete for the current codebase and can be skipped on later passes unless those helper workflows change again.
+- [x] `2026-03-24` Shared print-signatory lookup extraction for duplicated controller queries.
+  Notes: centralized the repeated `tEmployee` signatory lookup query into `EmployeeLookupService::getPrintSignatoryDetails()` and removed the duplicated private controller helpers that were shaping the same `EmpName`/`Position` fallback object inline.
+  Verified scope: `PayrollAdjustmentsCtrl`, `ContractualsCtrl`, and `DisciplinaryActionCtrl` now use the shared lookup method for print/report signatories, and the touched PHP files pass syntax checks.
+  Skip note: this audited print-signatory lookup pattern is complete for the current duplicated call sites and can be skipped on later passes unless new inline copies are introduced.
+- [x] `2026-03-24` Incremental POST print-route standardization for scheduled leave and staff scheduling.
+  Notes: extracted shared internal PDF builders for the existing GET print flows, added POST print endpoints that accept request payloads for the same one-call blob/PDF response behavior, and kept the legacy GET routes as compatibility wrappers to avoid a risky contract break mid-refactor.
+  Verified scope: `ScheduledLeaveCtrl`, `StaffSchedulingCtrl`, and their route definitions in `denmark-routes.php`; touched PHP files pass syntax checks.
+  Skip note: this print-route slice is complete for these two modules and can be skipped on later passes unless their frontend contracts are intentionally tightened to remove the GET compatibility routes.
+- [x] `2026-03-24` Non-reporting dashboard controller audit and exception-check extraction.
+  Notes: completed the previously stubbed non-reporting workflow by moving the candidate query and attendance-exception evaluation into `NonReportingService`, keeping the controller thin and centralizing the leave, suspension, work-suspension, holiday, and rest-day checks needed to distinguish excused gaps from true non-reporting.
+  Verified scope: `NonReportingCtrl` now delegates to the new service, the response remains a JSON array, the service restores the candidate recency fields used by the dashboard workflow, and the touched PHP files pass syntax checks.
+  Skip note: this non-reporting controller slice is complete for the current dashboard workflow and can be skipped on later passes unless the endpoint needs explicit supervisor/HR scoping changes.
+- [x] `2026-03-24` Employee approver-chain lookup extraction for enrollment-based approval workflows.
+  Notes: expanded `EmployeeLookupService` with shared employee-approver detail, initial-approver, ordered-approver, and next-approver map helpers; refactored the enrollment-based approval flows to use those helpers instead of rebuilding the same `Supervisor/Manager/Executive*` chain inline in each controller.
+  Verified scope: `ScheduledLeaveCtrl`, `SuspensionEntryCtrl`, `LVOBOTWFHCtrl`, and the `HelpersCtrl` compatibility path through `EmployeeLookupService`; touched PHP files pass syntax checks.
+  Skip note: this audited employee-enrollment approver-chain pattern is complete for the current shared call sites and can be skipped on later passes unless new inline copies are introduced.
+- [x] `2026-03-24` Attendance calendar rule extraction for holiday, rest-day, and work-suspension checks.
+  Notes: extracted shared attendance-calendar logic into `AttendanceCalendarService`, moved the scheduled-leave holiday/rest-day computations onto that service, updated `NonReportingService` to consume the same rule source, and converted `DataFetchCtrl` holiday/work-suspension methods into compatibility wrappers.
+  Verified scope: `ScheduledLeaveCtrl`, `NonReportingService`, `DataFetchCtrl`, and the new `AttendanceCalendarService`; touched PHP files pass syntax checks.
+  Skip note: this audited attendance-calendar rule pattern is complete for the current shared call sites and can be skipped on later passes unless new inline holiday/rest-day/work-suspension copies are introduced.
+- [x] `2026-03-24` Staff scheduling approver-routing extraction.
+  Notes: extracted the repeated branch-manager approver lookup and manager-to-HR approval routing into `StaffScheduleApprovalService`, then refactored the staff scheduling create, update, and approval flows to use that shared service instead of rebuilding the rule inline.
+  Verified scope: `StaffSchedulingCtrl` and the new `StaffScheduleApprovalService`; touched PHP files pass syntax checks.
+  Skip note: this staff-scheduling approver-routing pattern is complete for the current module and can be skipped on later passes unless its approval chain rules change again.
+- [x] `2026-03-24` Time-schedule lookup extraction and weekly accomplishment controller decoupling.
+  Notes: extracted day-based time-schedule column and schedule lookup logic into `TimeScheduleService`, converted `DataFetchCtrl` and `FaceRecogCtrl` to compatibility wrappers, and removed `WeeklyAccompReportCtrl`'s direct dependency on `DataFetchCtrl` while switching its holiday/work-suspension checks onto `AttendanceCalendarService`.
+  Verified scope: `TimeScheduleService`, `DataFetchCtrl`, `FaceRecogCtrl`, and `WeeklyAccompReportCtrl`; touched PHP files pass syntax checks.
+  Skip note: this audited time-schedule lookup and weekly accomplishment controller-to-controller dependency pattern is complete for the current shared call sites and can be skipped on later passes unless new inline copies are introduced.
+- [x] `2026-03-24` Timekeeping employee-profile lookup extraction from `DataFetchCtrl`.
+  Notes: moved the shared leave-balance and years-in-service employee profile query into `EmployeeLookupService::getTimekeepingEmployeeDetails()`, converted `DataFetchCtrl::getEmployeeInformation()` into a thin compatibility wrapper, and repointed the active timekeeping/task consumers that were only instantiating `DataFetchCtrl` for that lookup.
+  Verified scope: `EmployeeLookupService`, `DataFetchCtrl`, `TimeLogsCtrl`, `DailyLogsRecordCtrl`, `ComputationCtrl`, `ManagersLogsEncodingCtrl`, `LVOBOTWFHCtrl`, and `UtilityCtrl`; touched PHP files pass syntax checks.
+  Skip note: this audited timekeeping employee-profile lookup pattern is complete for the current shared call sites and can be skipped on later passes unless new controller usages or inline copies are introduced.
+- [x] `2026-03-24` Branch/library reference lookup extraction from `LibraryCtrl`.
+  Notes: extracted shared branch, skeletal-schedule holiday/signatory, and branch-employee lookups into `LibraryReferenceService`, converted the corresponding `LibraryCtrl` methods into thin compatibility wrappers, and removed direct `LibraryCtrl` instantiation from the audited report/task modules.
+  Verified scope: `LibraryReferenceService`, `LibraryCtrl`, `OvertimeAuthorizationCtrl`, `AwardsCtrl`, and `SkeletalScheduleCtrl`; touched PHP files pass syntax checks.
+  Skip note: this audited branch/library controller-to-controller reuse pattern is complete for the current shared call sites and can be skipped on later passes unless new direct `LibraryCtrl` helper usages are introduced.
+- [x] `2026-03-24` Shared timekeeping math helper extraction.
+  Notes: extracted attendance value formatting and array-based rendered-hours calculation into `TimekeepingMathService`, converted `ComputationCtrl` and `ManagersAttendanceCtrl` to thin wrappers for the shared formatting logic, and removed `DataFetchCtrl`'s direct `ComputationCtrl` instantiation for leave/business-trip hour checks while repointing `DailyLogsRecordCtrl` to the shared math helper for formatting and rendered-hours totals.
+  Verified scope: `TimekeepingMathService`, `ComputationCtrl`, `DataFetchCtrl`, `DailyLogsRecordCtrl`, and `ManagersAttendanceCtrl`; touched PHP files pass syntax checks.
+  Skip note: this audited timekeeping math-helper pattern is complete for the current shared call sites and can be skipped on later passes unless new inline copies or controller-to-controller helper usages are introduced.
+- [x] `2026-03-24` Timekeeping credit-rule helper extraction from `DataFetchCtrl`.
+  Notes: extracted the shared WFH, leave-credit, business-trip credit, and overtime-code decision helpers into `TimekeepingCreditService`, converted the corresponding `DataFetchCtrl` methods into thin compatibility wrappers, and repointed the active DTR processing flows in `DailyLogsRecordCtrl` and `ComputationCtrl` to use the shared service directly for those rule calculations.
+  Verified scope: `TimekeepingCreditService`, `DataFetchCtrl`, `DailyLogsRecordCtrl`, and `ComputationCtrl`; touched PHP files pass syntax checks.
+  Skip note: this audited timekeeping credit-rule helper pattern is complete for the current shared call sites and can be skipped on later passes unless new controller-to-controller usages or inline copies are introduced.
+- [x] `2026-03-24` Timekeeping log-preparation extraction from `UtilityCtrl`.
+  Notes: extracted the shared log sorting, next-day log arrangement, and filed-application check into `TimekeepingLogPreparationService`, converted the corresponding `UtilityCtrl` methods into thin compatibility wrappers, and removed `ComputationCtrl`'s direct `UtilityCtrl` instantiation for those preparatory steps.
+  Verified scope: `TimekeepingLogPreparationService`, `UtilityCtrl`, and `ComputationCtrl`; touched PHP files pass syntax checks.
+  Skip note: this audited timekeeping log-preparation helper pattern is complete for the current shared call sites and can be skipped on later passes unless new controller-to-controller usages or inline copies are introduced.
+- [x] `2026-03-24` Timekeeping attendance-context extraction from `DataFetchCtrl`.
+  Notes: extracted the shared early-dismissal lookup, business-trip lookup, executive-arrival-date update, and required-log calculation into `TimekeepingAttendanceContextService`, converted the corresponding `DataFetchCtrl` methods into thin compatibility wrappers, and repointed the current attendance-processing consumers to use the shared service directly.
+  Verified scope: `TimekeepingAttendanceContextService`, `DataFetchCtrl`, `TimeLogsCtrl`, `DailyLogsRecordCtrl`, `ComputationCtrl`, `ManagersAttendanceCtrl`, and `LVOBOTWFHCtrl`; touched PHP files pass syntax checks.
+  Skip note: this audited timekeeping attendance-context helper pattern is complete for the current shared call sites and can be skipped on later passes unless new controller-to-controller usages or inline copies are introduced.
+- [x] `2026-03-24` Min/max log helper extraction for timekeeping flows.
+  Notes: moved the shared non-null min/max log picker into `TimekeepingMathService::getMinAndMaxLogs()`, converted `DataFetchCtrl::getMinAndMaxLogs()` into a thin compatibility wrapper, and removed `UtilityCtrl::arrangeLogs()`'s direct `DataFetchCtrl` instantiation for that helper-only use case.
+  Verified scope: `TimekeepingMathService`, `DataFetchCtrl`, and `UtilityCtrl`; touched PHP files pass syntax checks.
+  Skip note: this audited min/max log helper pattern is complete for the current shared call sites and can be skipped on later passes unless new controller-to-controller helper usages are introduced.
 
 ### Follow-up Notes
 - The PHP 8.3 parameter-order deprecation warnings observed during verification were resolved in `DataFetchCtrl` and `AnalyticsCtrl` during the continued refactor pass.
