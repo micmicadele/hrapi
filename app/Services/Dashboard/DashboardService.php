@@ -66,8 +66,8 @@ class DashboardService
             )
             ->first();
 
-        $employeedetails->vl = $credits ? ($credits->vlbalance) : 0;
-        $employeedetails->sl = $credits ? ($credits->slbalance) : 0;
+        $employeedetails->vl = $credits ? round($credits->vlbalance, 2) : 0;
+        $employeedetails->sl = $credits ? round($credits->slbalance, 2) : 0;
         $employeedetails->vlrate = $credits ? ($credits->vlused / $credits->vlearned) : 0;
         $employeedetails->slrate = $credits ? ($credits->slused / $credits->slearned) : 0;
     }
