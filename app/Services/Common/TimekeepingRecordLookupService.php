@@ -104,6 +104,19 @@ class TimekeepingRecordLookupService
         return $totalEmergencyLeave;
     }
 
+    public function isEmergencyLeaveExempted(string $division, string $transactionDate): bool
+    {
+        $exemption = ELExempt::where('status', 0)
+            ->whereRaw('? between CAST(fromDate as date) and CAST(toDate as date)', [$transactionDate])
+            ->where(function ($query) use ($division) {
+                $query->where('divisions', '=', $division)
+                    ->orWhere('divisions', '=', 'All');
+            })
+            ->first();
+
+        return !empty($exemption);
+    }
+
     public function getTKRemarks(string $employeeId, string $transactionDate)
     {
         return TKRemarks::where('empid', '=', $employeeId)

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\TimekeepingRenderedLogService;
 use App\Services\Common\TransactionHistoryService;
 use App\Services\Tasks\StaffScheduleApprovalService;
 use App\Http\Controllers\Controller;
@@ -652,18 +653,14 @@ class StaffSchedulingCtrl extends Controller
                             ->first();
 
                         if (empty($check_log)) {
-                            TDTRBranch::where('empid', '=', $sched->EmpID)
-                                ->whereDate('trdate', '=', $tr_date)
-                                ->delete();
-
-                            $data = (array) [
-                                'empid' => $sched->EmpID,
-                                'trdate' => $tr_date,
-                                'timeid' => $time_id_set,
+                            app(TimekeepingRenderedLogService::class)->ensureDailyDtrRow(
+                                $tr_date,
+                                $sched->EmpID,
+                                $time_id_set,
+                                [
                                 'Remarks' => 'TIME ID was Auto set by PeopleHub Staff Scheduling with ID: ' . $head->schedule_id,
-                            ];
-
-                            TDTRBranch::create($data);
+                                ]
+                            );
                         } else {
                             $log->update(['timeid' => $time_id_set, 'Remarks' => $check_log->Remarks . ' - TIME ID was Auto set by PeopleHub Staff Scheduling with ID: ' . $head->schedule_id]);
                         }

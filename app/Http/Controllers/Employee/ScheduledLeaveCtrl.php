@@ -3,17 +3,14 @@
 namespace App\Http\Controllers\Employee;
 
 use App\Services\Common\AttendanceCalendarService;
-use App\Services\Common\DateDifferenceService;
 use App\Services\Common\EmployeeLookupService;
+use App\Services\Employee\ScheduledLeaveService;
 use App\Http\Controllers\Controller;
-use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\ScheduledLeave;
 use App\Models\Other\Notification;
 use Barryvdh\DomPDF\Facade\Pdf;
-use DateTime;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class ScheduledLeaveCtrl extends Controller
@@ -40,45 +37,21 @@ class ScheduledLeaveCtrl extends Controller
     //
     public function index($EmpID, $year)
     {
-        $data = ScheduledLeave::where('empID', '=', $EmpID)
-            ->where('nyear', '=', $year)
-            ->where('isRescheduled', '!=', 1)
-            ->orderBy('leaveFrom', 'asc')
-            ->get();
-
-        return response()->json($data);
+        return response()->json(app(ScheduledLeaveService::class)->getEmployeeSchedules($EmpID, $year));
     }
 
     public function forApproval($EmpID)
     {
-        $data = ScheduledLeave::select('tScheduledLeave.*', 'tEmployee.Wname as name')
-            ->leftJoin('tEmployee', 'tScheduledLeave.empID', '=', 'tEmployee.EmpID')
-            ->where('tScheduledLeave.approver', '=', $EmpID)
-            ->where('tScheduledLeave.isRescheduled', '=', 0)
-            ->orderBy('tScheduledLeave.leaveFrom', 'asc')
-            ->get();
-
-        return response()->json($data);
+        return response()->json(app(ScheduledLeaveService::class)->getForApproval($EmpID));
     }
 
     public function getEmployeeDetails($EmpID, $year)
     {
-
-        $data = EmployeeInformation::select(DB::raw('CAST(tEmployee.dHired as date) as DateHired'), 'tEmployee.TimeID', DB::raw('RTRIM(tEmployee.Division) as Division'))
-            ->where('eRem', '=', 'Active')
-            ->where('EmpID', '=', $EmpID)
-            ->first();
+        $data = app(ScheduledLeaveService::class)->getEmployeeCalendarDetails($EmpID, $year);
 
         if (empty($data)) {
             return response()->json(['message' => 'Employee might be inactive or non existing, please try again!'], 400);
         }
-
-        $service_data = app(DateDifferenceService::class)->between($data->DateHired, date('Y-m-d'));
-        $attendanceCalendarService = app(AttendanceCalendarService::class);
-
-        $data->year_in_service = $service_data->y;
-        $data->rest_days = $attendanceCalendarService->getRestDayNames($data->TimeID);
-        $data->dates_with_events = $attendanceCalendarService->getRestDayAndHolidayEvents($data->Division, $data->TimeID, $year ? $year : date('Y'));
 
         return response()->json($data);
     }
@@ -95,21 +68,10 @@ class ScheduledLeaveCtrl extends Controller
 
     public function computeCredits(Request $request)
     {
-        $data = EmployeeInformation::select(DB::raw('RTRIM(tEmployee.Division) as Division'), 'tEmployee.TimeID')
-            ->where('eRem', '=', 'Active')
-            ->where('EmpID', '=', $request->empID)
-            ->first();
-        $attendanceCalendarService = app(AttendanceCalendarService::class);
+        $schedules = app(ScheduledLeaveService::class)->computeCredits($request->empID, $request->schedule);
 
-        $schedules = $request->schedule;
-
-        foreach ($schedules as &$sched) {
-            $sched['totalLeave'] = $attendanceCalendarService->countChargeableLeaveDays(
-                $data->Division,
-                $data->TimeID,
-                $sched['leaveFrom'],
-                $sched['leaveTo'],
-            );
+        if (is_null($schedules)) {
+            return response()->json(['message' => 'Employee might be inactive or non existing, please try again!'], 400);
         }
 
         return response()->json($schedules);
@@ -282,21 +244,7 @@ class ScheduledLeaveCtrl extends Controller
 
     public function checkIfDuplicate($data, $id)
     {
-        $is_duplicate = ScheduledLeave::select('empID')
-            ->where('empID', '=', $data['empID'])
-            ->whereNotIn('isRescheduled', [0, 1, 3])
-            ->where('id', '!=', $id)
-            ->where(function ($query) use ($data) {
-                $query->whereBetween('leaveFrom', [$data['leaveFrom'], $data['leaveTo']])
-                    ->orWhereBetween('leaveTo', [$data['leaveFrom'], $data['leaveTo']]);
-            })
-            ->first();
-
-        if (!empty($is_duplicate)) {
-            return true;
-        }
-
-        return false;
+        return app(ScheduledLeaveService::class)->hasDuplicateSchedule($data, $id);
     }
 
     public function printScheduledLeave($EmpID, $year)
@@ -318,98 +266,30 @@ class ScheduledLeaveCtrl extends Controller
             return response()->json(['message' => 'Employee ID and year are required.'], 400);
         }
 
-        $employee_information = EmployeeInformation::select('EmpID', 'Wname', 'Division', 'Positn')
-            ->where('eRem', '=', 'Active')
-            ->where('EmpID', '=', $EmpID)
-            ->first();
+        $printData = app(ScheduledLeaveService::class)->getPrintableEmployeeSchedule($EmpID, $year);
 
-        if (empty($employee_information)) {
+        if (empty($printData)) {
             return response()->json(['message' => 'No employee information was found, please try again!'], 400);
         }
 
-        $schedule = ScheduledLeave::where('empID', '=', $EmpID)
-            ->where('nyear', '=', $year)
-            ->orderBy('leaveFrom', 'asc')
-            ->get();
-
-        $pdf = Pdf::loadView('ScheduledLeave.print-scheduled-leave', ['head' => $employee_information, 'body' => $schedule])->setPaper('letter', 'portrait');
+        $pdf = Pdf::loadView('ScheduledLeave.print-scheduled-leave', $printData)->setPaper('letter', 'portrait');
         return $pdf->stream('scheduled_leave_empid#_.' . $EmpID . ".pdf"); // ->stream
     }
 
     public function getLeaveSchedules($UserID, $year)
     {
-        $final_array = array();
+        $data = app(ScheduledLeaveService::class)->getLeaveSchedules($UserID, $year);
 
-        $startDate = new DateTime($year . '-01-01');
-        $endDate = new DateTime($year . '-12-31');
-        $endDate->modify('+1 day');
-
-        $employee_information = EmployeeInformation::select('EmpID', 'LevelID', 'Department', 'Division', 'img_src')
-            ->where('eRem', '=', 'Active')
-            ->where('EmpID', '=', $UserID)
-            ->first();
-
-        if (empty($employee_information)) {
+        if (is_null($data)) {
             return response()->json(['message' => 'No employee information was found, please try again!'], 400);
         }
 
-        while ($startDate < $endDate) {
-
-            $current_date = $startDate->format('Y-m-d');
-
-            $params = (object) [
-                'empid' => $employee_information->EmpID,
-                'level' => $employee_information->LevelID,
-                'date' => $current_date,
-                'division' => trim($employee_information->Division),
-                'department' => trim($employee_information->Department),
-            ];
-
-            $employees = $this->fetchSchedule($params);
-
-            if (count($employees) > 0) {
-                $date_data = (object) [
-                    'date' => $startDate->format('Y/m/d'),
-                    'ee' => $employees,
-                ];
-
-                array_push($final_array, $date_data);
-            }
-
-            $startDate->modify('+1 day');
-        }
-
-        return $final_array;
+        return $data;
     }
 
     public function fetchSchedule($data)
     {
-        $sched = ScheduledLeave::select(
-            'tEmployee.EmpID',
-            DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Name"),
-            'tScheduledLeave.leaveFrom',
-            'tScheduledLeave.leaveTo',
-            'tScheduledLeave.totalLeave',
-            'tEmployee.img_src',
-        )
-            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tScheduledLeave.empID')
-            ->where('tEmployee.eRem', '=', 'Active')
-            ->where('tScheduledLeave.isRescheduled', '=', 2)
-            ->whereRaw('? between CAST(tScheduledLeave.leaveFrom AS DATE) AND CAST(tScheduledLeave.leaveTo AS DATE)', [$data->date]);
-
-        if ($data->level <= 2 && $data->department != 'HRMD') {
-            $sched->where('tEmployee.Division', '=', $data->division);
-            if ($data->division == 'Eternal Gardens - Head Office') {
-                $sched->where('tEmployee.Department', '=', $data->department);
-            }
-        } else if ($data->level > 2 && $data->department != 'HRMD') {
-            $sched->where('tEmployee.EmpID', '=', $data->empid);
-        }
-
-        $data = $sched->orderBy('Wname', 'asc')
-            ->get();
-
-        return $data;
+        return app(ScheduledLeaveService::class)->fetchSchedulesForDate($data);
     }
 
     public function approveSchedLeaveRequest(Request $request)

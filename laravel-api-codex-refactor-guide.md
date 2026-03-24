@@ -94,10 +94,54 @@
   Notes: extracted the shared early-dismissal lookup, business-trip lookup, executive-arrival-date update, and required-log calculation into `TimekeepingAttendanceContextService`, converted the corresponding `DataFetchCtrl` methods into thin compatibility wrappers, and repointed the current attendance-processing consumers to use the shared service directly.
   Verified scope: `TimekeepingAttendanceContextService`, `DataFetchCtrl`, `TimeLogsCtrl`, `DailyLogsRecordCtrl`, `ComputationCtrl`, `ManagersAttendanceCtrl`, and `LVOBOTWFHCtrl`; touched PHP files pass syntax checks.
   Skip note: this audited timekeeping attendance-context helper pattern is complete for the current shared call sites and can be skipped on later passes unless new controller-to-controller usages or inline copies are introduced.
+- [x] `2026-03-24` Timekeeping record-lookup extraction from `DataFetchCtrl`.
+  Notes: extracted the shared change-rest-day lookup/update, leave lookup, EL-total counting, remarks lookup, and approved-time-adjustment lookup into `TimekeepingRecordLookupService`, converted the corresponding `DataFetchCtrl` methods into thin compatibility wrappers, and repointed the active timekeeping consumers to use the shared record lookup service directly.
+  Verified scope: `TimekeepingRecordLookupService`, `DataFetchCtrl`, `DailyLogsRecordCtrl`, `ComputationCtrl`, and `UtilityCtrl`; touched PHP files pass syntax checks.
+  Skip note: this audited timekeeping record-lookup helper pattern is complete for the current shared call sites and can be skipped on later passes unless new controller-to-controller usages or inline copies are introduced.
 - [x] `2026-03-24` Min/max log helper extraction for timekeeping flows.
   Notes: moved the shared non-null min/max log picker into `TimekeepingMathService::getMinAndMaxLogs()`, converted `DataFetchCtrl::getMinAndMaxLogs()` into a thin compatibility wrapper, and removed `UtilityCtrl::arrangeLogs()`'s direct `DataFetchCtrl` instantiation for that helper-only use case.
   Verified scope: `TimekeepingMathService`, `DataFetchCtrl`, and `UtilityCtrl`; touched PHP files pass syntax checks.
   Skip note: this audited min/max log helper pattern is complete for the current shared call sites and can be skipped on later passes unless new controller-to-controller helper usages are introduced.
+- [x] `2026-03-24` Timekeeping application-lookup extraction from `DataFetchCtrl`.
+  Notes: extracted the shared business-lunch, overtime, night-differential overtime, WFH, pending-leave, and suspension-sync/lookups into `TimekeepingApplicationLookupService`, converted the corresponding `DataFetchCtrl` methods into thin compatibility wrappers, moved the current DTR processors onto the new service and the existing calendar/record services, and corrected `DataFetchCtrl`'s missing `TimekeepingMathService` import while touching the file.
+  Verified scope: `TimekeepingApplicationLookupService`, `TimekeepingRecordLookupService`, `DataFetchCtrl`, `DailyLogsRecordCtrl`, and `ComputationCtrl`; touched PHP files pass syntax checks.
+  Skip note: this audited timekeeping application-lookup helper pattern is complete for the current shared call sites and can be skipped on later passes unless new controller-to-controller usages or inline copies are introduced.
+- [x] `2026-03-24` Rendered-log normalization extraction from `DataFetchCtrl`.
+  Notes: extracted the shared DTR row normalization and rendered-log assembly into `TimekeepingRenderedLogService`, converted `DataFetchCtrl::getRenderedLogs()` into a thin compatibility wrapper, moved the active DTR processors onto the shared service directly, and removed one duplicate finalized-DTR rendered-log call while touching the flow.
+  Verified scope: `TimekeepingRenderedLogService`, `DataFetchCtrl`, `DailyLogsRecordCtrl`, and `ComputationCtrl`; touched PHP files pass syntax checks.
+  Skip note: this audited rendered-log normalization pattern is complete for the current shared call sites and can be skipped on later passes unless new controller-to-controller usages or inline copies are introduced.
+- [x] `2026-03-24` Flexi-schedule and OT-rounding helper extraction from `DataFetchCtrl`.
+  Notes: moved flexi schedule detection into `TimeScheduleService`, moved OT late/undertime minute rounding into `TimekeepingMathService`, converted the corresponding `DataFetchCtrl` methods into thin compatibility wrappers, and removed the remaining `DataFetchCtrl` helper instantiations from `ComputationCtrl`.
+  Verified scope: `TimeScheduleService`, `TimekeepingMathService`, `DataFetchCtrl`, and `ComputationCtrl`; touched PHP files pass syntax checks.
+  Skip note: this audited flexi/OT-rounding helper pattern is complete for the current shared call sites and can be skipped on later passes unless new controller-to-controller usages or inline copies are introduced.
+- [x] `2026-03-24` Dashboard analytics query extraction from `AnalyticsCtrl`.
+  Notes: replaced the placeholder `DashboardService` with actual analytics query methods for HR totals, retention-rate details, and DTR-final branch tallies, then converted `AnalyticsCtrl` into a thin response wrapper over that service.
+  Verified scope: `DashboardService` and `AnalyticsCtrl`; touched PHP files pass syntax checks.
+  Skip note: this audited dashboard analytics controller slice is complete for the current analytics endpoints and can be skipped on later passes unless those dashboard metrics change or `getScheduledLeave()` is implemented.
+- [x] `2026-03-24` Scheduled leave query/service extraction from `ScheduledLeaveCtrl`.
+  Notes: extracted the scheduled-leave read/query workflows, duplicate-check lookup, printable schedule data, yearly leave-calendar assembly, and leave-credit computation into `ScheduledLeaveService`, then converted the corresponding `ScheduledLeaveCtrl` methods into thin wrappers while leaving the approval/store write flows in the controller for now.
+  Verified scope: `ScheduledLeaveService` and `ScheduledLeaveCtrl`; touched PHP files pass syntax checks.
+  Skip note: this audited scheduled-leave read/query slice is complete for the current controller methods and can be skipped on later passes unless the write/approval workflows are extracted too.
+- [x] `2026-03-24` Time logs cutoff-summary query consolidation in `TimeLogsCtrl`.
+  Notes: replaced the three inline copies of the DTR cutoff summary query with controller-local helper methods, keeping the logic inside `TimeLogsCtrl` because it is currently only used by this report controller while making the report endpoints easier to scan and maintain.
+  Verified scope: `TimeLogsCtrl`; touched PHP files pass syntax checks.
+  Skip note: this audited cutoff-summary consolidation is complete for the current `TimeLogsCtrl` methods and can be skipped on later passes unless more report paths start rebuilding the same query.
+- [x] `2026-03-24` Dashboard employee-detail service cleanup and syntax fix.
+  Notes: repaired `DashboardService`'s invalid default-parameter signature in `getDTRDetails()`, corrected the active-member filter in the department-members helper, and made `getEmployeeDetails()` assemble a coherent employee dashboard payload with today's DTR info plus same-team members while keeping the service-only surface local for now.
+  Verified scope: `DashboardService`; touched PHP files pass syntax checks.
+  Skip note: this audited dashboard employee-detail service slice is complete for the current service internals and can be skipped on later passes unless a controller/route is added to expose that payload.
+- [x] `2026-03-24` Daily `tDtrBranch` row initialization extraction for timekeeping flows.
+  Notes: extracted the repeated “ensure daily DTR row exists” logic into `TimekeepingRenderedLogService`, reused it inside the rendered-log workflow itself, and repointed `ManagersLogsEncodingCtrl`, `ManagersAttendanceCtrl`, and `FaceRecogCtrl` to the shared helper instead of rebuilding the same create-if-missing block inline.
+  Verified scope: `TimekeepingRenderedLogService`, `ManagersLogsEncodingCtrl`, `ManagersAttendanceCtrl`, and `FaceRecogCtrl`; touched PHP files pass syntax checks.
+  Skip note: this audited daily `tDtrBranch` initialization pattern is complete for the current shared call sites, including the remaining `StaffSchedulingCtrl` create-if-missing branch, and can be skipped on later passes unless new inline copies are introduced.
+- [x] `2026-03-24` Shared DTR computation extraction from `ComputationCtrl`.
+  Notes: extracted the shared flexi-time, overtime, late, undertime, night-differential, absent, and related helper calculations into `TimekeepingComputationService`, repointed `DailyLogsRecordCtrl` to the shared service, and removed the last active controller-to-controller instantiation of `ComputationCtrl`.
+  Verified scope: `TimekeepingComputationService` and `DailyLogsRecordCtrl`; touched PHP files pass syntax checks, `rg -F 'new ComputationCtrl(' app` is clean, and the controller/service import audit no longer finds `use App\\Http\\Controllers\\...` inside `app/Http/Controllers` or `app/Services`.
+  Skip note: `ComputationCtrl` remains as the HTTP/controller entry point for the broader timekeeping module and can be thinned further in later passes without reintroducing controller coupling.
+- [x] `2026-03-24` Backend documentation baseline in `documentation/`.
+  Notes: added practical docs for project overview, backend architecture, controller conventions, service/helper usage, route rules, print standards, query guidelines, and the standard pattern for adding new endpoints.
+  Verified scope: the `documentation` folder now contains the expected backend docs plus an index `README.md`, and the content reflects the current refactor direction and compatibility policy.
+  Skip note: update these docs when route structure, shared services, or print contracts materially change.
 
 ### Follow-up Notes
 - The PHP 8.3 parameter-order deprecation warnings observed during verification were resolved in `DataFetchCtrl` and `AnalyticsCtrl` during the continued refactor pass.
@@ -108,7 +152,7 @@
 - [ ] C. Route cleanup
 - [ ] D. Print flow unification
 - [ ] E. Shared helper/service extraction
-- [ ] F. Documentation generation
+- [x] F. Documentation generation
 
 ## Goal
 Refactor the Laravel API into a cleaner, more maintainable, and more consistent backend structure. The current codebase appears to have duplicated queries, repeated logic across controllers, inconsistent route and print behavior, and controller methods that are too large or too coupled.

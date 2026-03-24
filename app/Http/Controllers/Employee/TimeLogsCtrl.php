@@ -20,39 +20,7 @@ class TimeLogsCtrl extends Controller
 {
     public function getCutOff(Request $request)
     {
-        $type = $request->type;
-        $particulars = $request->particulars;
-
-        $query = DTRFinal::select(
-            DB::raw('RTRIM(DtrFinal.pmonth) as month'),
-            DB::raw('RTRIM(DtrFinal.pyear) as year'),
-            DB::raw("
-            DATEPART(
-                MONTH,
-                PARSE(
-                    LEFT(DtrFinal.pmonth, CHARINDEX(' ', DtrFinal.pmonth + '' ) - 1)
-                    + ' 1 '
-                    + CAST(DtrFinal.pyear AS varchar(4))
-                    AS datetime
-                )
-            ) as month_order
-        ")
-        )
-            ->leftJoin('tEmployee', 'DtrFinal.empid', '=', 'tEmployee.EmpID');
-
-        if ($type == 'division') {
-            $query->where(DB::raw('RTRIM(tEmployee.Division)'), '=', $particulars);
-        } else {
-            $query->where('DtrFinal.empid', '=', $particulars);
-        }
-
-        $all_summary = $query
-            ->whereNotNull('DtrFinal.pmonth')
-            ->whereNotNull('DtrFinal.pyear')
-            ->distinct()
-            ->orderBy('year', 'desc')
-            ->orderBy('month_order', 'desc')
-            ->get();
+        $all_summary = $this->getCutoffSummary($request->type, $request->particulars);
 
         return response($all_summary, 200);
     }
@@ -64,36 +32,7 @@ class TimeLogsCtrl extends Controller
 
         $final_array = (array) [];
 
-        $query = DTRFinal::select(
-            DB::raw('RTRIM(DtrFinal.pmonth) as month'),
-            DB::raw('RTRIM(DtrFinal.pyear) as year'),
-            DB::raw("
-            DATEPART(
-                MONTH,
-                PARSE(
-                    LEFT(DtrFinal.pmonth, CHARINDEX(' ', DtrFinal.pmonth + '' ) - 1)
-                    + ' 1 '
-                    + CAST(DtrFinal.pyear AS varchar(4))
-                    AS datetime
-                )
-            ) as month_order
-        ")
-        )
-            ->leftJoin('tEmployee', 'DtrFinal.empid', '=', 'tEmployee.EmpID');
-
-        if ($request->type == 'division') {
-            $query->where(DB::raw('RTRIM(tEmployee.Division)'), '=', $request->particulars);
-        } else {
-            $query->where('DtrFinal.empid', '=', $request->particulars);
-        }
-
-        $all_summary = $query
-            ->whereNotNull('DtrFinal.pmonth')
-            ->whereNotNull('DtrFinal.pyear')
-            ->distinct()
-            ->orderBy('year', 'desc')
-            ->orderBy('month_order', 'desc')
-            ->get();
+        $all_summary = $this->getCutoffSummary($request->type, $request->particulars);
 
         foreach ($all_summary as $val) {
 
@@ -237,37 +176,7 @@ class TimeLogsCtrl extends Controller
             return response()->json(['message' => 'Invalid Date Range, please try again.'], 400);
         }
 
-        $query = DTRFinal::select(
-            DB::raw('RTRIM(DtrFinal.pmonth) as month'),
-            DB::raw('RTRIM(DtrFinal.pyear) as year'),
-            DB::raw("
-            DATEPART(
-                MONTH,
-                PARSE(
-                    LEFT(DtrFinal.pmonth, CHARINDEX(' ', DtrFinal.pmonth + '' ) - 1)
-                    + ' 1 '
-                    + CAST(DtrFinal.pyear AS varchar(4))
-                    AS datetime
-                )
-            ) as month_order
-        ")
-        )
-            ->leftJoin('tEmployee', 'DtrFinal.empid', '=', 'tEmployee.EmpID');
-
-        if ($request->type == 'division') {
-            $query->where(DB::raw('RTRIM(tEmployee.Division)'), '=', $request->particulars);
-        } else {
-            $query->where('DtrFinal.empid', '=', $request->particulars);
-        }
-
-        $all_summary = $query
-            ->whereNotNull('DtrFinal.pmonth')
-            ->whereNotNull('DtrFinal.pyear')
-            ->whereBetween('DtrFinal.trdate', [$start_date, $end_date])
-            ->distinct()
-            ->orderBy('year', 'desc')
-            ->orderBy('month_order', 'desc')
-            ->get();
+        $all_summary = $this->getCutoffSummary($request->type, $request->particulars, $start_date, $end_date);
 
         foreach ($all_summary as $val) {
 
@@ -911,5 +820,49 @@ class TimeLogsCtrl extends Controller
 
         $pdf = Pdf::loadView('TimeKeeper.print_tk_multiple_ee', ['all_data' => $all_data,])->setPaper('legal', 'portrait');
         return $pdf->stream('daily_time_record_for_' . $date_periods->start_period . ' - ' . $date_periods->end_period . ".pdf"); // ->download
+    }
+
+    private function getCutoffSummary(string $type, string|int $particulars, ?string $startDate = null, ?string $endDate = null)
+    {
+        $query = $this->cutoffSummaryQuery($type, $particulars);
+
+        if (!is_null($startDate) && !is_null($endDate)) {
+            $query->whereBetween('DtrFinal.trdate', [$startDate, $endDate]);
+        }
+
+        return $query->distinct()
+            ->orderBy('year', 'desc')
+            ->orderBy('month_order', 'desc')
+            ->get();
+    }
+
+    private function cutoffSummaryQuery(string $type, string|int $particulars)
+    {
+        $query = DTRFinal::select(
+            DB::raw('RTRIM(DtrFinal.pmonth) as month'),
+            DB::raw('RTRIM(DtrFinal.pyear) as year'),
+            DB::raw("
+            DATEPART(
+                MONTH,
+                PARSE(
+                    LEFT(DtrFinal.pmonth, CHARINDEX(' ', DtrFinal.pmonth + '' ) - 1)
+                    + ' 1 '
+                    + CAST(DtrFinal.pyear AS varchar(4))
+                    AS datetime
+                )
+            ) as month_order
+        ")
+        )
+            ->leftJoin('tEmployee', 'DtrFinal.empid', '=', 'tEmployee.EmpID')
+            ->whereNotNull('DtrFinal.pmonth')
+            ->whereNotNull('DtrFinal.pyear');
+
+        if ($type === 'division') {
+            $query->where(DB::raw('RTRIM(tEmployee.Division)'), '=', $particulars);
+        } else {
+            $query->where('DtrFinal.empid', '=', $particulars);
+        }
+
+        return $query;
     }
 }

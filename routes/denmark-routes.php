@@ -88,8 +88,9 @@ Route::group(
         Route::group(
             ['prefix' => '/dashboard'],
             function () {
-                Route::get('/{year}', [AnalyticsCtrl::class, 'fetchHRAnalytics']);
                 Route::get('/retention/{year}', [AnalyticsCtrl::class, 'fetchRetentionRate']);
+                Route::get('/{year}', [AnalyticsCtrl::class, 'fetchHRAnalytics']);
+                Route::post('/fetch-ee-info', [AnalyticsCtrl::class, 'fetchEEInformation']);
             }
         );
     }

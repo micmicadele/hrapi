@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Timekeeper;
 
+use App\Services\Common\TimekeepingRenderedLogService;
 use App\Services\Common\TimeScheduleService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
@@ -39,35 +40,12 @@ class FaceRecogCtrl extends Controller
 
     public function getRenderedLogs(string $tr_date, object $employee_info)
     {
-        $date = new DateTime($tr_date);
-
-        $check_log = TDTRBranch::select('empid')
-            ->where('empid', '=', $employee_info->EmpID)
-            ->whereDate('trdate', '=', $date->format('Y-m-d'))
-            ->orderBy('trdate')
-            ->first();
-
-        if (empty($check_log)) {
-            TDTRBranch::where('empid', '=', $employee_info->EmpID)
-                ->whereDate('trdate', '=', $date->format('Y-m-d'))
-                ->delete();
-
-            $data = (array) [
-                'empid' => $employee_info->EmpID,
-                'trdate' => $date->format('Y-m-d'),
-                'timeid' => $employee_info->LevelID,
-            ];
-
-            TDTRBranch::create($data);
-        }
-        ////added remarks to the selection to retrieve it
-        $raw_logs = TDTRBranch::select('timeid')
-            ->where('empid', '=', $employee_info->EmpID)
-            ->whereDate('trdate', '=', $date->format('Y-m-d'))
-            ->orderBy('trdate')
-            ->first();
-
-        return $raw_logs;
+        return app(TimekeepingRenderedLogService::class)->getDailyDtrRow(
+            $tr_date,
+            $employee_info->EmpID,
+            $employee_info->LevelID,
+            ['timeid']
+        );
     }
 
     public function getTimeSchedColumns(string $tr_date)

@@ -43,4 +43,31 @@ class TimekeepingMathService
 
         return round($totalHours, 2);
     }
+
+    public function computeOTLates(int|string $minutes): int
+    {
+        $minutes = (int) $minutes;
+
+        return match (true) {
+            $minutes >= 1 && $minutes <= 15 => 15,
+            $minutes >= 16 && $minutes <= 30 => 30,
+            $minutes >= 31 && $minutes <= 45 => 45,
+            $minutes >= 46 && $minutes <= 60 => 60,
+            default => 0,
+        };
+    }
+
+    public function computeOTUndertime(int|string $minutes): int
+    {
+        $minutes = (int) $minutes;
+
+        return match (true) {
+            $minutes >= 1 && $minutes <= 14 => 0,
+            $minutes >= 15 && $minutes <= 29 => 15,
+            $minutes >= 30 && $minutes <= 44 => 30,
+            $minutes >= 45 && $minutes <= 59 => 45,
+            $minutes >= 60 => 60,
+            default => 0,
+        };
+    }
 }

@@ -6,6 +6,7 @@ use App\Services\Common\ExcelImportService;
 use App\Services\Common\DateRangeService;
 use App\Services\Common\EmployeeLookupService;
 use App\Services\Common\TimekeepingLogPreparationService;
+use App\Services\Common\TimekeepingRecordLookupService;
 use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
@@ -229,11 +230,9 @@ class UtilityCtrl extends Controller
         ];
 
         try {
-            $data_fetch = new DataFetchCtrl();
-
             app(TransactionHistoryService::class)->record($history_data);
 
-            $is_existing = $data_fetch->getTKRemarks($request->EmpID, $request->trdate);
+            $is_existing = app(TimekeepingRecordLookupService::class)->getTKRemarks($request->EmpID, $request->trdate);
 
             if (!empty($is_existing)) {
                 TKRemarks::where('empid', '=', $request->EmpID)

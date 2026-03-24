@@ -36,4 +36,13 @@ class TimeScheduleService
             ->where('timeid', $timeId)
             ->first();
     }
+
+    public function isFlexi(int $timeId): bool
+    {
+        $timeSchedule = TimeSchedLibrary::select('isFlexi')
+            ->where('timeid', '=', $timeId)
+            ->first();
+
+        return $timeSchedule?->isFlexi == 1;
+    }
 }

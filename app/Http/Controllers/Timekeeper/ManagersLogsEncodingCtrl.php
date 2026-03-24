@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Timekeeper;
 
 use App\Services\Common\DateRangeService;
 use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\TimekeepingRenderedLogService;
 use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
@@ -97,29 +98,8 @@ class ManagersLogsEncodingCtrl extends Controller
         }
 
         foreach ($days as $key => $value) {
-
             $tr_date = $value->format('Y-m-d');
-
-            $log = TDTRBranch::select('empid', 'timeid', 'trdate')
-                ->where('empid', '=', $employee_details->EmpID)
-                ->whereDate('trdate', '=', $tr_date);
-
-            $check_log = $log->orderBy('trdate')
-                ->first();
-
-            if (empty($check_log)) {
-                TDTRBranch::where('empid', '=', $employee_details->EmpID)
-                    ->whereDate('trdate', '=', $tr_date)
-                    ->delete();
-
-                $data = (array) [
-                    'empid' => $employee_details->EmpID,
-                    'trdate' => $tr_date,
-                    'timeid' => $employee_details->TimeID,
-                ];
-
-                TDTRBranch::create($data);
-            }
+            app(TimekeepingRenderedLogService::class)->ensureDailyDtrRow($tr_date, $employee_details->EmpID, $employee_details->TimeID);
         }
 
         $employee_details->raw_logs =

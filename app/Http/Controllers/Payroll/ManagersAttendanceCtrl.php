@@ -6,6 +6,7 @@ use App\Services\Common\AttendanceCalendarService;
 use App\Services\Common\DateRangeService;
 use App\Services\Common\TimekeepingAttendanceContextService;
 use App\Services\Common\TimekeepingMathService;
+use App\Services\Common\TimekeepingRenderedLogService;
 use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
@@ -86,26 +87,7 @@ class ManagersAttendanceCtrl extends Controller
 
         foreach ($days as $key => $value) {
             $tr_date = $value->format('Y-m-d');
-
-            $check_log = TDTRBranch::select('empid')
-                ->where('empid', '=', $EmpID)
-                ->whereDate('trdate', '=', $tr_date)
-                ->orderBy('trdate')
-                ->first();
-
-            if (empty($check_log)) {
-                TDTRBranch::where('empid', '=', $EmpID)
-                    ->whereDate('trdate', '=', $tr_date)
-                    ->delete();
-
-                $data = (array) [
-                    'empid' => $EmpID,
-                    'trdate' => $tr_date,
-                    'timeid' => $ee_data->TimeID,
-                ];
-
-                TDTRBranch::create($data);
-            }
+            app(TimekeepingRenderedLogService::class)->ensureDailyDtrRow($tr_date, $EmpID, $ee_data->TimeID);
         }
 
         $dtr_data = TDTRBranch::select('empid', 'trdate', 'timeid', 'in1', 'out1', 'in2', 'out2')
