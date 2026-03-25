@@ -116,8 +116,9 @@ class StaffSchedulingCtrl extends Controller
             $head = StaffScheduling::create(
                 [
                     'approver' => $approverId,
-                    'title' => 'Staff schedule for ' . $request->Branches . ' periods ' . $request->period_from . ' to ' . $request->period_to,
+                    'title' => 'Staff schedule for ' . $request->PayFreq . '  ' . $request->Branches . ' periods ' . $request->period_from . ' to ' . $request->period_to,
                     'division' => $request->Branches,
+                    'payfreq' => $request->PayFreq,
                 ] +
                     $request->only([
                         'period_from',
@@ -225,8 +226,9 @@ class StaffSchedulingCtrl extends Controller
                 ['schedule_id' => $id],
                 [
                     'approver' => $approverId,
-                    'title' => 'Staff schedule for ' . $request->Branches . ' periods ' . $request->period_from . ' to ' . $request->period_to,
+                    'title' => 'Staff schedule for ' . $request->PayFreq . '  ' . $request->Branches . ' periods ' . $request->period_from . ' to ' . $request->period_to,
                     'division' => $request->Branches,
+                    'payfreq' => $request->PayFreq,
                 ] +
                     $request->only([
                         'period_from',
@@ -469,11 +471,16 @@ class StaffSchedulingCtrl extends Controller
                     'Data' => 'required',
                     'action' => 'required',
                 ]);
-                $next_approver = app(StaffScheduleApprovalService::class)->getNextApproverMap($value['division']);
 
                 $id = $value['schedule_id'];
 
                 $schedule = StaffScheduling::find($id);
+
+                if (empty($schedule)) {
+                    continue;
+                }
+
+                $next_approver = app(StaffScheduleApprovalService::class)->getNextApproverMap($schedule->division, $schedule->payfreq);
 
                 $status = 0;
                 $approver = $value['approver'];
@@ -524,35 +531,38 @@ class StaffSchedulingCtrl extends Controller
                 foreach ($schedules as $sched) {
                     $description = '';
                     $time_id_set = null;
+                    $uniqueTimes = [];
+                    $restDayLabels = [];
+
                     // Map numeric days to column suffixes
                     $dayMapping = [
-                        1 => '',
-                        2 => 'tue',
-                        3 => 'wed',
-                        4 => 'thu',
-                        5 => 'fri',
-                        6 => 'sat',
-                        7 => 'sun',
+                        1 => ['suffix' => '', 'label' => 'Monday'],
+                        2 => ['suffix' => 'tue', 'label' => 'Tuesday'],
+                        3 => ['suffix' => 'wed', 'label' => 'Wednesday'],
+                        4 => ['suffix' => 'thu', 'label' => 'Thursday'],
+                        5 => ['suffix' => 'fri', 'label' => 'Friday'],
+                        6 => ['suffix' => 'sat', 'label' => 'Saturday'],
+                        7 => ['suffix' => 'sun', 'label' => 'Sunday'],
                     ];
 
                     // Convert the rest days string into an array
-                    $restDays = explode(',', $sched->rd);
+                    $restDays = array_map('intval', array_filter(explode(',', (string) $sched->rd)));
 
                     // Initialize the new schedule
                     $newSchedule = [
                         'NextDayLogOut' => $sched->is_next_day == '1' ? 1 : 0,
                     ];
 
-                    $description .= $sched->is_next_day == '1' ? '(Next Day Out) ' : '';
-
                     $time_is_set = false;
                     $double_check_next_day = false;
                     $next_day_is_checked = false;
                     // Loop through all days to build the schedule
-                    foreach ($dayMapping as $dayNum => $daySuffix) {
+                    foreach ($dayMapping as $dayNum => $dayMeta) {
+                        $daySuffix = $dayMeta['suffix'];
+
                         if (in_array($dayNum, $restDays)) {
                             // Rest day: set time columns to NULL
-                            $description .= 'RD: ' . $daySuffix . ' ';
+                            $restDayLabels[] = $dayMeta['label'];
 
                             $newSchedule['timein' . $daySuffix . '1'] = null;
                             $newSchedule['timeout' . $daySuffix . '1'] = null;
@@ -560,7 +570,25 @@ class StaffSchedulingCtrl extends Controller
                             $newSchedule['timeout' . $daySuffix . '2'] = null;
                         } else {
                             if ($time_is_set == false) {
-                                $description .= ($sched->in1) . ' - ' . ($sched->out2 == '-' ? $sched->out1 :  $sched->out2) . ' ';
+                                $segment = '';
+
+                                if ($sched->in1 != '-' && $sched->out1 != '-') {
+                                    $segment .= date('g:i A', strtotime($sched->in1)) .
+                                        ' - ' .
+                                        date('g:i A', strtotime($sched->out1));
+                                }
+
+                                if ($sched->in2 != '-' && $sched->out2 != '-') {
+                                    $segment .= ' / ' .
+                                        date('g:i A', strtotime($sched->in2)) .
+                                        ' - ' .
+                                        date('g:i A', strtotime($sched->out2));
+                                }
+
+                                if ($segment !== '' && !in_array($segment, $uniqueTimes)) {
+                                    $uniqueTimes[] = $segment;
+                                }
+
                                 $time_is_set = true;
 
                                 //check if schedule is next day
@@ -585,8 +613,14 @@ class StaffSchedulingCtrl extends Controller
                         }
                     }
 
-                    if (!str_contains($description, 'Next Day Out') && $next_day_is_checked) {
-                        $description = '(Next Day Out) ' . $description;
+                    $description = implode(', ', $uniqueTimes);
+
+                    if (!empty($restDayLabels)) {
+                        $description .= ' RD: ' . implode(', ', $restDayLabels);
+                    }
+
+                    if ($sched->is_next_day == '1' || $next_day_is_checked) {
+                        $description .= ' (Next Day Out)';
                     }
 
                     // Check if the schedule already exists
@@ -632,8 +666,8 @@ class StaffSchedulingCtrl extends Controller
                         $time_id_set = $isAlreadyProfiled->timeid;
                     }
 
-                    $start_period = new DateTime($head->period_from);
-                    $end_period = new DateTime($head->period_to);
+                    $start_period = new DateTime(str_replace([':AM', ':PM'], '', $head->period_from));
+                    $end_period = new DateTime(str_replace([':AM', ':PM'], '', $head->period_to));
 
                     //loopable date range
                     $days = new DatePeriod(
@@ -658,7 +692,7 @@ class StaffSchedulingCtrl extends Controller
                                 $sched->EmpID,
                                 $time_id_set,
                                 [
-                                'Remarks' => 'TIME ID was Auto set by PeopleHub Staff Scheduling with ID: ' . $head->schedule_id,
+                                    'Remarks' => 'TIME ID was Auto set by PeopleHub Staff Scheduling with ID: ' . $head->schedule_id,
                                 ]
                             );
                         } else {

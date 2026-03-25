@@ -172,10 +172,15 @@ class LibraryCtrl extends Controller
 
     public function getEmployeesByBranch(Request $request)
     {
-        $employees = tEmployee::select(DB::raw('RTRIM(Wname) as wname'), 'EmpID')
+        $query = tEmployee::select(DB::raw('RTRIM(Wname) as wname'), 'EmpID')
             ->where('eRem', '=', 'Active')
-            ->where('Division', '=', $request->Branches)
-            ->where('EmpID', '<', 4000)
+            ->where('Division', '=', $request->Branches);
+
+        if ($request->PayFreq) {
+            $query->where('PayFreq', '=', $request->PayFreq);
+        }
+
+        $employees = $query->where('EmpID', '<', 4000)
             ->orderBy('wname')
             ->get();
 

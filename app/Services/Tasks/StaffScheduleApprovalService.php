@@ -3,6 +3,7 @@
 namespace App\Services\Tasks;
 
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Others\HRApprovers;
 
 class StaffScheduleApprovalService
 {
@@ -15,16 +16,32 @@ class StaffScheduleApprovalService
         return $this->findDivisionManagerId($division) ?? 350;
     }
 
-    public function getNextApproverMap(?string $division): array
+    public function getNextApproverMap(?string $division, ?string $payfreq = null, bool|int $isHr = false): array
     {
-        $initialApproverId = $this->resolveApproverId($division);
+        $initialApproverId = $this->resolveApproverId($division, $isHr);
+        $hrApproverId = $this->resolveHrApproverId($division, $payfreq) ?? 350;
 
         if ($initialApproverId === 350) {
             return [350 => null];
         }
 
+        if ($initialApproverId === $hrApproverId) {
+            return [
+                $initialApproverId => 350,
+                350 => null,
+            ];
+        }
+
+        if ($hrApproverId === 350) {
+            return [
+                $initialApproverId => 350,
+                350 => null,
+            ];
+        }
+
         return [
-            $initialApproverId => 350,
+            $initialApproverId => $hrApproverId,
+            $hrApproverId => 350,
             350 => null,
         ];
     }
@@ -57,5 +74,20 @@ class StaffScheduleApprovalService
         }
 
         return last(explode(' - ', $division));
+    }
+
+    private function resolveHrApproverId(?string $division, ?string $payfreq): ?int
+    {
+        $query = HRApprovers::select('Empid');
+
+        if ($division == 'Eternal Gardens - Head Office') {
+            $query->where('division', '=', $division);
+        } else {
+            $query->where('payfreq', '=', $payfreq);
+        }
+
+        $approverId = $query->orderBy('Empid', 'asc')->value('Empid');
+
+        return filled($approverId) ? (int) $approverId : null;
     }
 }
