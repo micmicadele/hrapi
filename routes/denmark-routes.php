@@ -104,6 +104,7 @@ Route::group(
         Route::get('/{id}', [COECtrl::class, 'show']);
         Route::get('/requestor/{id}', [COECtrl::class, 'getCoeByRequestor']);
         Route::get('/print/{id}/{empid}', [COECtrl::class, 'printCoe']);
+        Route::post('/print', [COECtrl::class, 'printCoePost']);
         Route::post('/save', [COECtrl::class, 'store']);
         Route::patch('/update/{id}', [COECtrl::class, 'update']);
         Route::patch('/approval', [COECtrl::class, 'updateApproval']);
@@ -116,6 +117,7 @@ Route::group(
     function () {
         Route::get('/{year}/{empid}', [CertificatesCtrl::class, 'index']);
         Route::get('/print/{event_id}/{empid}', [CertificatesCtrl::class, 'print']);
+        Route::post('/print', [CertificatesCtrl::class, 'printPost']);
     }
 );
 
@@ -147,6 +149,7 @@ Route::group(
         Route::get('/{EmpID}', [EmploymentRecordsCtrl::class, 'index']);
         Route::get('/show/{EmpID}', [EmploymentRecordsCtrl::class, 'show']);
         Route::get('/print/{EmpID}', [EmploymentRecordsCtrl::class, 'print']);
+        Route::post('/print', [EmploymentRecordsCtrl::class, 'printPost']);
         Route::post('/save', [EmploymentRecordsCtrl::class, 'store']);
         Route::post('/upload-excel-file', [EmploymentRecordsCtrl::class, 'uploadRecords']);
         Route::delete('/delete/{id}/{UserID}', [EmploymentRecordsCtrl::class, 'destroy']);
@@ -222,15 +225,17 @@ Route::group(
     function () {
         Route::get('/', [SuspensionEntryCtrl::class, 'index']);
         Route::get('/extract-rendered-suspensions/{UniqueId}', [SuspensionEntryCtrl::class, 'extractRenderedDates']);
+        Route::get('/for-approval-staff/{empid}', [SuspensionEntryCtrl::class, 'hrStaffNotif']);
+        Route::get('/for-approval/{empid}', [SuspensionEntryCtrl::class, 'forApproval']);
         Route::get('/details/{headuid}', [SuspensionEntryCtrl::class, 'getSuspensionDetails']);
         Route::get('/non-hr/{empid}', [SuspensionEntryCtrl::class, 'getSusAppr']);
-        Route::get('/for-approval/{empid}', [SuspensionEntryCtrl::class, 'forApproval']);
         Route::get('/employees-with-violations', [SuspensionEntryCtrl::class, 'getEmployeesWithViolation']);
         Route::get('/fetch-suspensions/{EmpID}', [SuspensionEntryCtrl::class, 'getViolationOfEmployee']);
         Route::post('/extract-unrendered-suspensions', [SuspensionEntryCtrl::class, 'extractUnrenderedDates']);
         Route::post('/remove-suspension-date', [SuspensionEntryCtrl::class, 'removeSusDate']);
         Route::post('/tag-suspension/{id}', [SuspensionEntryCtrl::class, 'tagSuspension']);
         Route::post('/save-suspensions', [SuspensionEntryCtrl::class, 'store']);
+        Route::patch('/mark-as-read', [SuspensionEntryCtrl::class, 'markHrStaffNotifAsRead']);
         Route::patch('/approve', [SuspensionEntryCtrl::class, 'approveSuspensionEntry']);
     }
 );
@@ -274,6 +279,7 @@ Route::group(
     function () {
         Route::get('/{year}/{empid}', [CertificatesCtrl::class, 'index']);
         Route::get('/print/{event_id}/{empid}', [CertificatesCtrl::class, 'print']);
+        Route::post('/print', [CertificatesCtrl::class, 'printPost']);
     }
 );
 
@@ -339,6 +345,7 @@ Route::group(
     ['prefix' => 'reports/advances'],
     function () {
         Route::get('get-advances/{EmpID}', [AdvancesLedgerCtrl::class, 'getAdvances']);
+        Route::post('print-advances', [AdvancesLedgerCtrl::class, 'printAdvancesPost']);
         Route::get('print-advances/{advances_id}/{employee_id}/{user_id}', [AdvancesLedgerCtrl::class, 'printAdvances']);
     }
 );
@@ -347,6 +354,7 @@ Route::group(
 Route::group(
     ['prefix' => 'reports/loans'],
     function () {
+        Route::post('/print-loan', [LoanLedgerCtrl::class, 'printLoanPost']);
         Route::get('/print-loan/{loan_id}/{employee_id}/{user_id}', [LoanLedgerCtrl::class, 'printLoan']);
         Route::get('/fetch-loan/{loan_id}/{employee_id}', [LoanLedgerCtrl::class, 'show']);
         Route::get('/get-loans/{EmpID}', [LoanLedgerCtrl::class, 'getLoans']);
@@ -714,6 +722,8 @@ Route::group(
         Route::get('/get-bond-details/{uid}', [TrainingBondCtrl::class, 'show']);
         Route::get('/print-notice/{uid}', [TrainingBondCtrl::class, 'printNotice']);
         Route::get('/print-contract/{uid}', [TrainingBondCtrl::class, 'printContract']);
+        Route::post('/print-notice', [TrainingBondCtrl::class, 'printNoticePost']);
+        Route::post('/print-contract', [TrainingBondCtrl::class, 'printContractPost']);
         Route::post('/save-details', [TrainingBondCtrl::class, 'store']);
         Route::delete('/remove-details/{uid}/{UserID}', [TrainingBondCtrl::class, 'destroy']);
     }

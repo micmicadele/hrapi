@@ -5,11 +5,9 @@ namespace App\Http\Controllers\Employee;
 use App\Services\Common\ExcelImportService;
 use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Models\Employee\EmployeeEducation;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EmploymentRecords;
-use App\Models\Employee\RecognitionsAndAwards;
-use App\Models\Tasks\TrainingBond;
+use App\Services\Employee\EmployeeDocumentPrintService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -164,91 +162,38 @@ class EmploymentRecordsCtrl extends Controller
 
     public function print($EmpID)
     {
+        return $this->streamEmploymentRecordPdf($EmpID);
+    }
+
+    public function printPost(Request $request)
+    {
+        return $this->streamEmploymentRecordPdf(
+            $request->EmpID ?? $request->empid ?? $request->employee_id,
+        );
+    }
+
+    private function streamEmploymentRecordPdf($employeeId)
+    {
+        if (blank($employeeId)) {
+            return response()->json(['message' => 'Employee ID is required.'], 400);
+        }
+
         set_time_limit(0);
 
         ini_set('memory_limit', '2G');
 
-        $data = EmployeeInformation::selectRaw(
-            '
-            tEmployee.EmpID,
-            RTRIM(tEmployee.Wname) as FullName,
-            RTRIM(lbBranch.Company) as CoName,
-            RTRIM(lbBranch.Add1) as Address,
-            RTRIM(tEmployee.Division) as Division,
-            RTRIM(tEmployee.Department) as Department,
-            RTRIM(tEmployee.Positn) as Position,
-            tEmployee.HAddr,
-            tEmployee.PAddr,
-            tEmployee.HTelno as TelNum,
-            tEmployee.Email as EmailAddress,
-            tEmployee.DOB,
-            tEmployee.POB,
-            tEmployee.Sex,
-            tEmployee.CStatus,
-            tEmployee.eStatus,
-            tEmployee.LevelID,
-            tEmployee.dHired,
-            DATEDIFF(YEAR,tEmployee.DOB,getdate()) as Age,
-            tEmployee.SSSNo,
-            tEmployee.TIN,
-            tEmployee.PAGNo,
-            tEmployee.PhilHealthID,
-            tEmployee.permanency,
-            tEmployee.separatedate,
-            tEmployee.img_src
-            '
-        )
-            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
-            ->where('tEmployee.EmpID', '=', $EmpID)
-            ->first();
+        $printData = app(EmployeeDocumentPrintService::class)->getEmploymentRecordPrintData($employeeId);
 
-        if (empty($data)) {
-            return response()->json(['message' => 'No Employee data was found!'], 400);
+        if (isset($printData['message'])) {
+            return response()->json(['message' => $printData['message']], $printData['status']);
         }
 
-        //educational and awards
-        $education = EmployeeEducation::find($EmpID);
+        $pdf = Pdf::loadView('InfoSheet.Personnel_Record', [
+            'head' => $printData['head'],
+            'records' => $printData['records'],
+        ])->setPaper('legal', 'portrait');
 
-        $this->checkHighestEducAtt($data, $education);
-
-        $records = EmploymentRecords::where('EmpId', '=', $EmpID)
-            ->where('edited', '=', '0')
-            ->orderBy('dFrom', 'desc')
-            ->get();
-
-        $seminars_attended = TrainingBond::select('SemDateFrom', 'SemDateTo', 'SemTitle', 'Speaker')
-            ->where('EmpID', '=', $EmpID)
-            ->orderBy('SemDateFrom', 'desc')
-            ->get();
-
-        $recognition = RecognitionsAndAwards::where('EmpID', '=', $EmpID)
-            ->orderBy('Date', 'desc')
-            ->get();
-
-        $pdf = Pdf::loadView('InfoSheet.Personnel_Record', ['head' => $data, 'records' => (array) ['promotion' => $records, 'seminars' => $seminars_attended, 'recognition' => $recognition]])->setPaper('legal', 'portrait');
-        return $pdf->stream('Personnel_Record_Emp#_' . $EmpID . '.pdf');
-    }
-
-    public function checkHighestEducAtt(&$data, $schools)
-    {
-        $educationLevels = [
-            ['school' => 'GradSchool2', 'course' => 'GradCourse2', 'yearGrad' => 'GradTo2'],
-            ['school' => 'GradSchool1', 'course' => 'GradCourse1', 'yearGrad' => 'GradTo1'],
-            ['school' => 'CSchool', 'course' => 'CCourse', 'yearGrad' => 'CTo'],
-            ['school' => 'VSchool', 'course' => 'VCourse', 'yearGrad' => 'VTo'],
-            ['school' => 'HSchool', 'course' => '-', 'yearGrad' => 'HTo'],
-            ['school' => 'ESchool', 'course' => '-', 'yearGrad' => 'ETo']
-        ];
-
-        foreach ($educationLevels as $level) {
-            $col_name = $level['school'];
-            if (!is_null($schools->$col_name) && trim($schools->$col_name) != '') {
-                $data->School = $schools->$col_name ?  trim($schools->$col_name) : '-';
-                $data->Course = $level['course'] ? $schools->{$level['course']} : '-';
-                $data->YearGrad = $schools->{$level['yearGrad']};
-                return;
-            }
-        }
+        return $pdf->stream($printData['filename']);
     }
 
     public function uploadRecords(Request $request)

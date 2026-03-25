@@ -142,6 +142,18 @@
   Notes: added practical docs for project overview, backend architecture, controller conventions, service/helper usage, route rules, print standards, query guidelines, and the standard pattern for adding new endpoints.
   Verified scope: the `documentation` folder now contains the expected backend docs plus an index `README.md`, and the content reflects the current refactor direction and compatibility policy.
   Skip note: update these docs when route structure, shared services, or print contracts materially change.
+- [x] `2026-03-25` Incremental POST print-route standardization for loan and advances ledger reports.
+  Notes: extracted the shared ledger print-data assembly into `FinancialLedgerPrintService`, moved the repeated report-print queries out of `LoanLedgerCtrl` and `AdvancesLedgerCtrl`, added POST print endpoints for request-payload-driven blob responses, and kept the legacy GET routes as compatibility wrappers.
+  Verified scope: `LoanLedgerCtrl`, `AdvancesLedgerCtrl`, `FinancialLedgerPrintService`, and their route definitions in `denmark-routes.php`; touched PHP files pass syntax checks.
+  Skip note: this ledger-print slice is complete for these two report modules and can be skipped on later passes unless their print payload contracts change or the remaining report print endpoints are standardized.
+- [x] `2026-03-25` Incremental POST print-route standardization for employee document prints.
+  Notes: extracted COE, training-certificate, and personnel-record print payload assembly into `EmployeeDocumentPrintService`, removed the bulky print-query setup from the corresponding employee controllers, added POST print endpoints for payload-driven blob responses, and kept the legacy GET routes as compatibility wrappers.
+  Verified scope: `COECtrl`, `CertificatesCtrl`, `EmploymentRecordsCtrl`, `EmployeeDocumentPrintService`, and the affected route definitions in `denmark-routes.php`; touched PHP files pass syntax checks.
+  Skip note: this employee-document print slice is complete for the current COE, certificate, and personnel-record endpoints and can be skipped on later passes unless their print contracts or underlying document data requirements change.
+- [x] `2026-03-25` Training-bond print extraction and shared company-approver lookup cleanup.
+  Notes: extended `EmployeeDocumentPrintService` with the shared training-bond print payload builder, added POST print endpoints for the notice and contract flows, and moved the repeated executive/company approver lookup into `EmployeeLookupService` so `TrainingBondCtrl` and `DisciplinaryActionCtrl` no longer keep private copies of that query.
+  Verified scope: `TrainingBondCtrl`, `DisciplinaryActionCtrl`, `EmployeeDocumentPrintService`, `EmployeeLookupService`, and the affected route definitions in `denmark-routes.php`; touched PHP files pass syntax checks.
+  Skip note: this training-bond/company-approver slice is complete for the current audited call sites and can be skipped on later passes unless more company-approver copies are introduced or the training-bond print payload changes.
 
 ### Follow-up Notes
 - The PHP 8.3 parameter-order deprecation warnings observed during verification were resolved in `DataFetchCtrl` and `AnalyticsCtrl` during the continued refactor pass.

@@ -3,6 +3,7 @@
 namespace App\Services\Common;
 
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Libraries\ExecutivePositions;
 use App\Models\Libraries\LBUsers;
 use DateTime;
 use Illuminate\Support\Facades\DB;
@@ -65,6 +66,28 @@ class EmployeeLookupService
         return EmployeeInformation::selectRaw("RTRIM(Wname) as EmpName, RTRIM(Positn) as Position")
             ->where('EmpID', $employeeId)
             ->first() ?? (object) ['EmpName' => '', 'Position' => ''];
+    }
+
+    public function getCompanyApprover(
+        string $company,
+        string|int|null $employeeId = null,
+        string $defaultPosition = 'PRESIDENT & COO',
+        string $defaultName = 'NUMERIANO B. RODRIN'
+    ): array {
+        $query = ExecutivePositions::where('company', trim($company));
+
+        if (filled($employeeId) && (int) $employeeId > 0) {
+            $query->where('EmpID', $employeeId);
+        }
+
+        $approver = $query
+            ->orderBy('EmpID', 'asc')
+            ->first();
+
+        return [
+            'Positn' => $approver?->position ?: $defaultPosition,
+            'Wname' => $approver?->name ?: $defaultName,
+        ];
     }
 
     public function getApproverData(string $employeeId): array

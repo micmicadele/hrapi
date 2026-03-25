@@ -7,7 +7,6 @@ use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EmployeeViolations;
-use App\Models\Libraries\ExecutivePositions;
 use App\Models\Libraries\ViolationPenalty;
 use App\Models\Libraries\ViolationSubTypes;
 use App\Models\Libraries\ViolationTypes;
@@ -364,7 +363,7 @@ class DisciplinaryActionCtrl extends Controller
         $signatories = (object) [
             'prepared' => app(EmployeeLookupService::class)->getEmployeeDetails($UserID),
             'noted' => app(EmployeeLookupService::class)->getEmployeeDetails(350),
-            'approved' => $this->getCompanyApprover(trim($head->Company), isset($approver_signatory[trim($head->Company)]) ? $approver_signatory[trim($head->Company)] : 0),
+            'approved' => app(EmployeeLookupService::class)->getCompanyApprover(trim($head->Company), isset($approver_signatory[trim($head->Company)]) ? $approver_signatory[trim($head->Company)] : 0, '', ''),
             'received' => app(EmployeeLookupService::class)->getEmployeeDetails($head->empid),
         ];
 
@@ -378,16 +377,6 @@ class DisciplinaryActionCtrl extends Controller
         $pdf = Pdf::loadView('DisciplinaryAction.print_disciplinary_action_new', ['head' => $head, 'second_violation' => $second_violation, 'signatories' => $signatories])->setPaper('legal', 'portrait');
         return $pdf->stream("DISCIPLINARY_ACTION_REPORT_" . $head->empid . "_" . $id . ".pdf");
     }
-
-    public function getCompanyApprover($company, $empid)
-    {
-        $approver = ExecutivePositions::where('company', $company)
-            ->where('EmpID', $empid)
-            ->first();
-
-        return (array) ['Positn' => $approver?->position ? $approver->position : '', 'Wname' => $approver?->name ? $approver->name : ''];
-    }
-
     public function summaryOfViolations($EmpID, $start_date, $end_date)
     {
         $violations = EmployeeViolations::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), 'tViolation.*')

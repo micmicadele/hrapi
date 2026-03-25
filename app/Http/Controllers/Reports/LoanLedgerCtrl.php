@@ -4,12 +4,10 @@ namespace App\Http\Controllers\Reports;
 
 use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\LoanSubType;
 use App\Models\Libraries\LoanType;
-use App\Models\PayrollExtraction\SMLoanHist;
 use App\Models\PayrollExtraction\tLoan;
-use App\Models\PayrollExtraction\tLoanHist;
+use App\Services\Reports\FinancialLedgerPrintService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -67,60 +65,35 @@ class LoanLedgerCtrl extends Controller
 
     public function printLoan($loan_id, $employee_id, $user_id)
     {
-        $emp_data = EmployeeInformation::select('tEmployee.PayFreq', 'tEmployee.wname', 'tEmployee.EmpID', 'tLoan.LoanAmt', 'tLoan.LDate', 'tLoan.LoanDue', 'tLoan.RefNo', 'tLoan.LoanID', 'tLoan.Descript', 'tLoan.Terms', 'tLoan.IntBal', 'tLoan.Done', 'lbBranch.BrAddress', 'lbBranch.BusName')
-            ->join('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.division')
-            ->join('tLoan', 'tLoan.EmpID', '=', 'tEmployee.EmpID')
-            ->where('tEmployee.EmpID', '=', $employee_id)
-            ->where('tLoan.LoanID', '=', $loan_id)
-            ->first();
+        return $this->streamLoanPdf($loan_id, $employee_id);
+    }
 
-        if (empty($emp_data)) {
-            return response()->json(['message' => 'Invalid Loan ID, no loan data found.']);
+    public function printLoanPost(Request $request)
+    {
+        return $this->streamLoanPdf(
+            $request->loan_id ?? $request->LoanID ?? $request->id,
+            $request->employee_id ?? $request->EmpID ?? $request->empid,
+        );
+    }
+
+    private function streamLoanPdf($loanId, $employeeId)
+    {
+        if (blank($loanId) || blank($employeeId)) {
+            return response()->json(['message' => 'Loan ID and employee ID are required.'], 400);
         }
 
-        $semi_data = SMLoanHist::select(
-            'tSMLoanHist.LoanID',
-            'tSMLoanHist.LoanPay as LoanAmt',
-            'tSMLoanHist.LTypeID',
-            'tSMLoanHist.principal as Principal',
-            'tSMLoanHist.RefDate',
-            'tSMLoanHist.Remarks',
-            'tSMLoanHist.LoanBal',
-            'tSMLoanHist.endperiod as Date',
-            'tSMLoanHist.from_payroll',
-        )
-            ->where('EmpID', '=', $employee_id)
-            ->where('LoanID', '=', $loan_id)
-            ->orderBy('tSMLoanHist.endperiod', 'asc')
-            ->get()
-            ->toArray();
+        $printData = app(FinancialLedgerPrintService::class)->getLoanLedgerPrintData($loanId, $employeeId);
 
-        $monthly_data = tLoanHist::select(
-            'tLoanHist.LoanID',
-            'tLoanHist.LoanAmt',
-            'tLoanHist.LTypeID',
-            'tLoanHist.Principal',
-            'tLoanHist.RefDate',
-            'tLoanHist.Remarks',
-            'tLoanHist.LoanBal',
-            DB::raw("CONCAT(RTRIM(PMonth), ' 15,', PYear) as Date"),
-            'tLoanHist.from_payroll',
-        )
-            ->where('EmpID', '=', $employee_id)
-            ->where('LoanID', '=', $loan_id)
-            ->orderBy('tLoanHist.LHistID', 'asc')
-            ->get()
-            ->toArray();
+        if (empty($printData)) {
+            return response()->json(['message' => 'Invalid Loan ID, no loan data found.'], 400);
+        }
 
-        //add interest
-        $interest = (float) $emp_data->IntBal - (float) $emp_data->LoanAmt;
+        $pdf = Pdf::loadView('Reports.LoanLedger.print-loan-ledger', [
+            'head' => $printData['head'],
+            'body' => $printData['body'],
+        ])->setPaper('legal', 'portrait');
 
-        $emp_data->Interest = $interest < 0 ? 0 : $interest;
-
-        $all_loans = array_merge($semi_data, $monthly_data);
-
-        $pdf = Pdf::loadView('Reports.LoanLedger.print-loan-ledger', ['head' => $emp_data, 'body' => $all_loans])->setPaper('legal', 'portrait');
-        return $pdf->stream('loan_' . $loan_id . '_empid_' . $employee_id . ".pdf"); // ->download
+        return $pdf->stream($printData['filename']);
     }
 
     public function store(Request $request)

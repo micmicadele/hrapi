@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Employee;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Tasks\TrainingAndEvalBody;
+use App\Services\Employee\EmployeeDocumentPrintService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Http\Request;
 
 class CertificatesCtrl extends Controller
 {
@@ -37,20 +39,30 @@ class CertificatesCtrl extends Controller
 
     public function print(string $event_id, $empid)
     {
-        //
-        $event_info = TrainingAndEvalBody::select('table_training_and_eval_head.*', 'table_training_and_eval_body.status', DB::raw("CONCAT(RTRIM(tEmployee.Fname),' ',LEFT(tEmployee.Mname,1), '. ' ,RTRIM(tEmployee.Lname)) as Wname"))
-            ->leftJoin('table_training_and_eval_head', 'table_training_and_eval_head.event_id', '=', 'table_training_and_eval_body.event_id')
-            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'table_training_and_eval_body.empid')
-            ->where('table_training_and_eval_body.empid', $empid)
-            ->where('table_training_and_eval_head.event_id', $event_id)
-            ->orderBy('event_date_time', 'desc')
-            ->first();
+        return $this->streamCertificatePdf($event_id, $empid);
+    }
 
-        if (empty($event_info)) {
-            return response()->json(['message' => 'No data found!'], 400);
+    public function printPost(Request $request)
+    {
+        return $this->streamCertificatePdf(
+            $request->event_id ?? $request->id,
+            $request->empid ?? $request->EmpID,
+        );
+    }
+
+    private function streamCertificatePdf($eventId, $employeeId)
+    {
+        if (blank($eventId) || blank($employeeId)) {
+            return response()->json(['message' => 'Event ID and employee ID are required.'], 400);
         }
 
-        $pdf = Pdf::loadView('Training.print-certificate', ['head' => $event_info])->setPaper('letter', 'landscape');
-        return $pdf->stream('Certificate_for_training#_' . $event_id . '_EmpID#_' . $empid . '.pdf');
+        $printData = app(EmployeeDocumentPrintService::class)->getTrainingCertificatePrintData($eventId, $employeeId);
+
+        if (isset($printData['message'])) {
+            return response()->json(['message' => $printData['message']], $printData['status']);
+        }
+
+        $pdf = Pdf::loadView('Training.print-certificate', ['head' => $printData['head']])->setPaper('letter', 'landscape');
+        return $pdf->stream($printData['filename']);
     }
 }
