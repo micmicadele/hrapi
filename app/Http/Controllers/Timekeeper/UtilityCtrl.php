@@ -73,6 +73,7 @@ class UtilityCtrl extends Controller
         ];
 
         try {
+            DB::beginTransaction();
 
             app(TransactionHistoryService::class)->record($history_data);
 
@@ -81,40 +82,30 @@ class UtilityCtrl extends Controller
                 ->first();
 
             if (empty($log)) {
+                DB::rollBack();
                 return response()->json(['message' => 'No records found in dtr, please try again'], 400);
             }
 
-            $is_duplicate = $this->checkIfDuplicate((object) ['empid' => $request->EmpID, 'trdate' => $log->trdate]);
+            $pendingAdjustment = $this->findPendingTimeAdjustment($request->EmpID, $log->trdate);
 
-            if ($is_duplicate) {
-                return response()->json(['message' => 'Updating of log was cancelled, please check pending time adjustments and and try again.'], 422);
-            }
-
-            $timeAdjustment = ApprovedTimeAdjustment::create([
+            $payload = [
                 'empid' => $request->EmpID,
                 'in1' => $log->in1,
                 'out1' => $log->out1,
                 'in2' => $log->in2,
                 'out2' => $log->out2,
-                'edit1in' => $request->column == 'in1' ? $request->new_log : $log->in1,
-                'edit1out' => $request->column == 'out1' ? $request->new_log : $log->out1,
-                'edit2in' => $request->column == 'in2' ? $request->new_log : $log->in2,
-                'edit2out' => $request->column == 'out2' ? $request->new_log : $log->out2,
+                'edit1in' => $request->column == 'in1' ? $request->new_log : ($pendingAdjustment?->edit1in ?? $log->in1),
+                'edit1out' => $request->column == 'out1' ? $request->new_log : ($pendingAdjustment?->edit1out ?? $log->out1),
+                'edit2in' => $request->column == 'in2' ? $request->new_log : ($pendingAdjustment?->edit2in ?? $log->in2),
+                'edit2out' => $request->column == 'out2' ? $request->new_log : ($pendingAdjustment?->edit2out ?? $log->out2),
                 'trdate' => $log->trdate,
                 'reason' => 'Auto Encoded Time Adjustment (Logs Edited in Timekeeper by ' . $request->UserID . ') ' . date('Y-m-d h:i A'),
                 'notedby' => '',
                 'status' => 2,
-                'requestdate' => date('Y-m-d H:i:s')
-            ]);
+                'requestdate' => date('Y-m-d H:i:s'),
+            ];
 
-            //approval
-            TimeAdjustmentApproval::create([
-                'ApproverID' => 350,
-                'EmpId' => $request->EmpID,
-                'RecordNo' => $timeAdjustment->adjno,
-                'cStatus' => 'PENDING',
-                'ApprLevel' => 2,
-            ]);
+            $this->saveTimeAdjustmentRequest($payload, $request->EmpID, $log->trdate);
             // comment auto change of log //
 
             DB::commit();
@@ -133,6 +124,7 @@ class UtilityCtrl extends Controller
     public function updateMassLogs(Request $request)
     {
         try {
+            DB::beginTransaction();
 
             foreach ($request->logs as $value) {
 
@@ -154,13 +146,7 @@ class UtilityCtrl extends Controller
                     continue;
                 }
 
-                $is_duplicate = $this->checkIfDuplicate((object) ['empid' => $value['empid'], 'trdate' => $log->trdate]);
-
-                if ($is_duplicate) {
-                    continue;
-                }
-
-                $timeAdjustment = ApprovedTimeAdjustment::create([
+                $payload = [
                     'empid' => $value['empid'],
                     'in1' => $log->in1,
                     'out1' => $log->out1,
@@ -174,17 +160,10 @@ class UtilityCtrl extends Controller
                     'reason' => 'Auto Encoded Time Adjustment (Logs Edited in Timekeeper by ' . $request->UserID . ') ' . date('Y-m-d h:i A'),
                     'notedby' => '',
                     'status' => 2,
-                    'requestdate' => date('Y-m-d H:i:s')
-                ]);
+                    'requestdate' => date('Y-m-d H:i:s'),
+                ];
 
-                //approval
-                TimeAdjustmentApproval::create([
-                    'ApproverID' => 350,
-                    'EmpId' => $value['empid'],
-                    'RecordNo' => $timeAdjustment->adjno,
-                    'cStatus' => 'PENDING',
-                    'ApprLevel' => 2,
-                ]);
+                $this->saveTimeAdjustmentRequest($payload, $value['empid'], $log->trdate);
             }
 
             DB::commit();
@@ -200,22 +179,39 @@ class UtilityCtrl extends Controller
         }
     }
 
-    private function checkIfDuplicate($data)
+    private function saveTimeAdjustmentRequest(array $payload, string|int $employeeId, string $transactionDate): ApprovedTimeAdjustment
     {
-        $status = false;
+        $pendingAdjustment = $this->findPendingTimeAdjustment($employeeId, $transactionDate);
 
-        $timeAdjustment = ApprovedTimeAdjustment::select('trdate')
-            ->whereDate('trdate', '=', $data->trdate)
-            ->where('empid', '=', $data->empid)
-            ->where('is_deleted', '=', 0)
-            ->where('status', '!=', 3)
-            ->first();
+        if (!empty($pendingAdjustment)) {
+            $pendingAdjustment->update($payload);
 
-        if (!empty($timeAdjustment)) {
-            $status = true;
+            return $pendingAdjustment->fresh();
         }
 
-        return $status;
+        $timeAdjustment = ApprovedTimeAdjustment::create($payload);
+
+        TimeAdjustmentApproval::create([
+            'ApproverID' => 350,
+            'EmpId' => $employeeId,
+            'RecordNo' => $timeAdjustment->adjno,
+            'cStatus' => 'PENDING',
+            'ApprLevel' => 2,
+        ]);
+
+        return $timeAdjustment;
+    }
+
+    private function findPendingTimeAdjustment(string|int $employeeId, string $transactionDate): ?ApprovedTimeAdjustment
+    {
+        return ApprovedTimeAdjustment::where('empid', '=', $employeeId)
+            ->whereDate('trdate', '=', date('Y-m-d', strtotime($transactionDate)))
+            ->where('is_deleted', '=', 0)
+            ->whereIn('adjno', TimeAdjustmentApproval::select('RecordNo')
+                ->where('EmpId', '=', $employeeId)
+                ->where('cStatus', '=', 'PENDING'))
+            ->orderBy('adjno', 'desc')
+            ->first();
     }
 
     public function updateRemarks(Request $request)
