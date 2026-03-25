@@ -2,22 +2,12 @@
 
 namespace App\Http\Controllers\Tasks\Evaluation;
 
+use App\Services\Common\EmployeeLookupService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
-use App\Models\Employee\EmployeeInformation;
-use App\Models\Employee\EvaluatorBody;
 use App\Models\Employee\EvaluatorHead;
-use Illuminate\Http\Request;
 
 class EvalMonitoringCtrl extends Controller
 {
-    private HelpersCtrl $helper;
-
-    public function __construct()
-    {
-        $this->helper = new HelpersCtrl();
-    }
-
     public function index($year)
     {
         $data = EvaluatorHead::selectRaw(
@@ -32,7 +22,7 @@ class EvalMonitoringCtrl extends Controller
             ->get();
 
         $data->each(function ($item) {
-            $EmpDetails = $this->helper->getEmployeeDetails($item->Forwardto);
+            $EmpDetails = app(EmployeeLookupService::class)->getEmployeeDetails($item->Forwardto);
             $item->forwarded_to = $item->Forwardto == 0 ? '' : trim($EmpDetails?->Wname);
         });
 

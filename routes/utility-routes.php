@@ -101,14 +101,14 @@ Route::group(
         Route::group(
             ['prefix' => '/print'],
             function () {
-                Route::get('/generate-daily-time-record-branch/{division}/{pay_freq}/{start_period}/{end_period}/{UserID}', [DailyLogsRecordCtrl::class, 'printBranchDTR']);
                 Route::get('/generate-managers-attendance-date-range/{EmpID}/{start_period}/{end_period}', [ManagersAttendanceCtrl::class, 'printManagersAttendanceDateRange']);
-                Route::get('/generate-daily-time-record/{EmpID}/{start_period}/{end_period}/{UserID}', [DailyLogsRecordCtrl::class, 'printDTR']);
                 Route::get('/generate-final-report/{employee_id}/{start_period}/{end_period}', [UtilityCtrl::class, 'printFinalReport']);
                 Route::get('/generate-attendance/{month}/{year}/{division}/{pay_freq}', [UtilityCtrl::class, 'printSummaryOfAttendance']);
                 Route::get('/generate-managers-attendance/{EmpID}/{month}/{year}', [ManagersAttendanceCtrl::class, 'printManagersAttendance']);
                 Route::get('/generate-timekeeper/{employee_id}/{month}/{year}', [UtilityCtrl::class, 'printTimekeeper']);
                 Route::get('/generate-managers-attendance-range/{EmpID}', [ManagersAttendanceCtrl::class, 'printManagersAttendanceRange']);
+                Route::post('/generate-daily-time-record-branch', [DailyLogsRecordCtrl::class, 'printBranchDTR']);
+                Route::post('/generate-daily-time-record', [DailyLogsRecordCtrl::class, 'printDTR']);
             }
         );
     }

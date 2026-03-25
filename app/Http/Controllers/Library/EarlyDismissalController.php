@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Library;
 
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Libraries\EarlyDismissal;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TempDTRFinal;
@@ -47,12 +47,10 @@ class EarlyDismissalController extends Controller
     {
         //Validate Form Data before trying to save
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => (is_null($request?->recordno) ? 'New' : 'Updating') . ' Early Dismissal!',
             'UserID' => $request->UserID,
         ];
-
-        $helper = new HelpersCtrl();
 
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
@@ -83,7 +81,7 @@ class EarlyDismissalController extends Controller
             );
 
             DB::commit();
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
             return response()->json(['message' => 'You have successfully added a new order for early dismissal!']);
         } catch (\Exception $e) {
             // Something went wrong with the query
@@ -147,12 +145,10 @@ class EarlyDismissalController extends Controller
     {
 
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'Removal of Early Dismissal with recordno# ' . $id,
             'UserID' => $UserID,
         ];
-
-        $helper = new HelpersCtrl();
 
         DB::beginTransaction();
         try {
@@ -178,7 +174,7 @@ class EarlyDismissalController extends Controller
 
             $data->update(['removedby' => $UserID, 'status' => 2]);
             DB::commit();
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
             return response()->json(['message' => 'Early Dismissal order was removed.']);
         } catch (\Exception $ex) {
             DB::rollBack();

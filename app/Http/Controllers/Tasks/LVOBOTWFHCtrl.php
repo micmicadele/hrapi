@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Tasks;
 
+use App\Services\Common\AttendanceCalendarService;
+use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\TimekeepingAttendanceContextService;
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Timekeeper\DataFetchCtrl;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\ApprovedCRD;
 use App\Models\Libraries\ApprovedOB;
@@ -13,7 +15,6 @@ use App\Models\Libraries\ApprovedOvertime;
 use App\Models\Libraries\ApprovedWFH;
 use App\Models\Libraries\LateArrivalConsiderationApproval;
 use App\Models\Libraries\LateArrivalConsiderationHist;
-use App\Models\Libraries\LBUsers;
 use App\Models\Libraries\LeaveHist;
 use App\Models\Libraries\LogsEncoders;
 use App\Models\Libraries\OBApplications;
@@ -32,7 +33,6 @@ use App\Models\Reports\OBApproval;
 use App\Models\Reports\OTApproval;
 use App\Models\Reports\UTApproval;
 use App\Models\Reports\WFHApproval;
-use App\Models\Tasks\EmployeeEnrollment;
 use App\Models\Tasks\ELExempt;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
@@ -46,7 +46,6 @@ class LVOBOTWFHCtrl extends Controller
 
     public function getEmployees($UserID)
     {
-        $util = new HelpersCtrl();
 
         $user_details = EmployeeInformation::select('Department', 'LevelID', 'Division', 'Department')
             ->where('EmpID', $UserID)
@@ -96,7 +95,7 @@ class LVOBOTWFHCtrl extends Controller
 
             foreach ($managers as $manager) {
                 if (!empty($manager)) {
-                    $manager_details = $util->getEmployeeDetails($manager);
+                    $manager_details = app(EmployeeLookupService::class)->getEmployeeDetails($manager);
                     if (!empty($manager_details)) {
                         $employees->push((object) [
                             'EmpID' => $manager_details->EmpID,
@@ -112,10 +111,9 @@ class LVOBOTWFHCtrl extends Controller
 
     public function delete(Request $request)
     {
-        $helper = new HelpersCtrl();
 
         $history_data = (object) [
-            'program_name' => 'HRv2 LVOBOTWFH Monitoring',
+            'program_name' => 'PeopleHub LVOBOTWFH Monitoring',
             'action_type' => 'Removal of Record ' . $request->RecordNo . ' - ' . $request->type,
             'UserID' => $request?->UserID,
             'employee' => null,
@@ -253,7 +251,7 @@ class LVOBOTWFHCtrl extends Controller
                 $hist_data->update(['is_deleted' => 1]);
             }
 
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             DB::commit();
 
@@ -311,7 +309,6 @@ class LVOBOTWFHCtrl extends Controller
                 ], 400);
             }
         }
-
 
         $tables = (array) [
             'LV' => "tLBT_LvHist",
@@ -375,7 +372,6 @@ class LVOBOTWFHCtrl extends Controller
             )
             ->orderBy('DateFiled', 'asc');
 
-        // ✅ Only apply whereIn if specific employees selected
         if (!empty($employeeIds)) {
             $query->whereIn($tables[$data?->Type] . '.EmpId', $employeeIds);
         }
@@ -433,19 +429,18 @@ class LVOBOTWFHCtrl extends Controller
 
     public function getSignatories($EmpID)
     {
-        $helper = new HelpersCtrl();
 
         $signatories = array();
-        $approvers = EmployeeEnrollment::find($EmpID);
+        $approvers = app(EmployeeLookupService::class)->getEmployeeApproverDetails($EmpID);
 
         if (!empty($approvers)) {
 
             $sign_arr = (array) [
-                $approvers->Supervisor > 0 ? $helper->getEmployeeDetails($approvers->Supervisor) : '',
-                $approvers->Manager > 0 ? $helper->getEmployeeDetails($approvers->Manager) : '',
-                $approvers->Executive1 > 0 ? $helper->getEmployeeDetails($approvers->Executive1) : '',
-                $approvers->Executive2 > 0 ? $helper->getEmployeeDetails($approvers->Executive2) : '',
-                $approvers->Executive3 > 0 ? $helper->getEmployeeDetails($approvers->Executive3) : '',
+                $approvers->Supervisor > 0 ? app(EmployeeLookupService::class)->getEmployeeDetails($approvers->Supervisor) : '',
+                $approvers->Manager > 0 ? app(EmployeeLookupService::class)->getEmployeeDetails($approvers->Manager) : '',
+                $approvers->Executive1 > 0 ? app(EmployeeLookupService::class)->getEmployeeDetails($approvers->Executive1) : '',
+                $approvers->Executive2 > 0 ? app(EmployeeLookupService::class)->getEmployeeDetails($approvers->Executive2) : '',
+                $approvers->Executive3 > 0 ? app(EmployeeLookupService::class)->getEmployeeDetails($approvers->Executive3) : '',
             ];
 
             $approver_level = 1;
@@ -493,10 +488,9 @@ class LVOBOTWFHCtrl extends Controller
     public function setOBArrivalDate(Request $request)
     {
         set_time_limit(0);
-        $helper = new HelpersCtrl();
 
         $history_data = (object) [
-            'program_name' => 'HRv2 LVOBOTWFH Monitoring',
+            'program_name' => 'PeopleHub LVOBOTWFH Monitoring',
             'action_type' => 'Arrival of OB',
             'UserID' => $request?->UserID,
             'employee' => null,
@@ -557,7 +551,7 @@ class LVOBOTWFHCtrl extends Controller
                     'ArvDateEdit' => $today,
                 ]);
 
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             return response()->json(['message' => 'Arrival Date has been set.']);
         } catch (QueryException $e) {
@@ -722,10 +716,9 @@ class LVOBOTWFHCtrl extends Controller
 
     public function checkIfForDA(Request $request)
     {
-        $data_fetch = new DataFetchCtrl();
         $today = date('Y-m-d');
         $filed_date = new DateTime($today);
-        $employee = $data_fetch->getEmployeeInformation($request->EmpId)->getData();
+        $employee = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($request->EmpId);
 
         if (empty($employee)) {
             return response()->json(['message' => 'Employee not found, please try again.'], 400);
@@ -815,7 +808,6 @@ class LVOBOTWFHCtrl extends Controller
                 }
             }
 
-
             //check if vl is >= 3 days before avail date
             if ($leave_type == 'VL') {
                 $start_date = new DateTime($request->StartDate);
@@ -855,8 +847,8 @@ class LVOBOTWFHCtrl extends Controller
 
     public function checkIfDataIsValid(Request $request)
     {
-        $data_fetch = new DataFetchCtrl();
-        $employee = $data_fetch->getEmployeeInformation($request->EmpId)->getData();
+        $attendanceContext = app(TimekeepingAttendanceContextService::class);
+        $employee = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($request->EmpId);
 
         //check if dtr is not yet finalized
         $columns_to_utilize = (array) [
@@ -915,9 +907,9 @@ class LVOBOTWFHCtrl extends Controller
                 ->where('trdate', '=', date('Y-m-d', strtotime($request->Date1)))
                 ->first();
 
-            $work_suspension = $data_fetch->getWorkSuspension($request->Date1, $employee->Division);
+            $work_suspension = app(AttendanceCalendarService::class)->getWorkSuspension($request->Date1, $employee->Division);
 
-            $getRequiredLogs = $data_fetch->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0], $work_suspension);
+            $getRequiredLogs = $attendanceContext->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0], $work_suspension);
 
             if ($getRequiredLogs['is_required']) {
                 return response()->json(['message' => 'Selected scheduled rest day is not valid, this date is registered as regular working day, please check and try again'], 400);
@@ -940,9 +932,8 @@ class LVOBOTWFHCtrl extends Controller
 
     public function saveFiledApplication(Request $request)
     {
-        $helper = new HelpersCtrl();
-        $data_fetch = new DataFetchCtrl();
-        $employee = $data_fetch->getEmployeeInformation($request->EmpId)->getData();
+        $attendanceContext = app(TimekeepingAttendanceContextService::class);
+        $employee = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($request->EmpId);
 
         DB::beginTransaction('sqlsrv');
         try {
@@ -972,19 +963,7 @@ class LVOBOTWFHCtrl extends Controller
             $dateFiled = date('Y-m-d H:i:s');
 
             //get approver
-            $approver = LBUsers::select('Supervisor', 'Manager', 'Executive1', 'Executive2', 'Executive3')
-                ->where('EmpID', $request->EmpId)
-                ->first();
-
-            if (empty($approver)) {
-                $approver = (object) [
-                    'Supervisor' => 350, // Default Supervisor ID
-                    'Manager' => 0,
-                    'Executive1' => 0,
-                    'Executive2' => 0,
-                    'Executive3' => 0,
-                ];
-            }
+            $approver = app(EmployeeLookupService::class)->getEmployeeApproverDetails($request->EmpId);
 
             $histModel = $tables['hist'][$request->type];
             $approvalModel = $tables['approval'][$request->type];
@@ -1008,9 +987,9 @@ class LVOBOTWFHCtrl extends Controller
                     ->where('trdate', '=', date('Y-m-d', strtotime($request->Date1)))
                     ->first();
 
-                $work_suspension = $data_fetch->getWorkSuspension($request->Date1, $employee->Division);
+                $work_suspension = app(AttendanceCalendarService::class)->getWorkSuspension($request->Date1, $employee->Division);
 
-                $getRequiredLogs = $data_fetch->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0], $work_suspension);
+                $getRequiredLogs = $attendanceContext->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0], $work_suspension);
 
                 $request['TimeId1'] = $getRequiredLogs['schedule']->timeid;
 
@@ -1078,13 +1057,13 @@ class LVOBOTWFHCtrl extends Controller
             $approvalModel::create($apprData);
 
             $history_data = (object) [
-                'program_name' => 'HRv2 LVOBOTWFH Monitoring',
+                'program_name' => 'PeopleHub LVOBOTWFH Monitoring',
                 'action_type' => 'Filed application for ' . $request->type . ' record # ' . $application->RecordNo,
                 'UserID' => $request?->UserID,
                 'employee' => $EmpID,
             ];
 
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             DB::commit('sqlsrv');
             return response()->json(['message' => 'Filed application has been saved successfully.', 'RecordNo' => $application->RecordNo], 200);
@@ -1159,7 +1138,6 @@ class LVOBOTWFHCtrl extends Controller
 
     public function printOBForm($recordNo, $UserID)
     {
-        $helper = new HelpersCtrl();
 
         $ob_data = OBApplications::find($recordNo);
 
@@ -1182,19 +1160,19 @@ class LVOBOTWFHCtrl extends Controller
         }
 
         $history_data = (object) [
-            'program_name' => 'HRv2 LVOBOTWFH Monitoring',
+            'program_name' => 'PeopleHub LVOBOTWFH Monitoring',
             'action_type' => 'Print OB Form with record #' . $recordNo,
             'UserID' => $UserID,
             'employee' => $ob_data->EmpId,
         ];
 
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
 
         try {
             $signatories = (array) [
-                'prepared_by' => $helper->getEmployeeDetails($UserID),
-                'noted_by' => $helper->getEmployeeDetails($ob_data->Notedby),
-                'approved_by' => $helper->getEmployeeDetails($ob_data->Approvedby),
+                'prepared_by' => app(EmployeeLookupService::class)->getEmployeeDetails($UserID),
+                'noted_by' => app(EmployeeLookupService::class)->getEmployeeDetails($ob_data->Notedby),
+                'approved_by' => app(EmployeeLookupService::class)->getEmployeeDetails($ob_data->Approvedby),
             ];
 
             $pdf = Pdf::loadView('Reports.LVOBOTWFH.print-obt', ['employee_details' => $employee_details, 'details' => $ob_data, 'signatories' => $signatories])->setPaper('letter', 'portrait');
@@ -1269,17 +1247,7 @@ class LVOBOTWFHCtrl extends Controller
         try {
             foreach ($request->Data as $value) {
 
-                $approver_details = EmployeeEnrollment::select('Supervisor', 'Manager', 'Executive1', 'Executive2', 'Executive3')
-                    ->where('EmpId', '=', $value['EmpId'])
-                    ->first();
-
-                $next_approver = (array) [
-                    $approver_details->Supervisor => $approver_details->Manager != 0 ? $approver_details->Manager : null,
-                    $approver_details->Manager => $approver_details->Executive1 != 0 ?  $approver_details->Executive1 : null,
-                    $approver_details->Executive1 => $approver_details->Executive2 != 0 ? $approver_details->Executive2 : null,
-                    $approver_details->Executive2 => $approver_details->Executive3 != 0 ? $approver_details->Executive3 : null,
-                    $approver_details->Executive3 => null,
-                ];
+                $next_approver = app(EmployeeLookupService::class)->getNextApproverMap($value['EmpId']);
 
                 $id = $value['RecordNo'];
 

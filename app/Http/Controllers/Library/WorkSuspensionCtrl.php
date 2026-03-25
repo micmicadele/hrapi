@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Library;
 
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Libraries\WorkSuspension;
 use App\Models\PayrollExtraction\DTRFinal;
 use Illuminate\Database\QueryException;
@@ -51,14 +51,12 @@ class WorkSuspensionCtrl extends Controller
     {
         //Validate Form Data before trying to save
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => (is_null($request?->recordno) ? 'New' : 'Updating') . ' Work Suspension!',
             'UserID' => $request->UserID,
         ];
 
-        $helper = new HelpersCtrl();
-
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
         if ($validator->fails()) {
@@ -132,14 +130,12 @@ class WorkSuspensionCtrl extends Controller
     {
 
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'Removal of Work Suspension with recordno# ' . $id,
             'UserID' => $UserID,
         ];
 
-        $helper = new HelpersCtrl();
-
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
 
         try {
             $data = WorkSuspension::find($id);

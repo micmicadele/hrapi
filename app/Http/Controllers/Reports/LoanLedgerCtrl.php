@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Reports;
 
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\LoanSubType;
 use App\Models\Libraries\LoanType;
@@ -61,7 +61,6 @@ class LoanLedgerCtrl extends Controller
             ->where('EmpID', '=', $employee_id)
             ->orderBy('LDate', 'desc')
             ->get();
-
 
         return response()->json($loans);
     }
@@ -127,7 +126,6 @@ class LoanLedgerCtrl extends Controller
     public function store(Request $request)
     {
 
-
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
         if ($validator->fails()) {
@@ -154,15 +152,14 @@ class LoanLedgerCtrl extends Controller
             );
 
             //add loan hist
-            $helper = new HelpersCtrl();
 
             $history_data = (object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'NEW Loan with ID # ' . $loan->LoanID,
                 'UserID' => $request->UserID,
             ];
 
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             DB::commit();
             return response()->json(['message' => 'New Loan with ID# ' . $loan->LoanID . ' has been created!']);
@@ -191,7 +188,6 @@ class LoanLedgerCtrl extends Controller
 
     public function update(Request $request, $loan_id)
     {
-
 
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
@@ -225,15 +221,14 @@ class LoanLedgerCtrl extends Controller
             );
 
             //add loan hist
-            $helper = new HelpersCtrl();
 
             $history_data = (object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'Updated Loan with ID # ' . $loan_id,
                 'UserID' => $request->UserID,
             ];
 
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
             DB::commit();
             return response()->json(['message' => 'Updated Loan with ID# ' . $loan_id . ' has been created!']);
         } catch (QueryException $e) {
@@ -336,7 +331,6 @@ class LoanLedgerCtrl extends Controller
             ->where('SubID', $sub_id)
             ->orderBy('Ordinal')
             ->first();
-
 
         $loan_type_main = strtoupper(trim($loan_type->LoanType));
         $sub_type_main = strtoupper(trim($sub_type->SubType));

@@ -189,7 +189,7 @@
                 <tr style="border-top: solid 1px #A7A7A7;">
                     <td style='text-align: left; width: 90%; font-size:9px;'><b>Run date:<?php
                     echo date('j-F Y h:i a'); ?> |
-                            HRv2
+                            PeopleHub
                             |
                             JOB DESCRIPTION FOR {{ $head->Positn }}</b></td>
                     <td style='text-align: right; width: 10%; font-size:9px;'><strong class="page-number"></strong>

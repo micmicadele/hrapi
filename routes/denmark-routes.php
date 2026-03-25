@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Dashboard\AnalyticsCtrl;
 use App\Http\Controllers\Employee\CertificatesCtrl;
+use App\Http\Controllers\Employee\NonReportingCtrl;
 use App\Http\Controllers\Library\ContractualsCtrl;
 use App\Http\Controllers\Employee\COECtrl;
 use App\Http\Controllers\Employee\DisciplinaryActionCtrl;
@@ -69,6 +70,9 @@ use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Http\Controllers\Library\EarlyDismissalController;
 use App\Http\Controllers\Payroll\ProRateComputationCtrl;
 use App\Http\Controllers\Reports\HealthDeclarationCtrl;
+use App\Http\Controllers\Reports\PayrollAdjustmentsCtrl;
+use App\Http\Controllers\Reports\TimeAdjustmentReportCtrl;
+use App\Http\Controllers\Reports\TimeAdjustmentsCtrl;
 use App\Http\Controllers\Tasks\ELExemptController;
 use Illuminate\Support\Facades\Route;
 
@@ -84,8 +88,9 @@ Route::group(
         Route::group(
             ['prefix' => '/dashboard'],
             function () {
-                Route::get('/{year}', [AnalyticsCtrl::class, 'fetchHRAnalytics']);
                 Route::get('/retention/{year}', [AnalyticsCtrl::class, 'fetchRetentionRate']);
+                Route::get('/{year}', [AnalyticsCtrl::class, 'fetchHRAnalytics']);
+                Route::post('/fetch-ee-info', [AnalyticsCtrl::class, 'fetchEEInformation']);
             }
         );
     }
@@ -202,10 +207,10 @@ Route::group(
     function () {
         Route::get('/{year}', [ExitInterviewCtrl::class, 'index']);
         Route::get('/tagInterviewAsFinished/{headid}/{empid}', [ExitInterviewCtrl::class, 'tagInterviewAsFinished']);
-        Route::get('/print-summary-report/{start_date}/{end_date}', [ExitInterviewCtrl::class, 'getSummaryReportOfReasons']);
         Route::get('/show/{headid}/{empid}', [ExitInterviewCtrl::class, 'show']);
-        Route::get('/print/{headid}/{empid}', [ExitInterviewCtrl::class, 'print']);
-        Route::get('/print-blank/{language}/{empid}', [ExitInterviewCtrl::class, 'printBlank']);
+        Route::post('/print-summary-report', [ExitInterviewCtrl::class, 'getSummaryReportOfReasons']);
+        Route::post('/print-blank', [ExitInterviewCtrl::class, 'printBlank']);
+        Route::post('/print', [ExitInterviewCtrl::class, 'print']);
         Route::patch('/update/{headid}', [ExitInterviewCtrl::class, 'update']);
         Route::patch('/setInterview/{headid}', [ExitInterviewCtrl::class, 'setInterview']);
     }
@@ -241,8 +246,10 @@ Route::group(
         Route::get('/show-da/{id}', [DisciplinaryActionCtrl::class, 'show']);
         Route::get('/fetch/{EmpID}', [DisciplinaryActionCtrl::class, 'getEmployeeViolations']);
         Route::get('/{year}', [DisciplinaryActionCtrl::class, 'index']);
+        Route::post('/extract-filings', [DisciplinaryActionCtrl::class, 'getFiledApplications']);
         Route::post('/save-da', [DisciplinaryActionCtrl::class, 'store']);
         Route::post('/extract', [DisciplinaryActionCtrl::class, 'extractForDA']);
+        Route::post('/print', [DisciplinaryActionCtrl::class, 'printForDA']);
         Route::patch('/update/{id}', [DisciplinaryActionCtrl::class, 'update']);
     }
 );
@@ -277,6 +284,7 @@ Route::group(
         Route::get('/get-employee-schedules/{UserID}/{year}', [ScheduledLeaveCtrl::class, 'getLeaveSchedules']);
         Route::get('/get-employee-details/{EmpID}/{year}', [ScheduledLeaveCtrl::class, 'getEmployeeDetails']);
         Route::get('/print/{EmpID}/{year}', [ScheduledLeaveCtrl::class, 'printScheduledLeave']);
+        Route::post('/print', [ScheduledLeaveCtrl::class, 'printScheduledLeavePost']);
         Route::get('/get-dashboard/{EmpID}/{year}', [ScheduledLeaveCtrl::class, 'index']);
         Route::get('/show-details/{id}', [ScheduledLeaveCtrl::class, 'show']);
         Route::get('/for-approval/{EmpID}', [ScheduledLeaveCtrl::class, 'forApproval']);
@@ -301,6 +309,13 @@ Route::group(
     }
 );
 
+//non reporting
+Route::group(
+    ['prefix' => 'employee/non-reporting'],
+    function () {
+        Route::post('/dashboard', [NonReportingCtrl::class, 'getNonReporting']);
+    }
+);
 
 // Leave ledger
 Route::group(
@@ -375,6 +390,25 @@ Route::group(
     ['prefix' => 'reports/health-declaration'],
     function () {
         Route::post('/extract', [HealthDeclarationCtrl::class, 'fetchData']);
+        Route::post('/print', [HealthDeclarationCtrl::class, 'printHealthDeclaration']);
+    }
+);
+
+Route::group(
+    ['prefix' => 'reports/payroll-adjustment'],
+    function () {
+        Route::post('/extract', [PayrollAdjustmentsCtrl::class, 'extractData']);
+    }
+);
+
+Route::group(
+    ['prefix' => 'reports/time-adjustment'],
+    function () {
+        Route::post('fetch-logs', [TimeAdjustmentsCtrl::class, 'fetchLogs']);
+        Route::post('/extract', [TimeAdjustmentReportCtrl::class, 'extractData']);
+        Route::post('/delete', [TimeAdjustmentsCtrl::class, 'removeFiledApplication']);
+        Route::post('/print', [TimeAdjustmentReportCtrl::class, 'printTimeAdjustment']);
+        Route::post('/save', [TimeAdjustmentsCtrl::class, 'saveTimeAdjustment']);
     }
 );
 
@@ -442,6 +476,7 @@ Route::group(
     ['prefix' => 'tasks/staff-scheduling'],
     function () {
         Route::get('/print-schedule/{id}/{UserID}', [StaffSchedulingCtrl::class, 'printSchedule']);
+        Route::post('/print-schedule', [StaffSchedulingCtrl::class, 'printSchedulePost']);
         Route::get('/branches/{UserID}/{is_hr}', [StaffSchedulingCtrl::class, 'getBranchAccess']);
         Route::get('/get-all/{UserID}/{is_hr}', [StaffSchedulingCtrl::class, 'index']);
         Route::get('/for-approval/{empid}', [StaffSchedulingCtrl::class, 'forApproval']);
@@ -449,6 +484,7 @@ Route::group(
         Route::get('/view/{id}', [StaffSchedulingCtrl::class, 'show']);
         Route::post('/generate-schedule', [StaffSchedulingCtrl::class, 'generateSchedule']);
         Route::post('/branch/employees', [LibraryCtrl::class, 'getEmployeesByBranch']);
+        Route::post('/delete', [StaffSchedulingCtrl::class, 'delete']);
         Route::post('/save', [StaffSchedulingCtrl::class, 'store']);
         Route::patch('/update/{id}', [StaffSchedulingCtrl::class, 'update']);
         Route::patch('/approve', [StaffSchedulingCtrl::class, 'approveSchedule']);
@@ -503,10 +539,10 @@ Route::group(
 Route::group(
     ['prefix' => 'tasks/acknowledgement-letter'],
     function () {
-        Route::get('/print/{empid}/{interview_status}/{interview_date}/{meeting_id}/{meeting_passcode}/{language}/{notice}/{resignation_date}/{UserID}', [AcknowledgementLetterCtrl::class, 'printAL']);
         Route::get('/employees/resigned', [AcknowledgementLetterCtrl::class, 'getResignedEmployees']);
-        Route::get('/generate-clearance-forms/{empid}', [AcknowledgementLetterCtrl::class, 'printClearanceForms']);
-        Route::get('/generate-summary-of-accountability-forms/{empid}/{type}', [AcknowledgementLetterCtrl::class, 'printAccountabilityForms']);
+        Route::post('/generate-summary-of-accountability-forms', [AcknowledgementLetterCtrl::class, 'printAccountabilityForms']);
+        Route::post('/generate-clearance-forms', [AcknowledgementLetterCtrl::class, 'printClearanceForms']);
+        Route::post('/print', [AcknowledgementLetterCtrl::class, 'printAL']);
     }
 );
 
@@ -704,7 +740,7 @@ Route::group(
         Route::get('/get-adjustment-details/{adjid}', [PayrollAdjustmentCtrl::class, 'showAdjustmentRequest']);
         Route::post('/upload-adjustments', [PayrollAdjustmentCtrl::class, 'uploadAdjustments']);
         Route::post('/save-request', [PayrollAdjustmentCtrl::class, 'saveAdjustmentRequest']);
-        Route::patch('/update-request', [PayrollAdjustmentCtrl::class, 'editAdjustmentRequest']);
+        Route::patch('/update-request/{adjid}', [PayrollAdjustmentCtrl::class, 'editAdjustmentRequest']);
         Route::delete('/delete-request/{adjid}/{UserID}', [PayrollAdjustmentCtrl::class, 'deleteAdjustment']);
     }
 );
@@ -808,6 +844,7 @@ Route::group(
     ['prefix' => 'libraries/contractuals'],
     function () {
         Route::resource('', ContractualsCtrl::class);
+        Route::post('/extract-logs', [ContractualsCtrl::class, 'fetchLogs']);
         Route::patch('/change-status/{id}', [ContractualsCtrl::class, 'tagAsInactive']);
     }
 );
@@ -841,8 +878,9 @@ Route::group(
         Route::get('', [TimeSchedCtrl::class, 'index']);
         Route::post('', [TimeSchedCtrl::class, 'store']);
         Route::get('/{id}', [TimeSchedCtrl::class, 'show']);
-        Route::patch('/{id}', [TimeSchedCtrl::class, 'update']);
+        Route::patch('/format-time-sched-names', [TimeSchedCtrl::class, 'timeScheduleDescriptionFormatter']);
         Route::patch('/change-status/{id}', [TimeSchedCtrl::class, 'changeStatus']);
+        Route::patch('/{id}', [TimeSchedCtrl::class, 'update']);
     }
 );
 

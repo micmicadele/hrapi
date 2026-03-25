@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers\Payroll;
 
+use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\Holiday;
 use App\Models\Libraries\LeaveHist;
@@ -61,14 +62,12 @@ class AttendanceSummaryCtrl extends Controller
         }
 
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'Finalization of ' . $request->pay_freq . ' - ' . $request->division . ' on pay period - month of ' . $pay_month_name . ' on year ' . $request->pay_year,
             'UserID' => $request?->UserID ? $request->UserID : '',
         ];
 
-        $helper = new HelpersCtrl();
-
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
 
         $details = (object) [
             'pmonth' => $pay_month_name,
@@ -107,14 +106,12 @@ class AttendanceSummaryCtrl extends Controller
         }
 
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'ATTENDANCE EXTRACTION of ' . $request->pay_freq . ' - ' . $request->division,
             'UserID' => $request->UserID,
         ];
 
-        $helper = new HelpersCtrl();
-
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
 
         DB::beginTransaction();
         //if dtr final has entries then loop through each individual employee
@@ -141,6 +138,7 @@ class AttendanceSummaryCtrl extends Controller
                 DB::raw("SUM(pl) as sum_pl"),
                 DB::raw("SUM(ml) as sum_ml"),
                 DB::raw("SUM(wfh) as sum_wfh"),
+                DB::raw("SUM(mcl) as sum_mcl"),
             )
                 ->where('empid', '=', $employee_id)
                 ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
@@ -315,6 +313,7 @@ class AttendanceSummaryCtrl extends Controller
             $absent = (float) $dtr->absent;
             $ot_code = (int) $dtr->otcode;
             $ob = (float) $dtr->ob;
+            $ot = (float) $dtr->ot;
             $wfh = (float) $dtr->wfh;
             $sus = (float) $dtr->sus;
 
@@ -360,6 +359,15 @@ class AttendanceSummaryCtrl extends Controller
                     $total_rest_days++;
                 }
 
+                //if semi and is rd/holiday deduct ob to prevent overpayment
+                //remove ob if restday or holiday on ot semi monthly
+                if ($rest_days == $today || $is_holiday == 1) {
+                    if (trim($employee_details->pay_freq) == 'Semi-Monthly' && $ot > 0 && $ob > 0) {
+                        $ob = 0;
+                    }
+                }
+                //
+
                 //HOLIDAY WORK
                 //if inside holiday, deduct ob,wfh,rd,sus count
                 if ($is_holiday >= 1 && $sus <= 0) {
@@ -373,6 +381,7 @@ class AttendanceSummaryCtrl extends Controller
                     }
 
                     if ($rest_days == $today) {
+
                         $total_rest_days -= 1;
                     }
 
@@ -435,7 +444,7 @@ class AttendanceSummaryCtrl extends Controller
         // }
 
         $discreps = $sum_val->sum_absent + $total_ob + $sum_val->sum_sus + $total_rest_days +
-            $sum_val->sum_vl + $sum_val->sum_el + $sum_val->sum_sl + $sum_val->sum_bl + $total_wfh + $sum_val->sum_ml +
+            $sum_val->sum_vl + $sum_val->sum_el + $sum_val->sum_sl + $sum_val->sum_bl + $total_wfh + $sum_val->sum_ml + $sum_val->sum_mcl +
             $sum_val->sum_pl + $special_holiday + $legal_holiday + $ot_rendered['legal_ot'] + $ot_rendered['special_ot'] +
             $ot_rendered['rd_ot'] + $less_8_discreps;
 
@@ -466,6 +475,7 @@ class AttendanceSummaryCtrl extends Controller
             'sick_leave' => $sum_val->sum_sl,
             'paternity_leave' => $sum_val->sum_pl,
             'maternity_leave' => $sum_val->sum_ml,
+            'magna_carta_leave' => $sum_val->sum_mcl,
             'bereavement_leave' => $sum_val->sum_bl,
             'unrendered_SH' => $special_holiday,
             'rendered_SH' => $ot_rendered['special_ot'],
@@ -511,21 +521,19 @@ class AttendanceSummaryCtrl extends Controller
     //     );
 
     //     $history_data = (object) [
-    //         'program_name' => 'HRv2',
+    //         'program_name' => 'PeopleHub',
     //         'action_type' => 'Adjustment Request Entry from Attendance Summary with ADJ#:' . $adjustment->adjid,
     //         'UserID' => $UserID,
     //     ];
 
-    //     $helper = new HelpersCtrl();
-
-    //     $helper->saveTransactionHistory($history_data);
+    //     app(TransactionHistoryService::class)->record($history_data);
     // }
 
     public function checkIfNewHire($date_period, $empid, $employee_payfreq)
     {
         $is_true = false;
 
-        $start_period = date('Y-m-15', strtotime($date_period->start_period));
+        $start_period = date('Y-m-01', strtotime($date_period->start_period));
         $end_period = date('Y-m-t', strtotime($date_period->start_period));
 
         $check_if_new_hire = tEmployee::whereBetween(DB::raw('CAST(dHired as date)'), [$start_period, $end_period])
@@ -597,7 +605,6 @@ class AttendanceSummaryCtrl extends Controller
 
             array_push($merged_attendance_and_ot, ['attendance' => $ot] + ['ot' => $ot_details]);
         }
-
 
         return $merged_attendance_and_ot;
     }
@@ -725,14 +732,12 @@ class AttendanceSummaryCtrl extends Controller
     public function getAbsencesReport($month, $year, $UserID)
     {
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'EXTRACTED SUMMARY OF ABSENCES',
             'UserID' => $UserID,
         ];
 
-        $helper = new HelpersCtrl();
-
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
 
         $data = AttendanceSummary::select(
             DB::raw("RTRIM(tSummOfAttendance.Division) as Division"),
@@ -758,14 +763,12 @@ class AttendanceSummaryCtrl extends Controller
         $date_periods = $this->dateRangeHandler($month <= 1 ? $year - 1 : $year, $month <= 1 ? 12 : $month - 1);
 
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'EXTRACTED TOTAL MONTHLY AVG NO. OF EMPLOYEES ' . $pay_month_name . ' - ' . $year,
             'UserID' => $UserID,
         ];
 
-        $helper = new HelpersCtrl();
-
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
 
         $total = $this->getTMANE($pay_month_name, $year);
 
@@ -860,6 +863,16 @@ class AttendanceSummaryCtrl extends Controller
                     'branch' => [],
                 ]
             ],
+            'MAGNA CARTA LEAVE' => (array) [
+                'categ' => (array) [
+                    'ee_count' => 'Number of employees who availed',
+                    'total' => 'Number of man-days availed'
+                ],
+                'details' => (array) [
+                    'ho' => [],
+                    'branch' => [],
+                ]
+            ],
             'PERFECT ATTENDANCE' => (array) [
                 'categ' => (array) [
                     'ee_count' => 'Number of employees',
@@ -892,8 +905,8 @@ class AttendanceSummaryCtrl extends Controller
         }
 
         $signatories = (object) [
-            'prepared' => $helper->getEmployeeDetails($UserID),
-            'noted' => $helper->getEmployeeDetails(350),
+            'prepared' => app(EmployeeLookupService::class)->getEmployeeDetails($UserID),
+            'noted' => app(EmployeeLookupService::class)->getEmployeeDetails(350),
         ];
 
         $pdf = Pdf::loadView('TimeKeeper.print_tmane_report', ['tmane' => $total, 'all' => $report_details, 'date_period' => $date_periods, 'signatories' => $signatories])->setPaper('letter', 'portrait');
@@ -916,6 +929,7 @@ class AttendanceSummaryCtrl extends Controller
             'VACATION LEAVE' => (object) ['query' => ' AND (DtrFinal.vl > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(vl) as freq, SUM(vl) as total'],
             'MATERNITY LEAVE' => (object) ['query' => ' AND (DtrFinal.ml > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(ml) as freq, SUM(ml) as total'],
             'PATERNITY LEAVE' => (object) ['query' => ' AND (DtrFinal.pl > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(pl) as freq, SUM(pl) as total'],
+            'MAGNA CARTA LEAVE' => (object) ['query' => ' AND (DtrFinal.mcl > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(mcl) as freq, SUM(mcl) as total'],
             'BEREAVEMENT LEAVE' => (object) ['query' => ' AND (DtrFinal.bl > 0)', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(bl) as freq, SUM(bl) as total'],
             'OVERTIME' => (object) ['query' => 'AND DtrFinal.ot > 0', 'select' => 'COUNT(DISTINCT(empid)) as ee_count, COUNT(ot) as freq, FLOOR(SUM(ot) / 60) as total'],
         ];
@@ -929,6 +943,7 @@ class AttendanceSummaryCtrl extends Controller
                     COALESCE(DTRFinal.el, 0) as el,
                     COALESCE(DTRFinal.vl, 0) as vl,
                     COALESCE(DTRFinal.pl, 0) as pl,
+                    COALESCE(DTRFinal.mcl, 0) as mcl,
                     COALESCE(DTRFinal.ml, 0) as ml,
                     COALESCE(DTRFinal.bl, 0) as bl,
                     COALESCE(DTRFinal.ot, 0) as ot';
@@ -945,7 +960,6 @@ class AttendanceSummaryCtrl extends Controller
                  " . $queries[$type]->query . "
                 ) as unique_entries"));
 
-
         $query->selectRaw(
             $queries[$type]->select
         );
@@ -953,7 +967,6 @@ class AttendanceSummaryCtrl extends Controller
         $data = $query->setBindings([$date_periods->start_period, $date_periods->end_period])
             ->where('Division', $key == 'ho' ? '=' : '!=', 'Eternal Gardens - Head Office')
             ->first();
-
 
         return $data;
     }
@@ -1004,7 +1017,7 @@ class AttendanceSummaryCtrl extends Controller
             $with_leave = LeaveHist::select('EmpID')
                 ->where('EmpID', '=', $ee->EmpID)
                 ->where('FinalStatus', '=', 1)
-                ->whereIn('LeaveType', ['SL', 'EL', 'ML', 'PL', 'BL'])
+                ->whereIn('LeaveType', ['SL', 'EL', 'ML', 'PL', 'BL', 'MCL'])
                 ->whereBetween('StartDate', [$date_periods->start_period, $date_periods->end_period])
                 ->first();
 
@@ -1163,14 +1176,12 @@ class AttendanceSummaryCtrl extends Controller
         }
 
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'Request for re-finalization of ' . $request->division . ' division(s) on pay period - month of ' . $pay_month_name . ' on year ' . $request->pay_year,
             'UserID' => $request?->UserID ? $request->UserID : '',
         ];
 
-        $helper = new HelpersCtrl();
-
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
 
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
@@ -1213,7 +1224,6 @@ class AttendanceSummaryCtrl extends Controller
     {
         try {
             foreach ($request->Data as $value) {
-
 
                 $request->validate([
                     'Data' => 'required',

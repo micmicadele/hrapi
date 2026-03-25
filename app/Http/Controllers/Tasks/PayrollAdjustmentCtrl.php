@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers\Tasks;
 
+use App\Services\Common\ExcelImportService;
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\AdjustmentLibrary;
 use App\Models\Libraries\OVType;
@@ -101,7 +102,7 @@ class PayrollAdjustmentCtrl extends Controller
                 $data->minute_rate = round((($data->daily_rate) / 8) / 60, 2);
             } else {
                 $data->daily_rate = $data->BSAmt;
-                $data->minute_rate = round(($data->daily_rate) / 8, 2);
+                $data->minute_rate = round(($data->daily_rate) / 8 / 60, 2);
             }
         } else {
             $data->BSAmt = 0;
@@ -164,8 +165,16 @@ class PayrollAdjustmentCtrl extends Controller
             return response()->json(['message' => 'Payroll Adjustment request was already filed, please check and try again!']);
         }
 
-        if (($request->min > 1 && $request->min < 60 && !is_null($request->otno)) || ($request->day > 0.1 && ($request->datefmt_get_timetype < 0.5 || $request->day > 1))) {
-            return response()->json(['message' => 'Invalid min/day, please check and try again!']);
+        if (($request->min > 1 && $request->min < 60 && !is_null($request->otno)) && $request->type == 'min') {
+            return response()->json(['message' => 'Invalid minutes, please check and try again!'], 400);
+        }
+
+        if ($request->day < 0.5 && $request->type == 'day') {
+            return response()->json(['message' => 'Invalid no. of days, please check and try again!'], 400);
+        }
+
+        if ($request->amt == 0) {
+            return response()->json(['message' => 'Invalid amount, please check and try again!'], 400);
         }
 
         try {
@@ -196,14 +205,12 @@ class PayrollAdjustmentCtrl extends Controller
             );
 
             $history_data = (object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'Adjustment Request Entry with ADJ#:' . $adjustment->adjid,
                 'UserID' => $request->UserID,
             ];
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             DB::commit();
 
@@ -267,14 +274,12 @@ class PayrollAdjustmentCtrl extends Controller
             );
 
             $history_data = (object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'Adjustment Request Editing with ADJ#:' . $adjid,
                 'UserID' => $request->UserID,
             ];
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             DB::commit();
 
@@ -295,7 +300,7 @@ class PayrollAdjustmentCtrl extends Controller
 
             $payroll = PayMaster::select('empid')
                 ->where('pmonth', '=', $data->month)
-                ->where('year', '=', $data->year)
+                ->where('pyear', '=', $data->year)
                 ->first();
 
             if (!empty($payroll)) {
@@ -337,14 +342,12 @@ class PayrollAdjustmentCtrl extends Controller
 
         try {
             $history_data = (object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'Adjustment Request Deletion with ADJ#:' . $adjid,
                 'UserID' => $UserID,
             ];
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             //remove
             AdjustmentRequest::where('adjid', '=', $adjid)
@@ -360,7 +363,6 @@ class PayrollAdjustmentCtrl extends Controller
 
     public function uploadAdjustments(Request $request)
     {
-        $helper = new HelpersCtrl();
 
         $validator = Validator::make($request->all(), [
             'file' => 'required|mimes:xlsx,xls,csv',
@@ -371,7 +373,7 @@ class PayrollAdjustmentCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $data_from_excel = $helper->extractExcel($request)->getData();
+        $data_from_excel = app(ExcelImportService::class)->extractRowsFromRequest($request);
 
         $requiredHeaders = [
             'empid',

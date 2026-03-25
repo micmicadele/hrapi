@@ -134,25 +134,30 @@
                             bgcolor='E3E3E3'>
                             <b>WFH</b>
                         </td>
-                        <td rowspan="2" width="10mm"
+                        <td rowspan="2" width="8mm"
                             style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                             bgcolor='E3E3E3'>
                             <b>VL</b>
                         </td>
-                        <td rowspan="2" width="10mm"
+                        <td rowspan="2" width="8mm"
                             style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                             bgcolor='E3E3E3'>
                             <b>SL</b>
                         </td>
-                        <td rowspan="2" width="10mm"
+                        <td rowspan="2" width="8mm"
                             style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                             bgcolor='E3E3E3'>
                             <b>PML</b>
                         </td>
-                        <td rowspan="2" width="10mm"
+                        <td rowspan="2" width="8mm"
                             style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                             bgcolor='E3E3E3'>
                             <b>BL</b>
+                        </td>
+                        <td rowspan="2" width="8mm"
+                            style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                            bgcolor='E3E3E3'>
+                            <b>MCL</b>
                         </td>
                         <td colspan="2" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                             align='center' bgcolor='E3E3E3'>
@@ -256,21 +261,25 @@
                         <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
                             {{ $row['attendance']['work_from_home'] == intval($row['attendance']['work_from_home']) ? intval($row['attendance']['work_from_home']) : $row['attendance']['work_from_home'] }}
                         </td>
-                        <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                        <td width="8mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
                             {{ $row['attendance']['vacation_leave'] + $row['attendance']['emergency_leave'] ==
                             intval($row['attendance']['vacation_leave'] + $row['attendance']['emergency_leave'])
                                 ? intval($row['attendance']['vacation_leave'] + $row['attendance']['emergency_leave'])
                                 : number_format($row['attendance']['vacation_leave'] + $row['attendance']['emergency_leave'], 1) }}
 
                         </td>
-                        <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                        <td width="8mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
                             {{ $row['attendance']['sick_leave'] == intval($row['attendance']['sick_leave']) ? intval($row['attendance']['sick_leave']) : $row['attendance']['sick_leave'] }}
                         </td>
-                        <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                        <td width="8mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
                             {{ $row['attendance']['paternity_leave'] == intval($row['attendance']['paternity_leave']) ? intval($row['attendance']['paternity_leave']) : $row['attendance']['paternity_leave'] }}
                         </td>
-                        <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                        <td width="8mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
                             {{ $row['attendance']['bereavement_leave'] == intval($row['attendance']['bereavement_leave']) ? intval($row['attendance']['bereavement_leave']) : $row['attendance']['bereavement_leave'] }}
+                        </td>
+
+                        <td width="8mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {{ $row['attendance']['magna_carta_leave'] == intval($row['attendance']['magna_carta_leave']) ? intval($row['attendance']['magna_carta_leave']) : $row['attendance']['magna_carta_leave'] }}
                         </td>
                         <td width="16mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
                             {{ $row['attendance']['unrendered_SH'] == intval($row['attendance']['unrendered_SH']) ? intval($row['attendance']['unrendered_SH']) : $row['attendance']['unrendered_SH'] }}
@@ -399,25 +408,30 @@
                         bgcolor='E3E3E3'>
                         <b>WFH</b>
                     </td>
-                    <td rowspan="2" width="10mm"
+                    <td rowspan="2" width="8mm"
                         style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                         bgcolor='E3E3E3'>
                         <b>VL</b>
                     </td>
-                    <td rowspan="2" width="10mm"
+                    <td rowspan="2" width="8mm"
                         style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                         bgcolor='E3E3E3'>
                         <b>SL</b>
                     </td>
-                    <td rowspan="2" width="10mm"
+                    <td rowspan="2" width="8mm"
                         style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                         bgcolor='E3E3E3'>
                         <b>PML</b>
                     </td>
-                    <td rowspan="2" width="10mm"
+                    <td rowspan="2" width="8mm"
                         style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                         bgcolor='E3E3E3'>
                         <b>BL</b>
+                    </td>
+                    <td rowspan="2" width="8mm"
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                        bgcolor='E3E3E3'>
+                        <b>MCL</b>
                     </td>
                     <td colspan="2" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                         align='center' bgcolor='E3E3E3'>

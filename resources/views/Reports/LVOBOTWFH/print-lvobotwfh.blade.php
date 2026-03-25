@@ -178,7 +178,7 @@
         <footer>
             <table class='page_footer' style='width: 100%; font-size:15px; '>
                 <tr style="border-top: solid 1px #A7A7A7;">
-                    <td style='text-align: left; width: 50%; font-size:9px;'><b>HRv2 | Run date:<?php echo date('j-F Y h:i a'); ?>
+                    <td style='text-align: left; width: 50%; font-size:9px;'><b>PeopleHub | Run date:<?php echo date('j-F Y h:i a'); ?>
                             |
                             LVOBOTWFH Report | {{ $header->start_date }} - {{ $header->end_date }}</b></td>
                     <td colspan="2" style='text-align: right; width: 50%; font-size:9px;'><strong
@@ -239,7 +239,7 @@
             <footer>
                 <table class='page_footer' style='width: 100%; font-size:15px; '>
                     <tr style="border-top: solid 1px #A7A7A7;">
-                        <td style='text-align: left; width: 50%; font-size:9px;'><b>HRv2 | Run date:<?php echo date('j-F Y h:i a'); ?>
+                        <td style='text-align: left; width: 50%; font-size:9px;'><b>PeopleHub | Run date:<?php echo date('j-F Y h:i a'); ?>
                                 |
                                 LVOBOTWFH Report | {{ $header->start_date }} - {{ $header->end_date }}</b></td>
                         <td colspan="2" style='text-align: right; width: 50%; font-size:9px;'><strong

@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Tasks;
 
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\ApprovedCRD;
 use App\Models\Libraries\ApprovedOBL;
@@ -41,14 +41,12 @@ class EmployeeEnrollmentCtrl extends Controller
     public function showApprovers($EmpID, $UserID)
     {
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'Extract Approvers of Employee #' . $EmpID,
             'UserID' => $UserID,
         ];
 
-        $helper = new HelpersCtrl();
-
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
 
         $data = EmployeeInformation::select(
             DB::raw("RTRIM(tEmployee.Wname) as name"),
@@ -186,14 +184,12 @@ class EmployeeEnrollmentCtrl extends Controller
             }
 
             $history_data = (object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'Set Approvers for Employee # ' . $EmpID,
                 'UserID' => $request->UserID,
             ];
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             DB::commit();
             return response()->json(['message' => 'Approvers has been successfully set.']);

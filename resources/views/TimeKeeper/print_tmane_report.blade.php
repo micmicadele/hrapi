@@ -216,7 +216,7 @@
                 </tr>
 
                 <tr style="border-top: solid 1px #A7A7A7;">
-                    <td colspan="2" style='text-align: left; width: 50%; font-size:9px;'><b>HRv2 | Run
+                    <td colspan="2" style='text-align: left; width: 50%; font-size:9px;'><b>PeopleHub | Run
                             date:<?php echo date('j-F Y h:i a'); ?> | TMANE REPORT</b></td>
 
                 </tr>

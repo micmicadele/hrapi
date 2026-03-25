@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Employee;
 
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\TemporaryBranchAssignment;
 use App\Models\Libraries\BranchLibrary;
@@ -80,9 +80,8 @@ class TemporaryBranchAssignmentCtrl extends Controller
             if (!empty($check_if_existing)) {
                 return $check_if_existing;
             }
-            $helper = new HelpersCtrl();
 
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             $branch_manager = EmployeeInformation::select('EmpID')
                 ->where('Division', '=', $request->Division)
@@ -171,9 +170,7 @@ class TemporaryBranchAssignmentCtrl extends Controller
                 ]);
             }
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             $branch_manager = EmployeeInformation::select('EmpID')
                 ->where('Division', '=', $request->Division)
@@ -196,7 +193,6 @@ class TemporaryBranchAssignmentCtrl extends Controller
 
                 $approvers->update(['Manager' => $branch_manager->EmpID]);
             }
-
 
             DB::commit();
             return response()

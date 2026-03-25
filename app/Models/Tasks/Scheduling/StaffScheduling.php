@@ -16,6 +16,7 @@ class StaffScheduling extends Model
     protected $fillable = [
         'title',
         'division',
+        'payfreq',
         'period_from',
         'period_to',
         'status',

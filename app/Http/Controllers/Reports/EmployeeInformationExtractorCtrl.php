@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Reports;
 
+use App\Services\Common\TransactionHistoryService;
+use App\Services\Common\DateDifferenceService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 
 class EmployeeInformationExtractorCtrl extends Controller
 {
@@ -16,7 +16,6 @@ class EmployeeInformationExtractorCtrl extends Controller
      */
     public function index()
     {
-        $helper = new HelpersCtrl();
         $final_array = array();
 
         $level = (array) [
@@ -33,7 +32,10 @@ class EmployeeInformationExtractorCtrl extends Controller
 
         foreach ($employee_primary_data as $value) {
 
-            $years = $helper->getInfoBetweenDate($value['dHired'], isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : date('Y-m-d'));
+            $years = app(DateDifferenceService::class)->between(
+                $value['dHired'],
+                isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : date('Y-m-d')
+            );
 
             $data = (array) [
                 'Division' => trim($value['Division']),
@@ -63,7 +65,7 @@ class EmployeeInformationExtractorCtrl extends Controller
     {
 
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'Extract Information for ' . ($request->Branches == '' ? 'All Branches' : $request->Branches),
             'UserID' => $request->EmpID,
         ];
@@ -92,9 +94,7 @@ class EmployeeInformationExtractorCtrl extends Controller
                 ]);
             }
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             $query = EmployeeInformation::select('tEmployee.LevelID', 'tEmployee.Division', 'tEmployee.PayCo', 'tEmployee.wname', 'tEmployee.Positn', 'tEmployee.dHired', 'tEmployee.separatedate', 'tEmployee.TIN', 'tEmployee.HAddr', 'ZXBSAmt.BSAmt', 'tEmployee.LevelID')
                 ->leftJoin('ZXBSAmt', 'tEmployee.EmpID', '=', 'ZXBSAmt.EmpID')
@@ -110,7 +110,10 @@ class EmployeeInformationExtractorCtrl extends Controller
 
             foreach ($employee_primary_data as $value) {
 
-                $years = $helper->getInfoBetweenDate($value['dHired'], isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : date('Y-m-d'));
+                $years = app(DateDifferenceService::class)->between(
+                    $value['dHired'],
+                    isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : date('Y-m-d')
+                );
 
                 if ($user->LevelID > $value['LevelID']) {
                     $value['BSAmt'] = 0.00;

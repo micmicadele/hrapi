@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Http\Controllers\Reports;
+namespace App\Http\Controllers\Timekeeper;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 
-class clear extends Controller
+class LogsEditingCtrl extends Controller
 {
     //
 }

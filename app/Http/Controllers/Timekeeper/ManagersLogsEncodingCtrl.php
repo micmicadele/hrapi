@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Timekeeper;
 
+use App\Services\Common\DateRangeService;
+use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\TimekeepingRenderedLogService;
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\LogsEncoders;
 use App\Models\PayrollExtraction\DTRFinal;
@@ -58,10 +61,7 @@ class ManagersLogsEncodingCtrl extends Controller
 
     public function initializeForm(Request $request)
     {
-        $helper = new HelpersCtrl();
-        $data_fetch = new DataFetchCtrl();
-
-        $date_periods = $helper->dateRangeHandler((int) $request->year, (int) $request->month);
+        $date_periods = app(DateRangeService::class)->monthRange((int) $request->year, (int) $request->month);
 
         $start_period = new DateTime($date_periods->start_period);
         $end_period = new DateTime($date_periods->end_period);
@@ -69,12 +69,12 @@ class ManagersLogsEncodingCtrl extends Controller
         //check if posted
         $finalized_dtr = TempDTRFinal::select('empid')
             ->where('empid', '=', $request?->EmpID)
-            ->whereBetween('trdate', [$start_period->format('Y-m-d'), $end_period->format('Y-m-d')])
+            ->whereBetween('trdate', [$start_period->format('Y-m-01'), $end_period->format('Y-m-t')])
             ->first();
 
         $payroll_posted = DTRFinal::select('empid')
             ->where('empid', '=', $request?->EmpID)
-            ->whereBetween('trdate', [$start_period->format('Y-m-d'), $end_period->format('Y-m-d')])
+            ->whereBetween('trdate', [$start_period->format('Y-m-01'), $end_period->format('Y-m-t')])
             ->first();
 
         if (!empty($finalized_dtr)) {
@@ -91,61 +91,38 @@ class ManagersLogsEncodingCtrl extends Controller
             $end_period,
         );
 
-        $employee_details = $data_fetch->getEmployeeInformation($request?->EmpID)->getData();
+        $employee_details = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($request?->EmpID);
 
         if (empty($employee_details)) {
             return response()->json(['message' => 'Employee was not found, please try again!'], 400);
         }
 
         foreach ($days as $key => $value) {
-
             $tr_date = $value->format('Y-m-d');
-
-            $log = TDTRBranch::select('empid', 'timeid', 'trdate')
-                ->where('empid', '=', $employee_details->EmpID)
-                ->whereDate('trdate', '=', $tr_date);
-
-            $check_log = $log->orderBy('trdate')
-                ->first();
-
-            if (empty($check_log)) {
-                TDTRBranch::where('empid', '=', $employee_details->EmpID)
-                    ->whereDate('trdate', '=', $tr_date)
-                    ->delete();
-
-                $data = (array) [
-                    'empid' => $employee_details->EmpID,
-                    'trdate' => $tr_date,
-                    'timeid' => $employee_details->TimeID,
-                ];
-
-                TDTRBranch::create($data);
-            }
+            app(TimekeepingRenderedLogService::class)->ensureDailyDtrRow($tr_date, $employee_details->EmpID, $employee_details->TimeID);
         }
 
         $employee_details->raw_logs =
-            TDTRBranch::select('empid', 'in1', 'out1', 'in2', 'out2', DB::raw('CAST(trdate as date) as trdate'), DB::raw('in1 as old_in1, out1 as old_out1, in2 as old_in2, out2 as old_out2'),  'uniqueid')
+            TDTRBranch::select('empid', 'in1', 'out1', 'in2', 'out2', DB::raw('trdate'), DB::raw('in1 as old_in1, out1 as old_out1, in2 as old_in2, out2 as old_out2'),  'uniqueid')
             ->where('empid', '=', $employee_details->EmpID)
-            ->whereBetween('trdate', [$start_period->format('Y-m-d'), $end_period->format('Y-m-d')])
+            ->whereBetween('trdate', [$start_period->format('Y-m-01'), $end_period->format('Y-m-t')])
             ->orderBy('trdate')
             ->get();
 
-
         //history
         $data = (object) [
-            'program_name' => 'HRv2 MANAGERS LOGS ENCODING',
+            'program_name' => 'PeopleHub MANAGERS LOGS ENCODING',
             'action_type' => 'INITIALIZATION OF FORM FOR MANAGERS LOGS ENCODING ID#' . $employee_details->EmpID,
             'UserID' => $request->UserID,
         ];
 
-        $helper->saveTransactionHistory($data);
+        app(TransactionHistoryService::class)->record($data);
 
         return response()->json($employee_details);
     }
 
     public function store(Request $request)
     {
-        $helper = new HelpersCtrl();
 
         if (empty($request?->logs)) {
             return response()->json(['message' => 'No data to process, please try again!'], 400);
@@ -170,12 +147,12 @@ class ManagersLogsEncodingCtrl extends Controller
             }
             //history
             $data = (object) [
-                'program_name' => 'HRv2 MANAGERS LOGS ENCODING',
+                'program_name' => 'PeopleHub MANAGERS LOGS ENCODING',
                 'action_type' => 'SAVING OF MANAGERS LOGS ENCODING ID#' . $request?->EmpID,
                 'UserID' => $request->UserID,
             ];
 
-            $helper->saveTransactionHistory($data);
+            app(TransactionHistoryService::class)->record($data);
 
             DB::commit();
             return response()->json(['message' => 'Data has been saved!']);

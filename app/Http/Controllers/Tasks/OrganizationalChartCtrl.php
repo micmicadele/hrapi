@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Tasks;
 
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EvaluatorBody;
 use App\Models\Employee\EvaluatorHead;
@@ -116,6 +116,8 @@ class OrganizationalChartCtrl extends Controller
     public function getOrganizationData($head_uid)
     {
 
+        $current_date = date('Y-m-d');
+
         $head = OrgChartHead::where('status', '=', 0)
             ->where('head_uid', '=', $head_uid)
             ->first();
@@ -142,8 +144,12 @@ class OrganizationalChartCtrl extends Controller
                 ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'table_org_chart_cols.employee_id')
                 ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee.EmpID')
                 ->where('tEmployee.eRem', '=', 'Active')
+                ->where(function ($query) use ($current_date) {
+                    $query->where('tEmployee.separatedate', '=', null)
+                        ->orWhereDate('tEmployee.separatedate', '>', $current_date);
+                })
                 ->where('table_org_chart_cols.head_uid', '=', $head_uid)
-                ->orderByRaw("CASE 
+                ->orderByRaw("CASE
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm6' THEN 1
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm5' THEN 2
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm4' THEN 3
@@ -169,7 +175,7 @@ class OrganizationalChartCtrl extends Controller
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd3' THEN 23
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd2' THEN 24
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd1' THEN 25
-                    ELSE 999 
+                    ELSE 999
                 END")
                 ->orderBy('tEmployee.dHired', 'asc')
                 ->orderBy('tEmployee.Wname', 'asc')
@@ -196,14 +202,12 @@ class OrganizationalChartCtrl extends Controller
             DB::beginTransaction();
 
             $history_data = (object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'ENTRY OF ORG CHART FOR ' . strtoupper($request->Branches),
                 'UserID' => $request->UserID,
             ];
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             //start saving
             $org_head = OrgChartHead::updateOrCreate(
@@ -283,6 +287,7 @@ class OrganizationalChartCtrl extends Controller
 
     public function setOrganizationalData(Request $request)
     {
+        $current_date = date('Y-m-d');
         $division = trim($request?->Branches);
         $department = trim($request?->Department);
 
@@ -317,6 +322,10 @@ class OrganizationalChartCtrl extends Controller
         )
             ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee.EmpID')
             ->where('tEmployee.eRem', '=', 'Active')
+            ->where(function ($query) use ($current_date) {
+                $query->where('tEmployee.separatedate', '=', null)
+                    ->orWhereDate('tEmployee.separatedate', '>', $current_date);
+            })
             ->where('tEmployee.Division', '=', $division);
 
         if ($department) {
@@ -367,6 +376,7 @@ class OrganizationalChartCtrl extends Controller
     {
         set_time_limit(0);
         ini_set('memory_limit', '2G');
+        $current_date = date('Y-m-d');
 
         $head = OrgChartHead::where('status', '=', 0)
             ->where('head_uid', '=', $uid)
@@ -417,10 +427,15 @@ class OrganizationalChartCtrl extends Controller
                     "img_src",
                 )
                     ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'table_org_chart_cols.employee_id')
+                    ->where('eRem', 'Active')
+                    ->where(function ($query) use ($current_date) {
+                        $query->where('tEmployee.separatedate', '=', null)
+                            ->orWhereDate('tEmployee.separatedate', '>', $current_date);
+                    })
                     ->where('head_uid', '=', $uid)
                     ->where('row', '=', $Level)
                     ->where('col', '=', $employees_under->Supervisor)
-                    ->orderByRaw("CASE 
+                    ->orderByRaw("CASE
                         WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm6' THEN 1
                         WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm5' THEN 2
                         WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm4' THEN 3
@@ -446,7 +461,7 @@ class OrganizationalChartCtrl extends Controller
                         WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd3' THEN 23
                         WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd2' THEN 24
                         WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd1' THEN 25
-                        ELSE 999 
+                        ELSE 999
                     END")
                     ->orderBy('tEmployee.wname', 'asc')
                     ->get();
@@ -454,7 +469,6 @@ class OrganizationalChartCtrl extends Controller
                 $employees_under->under = $under;
             }
         }
-
 
         $pdf = Pdf::loadView('OrgChart.print-org-chart2', ['head' => $head, 'rows' => $row_data])->setPaper('letter', 'landscape');
         return $pdf->stream('Organizational_Chart_' . $uid . '.pdf');
@@ -464,6 +478,7 @@ class OrganizationalChartCtrl extends Controller
     {
         set_time_limit(0);
         ini_set('memory_limit', '2G');
+        $current_date = date('Y-m-d');
 
         $head = OrgChartHead::where('status', '=', 0)
             ->where('head_uid', '=', $uid)
@@ -492,8 +507,12 @@ class OrganizationalChartCtrl extends Controller
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'table_org_chart_cols.employee_id')
             ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee.EmpID')
             ->where('tEmployee.eRem', '=', 'Active')
+            ->where(function ($query) use ($current_date) {
+                $query->where('tEmployee.separatedate', '=', null)
+                    ->orWhereDate('tEmployee.separatedate', '>', $current_date);
+            })
             ->where('table_org_chart_cols.head_uid', '=', $uid)
-            ->orderByRaw("CASE 
+            ->orderByRaw("CASE
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm6' THEN 1
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm5' THEN 2
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'm4' THEN 3
@@ -519,7 +538,7 @@ class OrganizationalChartCtrl extends Controller
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd3' THEN 23
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd2' THEN 24
                     WHEN LOWER(RTRIM(tEmployee.job_classification)) = 'd1' THEN 25
-                    ELSE 999 
+                    ELSE 999
                 END")
             ->orderBy('tEmployee.dHired', 'asc')
             ->orderBy('tEmployee.Wname', 'asc')
@@ -537,6 +556,8 @@ class OrganizationalChartCtrl extends Controller
 
     public function getEmployeesForSelection()
     {
+        $current_date = date('Y-m-d');
+
         $employees = EmployeeInformation::selectRaw(
             "tEmployee.EmpID as empid,
             CONCAT(RTRIM(tEmployee.Lname), ', ', RTRIM(tEmployee.Fname), ' ', LEFT(tEmployee.Mname,1), '.' ) as Name,
@@ -548,6 +569,10 @@ class OrganizationalChartCtrl extends Controller
         )
             ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tEmployee.EmpID')
             ->where('tEmployee.eRem', '=', 'Active')
+            ->where(function ($query) use ($current_date) {
+                $query->where('tEmployee.separatedate', '=', null)
+                    ->orWhereDate('tEmployee.separatedate', '>', $current_date);
+            })
             ->orderBy('tEmployee.Wname', 'asc')
             ->get();
 
@@ -556,7 +581,6 @@ class OrganizationalChartCtrl extends Controller
 
     public function removeOrgChart(Request $request)
     {
-        $helper = new HelpersCtrl();
         $is_existing = OrgChartHead::find($request->head_uid);
 
         if (empty($is_existing)) {
@@ -566,8 +590,8 @@ class OrganizationalChartCtrl extends Controller
             DB::beginTransaction();
             $is_existing->update(['status' => 1]);
 
-            $helper->saveTransactionHistory((object) [
-                'program_name' => 'HRv2',
+            app(TransactionHistoryService::class)->record((object) [
+                'program_name' => 'PeopleHub',
                 'action_type' => 'REMOVAL OF ORG CHART FOR ' . strtoupper($is_existing->division),
                 'UserID' => $request->UserID,
             ]);

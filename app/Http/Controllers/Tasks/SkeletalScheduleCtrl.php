@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers\Tasks;
 
+use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\LibraryReferenceService;
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Other\LibraryCtrl;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Libraries\OTHist;
 use App\Models\Tasks\Skeletal\SkeletalApprover;
 use App\Models\Tasks\Skeletal\SkeletalSchedBody;
@@ -53,11 +54,8 @@ class SkeletalScheduleCtrl extends Controller
      */
     public function index($year, $UserID)
     {
-        $helpers = new HelpersCtrl();
-        $libraries = new LibraryCtrl();
-
-        $ee_data = $helpers->getEmployeeDetails($UserID);
-        $branch = $libraries->getBranchByDivName($ee_data->Division);
+        $ee_data = app(EmployeeLookupService::class)->getEmployeeDetails($UserID);
+        $branch = app(LibraryReferenceService::class)->getBranchByDivisionName($ee_data->Division);
 
         $query = SkeletalSchedule::select('lbBranch.BrLoc', 'tSkeletalHead.*')
             ->leftJoin('lbBranch', 'lbBranch.BrCode', '=', 'tSkeletalHead.BrCode')
@@ -75,17 +73,14 @@ class SkeletalScheduleCtrl extends Controller
 
     public function formData($UserID)
     {
-        $libraries = new LibraryCtrl();
-        $helper = new HelpersCtrl();
+        $curr_emp_details = app(EmployeeLookupService::class)->getEmployeeDetails($UserID);
+        $branch_details = app(LibraryReferenceService::class)->getBranchByDivisionName($curr_emp_details->Division);
 
-        $curr_emp_details = $helper->getEmployeeDetails($UserID);
-        $branch_details = $libraries->getBranchByDivName($curr_emp_details->Division);
+        $signatories = app(LibraryReferenceService::class)->getSkeletalScheduleSignatories($curr_emp_details->Department, $branch_details);
 
-        $signatories = $libraries->getSignatoriesForScheletalSched($curr_emp_details->Department, $branch_details);
+        $holidays = app(LibraryReferenceService::class)->getSkeletalScheduleHolidays($curr_emp_details->Division);
 
-        $holidays = $libraries->getHolidays($curr_emp_details->Division);
-
-        $employees = $libraries->getAllEmployeesOfBranch($curr_emp_details->Division);
+        $employees = app(LibraryReferenceService::class)->getEmployeesOfBranch($curr_emp_details->Division);
 
         return response()->json(['signatories' => $signatories, 'holidays' => $holidays, 'employees' => $employees, 'form_no' => $this->getMaxFormNo(), 'branch_details' => $branch_details]);
     }
@@ -103,13 +98,11 @@ class SkeletalScheduleCtrl extends Controller
     public function store(Request $request)
     {
         $history_data = (object) [
-            'program_name' => 'HRv2 Skeletal Schedule',
+            'program_name' => 'PeopleHub Skeletal Schedule',
             'action_type' => 'Add Skeletal Schedule ',
             'UserID' => $request?->Prepby,
             'transaction_date' => date('Y-m-d'),
         ];
-
-        $helper = new HelpersCtrl();
 
         $validator = Validator::make(
             $request->all(),
@@ -146,9 +139,8 @@ class SkeletalScheduleCtrl extends Controller
                 return response()->json(['message' => 'Failed to save Skeletal Schedule details.'], 400);
             }
 
-            $libraries = new LibraryCtrl();
             //save approver
-            $branch_details = $libraries->getBranch($request->BrCode);
+            $branch_details = app(LibraryReferenceService::class)->getBranch($request->BrCode);
 
             SkeletalApprover::create(
                 [
@@ -176,9 +168,8 @@ class SkeletalScheduleCtrl extends Controller
                 SkeletalSchedBody::create($ee_data);
             }
 
-
             DB::connection('sqlsrv')->commit();
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             return response()->json(['message' => "Skeletal Schedule details has been saved!"]);
         } catch (\Exception $e) {
@@ -192,11 +183,8 @@ class SkeletalScheduleCtrl extends Controller
      */
     public function print(string $headuid)
     {
-        $helper = new HelpersCtrl();
-        $libraries = new LibraryCtrl();
-
         $head = SkeletalSchedule::find($headuid);
-        $head->branch = $libraries->getBranch($head->BrCode);
+        $head->branch = app(LibraryReferenceService::class)->getBranch($head->BrCode);
 
         $body = SkeletalSchedBody::select('tSkeletalbody.*', 'tEmployee.Department', DB::raw('RTRIM(lbTimeSched.descript) as descript'))
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSkeletalbody.Empid')
@@ -226,9 +214,9 @@ class SkeletalScheduleCtrl extends Controller
         }
 
         $signatories = (object) [
-            'prepared' => $helper->getEmployeeDetails($head->Prepby),
-            'noted' => $helper->getEmployeeDetails($head->Notedid),
-            'approved' => $helper->getEmployeeDetails(350),
+            'prepared' => app(EmployeeLookupService::class)->getEmployeeDetails($head->Prepby),
+            'noted' => app(EmployeeLookupService::class)->getEmployeeDetails($head->Notedid),
+            'approved' => app(EmployeeLookupService::class)->getEmployeeDetails(350),
         ];
 
         $pdf = Pdf::loadView('SkeletalSchedule.print_skeletal_schedule', ['head' => $head, 'body' => $body, 'signatories' => $signatories])->setPaper('letter', 'portrait');

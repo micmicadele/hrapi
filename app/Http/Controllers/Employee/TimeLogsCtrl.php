@@ -2,58 +2,25 @@
 
 namespace App\Http\Controllers\Employee;
 
+use App\Services\Common\AttendanceCalendarService;
+use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\TimekeepingAttendanceContextService;
+use App\Services\Common\DateRangeService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Timekeeper\DataFetchCtrl;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\TimeSchedLibrary;
-use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
-use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 
 class TimeLogsCtrl extends Controller
 {
     public function getCutOff(Request $request)
     {
-        $type = $request->type;
-        $particulars = $request->particulars;
-
-        $query = DTRFinal::select(
-            DB::raw('RTRIM(DtrFinal.pmonth) as month'),
-            DB::raw('RTRIM(DtrFinal.pyear) as year'),
-            DB::raw("
-            DATEPART(
-                MONTH,
-                PARSE(
-                    LEFT(DtrFinal.pmonth, CHARINDEX(' ', DtrFinal.pmonth + '' ) - 1)
-                    + ' 1 '
-                    + CAST(DtrFinal.pyear AS varchar(4))
-                    AS datetime
-                )
-            ) as month_order
-        ")
-        )
-            ->leftJoin('tEmployee', 'DtrFinal.empid', '=', 'tEmployee.EmpID');
-
-        if ($type == 'division') {
-            $query->where(DB::raw('RTRIM(tEmployee.Division)'), '=', $particulars);
-        } else {
-            $query->where('DtrFinal.empid', '=', $particulars);
-        }
-
-        $all_summary = $query
-            ->whereNotNull('DtrFinal.pmonth')
-            ->whereNotNull('DtrFinal.pyear')
-            ->distinct()
-            ->orderBy('year', 'desc')
-            ->orderBy('month_order', 'desc')
-            ->get();
+        $all_summary = $this->getCutoffSummary($request->type, $request->particulars);
 
         return response($all_summary, 200);
     }
@@ -63,40 +30,9 @@ class TimeLogsCtrl extends Controller
         set_time_limit(0);
         ini_set('memory_limit', '2G');
 
-        $helper = new HelpersCtrl();
-        $ee = new DataFetchCtrl();
         $final_array = (array) [];
 
-        $query = DTRFinal::select(
-            DB::raw('RTRIM(DtrFinal.pmonth) as month'),
-            DB::raw('RTRIM(DtrFinal.pyear) as year'),
-            DB::raw("
-            DATEPART(
-                MONTH,
-                PARSE(
-                    LEFT(DtrFinal.pmonth, CHARINDEX(' ', DtrFinal.pmonth + '' ) - 1)
-                    + ' 1 '
-                    + CAST(DtrFinal.pyear AS varchar(4))
-                    AS datetime
-                )
-            ) as month_order
-        ")
-        )
-            ->leftJoin('tEmployee', 'DtrFinal.empid', '=', 'tEmployee.EmpID');
-
-        if ($request->type == 'division') {
-            $query->where(DB::raw('RTRIM(tEmployee.Division)'), '=', $request->particulars);
-        } else {
-            $query->where('DtrFinal.empid', '=', $request->particulars);
-        }
-
-        $all_summary = $query
-            ->whereNotNull('DtrFinal.pmonth')
-            ->whereNotNull('DtrFinal.pyear')
-            ->distinct()
-            ->orderBy('year', 'desc')
-            ->orderBy('month_order', 'desc')
-            ->get();
+        $all_summary = $this->getCutoffSummary($request->type, $request->particulars);
 
         foreach ($all_summary as $val) {
 
@@ -114,11 +50,11 @@ class TimeLogsCtrl extends Controller
 
                     $month_name = date("F", strtotime($year . '-' . ((int) $month - 1) . '-01'));
 
-                    $date_periods = $helper->dateRangeHandler($year, (int) $month - 1);
+                    $date_periods = app(DateRangeService::class)->monthRange($year, (int) $month - 1);
 
                     $data = $this->finalizedDtr($emps->EmpID, $date_periods);
 
-                    $head = $ee->getEmployeeInformation($emps->EmpID)->getData();
+                    $head = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($emps->EmpID);
 
                     $head->month = $month_name;
                     $head->start_period = $date_periods->start_period;
@@ -140,11 +76,11 @@ class TimeLogsCtrl extends Controller
 
                 $month_name = date("F", strtotime($year . '-' . ((int) $month - 1) . '-01'));
 
-                $date_periods = $helper->dateRangeHandler($year, (int) $month - 1);
+                $date_periods = app(DateRangeService::class)->monthRange($year, (int) $month - 1);
 
                 $data = $this->finalizedDtr($request->particulars, $date_periods);
 
-                $head = $ee->getEmployeeInformation($request->particulars)->getData();
+                $head = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($request->particulars);
 
                 $head->month = $month_name;
                 $head->start_period = $date_periods->start_period;
@@ -173,9 +109,6 @@ class TimeLogsCtrl extends Controller
     public function printLogs(Request $request)
     {
         set_time_limit(0);
-        $helper = new HelpersCtrl();
-        $ee = new DataFetchCtrl();
-
         $all_data = [];
 
         $year = $request->year;
@@ -183,7 +116,7 @@ class TimeLogsCtrl extends Controller
 
         $month_int = date("m", strtotime($year . '-' . $month . '-01'));
 
-        $date_periods = $helper->dateRangeHandler($year, $month_int - 1);
+        $date_periods = app(DateRangeService::class)->monthRange($year, $month_int - 1);
 
         $query = EmployeeInformation::select('EmpID');
 
@@ -208,7 +141,7 @@ class TimeLogsCtrl extends Controller
                 }
             }
 
-            $head = $ee->getEmployeeInformation($employee->EmpID)->getData();
+            $head = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($employee->EmpID);
 
             $head->month = $month;
             $head->start_period = $date_periods->start_period;
@@ -234,8 +167,6 @@ class TimeLogsCtrl extends Controller
     {
         set_time_limit(0);
         ini_set('memory_limit', '2G');
-        $helper = new HelpersCtrl();
-        $ee = new DataFetchCtrl();
         $final_array = (array) [];
 
         $start_date = $request->start_period;
@@ -245,37 +176,7 @@ class TimeLogsCtrl extends Controller
             return response()->json(['message' => 'Invalid Date Range, please try again.'], 400);
         }
 
-        $query = DTRFinal::select(
-            DB::raw('RTRIM(DtrFinal.pmonth) as month'),
-            DB::raw('RTRIM(DtrFinal.pyear) as year'),
-            DB::raw("
-            DATEPART(
-                MONTH,
-                PARSE(
-                    LEFT(DtrFinal.pmonth, CHARINDEX(' ', DtrFinal.pmonth + '' ) - 1)
-                    + ' 1 '
-                    + CAST(DtrFinal.pyear AS varchar(4))
-                    AS datetime
-                )
-            ) as month_order
-        ")
-        )
-            ->leftJoin('tEmployee', 'DtrFinal.empid', '=', 'tEmployee.EmpID');
-
-        if ($request->type == 'division') {
-            $query->where(DB::raw('RTRIM(tEmployee.Division)'), '=', $request->particulars);
-        } else {
-            $query->where('DtrFinal.empid', '=', $request->particulars);
-        }
-
-        $all_summary = $query
-            ->whereNotNull('DtrFinal.pmonth')
-            ->whereNotNull('DtrFinal.pyear')
-            ->whereBetween('DtrFinal.trdate', [$start_date, $end_date])
-            ->distinct()
-            ->orderBy('year', 'desc')
-            ->orderBy('month_order', 'desc')
-            ->get();
+        $all_summary = $this->getCutoffSummary($request->type, $request->particulars, $start_date, $end_date);
 
         foreach ($all_summary as $val) {
 
@@ -293,11 +194,11 @@ class TimeLogsCtrl extends Controller
 
                     $month_name = date("F", strtotime($year . '-' . ((int) $month - 1) . '-01'));
 
-                    $date_periods = $helper->dateRangeHandler($year, (int) $month - 1);
+                    $date_periods = app(DateRangeService::class)->monthRange($year, (int) $month - 1);
 
                     $data = $this->finalizedDtr($emps->EmpID, $date_periods);
 
-                    $head = $ee->getEmployeeInformation($emps->EmpID)->getData();
+                    $head = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($emps->EmpID);
 
                     $head->month = $month_name;
                     $head->start_period = $date_periods->start_period;
@@ -319,11 +220,11 @@ class TimeLogsCtrl extends Controller
 
                 $month_name = date("F", strtotime($year . '-' . ((int) $month - 1) . '-01'));
 
-                $date_periods = $helper->dateRangeHandler($year, (int) $month - 1);
+                $date_periods = app(DateRangeService::class)->monthRange($year, (int) $month - 1);
 
                 $data = $this->finalizedDtr($request->particulars, $date_periods);
 
-                $head = $ee->getEmployeeInformation($request->particulars)->getData();
+                $head = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($request->particulars);
 
                 $head->month = $month_name;
                 $head->start_period = $date_periods->start_period;
@@ -509,7 +410,6 @@ class TimeLogsCtrl extends Controller
             //data from dtr
             $today = date("w", strtotime($value['trdate']));
 
-
             //get rest day based on time id
 
             $time_schedule = TimeSchedLibrary::where('timeid', '=', $value['timeid'])->first();
@@ -523,7 +423,6 @@ class TimeLogsCtrl extends Controller
                 'Friday' => is_null($time_schedule?->timeinfri1) && is_null($time_schedule?->timeoutfri1) ? 5 : 10,
                 'Saturday' => is_null($time_schedule?->timeinsat1) && is_null($time_schedule?->timeoutsat1) ? 6 : 10,
             ];
-
 
             if ($rest_day->Sunday == $today) {
                 $value['is_rd'] = 1;
@@ -555,14 +454,14 @@ class TimeLogsCtrl extends Controller
             'excess_hours' => 0,
         ];
 
-        $data_fetch = new DataFetchCtrl();
+        $attendanceContext = app(TimekeepingAttendanceContextService::class);
 
         foreach ($data as $value) {
-            $work_suspension = $data_fetch->getWorkSuspension($value['trdate'], $employee_details->Division);
+            $work_suspension = app(AttendanceCalendarService::class)->getWorkSuspension($value['trdate'], $employee_details->Division);
 
-            $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, (object) $value, $work_suspension);
+            $required_logs = $attendanceContext->getRequiredLogs($value['trdate'], $employee_details, (object) $value, $work_suspension);
 
-            $official_business_trip = $data_fetch->getBusinessTrip($employee_details->EmpID, $value['trdate'], $employee_details->LevelID);
+            $official_business_trip = $attendanceContext->getBusinessTrip($employee_details->EmpID, $value['trdate'], $employee_details->LevelID);
 
             $trdate = date('Y-m-d', strtotime($value['trdate']));
 
@@ -869,12 +768,9 @@ class TimeLogsCtrl extends Controller
         set_time_limit(0);
         ini_set('memory_limit', '2G');
 
-        $helper = new HelpersCtrl();
-        $ee = new DataFetchCtrl();
-
         $month_int = 7;
 
-        $date_periods = $helper->dateRangeHandler(2025, $month_int);
+        $date_periods = app(DateRangeService::class)->monthRange(2025, $month_int);
 
         $all_data = [];
 
@@ -895,7 +791,7 @@ class TimeLogsCtrl extends Controller
                 continue;
             }
 
-            $head = $ee->getEmployeeInformation($employee_id)->getData();
+            $head = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($employee_id);
 
             $head->month = 'July';
             $head->start_period = $date_periods->start_period;
@@ -924,5 +820,49 @@ class TimeLogsCtrl extends Controller
 
         $pdf = Pdf::loadView('TimeKeeper.print_tk_multiple_ee', ['all_data' => $all_data,])->setPaper('legal', 'portrait');
         return $pdf->stream('daily_time_record_for_' . $date_periods->start_period . ' - ' . $date_periods->end_period . ".pdf"); // ->download
+    }
+
+    private function getCutoffSummary(string $type, string|int $particulars, ?string $startDate = null, ?string $endDate = null)
+    {
+        $query = $this->cutoffSummaryQuery($type, $particulars);
+
+        if (!is_null($startDate) && !is_null($endDate)) {
+            $query->whereBetween('DtrFinal.trdate', [$startDate, $endDate]);
+        }
+
+        return $query->distinct()
+            ->orderBy('year', 'desc')
+            ->orderBy('month_order', 'desc')
+            ->get();
+    }
+
+    private function cutoffSummaryQuery(string $type, string|int $particulars)
+    {
+        $query = DTRFinal::select(
+            DB::raw('RTRIM(DtrFinal.pmonth) as month'),
+            DB::raw('RTRIM(DtrFinal.pyear) as year'),
+            DB::raw("
+            DATEPART(
+                MONTH,
+                PARSE(
+                    LEFT(DtrFinal.pmonth, CHARINDEX(' ', DtrFinal.pmonth + '' ) - 1)
+                    + ' 1 '
+                    + CAST(DtrFinal.pyear AS varchar(4))
+                    AS datetime
+                )
+            ) as month_order
+        ")
+        )
+            ->leftJoin('tEmployee', 'DtrFinal.empid', '=', 'tEmployee.EmpID')
+            ->whereNotNull('DtrFinal.pmonth')
+            ->whereNotNull('DtrFinal.pyear');
+
+        if ($type === 'division') {
+            $query->where(DB::raw('RTRIM(tEmployee.Division)'), '=', $particulars);
+        } else {
+            $query->where('DtrFinal.empid', '=', $particulars);
+        }
+
+        return $query;
     }
 }

@@ -2,17 +2,14 @@
 
 namespace App\Http\Controllers\Employee;
 
+use App\Services\Common\EmployeeLookupService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Timekeeper\UtilityCtrl;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\CertificateOfEmployment;
-use App\Models\Employee\EmployeeInformation;
 use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
 use App\Models\PayrollExtraction\tEmployee;
 use App\Models\PayrollExtraction\ZXBSAmt;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -224,7 +221,6 @@ class COECtrl extends Controller
 
     public function printCoe($id, $empid)
     {
-        $helper = new HelpersCtrl();
 
         $coe = CertificateOfEmployment::find($id);
 
@@ -254,9 +250,19 @@ class COECtrl extends Controller
             $prefixName = 'Mr.';
         }
 
-        $hrmd = $helper->getEmployeeDetails(350);
+        $hrmd = app(EmployeeLookupService::class)->getEmployeeDetails(350);
 
-        $employee->salary = $staffInfo->LevelID <= $employee->LeveLID ? ($salary->BSAmt ? $salary->BSAmt : 0) : 0;
+        $canSee = false;
+
+        if ($staffInfo->LevelID == 1) {
+            $canSee = $employee->LevelID >= 1 && $employee->LevelID <= 4;
+        } elseif ($staffInfo->LevelID == 2) {
+            $canSee = $employee->LevelID >= 2 && $employee->LevelID <= 4;
+        } elseif ($staffInfo->LevelID == 3 || $staffInfo->LevelID == 4) {
+            $canSee = $employee->LevelID >= 3 && $employee->LevelID <= 4;
+        }
+
+        $employee->salary = $canSee ? ($salary->BSAmt ? $salary->BSAmt : 0) : 0;
         $employee->prefixName = $prefixName;
 
         $employee->hrmd_pos = $hrmd->Positn ? $hrmd->Positn : '';

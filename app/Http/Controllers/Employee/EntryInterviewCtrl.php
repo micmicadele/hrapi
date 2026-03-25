@@ -73,7 +73,7 @@ class EntryInterviewCtrl extends Controller
      */
     public function store(Request $request)
     {
-        
+
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
         if ($validator->fails()) {
@@ -162,7 +162,7 @@ class EntryInterviewCtrl extends Controller
      */
     public function update(Request $request, string $headid)
     {
-        
+
 
         if ($request->is_posting == true) {
             $validator = Validator::make($request->all(), $this->posting_rules, $this->posting_messages);
@@ -213,8 +213,6 @@ class EntryInterviewCtrl extends Controller
 
     public function setInterview(Request $request, string $headid)
     {
-        
-
         try {
             EntryInterview::where('id', '=', $headid)
                 ->where('empId', '=', $request->empId)

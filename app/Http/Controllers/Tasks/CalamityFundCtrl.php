@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Tasks;
 
+use App\Services\Common\EmployeeLookupService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\tEmployee;
 use App\Models\Tasks\CalamityFund;
@@ -114,7 +114,6 @@ class CalamityFundCtrl extends Controller
         }
     }
 
-
     public function approveCFDRequest(Request $request)
     {
         $next_approver = (array) [
@@ -136,7 +135,6 @@ class CalamityFundCtrl extends Controller
 
                 $status = 0;
                 $approver = $value['approver'];
-
 
                 if ($value['approver'] == 5 && $value['action'] == 'Approved') {
                     $status = 1;
@@ -165,10 +163,8 @@ class CalamityFundCtrl extends Controller
                         ->update(['EmpID' => $approver]);
                 }
 
-
                 $cfd->update(['approved' => $approver] + ['status' => $status]);
             }
-
 
             return response()->json(['message' => 'Calamity fund dismemberment request has been ' . $request->action]);
         } catch (Exception $e) {
@@ -185,7 +181,6 @@ class CalamityFundCtrl extends Controller
 
     public function printExtractedData($type, $year, $UserID)
     {
-        $helper = new HelpersCtrl();
 
         $head = CalamityFund::select('status')
             ->whereIn('status', $type == 4 ? [0, 1, 2, 3] : [$type])
@@ -197,7 +192,7 @@ class CalamityFundCtrl extends Controller
             return response()->json(['message' => 'No Data found...'], 400);
         }
 
-        $requested_details = $helper->getEmployeeDetails($UserID);
+        $requested_details = app(EmployeeLookupService::class)->getEmployeeDetails($UserID);
 
         foreach ($head as $dt) {
             $dt->year = $year;

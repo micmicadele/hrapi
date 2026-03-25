@@ -135,8 +135,8 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                         <tr>
                             <td width="13mm">ID</td>
                             <td width="2mm">:</td>
-                            <td width="55mm" style="font-weight:bold">{{ $head->EmpID }}</td>
-                            <td width="100mm">&nbsp;</td>
+                            <td width="85mm" style="font-weight:bold">{{ $head->EmpID }}</td>
+                            <td width="70mm">&nbsp;</td>
                             <td width="13mm">From</td>
                             <td width="2mm">:</td>
                             <td width="15mm" style="font-weight:bold">{{ $head->start_period }}</td>
@@ -144,8 +144,8 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                         <tr>
                             <td width="13mm">Name</td>
                             <td width="2mm">:</td>
-                            <td width="55mm" style="font-weight:bold">{{ $head->Wname }}</td>
-                            <td width="100mm">&nbsp;</td>
+                            <td width="85mm" style="font-weight:bold">{{ $head->Wname }}</td>
+                            <td width="70mm">&nbsp;</td>
                             <td width="13mm">To</td>
                             <td width="2mm">:</td>
                             <td width="15mm" style="font-weight:bold">{{ $head->end_period }}</td>
@@ -154,7 +154,7 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                     </table>
                 </div>
 
-                <div style='position:absolute; width:205mm; height:7mm; left:0mm; top:30mm;'>
+                <div style='position:absolute; width:205mm; height:7mm; left:0mm; top:32mm;'>
                     <table cellspacing='0' cellpadding='0' style='border:1px solid #7e7e7e; font-size:11px;'
                         width="100%">
                         <tr>
@@ -773,7 +773,8 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                 <table class='page_footer' style='width: 100%; font-size:15px; '>
                     <tr style="border-top: solid 1px #A7A7A7;">
                         <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
-                        echo date('j-F Y h:i a'); ?> | HRv2
+                        echo date('j-F Y h:i a'); ?> |
+                                PeopleHub
                                 |
                                 Finalized DTR</b></td>
                         <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"

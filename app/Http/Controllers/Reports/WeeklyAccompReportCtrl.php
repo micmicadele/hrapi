@@ -2,14 +2,13 @@
 
 namespace App\Http\Controllers\Reports;
 
+use App\Services\Common\AttendanceCalendarService;
+use App\Services\Common\TimeScheduleService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Timekeeper\DataFetchCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EmployeeSuspensions;
 use App\Models\Libraries\ApprovedLeave;
 use App\Models\Libraries\ApprovedOB;
-use App\Models\Libraries\Holiday;
-use App\Models\Libraries\WorkSuspension;
 use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\Reports\WeeklyAccomplishmentReport;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -171,6 +170,8 @@ class WeeklyAccompReportCtrl extends Controller
 
     public function checkEmployeeStatus($EmpID, $tr_date, &$row_data)
     {
+        $employeeContext = $this->getEmployeeScheduleContext($EmpID);
+
         //leave
         $leave_details = ApprovedLeave::select('LvType', 'Description')
             ->where('EmpID', $EmpID)
@@ -208,7 +209,7 @@ class WeeklyAccompReportCtrl extends Controller
         }
 
         //rest day
-        $is_rest_day = $this->getRequiredLogs($tr_date, $EmpID);
+        $is_rest_day = $this->getRequiredLogs($tr_date, $EmpID, $employeeContext?->TimeID);
 
         if ($is_rest_day['no_of_logs'] == 0) {
             $row_data->accomplishment = ('REST DAY');
@@ -216,14 +217,14 @@ class WeeklyAccompReportCtrl extends Controller
         }
 
         //holiday
-        $is_holiday = $this->getHoliday($tr_date, $EmpID);
+        $is_holiday = $this->getHoliday($tr_date, $employeeContext?->Division);
 
         if ($is_holiday['is_holiday']) {
             $row_data->accomplishment = ($is_holiday['details']->CalDesc);
             return;
         }
 
-        $is_work_suspended = $this->getWorkSuspension($tr_date, $EmpID);
+        $is_work_suspended = $this->getWorkSuspension($tr_date, $employeeContext?->Division);
 
         if ($is_work_suspended['is_suspended']) {
             $row_data->accomplishment = ($is_work_suspended['details']->reason);
@@ -231,64 +232,22 @@ class WeeklyAccompReportCtrl extends Controller
         }
     }
 
-    public function getWorkSuspension($tr_date, $EmpID)
+    public function getWorkSuspension($tr_date, $division)
     {
-        $is_suspended = false;
-        $date = new DateTime($tr_date);
+        $data = app(AttendanceCalendarService::class)->getWorkSuspension($tr_date, $division);
 
-        $ee_info = EmployeeInformation::select('Division')
-            ->where('EmpID', $EmpID)
-            ->first();
-
-        $Division = $ee_info->Division;
-
-        $data = WorkSuspension::select('reason')
-            ->whereDate('dateSuspend', $date)
-            ->where('branch', '=', trim($Division))
-            ->where('status', '=', 0)
-            ->orderBy('dateSuspend', 'desc')
-            ->first();
-
-        if (!empty($data)) {
-            $is_suspended = true;
-        }
-
-        return (array) ['details' => $data, 'is_suspended' => $is_suspended];
+        return (array) ['details' => $data, 'is_suspended' => !empty($data)];
     }
 
-    public function getHoliday(string $tr_date, $EmpID)
+    public function getHoliday(string $tr_date, $division)
     {
-        $is_holiday = false;
-        $holiday_date = new DateTime($tr_date);
+        $holiday = app(AttendanceCalendarService::class)->getHoliday($tr_date, $division);
 
-        $ee_info = EmployeeInformation::select('Division')
-            ->where('EmpID', $EmpID)
-            ->first();
-
-        $Division = $ee_info->Division;
-
-        $holiday = Holiday::whereDate('CalDate', '=', $holiday_date->format('Y-m-d'))
-            ->where(function ($query) use ($Division) {
-                $query->where('Branch', '=', null)
-                    ->orWhere('Branch', '=', $Division);
-            })
-            ->first();
-
-        if (!empty($holiday)) {
-            $is_holiday = true;
-        }
-
-        return (array) ['details' => $holiday, 'is_holiday' => $is_holiday];
+        return (array) ['details' => $holiday, 'is_holiday' => !empty($holiday)];
     }
 
-    public function getRequiredLogs(string $tr_date, string $EmpID)
+    public function getRequiredLogs(string $tr_date, string $EmpID, $defaultTimeId = null)
     {
-        $tk_util = new DataFetchCtrl();
-
-        $ee_info = EmployeeInformation::select('TimeID')
-            ->where('EmpID', $EmpID)
-            ->first();
-
         $dtr_info = TDTRBranch::select('timeid')
             ->whereDate('trdate', $tr_date)
             ->where('empid', $EmpID)
@@ -305,10 +264,14 @@ class WeeklyAccompReportCtrl extends Controller
             'LOG4' => null,
         ];
 
-        $schedule = $tk_util->getSchedule((int) $dtr_info?->timeid, $date->format('Y-m-d'));
+        $schedule = app(TimeScheduleService::class)->getSchedule((int) $dtr_info?->timeid, $date->format('Y-m-d'));
 
         if (empty($schedule)) {
-            $schedule = $tk_util->getSchedule((int) $ee_info->TimeID, $date->format('Y-m-d'));
+            $schedule = app(TimeScheduleService::class)->getSchedule((int) $defaultTimeId, $date->format('Y-m-d'));
+        }
+
+        if (empty($schedule)) {
+            return (array) ['is_required' => true, 'no_of_logs' => 0];
         }
 
         $requiredLogs['LOG1'] = (is_null($schedule->in1) || empty($schedule->in1)) ? null : new DateTime($schedule->in1);
@@ -321,6 +284,13 @@ class WeeklyAccompReportCtrl extends Controller
         }
 
         return (array) ['is_required' => true, 'no_of_logs' => $no_of_logs];
+    }
+
+    private function getEmployeeScheduleContext(string $employeeId): ?object
+    {
+        return EmployeeInformation::select('Division', 'TimeID')
+            ->where('EmpID', $employeeId)
+            ->first();
     }
 
     public function printDepartmentReport($date_from, $date_to, $department, $division, $UserID)

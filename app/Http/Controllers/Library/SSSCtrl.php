@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Library;
 
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Libraries\SSSLibrary;
 use App\Models\Libraries\SSSMPFLibrary;
 use Illuminate\Database\QueryException;
@@ -59,15 +59,14 @@ class SSSCtrl extends Controller
      */
     public function store(Request $request)
     {
-        $helper = new HelpersCtrl();
         //Validate Form Data before trying to save
         $history_data = (object) [
-            'program_name' => 'HRv2 ' . $request->type . ' Library',
+            'program_name' => 'PeopleHub ' . $request->type . ' Library',
             'action_type' => 'Edit ' . $request->type . ' Library',
             'UserID' => $request->UserID,
         ];
 
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
 
         foreach ($request->data as $value) {
             $validator = Validator::make($value, $this->rules[$request->type], $this->messages);

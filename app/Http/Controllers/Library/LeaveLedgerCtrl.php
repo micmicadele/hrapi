@@ -2,18 +2,18 @@
 
 namespace App\Http\Controllers\Library;
 
+use App\Services\Common\ExcelImportService;
+use App\Services\Common\DateRangeService;
+use App\Services\Common\DateDifferenceService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Libraries\LeaveHist;
 use App\Models\Libraries\LeaveHistory;
 use App\Models\PayrollExtraction\Adjustment;
 use App\Models\PayrollExtraction\AdjustmentRequest;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
-use App\Models\PayrollExtraction\LVMgt;
 use App\Models\PayrollExtraction\SMAdjustment;
 use App\Models\PayrollExtraction\tEmployee;
-use DateTime;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,13 +21,6 @@ use Illuminate\Support\Facades\Validator;
 
 class LeaveLedgerCtrl extends Controller
 {
-    private HelpersCtrl $helper;
-
-    public function __construct()
-    {
-        $this->helper = new HelpersCtrl();
-    }
-
     protected $rules = [
         'vlearned' => ['required', 'numeric'],
         'slearned' => ['required', 'numeric'],
@@ -66,7 +59,6 @@ class LeaveLedgerCtrl extends Controller
             DB::raw("SUM(COALESCE($table.slused, 0)) as Used_SL"),
             DB::raw("SUM(COALESCE($table.vlbalance, 0)) as Remaining_VL"),
             DB::raw("SUM(COALESCE($table.slbalance, 0)) as Remaining_SL"),
-
         )
             ->leftJoin($table, $table . '.empid', '=', 'tEmployee.EmpID')
             ->where($table . '.nyear', '=', $request->year);
@@ -280,7 +272,7 @@ class LeaveLedgerCtrl extends Controller
 
     public function getAdjustedLeave($empid, $year, $pay_freq)
     {
-        $date_periods = $this->helper->dateRangeHandler($year, 1);
+        $date_periods = app(DateRangeService::class)->monthRange($year, 1);
 
         if ($pay_freq == 'Monthly') {
             $data = Adjustment::selectRaw("minday as total, adjnumber, adjid, RTRIM(descript) as descript, uid, RTRIM(pmonth) as date")
@@ -305,8 +297,7 @@ class LeaveLedgerCtrl extends Controller
     {
         set_time_limit(0);
 
-        $helper = new HelpersCtrl();
-        $date_periods = $this->helper->dateRangeHandler($request->year, 1);
+        $date_periods = app(DateRangeService::class)->monthRange($request->year, 1);
 
         $final_data = array();
 
@@ -330,14 +321,14 @@ class LeaveLedgerCtrl extends Controller
 
             $data = (object) [
                 'total_days_of_hiring_month' => date('t', strtotime($ee->date_hired)),
-                'total_months' => $this->helper->getMonths($ee->date_hired, $date_periods->end_period),
-                'days_hired_minus_total' => $this->helper->getDays($ee->date_hired),
+                'total_months' => app(DateRangeService::class)->monthsBetween($ee->date_hired, $date_periods->end_period),
+                'days_hired_minus_total' => app(DateRangeService::class)->daysUntilHireMonthEnd($ee->date_hired),
             ];
 
             $first_val = 1.25 * $data->total_months;
             $second_val = ($data->days_hired_minus_total / 31) * 1.25;
 
-            $year =  $helper->getInfoBetweenDate($ee->date_hired, $date_periods->start_period);
+            $year =  app(DateDifferenceService::class)->between($ee->date_hired, $date_periods->start_period);
 
             if ((int) $year->y >= 1) {
                 $computed_leave = 15.00;
@@ -359,7 +350,7 @@ class LeaveLedgerCtrl extends Controller
     {
         set_time_limit(0);
 
-        $date_periods = $this->helper->dateRangeHandler($request->year, 1);
+        $date_periods = app(DateRangeService::class)->monthRange($request->year, 1);
 
         $final_data = array();
 
@@ -372,7 +363,6 @@ class LeaveLedgerCtrl extends Controller
 
         $query = tEmployee::select('EmpID', 'wname', 'dHired', 'Positn', 'Division')
             ->where('PayFreq', '=', $request->pay_freq);
-
 
         if ($request->Branches != '' || $request->Branches != null) {
             $query->where('Division', '=', $request->Branches);
@@ -394,8 +384,8 @@ class LeaveLedgerCtrl extends Controller
 
             $data = (object) [
                 'total_days_of_hiring_month' => date('t', strtotime($ee->date_hired)),
-                'total_months' => $this->helper->getMonths($ee->date_hired, $date_periods->end_period),
-                'days_hired_minus_total' => $this->helper->getDays($ee->date_hired),
+                'total_months' => app(DateRangeService::class)->monthsBetween($ee->date_hired, $date_periods->end_period),
+                'days_hired_minus_total' => app(DateRangeService::class)->daysUntilHireMonthEnd($ee->date_hired),
             ];
 
             $first_val = 1.25 * $data->total_months;
@@ -523,7 +513,6 @@ class LeaveLedgerCtrl extends Controller
     }
     public function uploadAuditedLeaveCredits(Request $request)
     {
-        $helper = new HelpersCtrl();
 
         $validator = Validator::make($request->all(), [
             'file' => 'required|mimes:xlsx,xls,csv',
@@ -535,7 +524,7 @@ class LeaveLedgerCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $data_from_excel = $helper->extractExcel($request)->getData();
+        $data_from_excel = app(ExcelImportService::class)->extractRowsFromRequest($request);
 
         $requiredHeaders = ['remaining_sl', 'remaining_vl', 'empid', 'earned_sl', 'earned_vl', 'used_sl', 'used_vl'];
         // Check if data is an array and has at least one row

@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers\Employee;
 
+use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeSuspensions;
 use App\Models\Employee\EmployeeViolations;
 use App\Models\Employee\SuspensionEntry;
@@ -12,7 +13,6 @@ use App\Models\Libraries\LBUsers;
 use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TempDTRFinal;
-use App\Models\Tasks\EmployeeEnrollment;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -76,24 +76,16 @@ class SuspensionEntryCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $helper = new HelpersCtrl();
-
         $history_data = (object) [
-            'program_name' => 'HRv2 SUSPENSION ENTRY',
+            'program_name' => 'PeopleHub SUSPENSION ENTRY',
             'action_type' => 'Encode Suspension for VID # ' . $request->ViolationID['violation_id'] . ' -  EE #' . $request->EmpID,
             'UserID' => $request->UserID,
             'employee' => $request->EmpID,
         ];
 
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
 
-        $approver_details = EmployeeEnrollment::select('Supervisor', 'Manager', 'Executive1', 'Executive2', 'Executive3')
-            ->where('EmpId', '=', $request->EmpID)
-            ->first();
-
-        if (empty($approver_details)) {
-            $approver_details = (object) ['Supervisor' => 350];
-        }
+        $approverId = app(EmployeeLookupService::class)->getInitialApproverId($request->EmpID);
 
         $violation = EmployeeViolations::find($request->ViolationID['violation_id']);
 
@@ -118,7 +110,7 @@ class SuspensionEntryCtrl extends Controller
             'Reason' => $request->ViolationID['violation_type'],
             'RecordNo' => $request->ViolationID['violation_id'],
             'FinalStatus' => 0,
-            'forwardto' =>  $approver_details?->Supervisor,
+            'forwardto' => $approverId,
             'EmpId' => $request->EmpID,
         ];
 
@@ -134,7 +126,7 @@ class SuspensionEntryCtrl extends Controller
 
                 if ($isCreated) {
                     Notification::create([
-                        'EmpID' =>  $approver_details?->Supervisor,
+                        'EmpID' => $approverId,
                         'transaction_id' => $isCreated->UniqueId,
                         'transaction_type' => '9',
                         'remarks' => 'Suspension Entry for Approval!',
@@ -283,7 +275,6 @@ class SuspensionEntryCtrl extends Controller
                 ->first()->fullname;
         }
 
-
         return response()->json($data);
     }
 
@@ -307,24 +298,7 @@ class SuspensionEntryCtrl extends Controller
                     'action' => 'required',
                 ]);
 
-                $approver_details = EmployeeEnrollment::select('Supervisor', 'Manager', 'Executive1', 'Executive2', 'Executive3')
-                    ->where('EmpId', '=', $value['EmpID'])
-                    ->first();
-
-                if (empty($approver_details)) {
-                    $next_approver = (array) [
-                        350 =>  null,
-                    ];
-                } else {
-                    $next_approver = (array) [
-                        $approver_details->Supervisor => $approver_details->Manager != 0 ? $approver_details->Manager : null,
-                        $approver_details->Manager => $approver_details->Executive1 != 0 ?  $approver_details->Executive1 : null,
-                        $approver_details->Executive1 => $approver_details->Executive2 != 0 ? $approver_details->Executive2 : null,
-                        $approver_details->Executive2 => $approver_details->Executive3 != 0 ? $approver_details->Executive3 : null,
-                        $approver_details->Executive3 => null,
-                    ];
-                }
-
+                $next_approver = app(EmployeeLookupService::class)->getNextApproverMap($value['EmpID']);
 
                 $id = $value['id'];
 

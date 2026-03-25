@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers\Timekeeper;
 
+use App\Services\Common\TimekeepingRenderedLogService;
+use App\Services\Common\TimeScheduleService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\EarlyDismissal;
-use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\PayrollExtraction\TDTRBranch;
 use DateTime;
 use Illuminate\Support\Facades\DB;
@@ -39,71 +40,17 @@ class FaceRecogCtrl extends Controller
 
     public function getRenderedLogs(string $tr_date, object $employee_info)
     {
-        $date = new DateTime($tr_date);
-
-        $check_log = TDTRBranch::select('empid')
-            ->where('empid', '=', $employee_info->EmpID)
-            ->whereDate('trdate', '=', $date->format('Y-m-d'))
-            ->orderBy('trdate')
-            ->first();
-
-        if (empty($check_log)) {
-            TDTRBranch::where('empid', '=', $employee_info->EmpID)
-                ->whereDate('trdate', '=', $date->format('Y-m-d'))
-                ->delete();
-
-            $data = (array) [
-                'empid' => $employee_info->EmpID,
-                'trdate' => $date->format('Y-m-d'),
-                'timeid' => $employee_info->LevelID,
-            ];
-
-            TDTRBranch::create($data);
-        }
-        ////added remarks to the selection to retrieve it
-        $raw_logs = TDTRBranch::select('timeid')
-            ->where('empid', '=', $employee_info->EmpID)
-            ->whereDate('trdate', '=', $date->format('Y-m-d'))
-            ->orderBy('trdate')
-            ->first();
-
-        return $raw_logs;
+        return app(TimekeepingRenderedLogService::class)->getDailyDtrRow(
+            $tr_date,
+            $employee_info->EmpID,
+            $employee_info->LevelID,
+            ['timeid']
+        );
     }
 
     public function getTimeSchedColumns(string $tr_date)
     {
-
-        $columns = "";
-
-        $date = new DateTime($tr_date);
-
-        $dayName = $date->format('D');
-
-        switch ($dayName) {
-            case 'Mon':
-                $columns = "timein1 as in1, timeout1 as out1, timein2 as in2,timeout2 as out2";
-                break;
-            case 'Tue':
-                $columns = "timeintue1 as in1, timeouttue1 as out1, timeintue2 as in2, timeouttue2 as out2";
-                break;
-            case 'Wed':
-                $columns = "timeinwed1 as in1, timeoutwed1 as out1, timeinwed2 as in2, timeoutwed2 as out2";
-                break;
-            case 'Thu':
-                $columns = "timeinthu1 as in1, timeoutthu1 as out1, timeinthu2 as in2, timeoutthu2 as out2";
-                break;
-            case 'Fri':
-                $columns = "timeinfri1 as in1, timeoutfri1 as out1, timeinfri2 as in2, timeoutfri2 as out2";
-                break;
-            case 'Sat':
-                $columns = "timeinsat1 as in1, timeoutsat1 as out1, timeinsat2 as in2, timeoutsat2 as out2";
-                break;
-            case 'Sun':
-                $columns = "timeinsun1 as in1, timeoutsun1 as out1, timeinsun2 as in2, timeoutsun2 as out2";
-                break;
-        }
-
-        return $columns;
+        return app(TimeScheduleService::class)->getTimeSchedColumns($tr_date);
     }
 
     public function getRequiredLogs(string $tr_date, object $ee_info, object $dtr_info)
@@ -170,21 +117,7 @@ class FaceRecogCtrl extends Controller
 
     public function getSchedule(int $timeid, string $tr_date)
     {
-
-        if ($tr_date == null || empty($tr_date)) {
-            return 'Current Date not initialized';
-        }
-
-        $date = new DateTime($tr_date);
-
-        $columns = $this->getTimeSchedColumns($date->format('Y-m-d'));
-
-        // made it selectRaw for raw query selction of columns
-        $time_id = TimeSchedLibrary::selectRaw($columns . ', NextDayLogOut')
-            ->where('timeid', '=', $timeid)
-            ->first();
-
-        return $time_id;
+        return app(TimeScheduleService::class)->getSchedule($timeid, $tr_date, ['NextDayLogOut']);
     }
 
     public function getDismissal(string $tr_date, string $division)

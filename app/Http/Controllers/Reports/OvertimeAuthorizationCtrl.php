@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Reports;
 
+use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\LibraryReferenceService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Other\LibraryCtrl;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\OTHist;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -15,8 +15,6 @@ class OvertimeAuthorizationCtrl extends Controller
     public function printOvertimeAuthorization(string $params)
     {
         $request = json_decode($params);
-        $library = new LibraryCtrl();
-        $util = new HelpersCtrl();
 
         $ee_source = EmployeeInformation::select('BrCode')
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
@@ -25,7 +23,7 @@ class OvertimeAuthorizationCtrl extends Controller
 
         $BrCode = $ee_source->BrCode ? $ee_source->BrCode : '001';
 
-        $head = $library->getBranch($BrCode);
+        $head = app(LibraryReferenceService::class)->getBranch($BrCode);
 
         $data = $this->getOvertimeDetails($head->BrLoc, $request->start, $request->end);
 
@@ -45,20 +43,17 @@ class OvertimeAuthorizationCtrl extends Controller
 
         //signatories
         $signatories = (array) [
-            'Approved' => $util->getEmployeeDetails($request->approved == '' ? '350' : $request->approved),
-            'Prepared' => $util->getEmployeeDetails($request->prepared)
+            'Approved' => app(EmployeeLookupService::class)->getEmployeeDetails($request->approved == '' ? '350' : $request->approved),
+            'Prepared' => app(EmployeeLookupService::class)->getEmployeeDetails($request->prepared)
         ];
 
         $pdf = Pdf::loadView('OvertimeAuthorization.print_ot_authorization', ['head' => $head, 'data' => $data, 'signatories' => $signatories])->setPaper('letter', 'portrait');
         return $pdf->stream("OTAUTH_" . trim($head->BrCode) . "_" . date('mdY', strtotime($request->start)) . '_' . date('mdY', strtotime($request->end)) . ".pdf"); // ->download
     }
 
-
     public function extractOvertime(string $params)
     {
         $request = json_decode($params);
-        $library = new LibraryCtrl();
-        $util = new HelpersCtrl();
 
         $ee_source = EmployeeInformation::select('BrCode')
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
@@ -67,7 +62,7 @@ class OvertimeAuthorizationCtrl extends Controller
 
         $BrCode = $ee_source->BrCode ? $ee_source->BrCode : '001';
 
-        $head = $library->getBranch($BrCode);
+        $head = app(LibraryReferenceService::class)->getBranch($BrCode);
 
         $data = $this->getOvertimeDetails($head->BrLoc, $request->start, $request->end);
 

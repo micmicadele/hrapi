@@ -2,16 +2,17 @@
 
 namespace App\Http\Controllers\Payroll;
 
+use App\Services\Common\AttendanceCalendarService;
+use App\Services\Common\DateRangeService;
+use App\Services\Common\TimekeepingAttendanceContextService;
+use App\Services\Common\TimekeepingMathService;
+use App\Services\Common\TimekeepingRenderedLogService;
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Timekeeper\DataFetchCtrl;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\TemporaryBranchAssignment;
-use App\Models\Libraries\TimeSchedLibrary;
-use App\Models\PayrollExtraction\BusinessTrip;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\ManagerAttendanceSummary;
-use App\Models\PayrollExtraction\ManagerAttendanceSummaryDetails;
 use App\Models\PayrollExtraction\TDTRBranch;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -67,9 +68,8 @@ class ManagersAttendanceCtrl extends Controller
 
     public function getMonth($year, $month, $EmpID)
     {
-        $helper = new HelpersCtrl();
 
-        $date_periods = $helper->dateRangeHandler((int) $year, (int) $month);
+        $date_periods = app(DateRangeService::class)->monthRange((int) $year, (int) $month);
 
         $start_period = new DateTime($date_periods->start_period);
         $end_period = new DateTime($date_periods->end_period);
@@ -87,26 +87,7 @@ class ManagersAttendanceCtrl extends Controller
 
         foreach ($days as $key => $value) {
             $tr_date = $value->format('Y-m-d');
-
-            $check_log = TDTRBranch::select('empid')
-                ->where('empid', '=', $EmpID)
-                ->whereDate('trdate', '=', $tr_date)
-                ->orderBy('trdate')
-                ->first();
-
-            if (empty($check_log)) {
-                TDTRBranch::where('empid', '=', $EmpID)
-                    ->whereDate('trdate', '=', $tr_date)
-                    ->delete();
-
-                $data = (array) [
-                    'empid' => $EmpID,
-                    'trdate' => $tr_date,
-                    'timeid' => $ee_data->TimeID,
-                ];
-
-                TDTRBranch::create($data);
-            }
+            app(TimekeepingRenderedLogService::class)->ensureDailyDtrRow($tr_date, $EmpID, $ee_data->TimeID);
         }
 
         $dtr_data = TDTRBranch::select('empid', 'trdate', 'timeid', 'in1', 'out1', 'in2', 'out2')
@@ -128,9 +109,8 @@ class ManagersAttendanceCtrl extends Controller
         ];
 
         try {
-            $helper = new HelpersCtrl();
 
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             TDTRBranch::where('empid', '=', $request->EmpID)
                 ->whereDate('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
@@ -153,8 +133,6 @@ class ManagersAttendanceCtrl extends Controller
     {
         set_time_limit(0);
 
-        $helpers = new HelpersCtrl();
-        $data_fetch = new DataFetchCtrl();
         $final_array = array();
 
         // issue: string month 'April' vs '04' or '4' -krbs
@@ -172,7 +150,7 @@ class ManagersAttendanceCtrl extends Controller
 
         $pay_year = $year;
 
-        $date_periods = $helpers->dateRangeHandler($year, intval($month));
+        $date_periods = app(DateRangeService::class)->monthRange($year, intval($month));
 
         $total_days_of_month = date('t', strtotime($date_periods->start_period));
 
@@ -220,8 +198,6 @@ class ManagersAttendanceCtrl extends Controller
     {
         set_time_limit(0);
 
-        $helpers = new HelpersCtrl();
-        $data_fetch = new DataFetchCtrl();
         $final_array = array();
 
         $fetch_summaries = ManagerAttendanceSummary::select('uid', 'empid', 'pay_month', 'pay_year')
@@ -236,7 +212,7 @@ class ManagersAttendanceCtrl extends Controller
                 $year = date("Y", strtotime('-1 month ' . $pay_month_name . ' 01, ' . $attendance->pay_year));
                 $pay_year = (intval($month) + 1 <= 12) ? $year : intval($year) + 1;
 
-                $date_periods = $helpers->dateRangeHandler($year, intval($month));
+                $date_periods = app(DateRangeService::class)->monthRange($year, intval($month));
 
                 $total_days_of_month = date('t', strtotime($date_periods->start_period));
 
@@ -266,7 +242,6 @@ class ManagersAttendanceCtrl extends Controller
 
                     $final_data = $this->getDTRrecords($employee_id, $date_periods, $employee_details);
 
-
                     $date_details = (object) [
                         'period' => $date_periods->start_period,
                         'pay_year' => $pay_year,
@@ -293,15 +268,13 @@ class ManagersAttendanceCtrl extends Controller
     {
         set_time_limit(0);
 
-        $helpers = new HelpersCtrl();
-        $data_fetch = new DataFetchCtrl();
         $final_array = array();
 
         //date handling
         $pay_month_name = DateTime::createFromFormat('!m', (intval($request->month) + 1 <= 12) ? (intval($request->month) + 1) : 1)->format('F');
         $pay_year = (intval($request->month) + 1 <= 12) ? $request->year : intval($request->year) + 1;
 
-        $date_periods = $helpers->dateRangeHandler($request->year, intval($request->month));
+        $date_periods = app(DateRangeService::class)->monthRange($request->year, intval($request->month));
 
         $total_days_of_month = date('t', strtotime($date_periods->start_period));
 
@@ -323,12 +296,12 @@ class ManagersAttendanceCtrl extends Controller
 
         //save history of action with date and time and program name (add empid in future)
         $data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'MANAGERS ATTENDANCE',
             'UserID' => $request->UserID,
         ];
 
-        $helpers->saveTransactionHistory($data);
+        app(TransactionHistoryService::class)->record($data);
 
         //if dtr final has entries then loop through each individual employee
         if (!empty($emp)) {
@@ -371,9 +344,7 @@ class ManagersAttendanceCtrl extends Controller
 
     public function formatNumbers($val)
     {
-        $value = (float) $val;
-
-        return $value >= 0.5 ? round($value, 1) : 0;
+        return app(TimekeepingMathService::class)->formatNumbers($val);
     }
 
     /**
@@ -502,8 +473,6 @@ class ManagersAttendanceCtrl extends Controller
     {
         set_time_limit(0);
 
-        $helpers = new HelpersCtrl();
-        $data_fetch = new DataFetchCtrl();
         $data_to_print = array();
 
         $cutoffs = $this->getCutOff($EmpID)->getData();
@@ -515,7 +484,7 @@ class ManagersAttendanceCtrl extends Controller
             $pay_year = $val->year;
             $month_int = date("m", strtotime($pay_month_name . ' 01, ' . $pay_year));
 
-            $date_periods = $helpers->dateRangeHandler($pay_year, $month_int);
+            $date_periods = app(DateRangeService::class)->monthRange($pay_year, $month_int);
 
             $total_days_of_month = date('t', strtotime($date_periods->start_period));
 
@@ -566,8 +535,6 @@ class ManagersAttendanceCtrl extends Controller
     {
         set_time_limit(0);
 
-        $helpers = new HelpersCtrl();
-        $data_fetch = new DataFetchCtrl();
         $data_to_print = array();
 
         $cutoffs = DTRFinal::select(
@@ -600,7 +567,7 @@ class ManagersAttendanceCtrl extends Controller
             $pay_year = $val->year;
             $month_int = date("m", strtotime($pay_month_name . ' 01, ' . $pay_year));
 
-            $date_periods = $helpers->dateRangeHandler($pay_year, $month_int - 1);
+            $date_periods = app(DateRangeService::class)->monthRange($pay_year, $month_int - 1);
 
             $total_days_of_month = date('t', strtotime($date_periods->start_period));
 
@@ -651,7 +618,6 @@ class ManagersAttendanceCtrl extends Controller
     {
         set_time_limit(0);
 
-        $helpers = new HelpersCtrl();
         $attendance_array = array();
         $final_array = array();
         //convert date range to string month and year
@@ -670,14 +636,13 @@ class ManagersAttendanceCtrl extends Controller
         $interval = new DateInterval('P1M'); // Monthly interval
         $current_date = clone $start_date;
 
-
         try {
             while ($current_date <= $end_date) {
 
                 $pay_month = clone $current_date;
 
                 //use original month and year
-                $dtrPeriod = $helpers->dateRangeHandler($pay_month->format('Y'), intval($pay_month->format('m')));
+                $dtrPeriod = app(DateRangeService::class)->monthRange($pay_month->format('Y'), intval($pay_month->format('m')));
 
                 //modify
                 $pay_month->modify('+1 month');
@@ -686,7 +651,7 @@ class ManagersAttendanceCtrl extends Controller
 
                 $pay_year = $pay_month->format('Y');
 
-                $date_periods = $helpers->dateRangeHandler($pay_year, intval($current_month_int));
+                $date_periods = app(DateRangeService::class)->monthRange($pay_year, intval($current_month_int));
 
                 $total_days_of_month = date('t', strtotime($dtrPeriod->start_period));
 
@@ -706,12 +671,12 @@ class ManagersAttendanceCtrl extends Controller
 
                 //save history of action with date and time and program name (add empid in future)
                 $data = (object) [
-                    'program_name' => 'HRv2',
+                    'program_name' => 'PeopleHub',
                     'action_type' => 'EXTRACT MANAGERS ATTENDANCE FOR ' . $emp->Wname . ' for the month of ' . $pay_month_name . ' ' . $pay_year,
                     'UserID' => $request->UserID,
                 ];
 
-                $helpers->saveTransactionHistory($data);
+                app(TransactionHistoryService::class)->record($data);
 
                 // $existing_data = ManagerAttendanceSummary::select(
                 //     'empid',
@@ -844,13 +809,13 @@ class ManagersAttendanceCtrl extends Controller
             "rd" => 0,
         ];
 
-        $data_fetch = new DataFetchCtrl();
+        $attendanceContext = app(TimekeepingAttendanceContextService::class);
 
         foreach ($final_data as $value) {
 
-            $work_suspension = $data_fetch->getWorkSuspension($value['trdate'], $employee_details->Division);
-            $required_logs = $data_fetch->getRequiredLogs($value['trdate'], $employee_details, (object)$value, $work_suspension);
-            $official_business_trip = $data_fetch->getBusinessTrip(
+            $work_suspension = app(AttendanceCalendarService::class)->getWorkSuspension($value['trdate'], $employee_details->Division);
+            $required_logs = $attendanceContext->getRequiredLogs($value['trdate'], $employee_details, (object) $value, $work_suspension);
+            $official_business_trip = $attendanceContext->getBusinessTrip(
                 $employee_details->EmpID,
                 $value['trdate'],
                 $employee_details->LevelID
