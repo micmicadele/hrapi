@@ -154,6 +154,10 @@
   Notes: extended `EmployeeDocumentPrintService` with the shared training-bond print payload builder, added POST print endpoints for the notice and contract flows, and moved the repeated executive/company approver lookup into `EmployeeLookupService` so `TrainingBondCtrl` and `DisciplinaryActionCtrl` no longer keep private copies of that query.
   Verified scope: `TrainingBondCtrl`, `DisciplinaryActionCtrl`, `EmployeeDocumentPrintService`, `EmployeeLookupService`, and the affected route definitions in `denmark-routes.php`; touched PHP files pass syntax checks.
   Skip note: this training-bond/company-approver slice is complete for the current audited call sites and can be skipped on later passes unless more company-approver copies are introduced or the training-bond print payload changes.
+- [x] `2026-03-25` WAIR and overtime-authorization print payload extraction with POST route support.
+  Notes: extracted the shared WAIR and overtime-authorization print payload assembly into `ReportDocumentPrintService`, removed duplicated record/branch lookup logic from the report controllers, added POST print endpoints plus a POST extract endpoint for overtime authorization, and kept the legacy GET routes as compatibility wrappers.
+  Verified scope: `WAIRCtrl`, `OvertimeAuthorizationCtrl`, `ReportDocumentPrintService`, and the affected route definitions in `denmark-routes.php`; touched PHP files pass syntax checks.
+  Skip note: this WAIR/overtime print slice is complete for the current form/report endpoints and can be skipped on later passes unless their payload contracts change or the remaining report print families are standardized.
 
 ### Follow-up Notes
 - The PHP 8.3 parameter-order deprecation warnings observed during verification were resolved in `DataFetchCtrl` and `AnalyticsCtrl` during the continued refactor pass.

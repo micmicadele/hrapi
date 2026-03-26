@@ -453,6 +453,8 @@ Route::group(
 Route::group(
     ['prefix' => 'reports/overtime-authorization'],
     function () {
+        Route::post('/extract', [OvertimeAuthorizationCtrl::class, 'extractOvertimePost']);
+        Route::post('/print', [OvertimeAuthorizationCtrl::class, 'printOvertimeAuthorizationPost']);
         Route::get('/extract/{params}', [OvertimeAuthorizationCtrl::class, 'extractOvertime']);
         Route::get('/print/{params}', [OvertimeAuthorizationCtrl::class, 'printOvertimeAuthorization']);
     }
@@ -464,6 +466,8 @@ Route::group(
     function () {
         Route::get('/print-wair-form/{id}', [WAIRCtrl::class, 'printWAIRForm']);
         Route::get('/print-wair-employees/{id}', [WAIRCtrl::class, 'printWAIREmployees']);
+        Route::post('/print-wair-form', [WAIRCtrl::class, 'printWAIRFormPost']);
+        Route::post('/print-wair-employees', [WAIRCtrl::class, 'printWAIREmployeesPost']);
 
         Route::get('/show/{id}', [WAIRCtrl::class, 'show']);
         Route::get('/year-{year}', [WAIRCtrl::class, 'index']);
