@@ -321,9 +321,10 @@ Route::group(
     ['prefix' => 'employee/non-reporting'],
     function () {
         Route::post('/print-memorandum', [NonReportingCtrl::class, 'printMemo']);
+        Route::post('/cancel-notice', [NonReportingCtrl::class, 'cancelNotice']);
         Route::post('/save-details', [NonReportingCtrl::class, 'saveData']);
         Route::post('/extract', [NonReportingCtrl::class, 'getNonReporting']);
-        Route::get('/dashboard', [NonReportingCtrl::class, 'getNonReporting']);
+        Route::get('/dashboard', [NonReportingCtrl::class, 'getProfiled']);
     }
 );
 

@@ -72,32 +72,50 @@ header('Content-Type: text/html; charset=ISO-8859-1');
     </header>
 
     <div
-        style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:30mm; border:solid 0px; font-size:12px;'>
-        <p>
+        style='color:#222222; text-align:left; position:absolute; width:200mm; height:8mm; left:0mm; top:30mm; margin:7mm; border:solid 0px; font-size:14px;'>
+        <p style="text-indent: 12mm;">
             This is to inform you that based on our attendance records, you have not reported for work starting
-            [Last Reported Date] up to the present.
+            {{ \Carbon\Carbon::parse(str_replace([':AM', ':PM'], '', $head?->last_log))->format('F d, Y') }} up to the
+            present.
 
-        <div class="">
+        <p style="text-indent: 12mm;">
             In view of this, the following period will be <strong>tagged as ABSENT</strong>:
-        </div>
+        <p>
 
-        <ul class="">
+        <ul style="margin-left: 14px">
             <li>
-                {{ \Carbon\Carbon::parse($from_date)->format('F d, Y') }}
+                {{ \Carbon\Carbon::parse(str_replace([':AM', ':PM'], '', $head->periodFrom))->format('F d, Y') }}
                 to
-                {{ \Carbon\Carbon::parse($to_date)->format('F d, Y') }}
+                {{ \Carbon\Carbon::parse(str_replace([':AM', ':PM'], '', $head->periodTo))->format('F d, Y') }}
             </li>
         </ul>
 
-        Please be advised that failure to report for work without proper authorization or approved leave may be
-        subject to disciplinary action in accordance with company policies.
+        <p style="text-indent: 12mm;">
+            Please be advised that failure to report for work without proper authorization or approved leave may be
+            subject to disciplinary action in accordance with company policies.
 
-        You are hereby directed to report to the office immediately and coordinate with the Human Resources
-        Department to explain your absence.
+            You are hereby directed to report to the office immediately and coordinate with the Human Resources
+            Department to explain your absence.
 
-        Should you have any valid justification, you are required to submit supporting documents within 3 days
-        from receipt of this memorandum.
+            Should you have any valid justification, you are required to submit supporting documents within 3 days
+            from receipt of this memorandum.
         </p>
+
+
+
+        <p style="text-align: justify; margin-left: 24px;  margin-top:25; width:190mm; font-size: small; ">
+            <span>Received by:</span> <br /><br />
+            <b>{{ ucwords(strtolower($head->Wname)) }}</b>
+            <br />
+            {{ ucwords(strtolower($head->Positn)) }}
+        </p><br />
+        <p style="text-align: justify; margin-left: 24px;  margin-top:25; width:190mm; font-size: small; ">
+            <span>Noted:</span> <br /><br />
+            <b>EVAN ROJALES-MOJICA</b>
+            <br />
+            AVP - HRMD
+        </p><br />
+
     </div>
 
 </body>

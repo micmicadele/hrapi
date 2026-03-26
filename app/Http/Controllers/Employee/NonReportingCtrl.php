@@ -80,7 +80,30 @@ class NonReportingCtrl extends Controller
             return response()->json(['message' => 'No Data found, please try again!'], 404);
         }
 
-        $pdf = Pdf::loadView('NonReporting.print_non_reporting', ['head' => $data])->setPaper('legal', 'portrait');
+        $pdf = Pdf::loadView('NonReporting.print_non_reporting', ['head' => $data])->setPaper('letter', 'portrait');
         return $pdf->stream("Notice_of_non_reporting_control#_" . $uid . ".pdf");
+    }
+
+    public function cancelNotice(Request $request)
+    {
+        $uid = $request->uid;
+
+        $data = app(NonReportingService::class)->fetchDetails($uid);
+
+        if (empty($data)) {
+            return response()->json(['message' => 'No Data found, please try again!'], 404);
+        }
+
+        DB::connection('sqlsrv')->beginTransaction();
+        try {
+
+            app(NonReportingService::class)->cancelMemo($uid);
+
+            DB::connection('sqlsrv')->commit();
+            return response()->json(['message' => 'You have successfully cancelled the notice!']);
+        } catch (\Exception $e) {
+            DB::connection('sqlsrv')->rollBack();
+            return response()->json(['message' => $e->getMessage()], $e->getCode());
+        }
     }
 }

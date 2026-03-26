@@ -32,12 +32,20 @@ class NonReportingService
 
     private function getProfiled()
     {
-        return NonReportingEmployees::orderBy('uid', 'desc')->get();
+        return NonReportingEmployees::select('tEmployee.EmpID', 'tEmployee.Wname', 'tbl_non_reporting_employees.*')
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', 'tbl_non_reporting_employees.empid')
+            ->orderBy('uid', 'desc')->get();
     }
 
     public function saveNonReportingEmployees(Request $data)
     {
         NonReportingEmployees::updateOrCreate($data->all());
+    }
+
+    public function cancelMemo($uid)
+    {
+        NonReportingEmployees::where('uid', '=', $uid)
+            ->update(['status' => 3]);
     }
 
     public function fetchDetails(string $id)

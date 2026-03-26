@@ -18,6 +18,8 @@ return new class extends Migration
                 $table->date('periodFrom');
                 $table->date('periodTo');
                 $table->string('remarks');
+                $table->date('last_log');
+                $table->float('days_absent')->default(0);
                 $table->string('requested_by');
                 $table->string('approved_by')->nullable();
                 $table->string('forwarded_to');
