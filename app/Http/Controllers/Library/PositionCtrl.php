@@ -329,6 +329,9 @@ class PositionCtrl extends Controller
     public function loadAllExistingJD()
     {
         set_time_limit(0);
+
+        JobDescription::truncate();
+
         try {
 
             $positions = Position::select(DB::raw("RTRIM(Positn) as Position, PosID"))

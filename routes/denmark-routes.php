@@ -23,6 +23,7 @@ use App\Http\Controllers\Library\DepartmentCtrl;
 use App\Http\Controllers\Library\DivisionCtrl;
 use App\Http\Controllers\Library\LogsEncoderCtrl;
 use App\Http\Controllers\Library\QuestionnaireLibraryCtrl;
+use App\Http\Controllers\Other\PayrollCustomCtrl;
 use App\Http\Controllers\Tasks\ApplicantCtrl;
 use App\Http\Controllers\Library\HolidayCtrl;
 use App\Http\Controllers\Library\JobClassCtrl;
@@ -319,7 +320,10 @@ Route::group(
 Route::group(
     ['prefix' => 'employee/non-reporting'],
     function () {
-        Route::post('/dashboard', [NonReportingCtrl::class, 'getNonReporting']);
+        Route::post('/print-memorandum', [NonReportingCtrl::class, 'printMemo']);
+        Route::post('/save-details', [NonReportingCtrl::class, 'saveData']);
+        Route::post('/extract', [NonReportingCtrl::class, 'getNonReporting']);
+        Route::get('/dashboard', [NonReportingCtrl::class, 'getNonReporting']);
     }
 );
 
@@ -1005,6 +1009,7 @@ Route::group(
     ['prefix' => 'tools'],
     function () {
         Route::post('/function', [HelpersCtrl::class, 'extractBestInAttendance']);
+        // Route::post('/discrep-report', [PayrollCustomCtrl::class, 'finalizationOfDTR']);
     }
 );
 

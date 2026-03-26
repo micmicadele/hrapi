@@ -4,16 +4,18 @@ namespace App\Services\Employee;
 
 use App\Services\Common\AttendanceCalendarService;
 use App\Models\Employee\EmployeeSuspensions;
+use App\Models\Employee\NonReportingEmployees;
 use App\Models\Libraries\LeaveHist;
 use App\Models\Libraries\OBApplications;
 use App\Models\PayrollExtraction\TDTRBranch;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class NonReportingService
 {
-    public function buildDashboard(?string $userId = null, ?Carbon $asOf = null): Collection
+    public function extractNonReporting(?string $userId = null, ?Carbon $asOf = null): Collection
     {
         $asOf = ($asOf ?? Carbon::now())->copy();
 
@@ -21,6 +23,56 @@ class NonReportingService
             ->map(fn($employee) => $this->appendAbsenceStatus($employee, $asOf))
             ->filter(fn($employee) => $employee->is_non_reporting)
             ->values();
+    }
+
+    public function buildDashboard(): Collection
+    {
+        return $this->getProfiled();
+    }
+
+    private function getProfiled()
+    {
+        return NonReportingEmployees::orderBy('uid', 'desc')->get();
+    }
+
+    public function saveNonReportingEmployees(Request $data)
+    {
+        NonReportingEmployees::updateOrCreate($data->all());
+    }
+
+    public function fetchDetails(string $id)
+    {
+        return NonReportingEmployees::select(
+            "tbl_non_reporting_employees.*",
+            'lbBranch.BrLoc',
+            'lbBranch.Company',
+            'tEmployee.Division',
+            'tEmployee.Wname',
+            'tEmployee.Positn',
+            'tEmployee.Department',
+        )
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', 'tbl_non_reporting_employees.empid')
+            ->leftJoin('lbBranch', 'tEmployee.Division', 'lbBranch.BrLoc')
+            ->where('tbl_non_reporting_employees.uid', $id)
+            ->first();
+    }
+
+    public function checkIfDuplicate(Request $data)
+    {
+        $is_duplicate = false;
+
+        $details = NonReportingEmployees::select('empid')
+            ->where('empid', '=', $data->empid)
+            ->whereBetween('periodFrom', [$data->periodFrom, $data->periodTo])
+            ->whereBetween('periodTo', [$data->periodFrom, $data->periodTo])
+            ->whereIn('status', [0, 1])
+            ->first();
+
+        if (!empty($details)) {
+            $is_duplicate = true;
+        }
+
+        return $is_duplicate;
     }
 
     private function getCandidates(Carbon $asOf): Collection

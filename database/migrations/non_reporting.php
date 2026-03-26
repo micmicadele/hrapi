@@ -11,16 +11,19 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('hr_tbl_log_edit_approval', function (Blueprint $table) {
-            $table->id('uid');
-            $table->string('forediting');
-            $table->string('requested_by');
-            $table->string('approved_by');
-            $table->string('forwarded_to');
-            $table->integer('status')->default(0);
-            // 0 pending, 1 approved, 2 disapproved
-            $table->timestamps();
-        });
+        Schema::connection('sqlsrv')
+            ->create('tbl_non_reporting_employees', function (Blueprint $table) {
+                $table->id('uid');
+                $table->string('empid');
+                $table->date('periodFrom');
+                $table->date('periodTo');
+                $table->string('remarks');
+                $table->string('requested_by');
+                $table->string('approved_by')->nullable();
+                $table->string('forwarded_to');
+                $table->integer('status')->default(0);  // 0 pending, 1 approved, 2 disapproved
+                $table->timestamps();
+            });
     }
 
     /**
@@ -28,6 +31,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('hr_tbl_log_edit_approval');
+        Schema::connection('sqlsrv')->dropIfExists('tbl_non_reporting_employees');
     }
 };
