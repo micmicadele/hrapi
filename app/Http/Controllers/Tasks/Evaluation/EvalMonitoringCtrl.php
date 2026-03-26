@@ -4,7 +4,11 @@ namespace App\Http\Controllers\Tasks\Evaluation;
 
 use App\Services\Common\EmployeeLookupService;
 use App\Http\Controllers\Controller;
+use App\Models\Employee\EvaluatorBody;
 use App\Models\Employee\EvaluatorHead;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class EvalMonitoringCtrl extends Controller
 {
@@ -29,4 +33,44 @@ class EvalMonitoringCtrl extends Controller
         return response()->json($data);
     }
 
+    protected $rules = [
+        'HeadID' => ['required']
+    ];
+
+    protected $messages = [
+        'HeadID.required' => 'Please choose valid evaluation ID!',
+
+    ];
+
+    public function deleteEvaluation(Request $request)
+    {
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 422);
+        }
+
+        $data = EvaluatorHead::find($request->HeadID);
+
+        if (empty($data)) {
+            return response()->json(['message' => "No record found."], 404);
+        }
+
+        DB::connection("sqlsrv")->beginTransaction();
+
+        try {
+
+            $data->delete();
+
+            $body = EvaluatorBody::where('headuid', '=', $request->HeadID);
+
+            $body->delete();
+
+            DB::connection("sqlsrv")->commit();
+
+            return response()->json(['message' => "Evaluation deleted successfully."], 200);
+        } catch (\Exception $error) {
+            return response()->json(['message' => $error->getMessage()], 400);
+        }
+    }
 }

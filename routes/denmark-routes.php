@@ -697,11 +697,12 @@ Route::group(
     }
 );
 
+//employee evaluation
 Route::group(
     ['prefix' => 'tasks/employee-evaluation'],
     function () {
-        Route::get('/get-all/{year}', [EvalMonitoringCtrl::class, 'index']);
         Route::get('/print-job-description/{position_id}', [PositionCtrl::class, 'printJobDescription']);
+        Route::get('/get-all/{year}', [EvalMonitoringCtrl::class, 'index']);
     }
 );
 
@@ -1006,5 +1007,6 @@ Route::group(
     ['prefix' => 'tasks/evaluation-monitoring'],
     function () {
         Route::get('/{year}', [EvalMonitoringCtrl::class, 'index']);
+        Route::post('/delete-evaluation', [EvalMonitoringCtrl::class, 'deleteEvaluation']);
     }
 );
