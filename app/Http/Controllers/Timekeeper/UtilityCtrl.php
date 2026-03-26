@@ -27,8 +27,7 @@ use App\Models\PayrollExtraction\TKRemarks;
 use App\Models\Reports\EditCRDApproval;
 use App\Models\Libraries\TimeSchedLibrary;
 use Barryvdh\DomPDF\Facade\Pdf;
-use DateInterval;
-use DatePeriod;
+use App\Models\Others\HRApprovers;
 use DateTime;
 use App\Models\Libraries\JobClass;
 use App\Models\Libraries\TimeAdjustmentApproval;
@@ -191,8 +190,22 @@ class UtilityCtrl extends Controller
 
         $timeAdjustment = ApprovedTimeAdjustment::create($payload);
 
+        $employeeInfo = EmployeeInformation::select('Division', 'PayFreq', 'EmpID')
+            ->where('EmpID', '=', $employeeId)
+            ->first();
+
+        $query = HRApprovers::select('Empid');
+
+        if (trim($employeeInfo->Division) == 'Eternal Gardens - Head Office') {
+            $query->where('division', '=', trim($employeeInfo->Division));
+        } else {
+            $query->where('payfreq', '=', $employeeInfo->PayFreq);
+        }
+
+        $approverId = $query->orderBy('Empid', 'asc')->value('Empid');
+
         TimeAdjustmentApproval::create([
-            'ApproverID' => 350,
+            'ApproverID' => $approverId ?? 350,
             'EmpId' => $employeeId,
             'RecordNo' => $timeAdjustment->adjno,
             'cStatus' => 'PENDING',
