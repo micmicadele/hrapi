@@ -237,15 +237,15 @@ class EventEvaluationCtrl extends Controller
         $all = $body;
 
         $new_body = [];
- 
+
         $new_body  = array_map(function ($item) {
             $item['qType'] = $item['category'];
             return $item;
         }, array_filter($body, function ($item) {
-            return (int) $item['category'] === 1 || (int) $item['category'] === 2;
+            return (int) $item['category'] == 1 || (int) $item['category'] == 2;
         }));
 
-        
+
         foreach ($new_body  as &$main) {
             foreach ($all as $sub) {
                 if ($sub['category'] == 3 && $sub['categoryReference'] == $main['question_body_id']) {
@@ -257,7 +257,7 @@ class EventEvaluationCtrl extends Controller
             }
             unset($main); // Unset reference to avoid side effects
         }
-  
+
         foreach ($new_body as &$value) {
             //
             if ($value['qType'] == 2) {
@@ -282,7 +282,7 @@ class EventEvaluationCtrl extends Controller
             $value['answer'] = $answer->answer ?? '';
         }
 
-     
+
         $data->question = $new_body;
 
         return response()->json($data, 200);
