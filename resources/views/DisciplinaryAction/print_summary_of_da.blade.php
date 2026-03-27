@@ -1,5 +1,4 @@
 <!doctype html>
-
 <html lang="en">
 <meta charset="UTF-8">
 <title>SUMMARY OF VIOLATIONS</title>
@@ -175,11 +174,11 @@
                 </tr>
 
                 <tr>
-                    <th style="width:18%;">Offense Date</th>
-                    <th style="width:24%;">Violation</th>
+                    <th style="width:15%;">Offense Date</th>
+                    <th style="width:25%;">Violation</th>
                     <th style="width:30%;">Description</th>
-                    <th style="width:14%;">Penalty</th>
-                    <th style="width:14%;">Suspension Dates</th>
+                    <th style="width:20%;">Penalty</th>
+                    <th style="width:20%;">Suspension Dates</th>
                 </tr>
             </thead>
 
@@ -216,7 +215,25 @@
                             {{ $item->penalty }}
                         </td>
                         <td style="text-align: center;">
-                            {{ $item->susdates == '' ? '-' : $item->susdates }}
+                            @if (empty($item->susdates))
+                                -
+                            @else
+                                @php
+                                    $suspension = array_filter(array_map('trim', explode(',', $item->susdates)));
+                                @endphp
+
+                                <div style="text-align: justify;">
+                                    @foreach ($suspension as $index => $sus)
+                                        {{ $sus }}
+
+                                        @if (($index + 1) % 2 == 1 && isset($suspension[$index + 1]))
+                                            |
+                                        @elseif (($index + 1) % 2 == 0)
+                                            <br>
+                                        @endif
+                                    @endforeach
+                                </div>
+                            @endif
                         </td>
                         </tr>
 
@@ -233,7 +250,25 @@
                             {{ $item->penalty }}
                         </td>
                         <td style="text-align: center;">
-                            {{ $item->susdates == '' ? '-' : $item->susdates }}
+                            @if (empty($item->susdates))
+                                -
+                            @else
+                                @php
+                                    $suspension = array_filter(array_map('trim', explode(',', $item->susdates)));
+                                @endphp
+
+                                <div style="text-align: justify;">
+                                    @foreach ($suspension as $index => $sus)
+                                        {{ $sus }}
+
+                                        @if (($index + 1) % 2 == 1 && isset($suspension[$index + 1]))
+                                            |
+                                        @elseif (($index + 1) % 2 == 0)
+                                            <br>
+                                        @endif
+                                    @endforeach
+                                </div>
+                            @endif
                         </td>
                         </tr>
                     @endif
