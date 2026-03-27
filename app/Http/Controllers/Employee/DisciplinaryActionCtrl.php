@@ -901,13 +901,13 @@ class DisciplinaryActionCtrl extends Controller
         return $with_violations;
     }
 
-    public function fetchEmployeeDAList($empid, $date_from, $date_to, $cancelled = 0)
+    public function fetchEmployeeDAList($empid, $cancelled = 0)
     {
         set_time_limit(0);
 
         $da = EmployeeViolations::selectRaw("RTRIM(violationtype) as violationtype, RTRIM(description) as description, CAST(vdate as date) as offense_date,penalty, susdates")
             ->where('empid', '=', $empid)
-            ->whereBetween('vdate', [$date_from, $date_to])
+            // ->whereBetween('vdate', [$date_from, $date_to])
             ->where(DB::raw("COALESCE(cancel,0)"), '=', $cancelled)
             ->orderBy('vdate', 'asc')
             ->get();

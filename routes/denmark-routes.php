@@ -245,7 +245,7 @@ Route::group(
 Route::group(
     ['prefix' => 'employee/disciplinary-action'],
     function () {
-        Route::get('/details/summary/{empid}/{date_from}/{date_to}/{cancelled}', [DisciplinaryActionCtrl::class, 'fetchEmployeeDAList']);
+        Route::get('/details/summary/{empid}/{cancelled}', [DisciplinaryActionCtrl::class, 'fetchEmployeeDAList']);
         Route::get('/summary-report/{EmpID}/{start_date}/{end_date}', [DisciplinaryActionCtrl::class, 'summaryOfViolations']);
         Route::get('/details/{vid}/{vdate}/{empid}', [DisciplinaryActionCtrl::class, 'getPreviousViolations']);
         Route::get('/print/{id}/{UserID}', [DisciplinaryActionCtrl::class, 'printViolation']);
