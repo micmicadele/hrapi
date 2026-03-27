@@ -87,6 +87,23 @@
 
 
 </head>
+@php
+    $logo = 'eg_logo.png';
+
+    if (trim($head->branch_details?->Company) == 'VENTURES') {
+        $logo = 'batven.png';
+    } elseif (trim($head->branch_details?->Company) == 'CREMATORY') {
+        $logo = 'ecc_logo.png';
+    } elseif (trim($head->branch_details?->Company) == 'MORTUARY') {
+        $logo = 'chapels.png';
+    } elseif (trim($head->branch_details?->Company) == 'KIA') {
+        $logo = 'primelegacy.png';
+    } elseif (trim($head->branch_details?->Company) == 'GARDEN PAWS') {
+        $logo = 'pawcrem.png';
+    } else {
+        $logo = 'eg_logo.png';
+    }
+@endphp
 
 <body>
     <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
@@ -96,7 +113,7 @@
             <thead>
                 <tr>
                     <th colspan="5" class="title-cell">
-                        <div class="title-main">ETERNAL GARDENS MEMORIAL PARK CORPORATION</div>
+                        <img src={{ $logo }} height=70 />
                         <div class="title-sub">DISCIPLINARY ACTION REPORT</div>
                         <div class="title-meta">
                             <b> Run date: <?php echo date('j-F Y h:i a'); ?> | PeopleHub</b>

@@ -31,7 +31,7 @@ class EmployeeLookupService
             $approvers->Executive1,
             $approvers->Executive2,
             $approvers->Executive3,
-        ], fn ($approverId) => filled($approverId) && (int) $approverId > 0));
+        ], fn($approverId) => filled($approverId) && (int) $approverId > 0));
 
         if ($orderedApprovers === []) {
             return [(int) $defaultSupervisor];

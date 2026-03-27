@@ -7,6 +7,7 @@ use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EmployeeViolations;
+use App\Models\Libraries\BranchLibrary;
 use App\Models\Libraries\ViolationPenalty;
 use App\Models\Libraries\ViolationSubTypes;
 use App\Models\Libraries\ViolationTypes;
@@ -918,9 +919,15 @@ class DisciplinaryActionCtrl extends Controller
 
         $head = app(EmployeeLookupService::class)->getEmployeeDetails($empid);
 
+        $branch_details = BranchLibrary::select('BrLoc', 'Company')
+            ->where('BrLoc', '=', $head->Division)
+            ->first();
+
         if (empty($head)) {
             return response()->json(['message' => 'Employee not found!'], 400);
         }
+
+        $head->branch_details = $branch_details ?? (object) ['BrLoc' => '', 'Company' => ''];
 
         $pdf = Pdf::loadView('DisciplinaryAction.print_summary_of_da', ['head' => $head, 'data' => $da])->setPaper('portrait', 'landscape');
         return $pdf->stream("DISCIPLINARY_ACTION_REPORT_SUMMARY_" . $empid  . ".pdf");
