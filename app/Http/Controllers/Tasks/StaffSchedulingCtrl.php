@@ -450,9 +450,9 @@ class StaffSchedulingCtrl extends Controller
             ->get();
 
         foreach ($data as &$value) {
-            $value->sched = StaffSchedulingBody::select(DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"), 'tbl_staff_scheduling_body.*')
-                ->where('head_id', $value['schedule_id'])
+            $value->sched = StaffSchedulingBody::select(DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"), DB::raw("RTRIM(Positn) as Positn"), 'tbl_staff_scheduling_body.*')
                 ->leftJoin('tEmployee', 'tEmployee.EmpID', 'tbl_staff_scheduling_body.EmpID')
+                ->where('head_id', $value['schedule_id'])
                 ->orderBy('EmpID')
                 ->get();
         }
