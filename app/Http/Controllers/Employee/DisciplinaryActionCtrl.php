@@ -819,6 +819,7 @@ class DisciplinaryActionCtrl extends Controller
             ->where($tables[$details?->type] . '.FinalStatus', '=', 1)
             ->whereIn('tEmployee.LevelID', [3, 4])
             ->where('tEmployee.eRem', '=', 'Active')
+            ->where($tables[$details?->type] . '.is_deleted', '=', 0)
             ->whereBetween(DB::raw('CAST(' . $tables[$details?->type] . '.' . $where_param[$details?->type] . ' as DATE)'), [date('Y-m-d', strtotime($details?->start_period)), date('Y-m-d', strtotime($details?->end_period))]);
 
         if ($details->pay_freq) {
@@ -827,7 +828,9 @@ class DisciplinaryActionCtrl extends Controller
 
         //if leave
         if ($details->type == 'LV') {
-            $query->where('tLBT_LvHist.Reason', 'not like', "%refiled%")
+            $query->where('tLBT_LvHist.Reason', 'not like', "%refile%")
+                ->where('tLBT_LvHist.Reason', 'not like', "%refiled%")
+                ->where('tLBT_LvHist.Reason', 'not like', "%re-filed%")
                 ->where('tLBT_LvHist.LeaveType', '=', $details->type_meaning);
         }
 
