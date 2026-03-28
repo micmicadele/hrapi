@@ -41,13 +41,9 @@ class PayrollCustomCtrl extends Controller
         }
 
         return response()->json([
-            'message' => 'DTR comparison has been successfully generated!',
-            'status' => 200,
-            'total_periods' => count($comparison_results),
-            'total_changed_employees' => $total_changed_employees,
-            'total_rows' => count($export_rows),
-            'rows' => $export_rows,
-            'data' => $comparison_results,
+
+            $export_rows,
+            // 'data' => $comparison_results,
         ], 200);
     }
 
@@ -145,6 +141,7 @@ class PayrollCustomCtrl extends Controller
         $rows = array();
         $employee = $normalized_comparison['employee'];
         $differences = $normalized_comparison['differences'];
+        $rd_less_8_ot_dates = $normalized_comparison['rd_less_8_ot_dates'] ?? [];
         $pay_month_name = DateTime::createFromFormat('!m', intval($period->pay_month))->format('F');
 
         $salary = SMPayMaster::select('drate')
@@ -176,6 +173,7 @@ class PayrollCustomCtrl extends Controller
                 'daily_rate' => $daily_rate,
                 'days_to_deduct' => $days_to_deduct,
                 'total_amount_to_deduct' => $total_amount_to_deduct,
+                'dates_affected' => implode(',', $rd_less_8_ot_dates),
             ];
         }
 
@@ -388,6 +386,7 @@ class PayrollCustomCtrl extends Controller
         $old = $comparison['old'] ?? $comparison;
         $new = $comparison['new'] ?? $comparison;
         $differences = $this->buildComparisonDiff($old, $new);
+        $rd_less_8_ot_dates = $comparison['rd_less_8_ot_dates'] ?? [];
 
         return [
             'employee' => [
@@ -395,6 +394,7 @@ class PayrollCustomCtrl extends Controller
                 'wname' => trim($employee_details->wname),
                 'is_new_hire' => $is_new_hire,
             ],
+            'rd_less_8_ot_dates' => $rd_less_8_ot_dates,
             'differences' => $differences,
             'has_changes' => !empty($differences),
         ];
@@ -457,6 +457,19 @@ class PayrollCustomCtrl extends Controller
             ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->first();
 
+        $rd_less_8_ot_dates = DTRFinal::where('empid', '=', $empid)
+            ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->where('ob', '=', 0)
+            ->where('ot', '<', 480)
+            ->where('otcode', '=', 2)
+            ->orderBy('trdate', 'asc')
+            ->pluck('trdate')
+            ->map(function ($trdate) {
+                return date('Y-m-d', strtotime($trdate));
+            })
+            ->values()
+            ->all();
+
         return [
             'rd_ot' => (int) ($ot_rendered->rd_ot ?? 0),
             'special_ot' => (int) ($ot_rendered->special_ot ?? 0),
@@ -464,6 +477,7 @@ class PayrollCustomCtrl extends Controller
             'rd_less_8_ot' => (int) ($ot_rendered->rd_less_8_ot ?? 0),
             'legal_less_8_ot' => (int) ($ot_rendered->legal_less_8_ot ?? 0),
             'special_less_8_ot' => (int) ($ot_rendered->special_less_8_ot ?? 0),
+            'rd_less_8_ot_dates' => $rd_less_8_ot_dates,
         ];
     }
 
@@ -562,7 +576,11 @@ class PayrollCustomCtrl extends Controller
         if (trim($employee_details->pay_freq) == 'Semi-Monthly' && $is_new_hire) {
             $new_hire_attendance = $this->isNewlyHired($employee_details);
 
-            return ['old' => $new_hire_attendance, 'new' => $new_hire_attendance];
+            return [
+                'old' => $new_hire_attendance,
+                'new' => $new_hire_attendance,
+                'rd_less_8_ot_dates' => $ot_rendered['rd_less_8_ot_dates'],
+            ];
         }
 
         $base_attendance_data = $this->buildAttendancePayload(
@@ -579,6 +597,7 @@ class PayrollCustomCtrl extends Controller
         return [
             'old' => ['days_work' => $total_days_worked_old] + $base_attendance_data,
             'new' => ['days_work' => $total_days_worked_new] + $base_attendance_data,
+            'rd_less_8_ot_dates' => $ot_rendered['rd_less_8_ot_dates'],
         ];
     }
 
