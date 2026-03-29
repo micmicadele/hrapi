@@ -7,6 +7,34 @@
 - Leave broader parent tasks open until the whole area is actually safe to skip on later passes.
 
 ### Verified Completed Slices
+- [x] `2026-03-29` 9-box tool print payload extraction with POST route support.
+  Notes: extracted the shared 9-box individual and overall print-data shaping into `BoxToolPrintService`, removed the per-row evaluator lookup from the overall print flow, converted `BoxToolsCtrl` print endpoints into thin GET/POST wrappers over the shared service, and added POST routes for the individual, overall, and blank-form print flows while keeping the legacy GET routes as compatibility wrappers.
+  Verified scope: `BoxToolsCtrl`, `BoxToolPrintService`, and the affected route definitions in `denmark-routes.php`; touched PHP files pass syntax checks.
+  Skip note: this 9-box print slice is complete for the current print contracts and can be skipped on later passes unless the printable payloads or frontend routing contracts change.
+- [x] `2026-03-29` Entry interview detail-query extraction with POST print-route support.
+  Notes: extracted the shared entry-interview detail query used by both `show()` and `print()` into `EntryInterviewService`, kept the controller focused on response handling, and added a POST print endpoint while keeping the legacy GET route as a compatibility wrapper.
+  Verified scope: `EntryInterviewCtrl`, `EntryInterviewService`, and the affected route definition in `denmark-routes.php`; touched PHP files pass syntax checks.
+  Skip note: this entry-interview detail/print slice is complete for the current controller paths and can be skipped on later passes unless the print payload or interview detail contract changes.
+- [x] `2026-03-29` Position profile/job-description extraction with POST print-route support.
+  Notes: extracted the shared position profile and nested job-description tree loading used by both `show()` and `printJobDescription()` into `PositionProfileService`, converted `PositionCtrl` into thin wrappers over that service, and added a POST print-job-description endpoint while keeping the legacy GET route as a compatibility wrapper.
+  Verified scope: `PositionCtrl`, `PositionProfileService`, and the affected route definition in `denmark-routes.php`; touched PHP files pass syntax checks.
+  Skip note: this position-profile/job-description slice is complete for the current controller paths and can be skipped on later passes unless the printable payload or position detail contract changes.
+- [x] `2026-03-29` Calamity fund extracted-report print payload extraction with POST route support.
+  Notes: extracted the calamity-fund extracted-report status grouping and printable payload assembly into `CalamityFundPrintService`, converted `CalamityFundCtrl` into thin GET/POST print wrappers over that service, and added a POST print-extracted-data endpoint while keeping the legacy GET route as a compatibility wrapper.
+  Verified scope: `CalamityFundCtrl`, `CalamityFundPrintService`, and the affected route definition in `denmark-routes.php`; touched PHP files pass syntax checks.
+  Skip note: this calamity-fund extracted report print slice is complete for the current print contract and can be skipped on later passes unless the printable payload or frontend routing contract changes.
+- [x] `2026-03-29` Applicant detail enrichment extraction and print-route standardization.
+  Notes: extracted the shared applicant detail, branch/company enrichment, and lead-time calculation used by both `show()` and `print()` into `ApplicantProfileService`, converted `ApplicantCtrl` into thin wrappers over that service, and added a POST print endpoint while keeping the legacy GET route as a compatibility wrapper.
+  Verified scope: `ApplicantCtrl`, `ApplicantProfileService`, and the affected route definition in `denmark-routes.php`; touched PHP files pass syntax checks.
+  Skip note: this applicant-monitoring detail/print slice is complete for the current controller paths and can be skipped on later passes unless the printable payload or applicant detail contract changes.
+- [x] `2026-03-29` Annual physical exam follow-up notice print extraction with POST route support.
+  Notes: extracted the APE follow-up notice print query and recommendation shaping into `AnnualPhysicalExamPrintService`, converted `APECtrl` into thin GET/POST print wrappers over that service, and added a POST print-notice endpoint while keeping the legacy GET route as a compatibility wrapper.
+  Verified scope: `APECtrl`, `AnnualPhysicalExamPrintService`, and the affected route definition in `denmark-routes.php`; touched PHP files pass syntax checks.
+  Skip note: this APE notice print slice is complete for the current print contract and can be skipped on later passes unless the printable payload or frontend routing contract changes.
+- [x] `2026-03-29` Manpower request print payload extraction with POST route support.
+  Notes: extracted the manpower-request print query and signatory assembly into `ManpowerRequestPrintService`, converted `ManpowerRequestCtrl` into thin GET/POST print wrappers over that service, and added a POST print endpoint while keeping the legacy GET route as a compatibility wrapper.
+  Verified scope: `ManpowerRequestCtrl`, `ManpowerRequestPrintService`, and the affected route definition in `denmark-routes.php`; touched PHP files pass syntax checks.
+  Skip note: this manpower-request print slice is complete for the current print contract and can be skipped on later passes unless the printable payload or frontend routing contract changes.
 - [x] `2026-03-23` First-pass refactor of `EmployeeInformationCtrl` core workflows.
   Notes: centralized duplicate identity lookup, extracted employee persistence/query logic into services, removed this controller's direct history/date helper usage for the audited methods, and fixed the missing transaction boundary in the multi-write update flow.
   Verified scope: `index`, `dataForNonHR`, `store`, `show`, `getLatestEmployeeID`, `update`, `getContriStatus`, `changeContriStatus`, `setEmail`, and the age/years refresh path used by `extractEmployeeInformation`.

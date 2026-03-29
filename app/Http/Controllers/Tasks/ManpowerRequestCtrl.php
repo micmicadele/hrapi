@@ -5,12 +5,11 @@ namespace App\Http\Controllers\Tasks;
 use App\Services\Common\ExcelImportService;
 use App\Services\Common\EmployeeLookupService;
 use App\Services\Common\TransactionHistoryService;
+use App\Services\Tasks\ManpowerRequestPrintService;
 use App\Http\Controllers\Controller;
 use App\Models\Libraries\BranchLibrary;
-use App\Models\Libraries\ExecutivePositions;
 use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
-use App\Models\PayrollExtraction\tEmployee;
 use App\Models\Tasks\ApplicantMonitoring;
 use App\Models\Tasks\ManpowerRequest;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -406,74 +405,12 @@ class ManpowerRequestCtrl extends Controller
 
     public function printManpowerRequest($id)
     {
-        $mrfID = str_pad((int) $id, 8, '0', STR_PAD_LEFT);
-        $manpower = ManpowerRequest::select('tmrf.*', 'lbBranch.BrAddress', DB::raw("RTRIM(lbBranch.Company) as Company"))
-            ->join('lbBranch', 'lbBranch.BrLoc', '=', 'tmrf.branch')
-            ->where('rsno', '=', $mrfID)
-            ->first();
-
-        if (!empty($manpower)) {
-            $signatories = (object) [
-                'requested_by' => $manpower?->requestby ? $this->getEEDetails($manpower->requestby, $manpower->Company, 'requested') : (array) ['Wname' => '', 'Positn' => ''],
-                'check_by' => $manpower?->chkby ? $this->getEEDetails($manpower->chkby, $manpower->Company) : (array) ['Wname' => '', 'Positn' => ''],
-                'check_by_1' => $manpower?->chkby1 ? $this->getEEDetails($manpower->chkby1, $manpower->Company) : (array) ['Wname' => '', 'Positn' => ''],
-                'recommending' => $manpower?->recapp ? $this->getEEDetails($manpower->recapp, $manpower->Company) : (array) ['Wname' => '', 'Positn' => ''],
-                'noted_by' => $this->getEEDetails('MOJICA, EVAN ROJALES'),
-            ];
-
-            $pdf = Pdf::loadView('MRF.print-mrf', ['head' => $manpower, 'signatories' => $signatories])->setPaper('letter', 'portrait');
-            return $pdf->stream('MRF#_.' . $mrfID . ".pdf"); // ->download
-        }
-
-        return response()->json(['message' => 'MRF was not found'], 400);
+        return $this->streamManpowerRequestPdf($id);
     }
 
-    public function getEEDetails(string $wname, $company = '', $type = '')
+    public function printManpowerRequestPost(Request $request)
     {
-        $query = tEmployee::select(
-            'EmpID',
-            DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ', LEFT(Mname,1), '.') as Wname"),
-            DB::raw('RTRIM(Positn) as Positn'),
-            'LevelID',
-            'Division',
-        )
-            ->where('wname', 'LIKE', '%' . $wname . '%');
-
-        $data = $query
-            ->orderBy('EmpID', 'desc')
-            ->first();
-
-        if (empty($data)) {
-            return (array) ['Wname' => '', 'Positn' => ''];
-        }
-
-        if ($data->LevelID >= 3 && $type === 'requested' && $data->Division != 'Eternal Gardens - Head Office') {
-            $manager = tEmployee::select(
-                'EmpID',
-                DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),
-                DB::raw('RTRIM(Positn) as Positn'),
-                'LevelID',
-                'Division',
-            )
-                ->where('eRem', '=', 'Active')
-                ->where('Division', '=', trim($data->Division))
-                ->where('LevelID', '<=', 2)
-                ->orderBy('Positn', 'asc')
-                ->first();
-
-            return $manager ? $manager : $data;
-        }
-
-        if ((int) $data->LevelID === 1) {
-            $executivePos = ExecutivePositions::select('position')
-                ->where('company', '=', trim($company))
-                ->where('EmpID', '=', $data->EmpID)
-                ->first();
-
-            $data->Positn = $executivePos?->position ? $executivePos?->position : $data->Positn;
-        }
-
-        return $data;
+        return $this->streamManpowerRequestPdf($request->input('id', $request->input('mrf_id')));
     }
 
     public function generateExcel(Request $request)
@@ -1141,5 +1078,21 @@ END AS label")
             ->get();
 
         return response()->json($data);
+    }
+
+    private function streamManpowerRequestPdf(string|int|null $id)
+    {
+        $printData = app(ManpowerRequestPrintService::class)->getPrintData($id);
+
+        if (isset($printData['message'])) {
+            return response()->json(['message' => $printData['message']], $printData['status']);
+        }
+
+        $pdf = Pdf::loadView('MRF.print-mrf', [
+            'head' => $printData['head'],
+            'signatories' => $printData['signatories'],
+        ])->setPaper('letter', 'portrait');
+
+        return $pdf->stream($printData['filename']);
     }
 }

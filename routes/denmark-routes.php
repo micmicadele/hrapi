@@ -198,6 +198,7 @@ Route::group(
         Route::get('/', [EntryInterviewCtrl::class, 'index']);
         Route::get('/show/{headid}/{empid}', [EntryInterviewCtrl::class, 'show']);
         Route::get('/print/{headid}', [EntryInterviewCtrl::class, 'print']);
+        Route::post('/print', [EntryInterviewCtrl::class, 'printPost']);
         Route::get('/tagInterviewAsFinished/{headid}/{empid}', [EntryInterviewCtrl::class, 'tagInterviewAsFinished']);
         Route::post('/save', [EntryInterviewCtrl::class, 'store']);
         Route::patch('/update/{headid}', [EntryInterviewCtrl::class, 'update']);
@@ -521,6 +522,7 @@ Route::group(
         Route::get('/company-list', [ManpowerRequestCtrl::class, 'getCompanies']);
         //   end
         Route::get('/print/{id}', [ManpowerRequestCtrl::class, 'printManpowerRequest']);
+        Route::post('/print', [ManpowerRequestCtrl::class, 'printManpowerRequestPost']);
         Route::get('/for-pool', [ManpowerRequestCtrl::class, 'getApplicantsPool']);
         Route::get('/{id}', [ManpowerRequestCtrl::class, 'show']);
         Route::get('/', [ManpowerRequestCtrl::class, 'index']);
@@ -573,6 +575,7 @@ Route::group(
         Route::get('/requestor/{empid}', [CalamityFundCtrl::class, 'getCFD']);
         Route::get('/check-if-member/{empid}', [CalamityFundCtrl::class, 'checkIfCFDMember']);
         Route::get('/print-extracted-data/{type}/{year}/{UserID}', [CalamityFundCtrl::class, 'printExtractedData']);
+        Route::post('/print-extracted-data', [CalamityFundCtrl::class, 'printExtractedDataPost']);
         Route::post('/save', [CalamityFundCtrl::class, 'store']);
         Route::patch('/approve', [CalamityFundCtrl::class, 'approveCFDRequest']);
     }
@@ -584,6 +587,7 @@ Route::group(
     function () {
         Route::get('/applicant/{id}', [ApplicantCtrl::class, 'show']);
         Route::get('/print/{id}', [ApplicantCtrl::class, 'print']);
+        Route::post('/print', [ApplicantCtrl::class, 'printPost']);
         Route::get('/{mrfID}', [ApplicantCtrl::class, 'index']);
         Route::post('/tag-interview-result', [ApplicantCtrl::class, 'tagInterviewQualification']);
         Route::post('/pending-interviews', [ApplicantCtrl::class, 'getUpcomingInterviews']);
@@ -601,6 +605,7 @@ Route::group(
         Route::get('/employee/{empid}', [APECtrl::class, 'getEmployee']);
         Route::get('/branch/{division}', [APECtrl::class, 'getBranch']);
         Route::get('/print-notice/{EmpID}/{year}', [APECtrl::class, 'printAPEMemo']);
+        Route::post('/print-notice', [APECtrl::class, 'printAPEMemoPost']);
         Route::get('/show/{id}', [APECtrl::class, 'show']);
         Route::post('/save', [APECtrl::class, 'store']);
         Route::post('/generateExcel', [APECtrl::class, 'generateToExcel']);
@@ -648,8 +653,11 @@ Route::group(
         Route::get('/{year}', [BoxToolsCtrl::class, 'index']);
         Route::get('/show/{headid}/{empid}', [BoxToolsCtrl::class, 'show']);
         Route::get('/print/individual/{id}', [BoxToolsCtrl::class, 'printIndividualResult']);
+        Route::post('/print/individual', [BoxToolsCtrl::class, 'printIndividualResultPost']);
         Route::get('/print/overall/{id}', [BoxToolsCtrl::class, 'printOverAllResult']);
+        Route::post('/print/overall', [BoxToolsCtrl::class, 'printOverAllResultPost']);
         Route::get('/print/blank-form/{UserID}', [BoxToolsCtrl::class, 'printBlankForm']);
+        Route::post('/print/blank-form', [BoxToolsCtrl::class, 'printBlankFormPost']);
         Route::get('/evaluators/{headid}', [BoxToolsCtrl::class, 'showToBeEvaluated']);
         Route::post('/save', [BoxToolsCtrl::class, 'store']);
         Route::patch('/post/{id}/{continueAction}', [BoxToolsCtrl::class, 'postAssessment']);
@@ -719,6 +727,7 @@ Route::group(
     function () {
         Route::get('/get-all/{year}', [EvalMonitoringCtrl::class, 'index']);
         Route::get('/print-job-description/{position_id}', [PositionCtrl::class, 'printJobDescription']);
+        Route::post('/print-job-description', [PositionCtrl::class, 'printJobDescriptionPost']);
     }
 );
 

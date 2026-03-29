@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Library;
 
 use App\Services\Common\ExcelImportService;
+use App\Services\Library\PositionProfileService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EvaluatorBody;
@@ -111,28 +112,14 @@ class PositionCtrl extends Controller
     public function show(string $id)
     {
         try {
-            $data = Position::find($id);
+            $profileData = app(PositionProfileService::class)->getProfileData($id);
 
-            if (empty($data)) {
+            if (empty($profileData)) {
                 return response()->json(['message' => 'Position not found.'], 400);
             }
 
-            $job_description = JobDescription::where('position_id', '=', $data->PosID)
-                ->where('type', '=', 1)
-                ->orderBy('position_id')
-                ->orderBy('order')
-                ->get();
-
-            foreach ($job_description as &$jd) {
-                $jd->subDescription = JobDescription::where('position_id', '=', $data->PosID)
-                    ->where('head', '=', $jd->id)
-                    ->where('type', '=', 2)
-                    ->orderBy('position_id')
-                    ->orderBy('order')
-                    ->get();
-            }
-
-            $data->job_description = $job_description;
+            $data = $profileData['position'];
+            $data->job_description = $profileData['job_description'];
 
             return response()->json($data);
         } catch (QueryException $ex) {
@@ -228,29 +215,12 @@ class PositionCtrl extends Controller
 
     public function printJobDescription($position_id)
     {
-        $position = Position::find($position_id);
+        return $this->streamJobDescriptionPdf($position_id);
+    }
 
-        if (empty($position)) {
-            return response()->json(['message' => 'Position not found.'], 400);
-        }
-
-        $job_description = JobDescription::where('position_id', '=', $position->PosID)
-            ->where('type', '=', 1)
-            ->orderBy('position_id')
-            ->orderBy('order')
-            ->get();
-
-        foreach ($job_description as &$jd) {
-            $jd->subDescription = JobDescription::where('position_id', '=', $position->PosID)
-                ->where('head', '=', $jd->id)
-                ->where('type', '=', 2)
-                ->orderBy('position_id')
-                ->orderBy('order')
-                ->get();
-        }
-
-        $pdf = Pdf::loadView('EmployeeEvaluation.job_description_print', ['head' => $position, 'jd' => $job_description])->setPaper('letter', 'portrait');
-        return $pdf->stream('jobDescription_' . $position_id . '.pdf');
+    public function printJobDescriptionPost(Request $request)
+    {
+        return $this->streamJobDescriptionPdf($request->input('position_id', $request->input('id')));
     }
 
     public function loadJD(Request $request)
@@ -474,5 +444,21 @@ class PositionCtrl extends Controller
                 Position::create($data_to_save);
             }
         }
+    }
+
+    private function streamJobDescriptionPdf(string|int|null $positionId)
+    {
+        $profileData = app(PositionProfileService::class)->getProfileData($positionId);
+
+        if (empty($profileData)) {
+            return response()->json(['message' => 'Position not found.'], 400);
+        }
+
+        $pdf = Pdf::loadView('EmployeeEvaluation.job_description_print', [
+            'head' => $profileData['position'],
+            'jd' => $profileData['job_description'],
+        ])->setPaper('letter', 'portrait');
+
+        return $pdf->stream($profileData['filename']);
     }
 }

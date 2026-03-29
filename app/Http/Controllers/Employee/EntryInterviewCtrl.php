@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
+use App\Services\Employee\EntryInterviewService;
 use App\Models\Employee\EntryInterview;
 use App\Models\Employee\EntryInterviewAnswers;
 use App\Models\Other\Notification;
@@ -10,7 +11,6 @@ use App\Models\Other\PersonToNotify;
 use Exception;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class EntryInterviewCtrl extends Controller
@@ -121,15 +121,7 @@ class EntryInterviewCtrl extends Controller
      */
     public function show(string $headid, string $empid)
     {
-        $head = EntryInterview::select('tEmployee.Wname', 'tEmployee.Fname', 'tEmployee.Department', 'tEmployee.Positn', 'tbl_entry_interview.language', 'tEmployee.Division', 'tEmployee.dHired', DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'), 'entry_interview_answers.*')
-            ->join('tEmployee', 'tEmployee.empid', '=', 'tbl_entry_interview.empId')
-            ->leftJoin('entry_interview_answers', 'entry_interview_answers.entry_interview_head_id', '=', 'tbl_entry_interview.id')
-            ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tbl_entry_interview.empId')
-            ->where('tbl_entry_interview.id', '=', $headid)
-            ->where('tbl_entry_interview.empId', '=', $empid)
-            ->where('tbl_entry_interview.status', '=', 0)
-            ->first();
-
+        $head = app(EntryInterviewService::class)->getActiveInterviewDetails($headid, $empid);
 
         if (!empty($head)) {
             return response()->json($head, 200);
@@ -141,14 +133,18 @@ class EntryInterviewCtrl extends Controller
 
     public function print(string $headid)
     {
-        $head = EntryInterview::select('tEmployee.Wname', 'tEmployee.Department', 'tEmployee.Positn', 'tbl_entry_interview.language', 'tEmployee.Division', 'tEmployee.dHired', DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Supervisor) as Supervisor'), DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tLBT_Users.Manager) as Manager'), 'entry_interview_answers.*')
-            ->join('tEmployee', 'tEmployee.empid', '=', 'tbl_entry_interview.empId')
-            ->leftJoin('entry_interview_answers', 'entry_interview_answers.entry_interview_head_id', '=', 'tbl_entry_interview.id')
-            ->leftJoin('tLBT_Users', 'tLBT_Users.EmpId', '=', 'tbl_entry_interview.empId')
-            ->where('tbl_entry_interview.id', '=', $headid)
-            ->where('tbl_entry_interview.status', '!=', 0)
-            ->first();
+        $head = app(EntryInterviewService::class)->getPostedInterviewDetails($headid);
 
+        if (!empty($head)) {
+            return response()->json($head, 200);
+        }
+
+        return response()->json(['message' => "Entry Interview is not yet posted."], 400);
+    }
+
+    public function printPost(Request $request)
+    {
+        $head = app(EntryInterviewService::class)->getPostedInterviewDetails($request->input('headid', $request->input('id')));
 
         if (!empty($head)) {
             return response()->json($head, 200);
