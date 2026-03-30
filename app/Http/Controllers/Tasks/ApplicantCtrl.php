@@ -35,6 +35,7 @@ class ApplicantCtrl extends Controller
     public function index($mrfID)
     {
         $data = ApplicantMonitoring::where('mrfID', $mrfID)->get();
+
         return response()->json($data);
     }
 

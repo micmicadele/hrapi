@@ -641,7 +641,7 @@ class ManpowerRequestCtrl extends Controller
 
         if (!empty($manpower)) {
             foreach ($manpower as $mrf) {
-                $applicant_data = ApplicantMonitoring::where('mrfID', '=', +$mrf->rsno)->orderBy('applicationStatus')->get();
+                $applicant_data = ApplicantMonitoring::where('mrfID', '=', intval($mrf->rsno))->orderBy('applicationStatus')->get();
 
                 foreach ($applicant_data as $applicant) {
                     $applicant_arr = (object) [
@@ -701,6 +701,7 @@ class ManpowerRequestCtrl extends Controller
 
             $validator = Validator::make($request->all(), [
                 'file' => 'required|mimes:xlsx,xls,csv',
+                'action' => 'required',
                 'UserID' => 'required',
             ]);
 
@@ -756,7 +757,7 @@ class ManpowerRequestCtrl extends Controller
 
                 $data = (array) [
                     'rsno' => str_pad((int) (is_array($val) ? $val['rsno'] : $val->rsno), 8, '0', STR_PAD_LEFT),
-                    'branch' => $BranchDetails?->BrLoc ? $BranchDetails?->BrLoc : '',
+                    'branch' => $BranchDetails?->BrLoc ?? '',
                     'brcode' => str_pad(is_array($val) ? (int) $val['brcode'] : (int) $val->brcode, 3, '0', STR_PAD_LEFT),
                     'rsdate' => date('Y-m-d', strtotime(is_array($val) ? $val['rsdate'] : $val->rsdate)),
                     'department' => is_array($val) ? $val['department'] : $val->department,
@@ -764,44 +765,41 @@ class ManpowerRequestCtrl extends Controller
                     'purpose' => is_array($val) ? $val['purpose'] : $val->purpose,
                     'nature' => is_array($val) ? $val['nature'] : $val->nature,
                     'noofpersonnel' => is_array($val) ? $val['noofpersonnel'] : $val->noofpersonnel,
+                    'active' => 1,
+                    'status' => 0,
                 ];
 
                 if ($data['rsno'] == '00000000') {
                     continue;
                 }
 
-                $check_if_existing = ManpowerRequest::where('rsno', '=', $data['rsno'])->first();
+                if ($request->action == 'save') {
+                    $check_if_existing = ManpowerRequest::find($data['rsno']);
 
-                if (!empty($check_if_existing)) {
-                    $check_if_existing->update($data);
-                } else {
-                    $latest = ManpowerRequest::select('rsno')->orderBy('rsno', 'desc')->first();
-
-                    if (!empty($latest)) {
-                        $rsno = str_pad((int) $latest->rsno, 8, '0', STR_PAD_LEFT);
+                    if (!empty($check_if_existing)) {
+                        $check_if_existing->update($data);
                     } else {
-                        $rsno = '00000001';
+                        $latestRsno = ManpowerRequest::max('rsno');
+
+                        $rsno = str_pad(((int) $latestRsno ?? 0) + 1, 8, '0', STR_PAD_LEFT);
+
+                        $data['rsno'] = $rsno;
+
+                        ManpowerRequest::create(
+                            $data +
+                                (array) [
+                                    'age1' => 0,
+                                    'age2' => 0,
+                                    'gender' => '',
+                                    'salary1' => 0,
+                                    'salary2' => 0,
+                                    'academic' => '',
+                                    'workexp' => '',
+                                    'contractual' => '',
+                                    'replace' => '',
+                                ]
+                        );
                     }
-
-                    $data['rsno'] = $rsno;
-
-                    // ManpowerRequest::create(
-                    //     $data
-                    //         +
-                    //         (array) [
-                    //             'age1' => 0,
-                    //             'age2' => 0,
-                    //             'gender' => '',
-                    //             'salary1' => 0,
-                    //             'salary2' => 0,
-                    //             'academic' => '',
-                    //             'workexp' => '',
-                    //             'contractual' => '',
-                    //             'replace' => '',
-                    //             'status' => 0,
-                    //             'active' => 1,
-                    //         ]
-                    // );
                 }
 
                 $final_arr[] = $data;
@@ -817,12 +815,11 @@ class ManpowerRequestCtrl extends Controller
 
     public function uploadApplicants(Request $request)
     {
-
         DB::beginTransaction();
-
         try {
             $validator = Validator::make($request->all(), [
                 'file' => 'required|mimes:xlsx,xls,csv',
+                'action' => 'required',
                 'UserID' => 'required',
             ]);
 
@@ -834,11 +831,11 @@ class ManpowerRequestCtrl extends Controller
 
             $requiredHeaders = [
                 'rsno',
-                'firstName',
-                'middleName',
-                'lastName',
-                'statusOfEmployment',
-                'applicantSource',
+                'firstname',
+                'middlename',
+                'lastname',
+                'status',
+                'source',
             ];
 
             // Check if data is an array and has at least one row
@@ -872,16 +869,27 @@ class ManpowerRequestCtrl extends Controller
 
             foreach ($data_from_excel as $val) {
 
-                $data = (array) [
-                    'mrfID' => str_pad((int) (is_array($val) ? $val['rsno'] : $val->rsno), 8, '0', STR_PAD_LEFT),
-                    'firstName' => is_array($val) ? $val['firstName'] : $val->firstName,
-                    'middleName' => is_array($val) ? $val['middleName'] : $val->middleName,
-                    'lastName' => is_array($val) ? $val['lastName'] : $val->lastName,
-                    'statusOfEmployment' => is_array($val) ? $val['statusOfEmployment'] : $val->statusOfEmployment,
-                    'applicantSource' => is_array($val) ? $val['applicantSource'] : $val->applicantSource,
+                $data = [
+                    'mrfID' => (int) (is_array($val) ? $val['rsno'] : $val->rsno),
+                    'firstName' => is_array($val) ? $val['firstname'] : $val->firstname,
+                    'middleName' => is_array($val) ? $val['middlename'] : $val->middlename,
+                    'lastName' => is_array($val) ? $val['lastname'] : $val->lastname,
+                    'statusOfEmployment' => is_array($val) ? $val['status'] : $val->status,
+                    'applicantSource' => is_array($val) ? $val['source'] : $val->source,
                 ];
 
-                // ApplicantMonitoring::create($data);
+                if ($request->action === 'save') {
+                    $isDuplicate = ApplicantMonitoring::where('mrfID', $data['mrfID'])
+                        ->where('firstName', $data['firstName'])
+                        ->where('middleName', $data['middleName'])
+                        ->where('lastName', $data['lastName'])
+                        ->exists();
+
+                    if (!$isDuplicate) {
+                        ApplicantMonitoring::create($data);
+                    }
+                }
+
                 $final_arr[] = $data;
             }
 
