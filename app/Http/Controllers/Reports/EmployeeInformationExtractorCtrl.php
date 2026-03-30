@@ -32,19 +32,23 @@ class EmployeeInformationExtractorCtrl extends Controller
 
         foreach ($employee_primary_data as $value) {
 
-            $years = app(DateDifferenceService::class)->between(
-                $value['dHired'],
-                isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : date('Y-m-d')
-            );
+            $yearsInService = 'Not Defined';
+            if (!empty($value['dHired'])) {
+                $years = app(DateDifferenceService::class)->between(
+                    $value['dHired'],
+                    isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : date('Y-m-d')
+                );
+                $yearsInService = $years->y . ' year(s) and ' . $years->m . ' month(s).';
+            }
 
             $data = (array) [
                 'Division' => trim($value['Division']),
                 'Paying_Company' => trim($value['PayCo']),
                 'Full_Name' => trim($value['wname']),
                 'Position' => trim($value['Positn']),
-                'Date_Hired' => date('Y-m-d', strtotime($value['dHired'])),
+                'Date_Hired' => !empty($value['dHired']) ? date('Y-m-d', strtotime($value['dHired'])) : 'Not Defined',
                 'Separate_Date' => isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : 'Active',
-                'Years_In_Service' => $years->y . ' year(s) and ' . $years->m . ' month(s).',
+                'Years_In_Service' => $yearsInService,
                 'Level' => $value['LevelID'] ? $level[(int) $value['LevelID']] : 'Not Defined',
                 'TIN' => trim($value['TIN']) ? '# - ' . $value['TIN'] : 'Not Defined',
                 'HAddr' => trim($value['HAddr']) ? $value['HAddr'] : 'Not Defined',
@@ -110,10 +114,14 @@ class EmployeeInformationExtractorCtrl extends Controller
 
             foreach ($employee_primary_data as $value) {
 
-                $years = app(DateDifferenceService::class)->between(
-                    $value['dHired'],
-                    isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : date('Y-m-d')
-                );
+                $yearsInService = 'Not Defined';
+                if (!empty($value['dHired'])) {
+                    $years = app(DateDifferenceService::class)->between(
+                        $value['dHired'],
+                        isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : date('Y-m-d')
+                    );
+                    $yearsInService = $years->y . ' year(s) and ' . $years->m . ' month(s).';
+                }
 
                 if ($user->LevelID > $value['LevelID']) {
                     $value['BSAmt'] = 0.00;
@@ -124,9 +132,9 @@ class EmployeeInformationExtractorCtrl extends Controller
                     'Paying_Company' => trim($value['PayCo']),
                     'Full_Name' => trim($value['wname']),
                     'Position' => trim($value['Positn']),
-                    'Date_Hired' => date('Y-m-d', strtotime($value['dHired'])),
+                    'Date_Hired' => !empty($value['dHired']) ? date('Y-m-d', strtotime($value['dHired'])) : 'Not Defined',
                     'Separate_Date' => isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : 'Active',
-                    'Years_In_Service' => $years->y . ' year(s) and ' . $years->m . ' month(s).',
+                    'Years_In_Service' => $yearsInService,
                     'Level' => $value['LevelID'] ? $level[(int) $value['LevelID']] : 'Not Defined',
                     'TIN' => trim($value['TIN']) ? '#' . $value['TIN'] : 'Not Defined',
                     'HAddr' => trim($value['HAddr']) ? $value['HAddr'] : 'Not Defined',
