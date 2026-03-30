@@ -350,7 +350,7 @@ Route::group(
 Route::group(
     ['prefix' => 'reports/advances'],
     function () {
-        Route::get('get-advances/{EmpID}', [AdvancesLedgerCtrl::class, 'getAdvances']);
+        Route::get('get-advances/{EmpID}/{userID}', [AdvancesLedgerCtrl::class, 'getAdvances']);
         Route::post('print-advances', [AdvancesLedgerCtrl::class, 'printAdvancesPost']);
         Route::get('print-advances/{advances_id}/{employee_id}/{user_id}', [AdvancesLedgerCtrl::class, 'printAdvances']);
     }

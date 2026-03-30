@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Reports;
 
 use App\Http\Controllers\Controller;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\PayrollExtraction\Advances;
 use App\Services\Reports\FinancialLedgerPrintService;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -12,8 +13,14 @@ use Illuminate\Support\Facades\DB;
 class AdvancesLedgerCtrl extends Controller
 {
     //
-    public function getAdvances(string $EmpID)
+    public function getAdvances(string $EmpID, $userID)
     {
+        $user = EmployeeInformation::select('LevelID')
+            ->where('EmpID', '=', $userID)
+            ->first();
+
+        $level = ($user?->LevelID ?? 4) <= 2 ? [1, 2, 3, 4] : [3, 4];
+
         $adv = Advances::select(
             "tAdvances.*",
             DB::raw("
@@ -25,7 +32,9 @@ class AdvancesLedgerCtrl extends Controller
         (SELECT COUNT(*) FROM tSMAdvanceHist WHERE tSMAdvanceHist.AdvId = tAdvances.AdvNumber) AS no_of_times_deducted
     ")
         )
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tAdvances.empid')
             ->where('tAdvances.empid', '=', $EmpID)
+            ->whereIn('tEmployee.LevelID', $level)
             ->orderBy('tAdvances.advdate', 'desc')
             ->get();
 
