@@ -41,6 +41,8 @@ class LibraryReferenceService
         if ($division !== 'Eternal Gardens - Head Office') {
             $query->where(function ($query) use ($division) {
                 $query->whereNull('Branch')
+                    ->orWhere('Branch', '=', '')
+                    ->orWhere('Branch', '=', 'National Holiday')
                     ->orWhere('Branch', '=', $division);
             });
         }
