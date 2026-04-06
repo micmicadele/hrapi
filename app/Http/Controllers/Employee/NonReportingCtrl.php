@@ -12,12 +12,10 @@ use Illuminate\Support\Facades\Validator;
 class NonReportingCtrl extends Controller
 {
     protected $rules = [
-        'staff_to_sup_head_id' => ['required'],
         'empid' => ['required'],
     ];
 
     protected $messages = [
-        'staff_to_sup_head_id.required' => 'This assessment does not exist!',
         'empid.required' => 'You are not authorized to do this!',
     ];
 

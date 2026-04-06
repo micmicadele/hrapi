@@ -88,7 +88,7 @@ class ManagersLogsEncodingCtrl extends Controller
         $days = new DatePeriod(
             $start_period,
             new DateInterval('P1D'),
-            $end_period,
+            $end_period->modify('+1 day'),
         );
 
         $employee_details = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($request?->EmpID);
