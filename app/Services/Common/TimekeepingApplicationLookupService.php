@@ -124,8 +124,12 @@ class TimekeepingApplicationLookupService
         if ($isNextDayLogOut == 1) {
             $nextDay = new DateTime($transactionDate);
 
-            return $query->whereBetween('trdate', [$date->format('Y-m-d'), $nextDay->modify('+1 day')->format('Y-m-d')])
-                ->get();
+            // fix - trdate is null so we make sure to be dynamic in checking the date range for
+            // both tFrom and trdate
+            return $query->where(function ($q) use ($date, $nextDay) {
+                $q->whereBetween('tFrom', [$date->format('Y-m-d'), $nextDay->modify('+1 day')->format('Y-m-d')])
+                    ->orWhereBetween('trdate', [$date->format('Y-m-d'), $nextDay->format('Y-m-d')]);
+            })->get();
         }
 
         return $query->whereDate('tFrom', $date->format('Y-m-d'))
