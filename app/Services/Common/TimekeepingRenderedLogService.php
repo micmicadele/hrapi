@@ -21,7 +21,6 @@ class TimekeepingRenderedLogService
             TDTRBranch::where('empid', '=', $employeeId)
                 ->whereDate('trdate', '=', $date->format('Y-m-d'))
                 ->where('uniqueid', '!=', $existingLog->uniqueid)
-                ->where('modified', '=', 0)
                 ->delete();
 
             return;
