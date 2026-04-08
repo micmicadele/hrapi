@@ -364,7 +364,7 @@ class ComputationCtrl extends Controller
                 $holiday = (array) ['details' => $holidayDetails, 'is_holiday' => !empty($holidayDetails)];
 
                 $filed_time_adjustment = $recordLookup->getApprovedTimeAdjustment($employee_details->EmpID, $tr_date);
-                $filed_ot = $applicationLookup->getOvertime($tr_date, $employee_details->EmpID, $nextday_rendered_out);
+                $filed_ot = $applicationLookup->getOvertime($tr_date, $employee_details->EmpID, $nextday_rendered_out, $rendered_logs);
 
                 $filed_ot_desc_nd = $applicationLookup->getOvertimeForNightDiff($tr_date, $employee_details->EmpID, $isNextDayLogOut);
 

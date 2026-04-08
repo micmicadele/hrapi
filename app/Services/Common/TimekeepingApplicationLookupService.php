@@ -24,9 +24,9 @@ class TimekeepingApplicationLookupService
             ->first();
     }
 
-    public function getOvertime(string $transactionDate, string $employeeId, $isNextDayLogOut)
+    public function getOvertime(string $transactionDate, string $employeeId, $isNextDayLogOut, $renderedLogs = null)
     {
-        return $this->getApprovedOvertimeRecords($transactionDate, $employeeId, $isNextDayLogOut, 'tFrom', 'asc');
+        return $this->getApprovedOvertimeRecords($transactionDate, $employeeId, $isNextDayLogOut, 'tFrom', 'asc', $renderedLogs);
     }
 
     public function getOvertimeForNightDiff(string $transactionDate, string $employeeId, $isNextDayLogOut)
@@ -112,7 +112,7 @@ class TimekeepingApplicationLookupService
         }
     }
 
-    private function getApprovedOvertimeRecords(string $transactionDate, string $employeeId, $isNextDayLogOut, string $orderColumn, string $direction)
+    private function getApprovedOvertimeRecords(string $transactionDate, string $employeeId, $isNextDayLogOut, string $orderColumn, string $direction, $renderedLogs = null)
     {
         $date = new DateTime($transactionDate);
         $query = ApprovedOvertime::select('tFrom', 'tTo', DB::raw('OvPurpose'))
@@ -121,15 +121,24 @@ class TimekeepingApplicationLookupService
             ->orderBy($orderColumn, $direction)
             ->distinct();
 
+        if ($renderedLogs) {
+            $maxRendered = $renderedLogs['min_and_max_logs']['max'];
+            $minRendered = $renderedLogs['min_and_max_logs']['min'];
+            $nextDay = new DateTime($transactionDate);
+
+            // 2026-03-04 vs 2026-03-03 case: 12am nagstart mag OT and included ang rendered logs yesterday.
+            // && (clone $query)->where('tFrom', '=', $date->format('Y-m-d 00:00:00'))->exists()
+            if ($maxRendered > $date->format('Y-m-d')) {
+                return $query->whereBetween('trdate', [$date->format('Y-m-d'), $nextDay->modify('+1 day')->format('Y-m-d')])
+                    ->get();
+            }
+        }
+
         if ($isNextDayLogOut == 1) {
             $nextDay = new DateTime($transactionDate);
 
-            // fix - trdate is null so we make sure to be dynamic in checking the date range for
-            // both tFrom and trdate
-            return $query->where(function ($q) use ($date, $nextDay) {
-                $q->whereBetween('tFrom', [$date->format('Y-m-d'), $nextDay->modify('+1 day')->format('Y-m-d')])
-                    ->orWhereBetween('trdate', [$date->format('Y-m-d'), $nextDay->format('Y-m-d')]);
-            })->get();
+            return $query->whereBetween('trdate', [$date->format('Y-m-d'), $nextDay->modify('+1 day')->format('Y-m-d')])
+                ->get();
         }
 
         return $query->whereDate('tFrom', $date->format('Y-m-d'))
