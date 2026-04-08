@@ -55,6 +55,7 @@ class ComputationCtrl extends Controller
                 $query->where('tEmployee.separatedate', '=', null)
                     ->orWhereDate('tEmployee.separatedate', '>', $data->start_period);
             })
+            ->whereNotNull('tDtrBranch.pmonth')
             ->distinct('tDtrBranch.empid')
             ->orderBy('tEmployee.Wname', 'asc')
             ->get();
@@ -142,6 +143,7 @@ class ComputationCtrl extends Controller
             ->where('tEmployee.PayFreq', '=', trim($request->PayFreq))
             ->whereBetween('tDtrBranch.trdate', [$date_periods->start_period, $date_periods->end_period])
             ->where('posted', '=', 0)
+            ->whereNotNull('tDtrBranch.pmonth')
             ->orderBy('tDtrBranch.empid', 'asc')
             ->orderBy('tDtrBranch.trdate', 'asc')
             ->get();
