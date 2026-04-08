@@ -11,13 +11,19 @@ class TimekeepingRenderedLogService
     {
         $date = new DateTime($transactionDate);
 
-        $existingLog = TDTRBranch::select('empid')
+        $existingLog = TDTRBranch::select('empid', 'uniqueid')
             ->where('empid', '=', $employeeId)
             ->whereDate('trdate', '=', $date->format('Y-m-d'))
-            ->orderBy('trdate')
+            ->orderBy('uniqueid', 'desc')
             ->first();
 
         if (!empty($existingLog)) {
+            TDTRBranch::where('empid', '=', $employeeId)
+                ->whereDate('trdate', '=', $date->format('Y-m-d'))
+                ->where('uniqueid', '!=', $existingLog->uniqueid)
+                ->where('modified', '=', 0)
+                ->delete();
+
             return;
         }
 
