@@ -18,11 +18,6 @@ class TimekeepingRenderedLogService
             ->first();
 
         if (!empty($existingLog)) {
-            TDTRBranch::where('empid', '=', $employeeId)
-                ->whereDate('trdate', '=', $date->format('Y-m-d'))
-                ->where('uniqueid', '!=', $existingLog->uniqueid)
-                ->delete();
-
             return;
         }
 
