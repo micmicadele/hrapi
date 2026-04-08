@@ -54,7 +54,7 @@ class TimekeepingRenderedLogService
             ->where('empid', '=', $employeeInfo->EmpID)
             ->whereDate('trdate', '=', $date->format('Y-m-d'));
 
-        $checkedLogs = $logQuery->orderBy('trdate')->get();
+        $checkedLogs = $logQuery->orderBy('uniqueid', 'desc')->get();
 
         if ($checkedLogs->isEmpty()) {
             $this->ensureDailyDtrRow($transactionDate, $employeeInfo->EmpID, $employeeInfo->TimeID);
