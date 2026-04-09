@@ -105,7 +105,7 @@ class ManagersLogsEncodingCtrl extends Controller
         $employee_details->raw_logs =
             TDTRBranch::select('empid', 'in1', 'out1', 'in2', 'out2', DB::raw('trdate'), DB::raw('in1 as old_in1, out1 as old_out1, in2 as old_in2, out2 as old_out2'),  'uniqueid')
             ->where('empid', '=', $employee_details->EmpID)
-            ->whereBetween('trdate', [$start_period->format('Y-m-01'), $end_period->format('Y-m-t')])
+            ->whereBetween('trdate', [$start_period->format('Y-m-01'), $start_period->format('Y-m-t')])
             ->orderBy('trdate')
             ->get();
 
