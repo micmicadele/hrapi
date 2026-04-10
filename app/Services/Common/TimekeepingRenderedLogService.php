@@ -11,13 +11,18 @@ class TimekeepingRenderedLogService
     {
         $date = new DateTime($transactionDate);
 
-        $existingLog = TDTRBranch::select('empid')
+        $existingLog = TDTRBranch::select('empid', 'uniqueid')
             ->where('empid', '=', $employeeId)
             ->whereDate('trdate', '=', $date->format('Y-m-d'))
-            ->orderBy('trdate')
+            ->orderBy('uniqueid', 'desc')
             ->first();
 
         if (!empty($existingLog)) {
+            TDTRBranch::where('uniqueid', '!=', $existingLog->uniqueid)
+                ->where('empid', '=', $employeeId)
+                ->whereDate('trdate', '=', $date->format('Y-m-d'))
+                ->delete();
+
             return;
         }
 
@@ -49,7 +54,7 @@ class TimekeepingRenderedLogService
             ->where('empid', '=', $employeeInfo->EmpID)
             ->whereDate('trdate', '=', $date->format('Y-m-d'));
 
-        $checkedLogs = $logQuery->orderBy('trdate')->get();
+        $checkedLogs = $logQuery->orderBy('uniqueid', 'desc')->get();
 
         if ($checkedLogs->isEmpty()) {
             $this->ensureDailyDtrRow($transactionDate, $employeeInfo->EmpID, $employeeInfo->TimeID);
