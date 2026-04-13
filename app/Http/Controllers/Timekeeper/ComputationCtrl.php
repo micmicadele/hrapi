@@ -337,7 +337,7 @@ class ComputationCtrl extends Controller
                 //update if approved
                 if (!empty($filed_crd)) {
                     $recordLookup->changeTimeIdFromCRD($tr_date, $employee_id, $filed_crd);
-                    $employee_details->TimeID = $filed_crd->TimeId1;
+                    $employee_details->TimeID = $filed_crd->TimeId2;
                 }
 
                 $work_suspension = $attendanceCalendar->getWorkSuspension($tr_date, $employee_details->Division);
@@ -348,7 +348,7 @@ class ComputationCtrl extends Controller
 
                 if (!empty($filed_crd)) {
                     if (!str_contains($rendered_logs['dtr_info']->Remarks, 'Change Rest Day')) {
-                        $rendered_logs['dtr_info']->Remarks = $rendered_logs['dtr_info']->Remarks ? (' | Change Rest Day: to ' . $filed_crd->TimeId1) : ('Change Rest Day: to ' . $filed_crd->TimeId1);
+                        $rendered_logs['dtr_info']->Remarks = $rendered_logs['dtr_info']->Remarks ? (' | Change Rest Day: to ' . $filed_crd->TimeId2) : ('Change Rest Day: to ' . $filed_crd->TimeId2);
                     }
                 }
 
