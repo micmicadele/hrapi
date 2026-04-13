@@ -29,9 +29,9 @@ class TimekeepingApplicationLookupService
         return $this->getApprovedOvertimeRecords($transactionDate, $employeeId, $isNextDayLogOut, 'tFrom', 'asc', $renderedLogs);
     }
 
-    public function getOvertimeForNightDiff(string $transactionDate, string $employeeId, $isNextDayLogOut)
+    public function getOvertimeForNightDiff(string $transactionDate, string $employeeId, $isNextDayLogOut, $renderedLogs = null)
     {
-        return $this->getApprovedOvertimeRecords($transactionDate, $employeeId, $isNextDayLogOut, 'tTo', 'desc');
+        return $this->getApprovedOvertimeRecords($transactionDate, $employeeId, $isNextDayLogOut, 'tTo', 'desc', $renderedLogs);
     }
 
     public function getWFH(string $employeeId, string $transactionDate)

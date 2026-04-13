@@ -368,7 +368,7 @@ class ComputationCtrl extends Controller
                 $filed_time_adjustment = $recordLookup->getApprovedTimeAdjustment($employee_details->EmpID, $tr_date);
                 $filed_ot = $applicationLookup->getOvertime($tr_date, $employee_details->EmpID, $nextday_rendered_out, $rendered_logs);
 
-                $filed_ot_desc_nd = $applicationLookup->getOvertimeForNightDiff($tr_date, $employee_details->EmpID, $isNextDayLogOut);
+                $filed_ot_desc_nd = $applicationLookup->getOvertimeForNightDiff($tr_date, $employee_details->EmpID, $isNextDayLogOut, $rendered_logs);
 
                 $filed_wfh = $applicationLookup->getWFH($employee_details->EmpID, $tr_date);
                 $filed_ob = $attendanceContext->getBusinessTrip($employee_details->EmpID, $tr_date, $employee_details->LevelID);
@@ -405,6 +405,7 @@ class ComputationCtrl extends Controller
                 $flexi_time = $this->computeFlexiTime($required_logs, $rendered_logs, $filed_ob, $isFlexi, $holiday['is_holiday']);
 
                 $night_differential = $this->computeNightDiff($tr_date, $employee_details, $rendered_logs, $required_logs, $filed_ob, $filed_ot_desc_nd, $holiday['is_holiday'], $isFlexi);
+
 
                 $total_hours_rendered = $this->getTotalHours($rendered_logs['min_and_max_logs']);
 
@@ -1339,7 +1340,6 @@ class ComputationCtrl extends Controller
         $date1 = null;
         $date2 = null;
         $computed_nd_in_regular_day = false;
-        $current_date = new DateTime($tr_date);
         $isNoLogOut = '';
 
         $startND = new DateTime($tr_date);
