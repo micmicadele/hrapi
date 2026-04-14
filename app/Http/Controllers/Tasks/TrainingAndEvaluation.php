@@ -403,7 +403,7 @@ class TrainingAndEvaluation extends Controller
             foreach ($request->question as $value) {
                 //answers
 
-                $training_answers = TrainingAndEvalAnswers::where('event_body_id', $value['event_body_id'])
+                $training_answers = TrainingAndEvalAnswers::where('training_body_id', $value['training_body_id'])
                     ->where('question_head_id', $value['question_head_id'])
                     ->where('question_body_id', $value['question_body_id']);
 
@@ -418,7 +418,7 @@ class TrainingAndEvaluation extends Controller
                                 [
                                     'question_head_id' => $sub_question['question_head_id'],
                                     'question_body_id' => $sub_question['question_body_id'],
-                                    'event_body_id' => $sub_question['event_body_id'],
+                                    'training_body_id' => $sub_question['training_body_id'],
                                     'answer' =>  $sub_question['answer']
                                 ]
                             );
@@ -438,7 +438,7 @@ class TrainingAndEvaluation extends Controller
                         [
                             'question_head_id' => $value['question_head_id'],
                             'question_body_id' => $value['question_body_id'],
-                            'event_body_id' => $value['event_body_id'],
+                            'training_body_id' => $value['training_body_id'],
                             'answer' =>  $value['answer']
                         ]
                     );
