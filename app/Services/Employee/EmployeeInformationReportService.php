@@ -11,8 +11,7 @@ class EmployeeInformationReportService
 {
     public function __construct(
         private readonly EmployeeInformationService $employeeInformationService,
-    ) {
-    }
+    ) {}
 
     public function updateJobClassifications(array $rows): void
     {
@@ -40,6 +39,16 @@ class EmployeeInformationReportService
                 'job_classification' => $jobClassification,
             ]);
         }
+    }
+
+    public function getRowData(array $rows)
+    {
+        $data = [];
+        foreach ($rows as $row) {
+            $data[] = $this->rowValue($row, 'job_classification');
+        }
+
+        return $data;
     }
 
     public function extract(array $filters, int $userLevel): Collection

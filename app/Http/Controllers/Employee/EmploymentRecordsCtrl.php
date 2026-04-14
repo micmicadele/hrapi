@@ -261,15 +261,19 @@ class EmploymentRecordsCtrl extends Controller
                 $EmpID = $data_array['EmpId'];
 
                 if ($EmpID != null) {
-                    EmploymentRecords::create($data_array + [
-                        'lastupdated' => $request->UserID,
-                        'lastupdatedon' => date('Y-m-d H:i:s'),
-                        'edited' => '0',
-                    ]);
+                    if ($request->action == 'save') {
+                        EmploymentRecords::create($data_array + [
+                            'lastupdated' => $request->UserID,
+                            'lastupdatedon' => date('Y-m-d H:i:s'),
+                            'edited' => '0',
+                        ]);
+                    }
+
+                    $final_arr[] = $data_array;
                 }
             }
 
-            return response()->json(['message' => 'Employment Records has been successfully uploaded!']);
+            return response()->json($final_arr);
         } else {
             // Handle empty or invalid data
             return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
