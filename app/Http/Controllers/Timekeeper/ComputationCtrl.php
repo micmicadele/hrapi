@@ -967,7 +967,7 @@ class ComputationCtrl extends Controller
                     'worksus' => (!is_null($work_suspension) && $rendered_logs['no_of_logs'] == 0 && $overtime == 0) ? 1 : 0,
                     'wsus' => (!is_null($work_suspension) && $rendered_logs['no_of_logs'] == 0 && $overtime == 0) ? 1 : 0,
                     'is_rest_day' => (
-                        $required_logs['no_of_logs'] === 0) && (is_null($work_suspension)) ? 1 : 0,
+                        $required_logs['no_of_logs'] == 0) && (is_null($work_suspension)) ? 1 : 0,
                     'is_work_sus' => (!is_null($work_suspension) && $rendered_logs['no_of_logs'] == 0 && $overtime == 0) ? 1 : 0,
                     'is_early_dismissal' => !empty($early_dismissal) ? 1 : 0,
                     'is_business_lunch' => $business_lunch,
@@ -1210,7 +1210,7 @@ class ComputationCtrl extends Controller
                     // changed work sus reading to dtr, changed december 02, 2025
                     'worksus' => (float) $value['worksus'],
                     'is_rest_day' => (
-                        $required_logs['no_of_logs'] === 0) && (is_null($work_suspension)) ? 1 : 0,
+                        $required_logs['no_of_logs'] == 0) && (is_null($work_suspension)) ? 1 : 0,
                     'is_work_sus' => (!is_null($work_suspension) && $rendered_logs['no_of_logs'] == 0 && $value['ot'] == 0) ? 1 : 0,
                     'is_early_dismissal' => !empty($early_dismissal) ? 1 : 0,
                     'is_business_lunch' => is_null($filed_business_lunch) ? 0 : 1,

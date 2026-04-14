@@ -328,15 +328,51 @@ class EventEvaluationCtrl extends Controller
         try {
             foreach ($request->question as $value) {
                 //answers
+
+                $event_answers = EventAnswers::where('event_body_id', $value['event_body_id'])
+                    ->where('question_head_id', $value['question_head_id'])
+                    ->where('question_body_id', $value['question_body_id']);
+
                 if ($value['qType'] == 2) {
 
                     foreach ($value['sub_questions'] as $sub_question) {
-                        EventAnswers::updateOrCreate(['id' => $sub_question['id']], Arr::except($sub_question, ['id']));
+
+                        $check = (clone $event_answers)->first();
+
+                        if (empty($check)) {
+                            EventAnswers::create(
+                                [
+                                    'question_head_id' => $sub_question['question_head_id'],
+                                    'question_body_id' => $sub_question['question_body_id'],
+                                    'event_body_id' => $sub_question['event_body_id'],
+                                    'answer' =>  $sub_question['answer']
+                                ]
+                            );
+                        } else {
+                            (clone $event_answers)->update([
+                                'answer' =>  $sub_question['answer']
+                            ]);
+                        }
                     }
                     continue;
                 }
 
-                EventAnswers::updateOrCreate(['id' => $value['id']], Arr::except($value, ['id']));
+                $check = (clone $event_answers)->first();
+
+                if (empty($check)) {
+                    EventAnswers::create(
+                        [
+                            'question_head_id' => $value['question_head_id'],
+                            'question_body_id' => $value['question_body_id'],
+                            'event_body_id' => $value['event_body_id'],
+                            'answer' =>  $value['answer']
+                        ]
+                    );
+                } else {
+                    (clone $event_answers)->update([
+                        'answer' =>  $value['answer']
+                    ]);
+                }
             }
 
             //tag status
