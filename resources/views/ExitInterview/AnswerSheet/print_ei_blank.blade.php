@@ -280,153 +280,56 @@
                         {{ $questions['1'] }}
                     </td>
                 </tr>
+                @php
+                    $leftItems = [
+                        1 => 'Career',
+                        2 => 'Salary',
+                        3 => 'Management',
+                        4 => 'Health',
+                        9 => 'End of Contract',
+                        10 => 'Drug Test Positive',
+                        11 => 'AWOL',
+                    ];
+
+                    $rightItems = [
+                        5 => 'Family Matters',
+                        6 => 'Further Studies',
+                        7 => 'Relocation/Migration/Work Abroad',
+                        8 => 'Retirement',
+                        12 => 'Terminated',
+                        13 => 'Deceased',
+                        14 => 'Others',
+                    ];
+                @endphp
+
                 <tr>
-                    <td width="50%" align="left">
-                        <table width="100%" cellspacing='0' cellpadding='0'>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" />
-
-                                </td>
-                                <td>
-                                    Career
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" />
-                                </td>
-                                <td>
-                                    Salary
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" />
-                                </td>
-                                <td>
-                                    Management
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" />
-                                </td>
-                                <td>
-                                    Health
-                                </td>
-                            </tr>
+                    <td width="50%" style="vertical-align: top; padding-right: 20px;">
+                        <table width="100%" cellspacing="0" cellpadding="0">
+                            @foreach ($leftItems as $value => $label)
+                                <tr style="align-items: center;">
+                                    <td style="width: 22px;">
+                                        <input type="checkbox" />
+                                    </td>
+                                    <td style="vertical-align: top; text-align: left;">
+                                        {{ $label }}
+                                    </td>
+                                </tr>
+                            @endforeach
                         </table>
                     </td>
-                    <td width="50%" align="right">
-                        <table width="100%" cellspacing='0' cellpadding='0'>
-                            <tr>
-                                <td>
 
-                                    <input type="checkbox" />
-                                </td>
-                                <td>
-                                    Family Matters
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" />
-                                </td>
-                                <td>
-                                    Further Studies
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" />
-                                </td>
-                                <td>
-                                    Relocation/Migration/Work Abroad
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" />
-                                </td>
-                                <td>
-                                    Retirement
-                                </td>
-                            </tr>
-                        </table>
-                    </td>
-                </tr>
-                <tr>
-                    <td width="50%" align="left">
-                        <table width="100%" cellspacing='0' cellpadding='0'>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" />
-
-                                </td>
-                                <td>
-                                    End of Contract
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" />
-                                </td>
-                                <td>
-                                    Drug Test Positive
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" />
-                                </td>
-                                <td>
-                                    AWOL
-                                </td>
-                            </tr>
-
-                        </table>
-                    </td>
-                    <td width="50%" align="right">
-                        <table width="100%" cellspacing='0' cellpadding='0'>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" />
-                                </td>
-                                <td>
-                                    Terminated
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" />
-                                </td>
-                                <td>
-                                    Deceased
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" />
-                                </td>
-                                <td>
-                                    Others
-                                </td>
-                            </tr>
-
+                    <td width="50%" style="vertical-align: top; padding-left: 20px;">
+                        <table width="100%" cellspacing="0" cellpadding="0">
+                            @foreach ($rightItems as $value => $label)
+                                <tr style="align-items: center;">
+                                    <td style="width: 22px;">
+                                        <input type="checkbox" />
+                                    </td>
+                                    <td style="vertical-align: top; text-align: left;">
+                                        {{ $label }}
+                                    </td>
+                                </tr>
+                            @endforeach
                         </table>
                     </td>
                 </tr>

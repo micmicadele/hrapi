@@ -291,151 +291,56 @@
                         {{ $questions['1'] }}
                     </td>
                 </tr>
+                @php
+                    $leftItems = [
+                        1 => 'Career',
+                        2 => 'Salary',
+                        3 => 'Management',
+                        4 => 'Health',
+                        9 => 'End of Contract',
+                        10 => 'Drug Test Positive',
+                        11 => 'AWOL',
+                    ];
+
+                    $rightItems = [
+                        5 => 'Family Matters',
+                        6 => 'Further Studies',
+                        7 => 'Relocation/Migration/Work Abroad',
+                        8 => 'Retirement',
+                        12 => 'Terminated',
+                        13 => 'Deceased',
+                        14 => 'Others',
+                    ];
+                @endphp
+
                 <tr>
-                    <td width="50%" align="left">
-                        <table width="100%" cellspacing='0' cellpadding='0'>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" @checked(trim($head->check1) == 1 ? true : false) />
-
-                                </td>
-                                <td style="text-align: left;">
-                                    Career
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" @checked(trim($head->check1) == 2 ? true : false) />
-                                </td>
-                                <td style="text-align: left;">
-                                    Salary
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" @checked(trim($head->check1) == 3 ? true : false) />
-                                </td>
-                                <td style="text-align: left;">
-                                    Management
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" @checked(trim($head->check1) == 4 ? true : false) />
-                                </td>
-                                <td style="text-align: left;">
-                                    Health
-                                </td>
-                            </tr>
+                    <td width="50%" style="vertical-align: top; padding-right: 20px;">
+                        <table width="100%" cellspacing="0" cellpadding="0">
+                            @foreach ($leftItems as $value => $label)
+                                <tr style="align-items: center;">
+                                    <td style="width: 22px;">
+                                        <input type="checkbox" @checked(trim($head->check1) == $value) />
+                                    </td>
+                                    <td style="vertical-align: top; text-align: left;">
+                                        {{ $label }}
+                                    </td>
+                                </tr>
+                            @endforeach
                         </table>
                     </td>
-                    <td width="50%" align="right">
-                        <table width="100%" cellspacing='0' cellpadding='0'>
-                            <tr>
-                                <td>
 
-                                    <input type="checkbox" @checked(trim($head->check1) == 5 ? true : false) />
-                                </td>
-                                <td style="text-align: left;">
-                                    Family Matters
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" @checked(trim($head->check1) == 6 ? true : false) />
-                                </td>
-                                <td style="text-align: left;">
-                                    Further Studies
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" @checked(trim($head->check1) == 7 ? true : false) />
-                                </td>
-                                <td style="text-align: left;">
-                                    Relocation/Migration/Work Abroad
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <input type="checkbox" @checked(trim($head->check1) == 8 ? true : false) />
-                                </td>
-                                <td style="text-align: left;">
-                                    Retirement
-                                </td>
-                            </tr>
-                        </table>
-                    </td>
-                </tr>
-                <tr>
-                    <td width="50%" align="left" style="vertical-align: top;">
-                        <table width="100%" cellspacing='0' cellpadding='0'>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" @checked(trim($head->check1) == 9 ? true : false) />
-
-                                </td>
-                                <td style="text-align: left;">
-                                    End of Contract
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" @checked(trim($head->check1) == 10 ? true : false) />
-                                </td>
-                                <td style="text-align: left;">
-                                    Drug Test Positive
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" @checked(trim($head->check1) == 11 ? true : false) />
-                                </td>
-                                <td style="text-align: left;">
-                                    AWOL
-                                </td>
-                            </tr>
-
-                        </table>
-                    </td>
-                    <td width="50%" align="right" style="vertical-align: top;">
-                        <table width="100%" cellspacing='0' cellpadding='0'>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" @checked(trim($head->check1) == 12 ? true : false) />
-                                </td>
-                                <td style="text-align: left;">
-                                    Terminated
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" @checked(trim($head->check1) == 13 ? true : false) />
-                                </td>
-                                <td style="text-align: left;">
-                                    Deceased
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" @checked(trim($head->check1) == 14 ? true : false) />
-                                </td>
-                                <td style="text-align: left;">
-                                    Others
-                                </td>
-                            </tr>
+                    <td width="50%" style="vertical-align: top; padding-left: 20px;">
+                        <table width="100%" cellspacing="0" cellpadding="0">
+                            @foreach ($rightItems as $value => $label)
+                                <tr style="align-items: center;">
+                                    <td style="width: 22px;">
+                                        <input type="checkbox" @checked(trim($head->check1) == $value) />
+                                    </td>
+                                    <td style="vertical-align: top; text-align: left;">
+                                        {{ $label }}
+                                    </td>
+                                </tr>
+                            @endforeach
                         </table>
                     </td>
                 </tr>
