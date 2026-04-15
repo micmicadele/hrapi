@@ -1,0 +1,390 @@
+@page {
+    margin: 7mm 6mm 17mm;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    font-size: 12px;
+    line-height: 1.25;
+    color: #1f2933;
+    margin: 0;
+}
+
+footer {
+    position: fixed;
+    bottom: -14mm;
+    left: 0;
+    right: 0;
+    height: 12mm;
+}
+
+.page-number:before {
+    content: "Page: " counter(page);
+}
+
+.page {
+    page-break-after: always;
+}
+
+.page:last-child {
+    page-break-after: auto;
+}
+
+.header {
+    margin-bottom: 7px;
+}
+
+.header.compact {
+    margin-bottom: 5px;
+}
+
+.brand-row {
+    position: relative;
+    min-height: 72px;
+    padding-left: 82px;
+}
+
+.company-logo {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 70px;
+    width: auto;
+}
+
+.rule {
+    height: 0;
+    margin: 3px 0 3px;
+    border-top: 2px solid #d1d5db;
+}
+
+.rule.light {
+    margin-top: 3px;
+    border-top-width: 1px;
+}
+
+.title {
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.meta-table,
+.rating-table,
+.signature-table,
+.summary-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.meta-table {
+    margin-bottom: 7px;
+}
+
+.compact-meta {
+    margin-bottom: 4px;
+}
+
+.meta-table td {
+    padding: 1px 4px;
+    vertical-align: top;
+}
+
+.compact-meta td {
+    padding: 0 3px;
+}
+
+.meta-table td:nth-child(1),
+.meta-table td:nth-child(3) {
+    width: 12%;
+}
+
+.meta-table td:nth-child(2),
+.meta-table td:nth-child(4) {
+    width: 38%;
+}
+
+.meta-table strong {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.compact-meta strong {
+    font-size: 10px;
+}
+
+.meta-table td:nth-child(2)::before,
+.meta-table td:nth-child(4)::before {
+    content: ": ";
+    font-weight: 700;
+}
+
+.section-title {
+    margin: 7px 0 4px;
+    padding: 2px 0;
+    border-top: 2px solid #d1d5db;
+    border-bottom: 1px solid #d1d5db;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.instruction-block p {
+    margin: 0;
+    padding: 0 1px;
+    text-indent: 12px;
+}
+
+.legend-grid {
+    margin-top: 5px;
+}
+
+.legend-grid span {
+    display: inline-block;
+    margin-right: 6px;
+    margin-bottom: 4px;
+    padding: 2px 6px;
+    border: 1px solid #7b8794;
+    background: #f7fafc;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.legend-grid strong {
+    display: inline-block;
+    min-width: 12px;
+    margin-right: 4px;
+    text-align: center;
+}
+
+.rating-table {
+    table-layout: fixed;
+}
+
+.rating-table th,
+.rating-table td,
+.signature-table td,
+.summary-table td {
+    border: 1px solid #6b7280;
+    padding: 2px 3px;
+    vertical-align: middle;
+}
+
+.rating-table th {
+    background: #f5f7fa;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    text-align: center;
+    line-height: 1.15;
+}
+
+.rating-table td {
+    font-size: 11px;
+    vertical-align: top;
+}
+
+.rating-table .center {
+    vertical-align: middle;
+    text-align: center;
+    font-weight: 700;
+    font-family: "DejaVu Sans", Arial, sans-serif;
+    color: #17803d;
+    font-size: 13px;
+}
+
+.professional-table thead tr:first-child th:nth-child(3),
+.professional-table thead tr:first-child th:nth-child(4),
+.professional-table tbody td:nth-child(3),
+.professional-table tbody td:nth-child(4),
+.professional-table tbody td:nth-child(5),
+.professional-table tbody td:nth-child(6) {
+    background: #e7f1fa;
+}
+
+.section-row td {
+    background: #eef2f7;
+    font-weight: 700;
+}
+
+.text-block {
+    white-space: pre-line;
+    line-height: 1.2;
+}
+
+.review-block {
+    margin-bottom: 6px;
+}
+
+.prompt-item {
+    margin-bottom: 5px;
+}
+
+.prompt-item.tight {
+    margin-bottom: 3px;
+}
+
+.prompt-label {
+    margin-bottom: 2px;
+    font-weight: 700;
+}
+
+.prompt-answer {
+    min-height: 20px;
+    padding: 4px 6px;
+    border: 1px solid #cbd5e1;
+    background: #fbfdff;
+}
+
+.option-row {
+    padding: 3px 0 0;
+}
+
+.option-item {
+    display: inline-block;
+    min-width: 150px;
+    margin: 0 10px 4px 0;
+}
+
+.checkbox-box {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    line-height: 13px;
+    margin-right: 6px;
+    border: 1px solid #374151;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: #17803d;
+    font-family: "DejaVu Sans", Arial, sans-serif;
+}
+
+.signature-table {
+    table-layout: fixed;
+}
+
+.signature-box {
+    min-height: 68px;
+    padding: 5px 5px 4px;
+    text-align: center;
+}
+
+.signature-line {
+    margin: 28px 0 4px;
+    border-bottom: 1px solid #111827;
+}
+
+.signature-name {
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.signature-position,
+.signature-date {
+    margin-top: 2px;
+    font-size: 10px;
+}
+
+.two-column-grid {
+    width: 100%;
+}
+
+.two-column-grid .panel {
+    display: inline-block;
+    width: 49%;
+    vertical-align: top;
+}
+
+.two-column-grid .panel + .panel {
+    margin-left: 1.2%;
+}
+
+.panel-title {
+    padding: 3px 5px;
+    border-top: 2px solid #d1d5db;
+    border-bottom: 1px solid #d1d5db;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.checkbox-list {
+    padding-top: 5px;
+}
+
+.checkbox-list.compact {
+    padding-top: 0;
+}
+
+.checkbox-item {
+    margin-bottom: 5px;
+}
+
+.mini-divider,
+.transfer-note {
+    margin-top: 5px;
+    padding-top: 4px;
+    border-top: 1px solid #d1d5db;
+}
+
+.summary-table {
+    margin-top: 3px;
+}
+
+.summary-table td {
+    padding: 4px 5px;
+}
+
+.summary-total td {
+    background: #eef2f7;
+    font-weight: 700;
+}
+
+.right {
+    text-align: right;
+}
+
+.large-space {
+    min-height: 40px;
+}
+
+.empty-row {
+    padding: 6px 0;
+    font-style: italic;
+    text-align: center;
+}
+
+.mt-16 {
+    margin-top: 10px;
+}
+
+.mt-24 {
+    margin-top: 14px;
+}
+
+.w-no {
+    width: 5%;
+}
+
+.w-skill {
+    width: 39%;
+}
+
+.w-na {
+    width: 4%;
+}
+
+.w-remarks {
+    width: 12%;
+}
+
+.rating-col {
+    width: 4%;
+}

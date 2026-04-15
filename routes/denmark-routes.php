@@ -732,6 +732,17 @@ Route::group(
     }
 );
 
+// evaluation monitoring
+Route::group(
+    ['prefix' => 'tasks/evaluation-monitoring'],
+    function () {
+        Route::get('/{year}', [EvalMonitoringCtrl::class, 'index']);
+        Route::post('/delete-evaluation', [EvalMonitoringCtrl::class, 'deleteEvaluation']);
+        Route::get('/print-evaluation-form/{head_id}', [EvalMonitoringCtrl::class, 'printEvaluationForm']);
+        Route::get('/print-job-description/{position_id}', [PositionCtrl::class, 'printJobDescription']);
+    }
+);
+
 //training bond
 Route::group(
     ['prefix' => 'tasks/training-bond'],
@@ -1028,14 +1039,5 @@ Route::group(
     ['prefix' => 'excel'],
     function () {
         Route::post('/extract-job-class', [UtilityCtrl::class, 'uploadExcelTest']);
-    }
-);
-
-// evaluation monitoring
-Route::group(
-    ['prefix' => 'tasks/evaluation-monitoring'],
-    function () {
-        Route::get('/{year}', [EvalMonitoringCtrl::class, 'index']);
-        Route::post('/delete-evaluation', [EvalMonitoringCtrl::class, 'deleteEvaluation']);
     }
 );
