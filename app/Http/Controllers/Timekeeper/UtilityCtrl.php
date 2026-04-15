@@ -27,8 +27,7 @@ use App\Models\PayrollExtraction\TKRemarks;
 use App\Models\Reports\EditCRDApproval;
 use App\Models\Libraries\TimeSchedLibrary;
 use Barryvdh\DomPDF\Facade\Pdf;
-use DateInterval;
-use DatePeriod;
+use App\Models\Others\HRApprovers;
 use DateTime;
 use App\Models\Libraries\JobClass;
 use App\Models\Libraries\TimeAdjustmentApproval;
@@ -66,7 +65,7 @@ class UtilityCtrl extends Controller
     {
         $history_data = (object) [
             'program_name' => 'Attendance Evaluator',
-            'action_type' => 'Edit Time Logs Request of employee # ' . $request->EmpID . ' from ' . $request->old_log . ' to ' . $request->new_log,
+            'action_type' => 'Edit Time Logs of employee # ' . $request->EmpID . ' from ' . $request->old_log . ' to ' . $request->new_log,
             'UserID' => $request->UserID,
             'employee' => $request->EmpID,
             'transaction_date' => $request->trdate,
@@ -86,31 +85,36 @@ class UtilityCtrl extends Controller
                 return response()->json(['message' => 'No records found in dtr, please try again'], 400);
             }
 
-            $pendingAdjustment = $this->findPendingTimeAdjustment($request->EmpID, $log->trdate);
+            TDTRBranch::where('tDtrBranch.uniqueid', '=', $log->uniqueid)
+                ->where('empid', '=', $log->empid)
+                ->whereDate('trdate', '=', date('Y-m-d', strtotime($log->trdate)))
+                ->update([$request->column => is_null($request->new_log) ? null : date('Y-m-d H:i', strtotime(str_replace([':AM', ':PM'], '', $request->new_log)))]);
 
-            $payload = [
-                'empid' => $request->EmpID,
-                'in1' => $log->in1,
-                'out1' => $log->out1,
-                'in2' => $log->in2,
-                'out2' => $log->out2,
-                'edit1in' => $request->column == 'in1' ? $request->new_log : ($pendingAdjustment?->edit1in ?? $log->in1),
-                'edit1out' => $request->column == 'out1' ? $request->new_log : ($pendingAdjustment?->edit1out ?? $log->out1),
-                'edit2in' => $request->column == 'in2' ? $request->new_log : ($pendingAdjustment?->edit2in ?? $log->in2),
-                'edit2out' => $request->column == 'out2' ? $request->new_log : ($pendingAdjustment?->edit2out ?? $log->out2),
-                'trdate' => $log->trdate,
-                'reason' => 'Auto Encoded Time Adjustment (Logs Edited in Timekeeper by ' . $request->UserID . ') ' . date('Y-m-d h:i A'),
-                'notedby' => '',
-                'status' => 2,
-                'requestdate' => date('Y-m-d H:i:s'),
-            ];
+            // $pendingAdjustment = $this->findPendingTimeAdjustment($request->EmpID, $log->trdate);
 
-            $this->saveTimeAdjustmentRequest($payload, $request->EmpID, $log->trdate);
-            // comment auto change of log //
+            // $payload = [
+            //     'empid' => $request->EmpID,
+            //     'in1' => $log->in1,
+            //     'out1' => $log->out1,
+            //     'in2' => $log->in2,
+            //     'out2' => $log->out2,
+            //     'edit1in' => $request->column == 'in1' ? $request->new_log : ($pendingAdjustment?->edit1in ?? $log->in1),
+            //     'edit1out' => $request->column == 'out1' ? $request->new_log : ($pendingAdjustment?->edit1out ?? $log->out1),
+            //     'edit2in' => $request->column == 'in2' ? $request->new_log : ($pendingAdjustment?->edit2in ?? $log->in2),
+            //     'edit2out' => $request->column == 'out2' ? $request->new_log : ($pendingAdjustment?->edit2out ?? $log->out2),
+            //     'trdate' => $log->trdate,
+            //     'reason' => 'Auto Encoded Time Adjustment (Logs Edited in Timekeeper by ' . $request->UserID . ') ' . date('Y-m-d h:i A'),
+            //     'notedby' => '',
+            //     'status' => 2,
+            //     'requestdate' => date('Y-m-d H:i:s'),
+            // ];
+
+            // $this->saveTimeAdjustmentRequest($payload, $request->EmpID, $log->trdate);
+            // // comment auto change of log //
 
             DB::commit();
             return response()
-                ->json(['message' => "You have successfully sent the logs for approval"]);
+                ->json(['message' => "You have successfully updated this log."]);
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();
@@ -130,7 +134,7 @@ class UtilityCtrl extends Controller
 
                 $history_data = (object) [
                     'program_name' => 'Attendance Evaluator',
-                    'action_type' => 'Edit Time Logs Request of employee # ' . $value['empid'] . ' on ' . $value['trdate'],
+                    'action_type' => 'Edit Time Logs of employee # ' . $value['empid'] . ' on ' . $value['trdate'],
                     'UserID' => $request->UserID,
                     'employee' => $value['empid'],
                     'transaction_date' => $value['trdate'],
@@ -146,29 +150,38 @@ class UtilityCtrl extends Controller
                     continue;
                 }
 
-                $payload = [
-                    'empid' => $value['empid'],
-                    'in1' => $log->in1,
-                    'out1' => $log->out1,
-                    'in2' => $log->in2,
-                    'out2' => $log->out2,
-                    'edit1in' => is_null($value['in1']) ? null : date('Y-m-d H:i', strtotime($value['in1'])),
-                    'edit1out' => is_null($value['out1']) ? null : date('Y-m-d H:i', strtotime($value['out1'])),
-                    'edit2in' => is_null($value['in2']) ? null : date('Y-m-d H:i', strtotime($value['in2'])),
-                    'edit2out' => is_null($value['out2']) ? null : date('Y-m-d H:i', strtotime($value['out2'])),
-                    'trdate' => $log->trdate,
-                    'reason' => 'Auto Encoded Time Adjustment (Logs Edited in Timekeeper by ' . $request->UserID . ') ' . date('Y-m-d h:i A'),
-                    'notedby' => '',
-                    'status' => 2,
-                    'requestdate' => date('Y-m-d H:i:s'),
-                ];
+                // $payload = [
+                //     'empid' => $value['empid'],
+                //     'in1' => $log->in1,
+                //     'out1' => $log->out1,
+                //     'in2' => $log->in2,
+                //     'out2' => $log->out2,
+                //     'edit1in' => is_null($value['in1']) ? null : date('Y-m-d H:i', strtotime($value['in1'])),
+                //     'edit1out' => is_null($value['out1']) ? null : date('Y-m-d H:i', strtotime($value['out1'])),
+                //     'edit2in' => is_null($value['in2']) ? null : date('Y-m-d H:i', strtotime($value['in2'])),
+                //     'edit2out' => is_null($value['out2']) ? null : date('Y-m-d H:i', strtotime($value['out2'])),
+                //     'trdate' => $log->trdate,
+                //     'reason' => 'Auto Encoded Time Adjustment (Logs Edited in Timekeeper by ' . $request->UserID . ') ' . date('Y-m-d h:i A'),
+                //     'notedby' => '',
+                //     'status' => 2,
+                //     'requestdate' => date('Y-m-d H:i:s'),
+                // ];
 
-                $this->saveTimeAdjustmentRequest($payload, $value['empid'], $log->trdate);
+                // $this->saveTimeAdjustmentRequest($payload, $value['empid'], $log->trdate);
+
+                TDTRBranch::where('empid', '=', $value['empid'])
+                    ->whereDate('trdate', '=', date('Y-m-d', strtotime($value['trdate'])))
+                    ->update([
+                        'in1' => is_null($value['in1']) ? null : date('Y-m-d H:i', strtotime(str_replace([':AM', ':PM'], '', $value['in1']))),
+                        'out1' => is_null($value['out1']) ? null : date('Y-m-d H:i', strtotime(str_replace([':AM', ':PM'], '', $value['out1']))),
+                        'in2' => is_null($value['in2']) ? null : date('Y-m-d H:i', strtotime(str_replace([':AM', ':PM'], '', $value['in2']))),
+                        'out2' => is_null($value['out2']) ? null : date('Y-m-d H:i', strtotime(str_replace([':AM', ':PM'], '', $value['out2']))),
+                    ]);
             }
 
             DB::commit();
             return response()
-                ->json(['message' => "You have successfully sent the logs for approval"]);
+                ->json(['message' => "You have successfully updated the logs"]);
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();
@@ -191,8 +204,22 @@ class UtilityCtrl extends Controller
 
         $timeAdjustment = ApprovedTimeAdjustment::create($payload);
 
+        $employeeInfo = EmployeeInformation::select('Division', 'PayFreq', 'EmpID')
+            ->where('EmpID', '=', $employeeId)
+            ->first();
+
+        $query = HRApprovers::select('Empid');
+
+        if (trim($employeeInfo->Division) == 'Eternal Gardens - Head Office') {
+            $query->where('division', '=', trim($employeeInfo->Division));
+        } else {
+            $query->where('payfreq', '=', $employeeInfo->PayFreq);
+        }
+
+        $approverId = $query->orderBy('Empid', 'asc')->value('Empid');
+
         TimeAdjustmentApproval::create([
-            'ApproverID' => 350,
+            'ApproverID' => $approverId ?? 350,
             'EmpId' => $employeeId,
             'RecordNo' => $timeAdjustment->adjno,
             'cStatus' => 'PENDING',

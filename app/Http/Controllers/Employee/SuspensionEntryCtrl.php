@@ -13,6 +13,7 @@ use App\Models\Libraries\LBUsers;
 use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TempDTRFinal;
+use App\Models\Other\PersonToNotify;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,49 @@ class SuspensionEntryCtrl extends Controller
             ->get();
 
         return response()->json($data, 200);
+    }
+
+    public function hrStaffNotif($empid)
+    {
+        $data = Notification::select('notifications.id', DB::raw('tEmployee.wname as name'), 'tEmployee.EmpID', 'tLBT_SuspensionHist.*')
+            ->leftJoin('tLBT_SuspensionHist', 'tLBT_SuspensionHist.UniqueId', 'notifications.transaction_id')
+            ->leftJoin('tEmployee', 'tLBT_SuspensionHist.EmpId', '=', 'tEmployee.EmpID')
+            ->where('notifications.transaction_type', '=', 16)
+            ->where('notifications.status', '=', 0)
+            ->where('notifications.EmpID', '=', $empid)
+            ->orderBy('notifications.id', 'desc')
+            ->get();
+
+        foreach ($data as &$dt) {
+
+            $dt['susDates'] = explode(',', $dt->susDates);
+            $dt['totalDaysFiled'] = count($dt->susDates);
+        }
+
+        return response()->json($data);
+    }
+
+    public function markHrStaffNotifAsRead(Request $request)
+    {
+        try {
+            foreach ($request->Data as $value) {
+
+                $request->validate([
+                    'Data' => 'required',
+                    'action' => 'required',
+                ]);
+
+                $id = $value['id'];
+
+                Notification::where('transaction_type', '=', 16)
+                    ->where('transaction_id', '=', $id)
+                    ->update(['status' => 1]);
+            }
+
+            return response()->json(['message' => 'Notifications has been marked as read']);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
     }
 
     public function getSusAppr($empid)
@@ -132,6 +176,20 @@ class SuspensionEntryCtrl extends Controller
                         'remarks' => 'Suspension Entry for Approval!',
                         'status' => 0,
                     ]);
+
+                    $person_to_notify = PersonToNotify::select('empid')
+                        ->where('feature', '=', 16)
+                        ->first();
+
+                    if (!empty($person_to_notify)) {
+                        Notification::create([
+                            'EmpID' => $person_to_notify?->empid,
+                            'transaction_id' => $isCreated->UniqueId,
+                            'transaction_type' => '16',
+                            'remarks' => 'Suspension Entry for Approval!',
+                            'status' => 0,
+                        ]);
+                    }
                 }
 
                 return response()->json(['message' => 'Suspension dates has been saved and is set for approval.'], 200);

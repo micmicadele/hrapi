@@ -9,8 +9,21 @@
 
     <style>
         /** Define the margins of your page **/
+        /** Define the margins of your page **/
         @page {
-            margin: 70px 25px;
+            margin: 15px 15px;
+        }
+
+        footer {
+            position: fixed;
+            bottom: 0px;
+            left: 0px;
+            right: 0px;
+            height: 80px;
+        }
+
+        .page-number:before {
+            content: "Page: " counter(page);
         }
 
         .answers {
@@ -22,26 +35,13 @@
             font-size: 16px;
         }
 
-        header {
-            position: fixed;
-            top: -60px;
-            left: 0px;
-            right: 0px;
-            height: 50px;
-        }
-
         footer {
             position: fixed;
-            bottom: -60px;
+            bottom: 0px;
             left: 0px;
             right: 0px;
             height: 50px;
         }
-
-        .page-number:before {
-            content: "Page: " counter(page) " / " attr(data-total-pages);
-        }
-
 
         hr {
             border: none;
@@ -151,7 +151,7 @@
             @include('ExitInterview.AnswerSheet.components.header')
         </header>
 
-        <div width=100% style="margin-top: 10mm;">
+        <div width=100% style="margin-top: 0mm;">
             <table width=100%>
                 {{-- Initial --}}
                 <tr>
@@ -280,90 +280,59 @@
                         {{ $questions['1'] }}
                     </td>
                 </tr>
+                @php
+                    $leftItems = [
+                        1 => 'Career',
+                        2 => 'Salary',
+                        3 => 'Management',
+                        4 => 'Health',
+                        9 => 'End of Contract',
+                        10 => 'Drug Test Positive',
+                        11 => 'AWOL',
+                    ];
+
+                    $rightItems = [
+                        5 => 'Family Matters',
+                        6 => 'Further Studies',
+                        7 => 'Relocation/Migration/Work Abroad',
+                        8 => 'Retirement',
+                        12 => 'Terminated',
+                        13 => 'Deceased',
+                        14 => 'Others',
+                    ];
+                @endphp
+
                 <tr>
-                    <td width="50%" align="left">
-                        <table width="100%" cellspacing='0' cellpadding='0'>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" />
-
-                                </td>
-                                <td>
-                                    Health Reason/s
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" />
-                                </td>
-                                <td>
-                                    Another Job/s
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" />
-                                </td>
-                                <td>
-                                    Retirement
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" />
-                                </td>
-                                <td>
-                                    Lack of promotion
-                                </td>
-                            </tr>
+                    <td width="50%" style="vertical-align: top; padding-right: 20px;">
+                        <table width="100%" cellspacing="0" cellpadding="0">
+                            @foreach ($leftItems as $value => $label)
+                                <tr style="align-items: center;">
+                                    <td style="width: 22px;">
+                                        <input type="checkbox" />
+                                    </td>
+                                    <td style="vertical-align: top; text-align: left;">
+                                        {{ $label }}
+                                    </td>
+                                </tr>
+                            @endforeach
                         </table>
                     </td>
-                    <td width="50%" align="right">
-                        <table width="100%" cellspacing='0' cellpadding='0'>
-                            <tr>
-                                <td>
 
-                                    <input type="checkbox" />
-                                </td>
-                                <td>
-                                    Further Studies
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" />
-                                </td>
-                                <td>
-                                    Transportation Difficulties
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" />
-                                </td>
-                                <td>
-                                    Dissatisfied with pay
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" />
-                                </td>
-                                <td>
-                                    Others: Please specify
-                                </td>
-                            </tr>
+                    <td width="50%" style="vertical-align: top; padding-left: 20px;">
+                        <table width="100%" cellspacing="0" cellpadding="0">
+                            @foreach ($rightItems as $value => $label)
+                                <tr style="align-items: center;">
+                                    <td style="width: 22px;">
+                                        <input type="checkbox" />
+                                    </td>
+                                    <td style="vertical-align: top; text-align: left;">
+                                        {{ $label }}
+                                    </td>
+                                </tr>
+                            @endforeach
                         </table>
                     </td>
                 </tr>
-
                 <tr>
                     <td colspan="2" class="answers"> - &nbsp;</td>
                 </tr>
@@ -523,9 +492,10 @@
         <footer>
             <table class='page_footer' style='width: 100%; font-size:15px; '>
                 <tr style="border-top: solid 1px #A7A7A7;">
-                    <td style='text-align: left; width: 50%; font-size:9px;'><b>PeopleHub | Run date:<?php
-                    echo date('j-F Y h:i a'); ?> |
-                            Exit Interview</b></td>
+                    <td style='text-align: left; width: 50%; font-size:9px;'><b>PeopleHub | Run
+                            date:<?php
+                            echo date('j-F Y h:i a'); ?> |
+                            Exit Interview (Blank Form)</b></td>
                     <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
                             data-total-pages={{ 3 }}></strong>
                     </td>
@@ -799,9 +769,10 @@
         <footer>
             <table class='page_footer' style='width: 100%; font-size:15px; '>
                 <tr style="border-top: solid 1px #A7A7A7;">
-                    <td style='text-align: left; width: 50%; font-size:9px;'><b>PeopleHub | Run date:<?php
-                    echo date('j-F Y h:i a'); ?> |
-                            Exit Interview</b></td>
+                    <td style='text-align: left; width: 50%; font-size:9px;'><b>PeopleHub | Run
+                            date:<?php
+                            echo date('j-F Y h:i a'); ?> |
+                            Exit Interview (Blank Form)</b></td>
                     <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
                             data-total-pages={{ 3 }}></strong>
                     </td>
@@ -952,9 +923,10 @@
         <footer>
             <table class='page_footer' style='width: 100%; font-size:15px; '>
                 <tr style="border-top: solid 1px #A7A7A7;">
-                    <td style='text-align: left; width: 50%; font-size:9px;'><b>PeopleHub | Run date:<?php
-                    echo date('j-F Y h:i a'); ?> |
-                            Exit Interview</b></td>
+                    <td style='text-align: left; width: 50%; font-size:9px;'><b>PeopleHub | Run
+                            date:<?php
+                            echo date('j-F Y h:i a'); ?> |
+                            Exit Interview (Blank Form)</b></td>
                     <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
                             data-total-pages={{ 3 }}></strong>
                     </td>

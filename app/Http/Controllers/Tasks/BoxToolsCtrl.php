@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Services\Common\TransactionHistoryService;
+use App\Services\Tasks\BoxToolPrintService;
 use App\Http\Controllers\Controller;
 use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
@@ -307,73 +308,32 @@ class BoxToolsCtrl extends Controller
 
     public function printIndividualResult(string $id)
     {
-        $head = BoxToolBody::select('tEmployee.wname as evaluee_name', 'tEmployee.positn', 'tBoxToolEval.*', 'tBoxToolHead.year', 'tBoxToolHead.period')
-            ->join('tBoxToolHead', 'tBoxToolHead.id', '=', 'tBoxToolEval.box_tool_head_id')
-            ->join('tEmployee', 'tEmployee.empid', '=', 'tBoxToolHead.evaluee')
-            ->where('tBoxToolEval.id', '=', $id)
-            ->where('tBoxToolEval.posted', '=', 1)
-            ->first();
+        return $this->streamIndividualResultPdf($id);
+    }
 
-        $evaluator = BoxToolBody::select('tEmployee.wname as name', 'tEmployee.positn')
-            ->join('tEmployee', 'tEmployee.empid', '=', 'tBoxToolEval.empid')
-            ->where('tBoxToolEval.id', '=', $id)
-            ->where('tBoxToolEval.posted', '=', 1)
-            ->first();
-
-        $head->evaluated_name = $evaluator->name;
-        $head->evaluated_position = $evaluator->positn;
-
-        if (empty($head)) {
-            return response()->json(['message' => 'No Data for this 9 Box Tool evaluation.'], 400);
-        }
-
-        $pdf = Pdf::loadView('9BoxTools.print_9_box_tool_indiv', ['head' => $head])->setPaper('legal', 'portrait');
-        return $pdf->stream('9BoxTools_evaluation_for_.' . $head->evaluated_name . ".pdf"); // ->download
+    public function printIndividualResultPost(Request $request)
+    {
+        return $this->streamIndividualResultPdf($request->input('id'));
     }
 
     public function printBlankForm(string $UserID)
     {
+        return $this->streamBlankFormPdf($UserID);
+    }
 
-        $history_data = (object) [
-            'program_name' => 'PeopleHub',
-            'action_type' => '9 Box Tools Printing of Blank Form',
-            'UserID' => $UserID,
-        ];
-
-        app(TransactionHistoryService::class)->record($history_data);
-
-        //print
-        $pdf = Pdf::loadView('9BoxTools.print_9_box_tool_blank', [])->setPaper('legal', 'portrait');
-        return $pdf->stream('9BoxTools_evaluation_blank_form.pdf'); // ->download
+    public function printBlankFormPost(Request $request)
+    {
+        return $this->streamBlankFormPdf($request->input('UserID', $request->input('userId')));
     }
 
     public function printOverAllResult(string $id)
     {
-        $head = BoxToolBody::select('tEmployee.wname as evaluee_name', 'tEmployee.positn', 'tBoxToolEval.*', 'tBoxToolHead.year', 'tBoxToolHead.period')
-            ->join('tBoxToolHead', 'tBoxToolHead.id', '=', 'tBoxToolEval.box_tool_head_id')
-            ->join('tEmployee', 'tEmployee.empid', '=', 'tBoxToolHead.evaluee')
-            ->where('tBoxToolEval.box_tool_head_id', '=', $id)
-            ->where('tBoxToolEval.posted', '=', 1)
-            ->get();
+        return $this->streamOverallResultPdf($id);
+    }
 
-        if (count($head) == 0) {
-            return response()->json(['message' => 'No Data for this 9 Box Tool evaluation.'], 400);
-        }
-
-        foreach ($head as $value) {
-
-            $evaluator = BoxToolBody::select('tEmployee.wname as name', 'tEmployee.positn')
-                ->join('tEmployee', 'tEmployee.empid', '=', 'tBoxToolEval.empid')
-                ->where('tBoxToolEval.id', '=', $value['id'])
-                ->where('tBoxToolEval.posted', '=', 1)
-                ->first();
-
-            $value['evaluated_name'] = $evaluator->name;
-            $value['evaluated_position'] = $evaluator->positn;
-        }
-
-        $pdf = Pdf::loadView('9BoxTools.print_9_box_tool_all', ['data' => $head])->setPaper('legal', 'portrait');
-        return $pdf->stream('9BoxTools_Evaluation_ID#_.' . $id . ".pdf"); // ->download
+    public function printOverAllResultPost(Request $request)
+    {
+        return $this->streamOverallResultPdf($request->input('id', $request->input('headid')));
     }
 
     public function postAssessment(string $id, string $continueAction)
@@ -402,5 +362,46 @@ class BoxToolsCtrl extends Controller
         } catch (Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
+    }
+
+    private function streamIndividualResultPdf(string|int|null $id)
+    {
+        $printData = app(BoxToolPrintService::class)->getIndividualPrintData($id);
+
+        if (isset($printData['message'])) {
+            return response()->json(['message' => $printData['message']], $printData['status']);
+        }
+
+        $pdf = Pdf::loadView('9BoxTools.print_9_box_tool_indiv', ['head' => $printData['head']])->setPaper('legal', 'portrait');
+
+        return $pdf->stream($printData['filename']);
+    }
+
+    private function streamBlankFormPdf(string|int|null $userId)
+    {
+        $history_data = (object) [
+            'program_name' => 'PeopleHub',
+            'action_type' => '9 Box Tools Printing of Blank Form',
+            'UserID' => $userId,
+        ];
+
+        app(TransactionHistoryService::class)->record($history_data);
+
+        $pdf = Pdf::loadView('9BoxTools.print_9_box_tool_blank', [])->setPaper('legal', 'portrait');
+
+        return $pdf->stream('9BoxTools_evaluation_blank_form.pdf');
+    }
+
+    private function streamOverallResultPdf(string|int|null $id)
+    {
+        $printData = app(BoxToolPrintService::class)->getOverallPrintData($id);
+
+        if (isset($printData['message'])) {
+            return response()->json(['message' => $printData['message']], $printData['status']);
+        }
+
+        $pdf = Pdf::loadView('9BoxTools.print_9_box_tool_all', ['data' => $printData['data']])->setPaper('legal', 'portrait');
+
+        return $pdf->stream($printData['filename']);
     }
 }

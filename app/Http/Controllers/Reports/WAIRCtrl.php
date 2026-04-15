@@ -8,6 +8,7 @@ use App\Models\Libraries\AccidentType;
 use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Reports\WAIRBody;
 use App\Models\Reports\WAIRHead;
+use App\Services\Reports\ReportDocumentPrintService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
 use Illuminate\Database\QueryException;
@@ -179,48 +180,40 @@ class WAIRCtrl extends Controller
 
     public function printWAIRForm($id)
     {
-        $data = [];
-        $data = WAIRHead::find($id);
-
-        if (empty($data)) {
-            return response()->json(['message' => 'Record not found'], 404);
-        }
-
-        if ($data->status === 3) {
-            return response()->json(['message' => 'Record has already been deleted'], 400);
-        }
-
-        $data->body = WAIRBody::where('head_id', $id)
-            ->orderBy('name', 'asc')
-            ->get();
-
-        $pdf = Pdf::loadView('WAIR.wair-form', ['data' => $data])
-            ->setPaper('legal', 'portrait');
-
-        return $pdf->stream("WAIR_FORM_A_" . date('mdY') . ".pdf");
+        return $this->streamWairPdf($id, 'WAIR.wair-form', 'portrait', 'WAIR_FORM_A_');
     }
 
     public function printWAIREmployees($id)
     {
-        $data = [];
-        $data = WAIRHead::find($id);
+        return $this->streamWairPdf($id, 'WAIR.wair-employees', 'landscape', 'WAIR_FORM_EMPLOYEES_');
+    }
 
-        if (empty($data)) {
-            return response()->json(['message' => 'Record not found'], 404);
+    public function printWAIRFormPost(Request $request)
+    {
+        return $this->streamWairPdf($request->id ?? $request->uid, 'WAIR.wair-form', 'portrait', 'WAIR_FORM_A_');
+    }
+
+    public function printWAIREmployeesPost(Request $request)
+    {
+        return $this->streamWairPdf($request->id ?? $request->uid, 'WAIR.wair-employees', 'landscape', 'WAIR_FORM_EMPLOYEES_');
+    }
+
+    private function streamWairPdf($id, string $view, string $orientation, string $filenamePrefix)
+    {
+        if (blank($id)) {
+            return response()->json(['message' => 'WAIR record ID is required.'], 400);
         }
 
-        if ($data->status === 3) {
-            return response()->json(['message' => 'Record has already been deleted'], 400);
+        $printData = app(ReportDocumentPrintService::class)->getWAIRPrintData($id);
+
+        if (isset($printData['message'])) {
+            return response()->json(['message' => $printData['message']], $printData['status']);
         }
 
-        $data->body = WAIRBody::where('head_id', $id)
-            ->orderBy('name', 'asc')
-            ->get();
+        $pdf = Pdf::loadView($view, ['data' => $printData['data']])
+            ->setPaper('legal', $orientation);
 
-        $pdf = Pdf::loadView('WAIR.wair-employees', ['data' => $data])
-            ->setPaper('legal', 'landscape');
-
-        return $pdf->stream("WAIR_FORM_EMPLOYEES_" . date('mdY') . ".pdf");
+        return $pdf->stream($filenamePrefix . date('mdY') . '.pdf');
     }
 
     public function getAccidentTypes()

@@ -24,7 +24,8 @@ class TimekeepingAttendanceContextService
 
     public function getRequiredLogs(string $transactionDate, object $employeeInfo, object $dtrInfo, $workSuspension): array
     {
-        $date = new DateTime($transactionDate);
+        $date = new DateTime(str_replace([':AM', ':PM'], '', $transactionDate));
+
         $requiredLogs = [
             'LOG1' => null,
             'LOG2' => null,

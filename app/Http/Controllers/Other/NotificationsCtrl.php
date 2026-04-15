@@ -16,8 +16,8 @@ class NotificationsCtrl extends Controller
     public function index(string $empid)
     {
         $data = Notification::where('EmpID', '=', $empid)
-        ->where('status', '=', 0)
-        ->get();
+            ->where('status', '=', 0)
+            ->get();
 
         if (count($data) > 0) {
             return response()->json($data);
@@ -30,8 +30,8 @@ class NotificationsCtrl extends Controller
     {
         try {
             Notification::where('EmpID', '=', $empid)
-            ->where('transaction_type', '!=', 7)
-            ->update(['status' => 1]);
+                ->where('transaction_type', '!=', 7)
+                ->update(['status' => 1]);
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();
@@ -45,9 +45,9 @@ class NotificationsCtrl extends Controller
     public function getDashboard(string $empid, string $type)
     {
         $data = Notification::where('transaction_type', '=', $type)
-        ->where('EmpID', '=', $empid)
-        ->where('status', '=', 0)
-        ->get();
+            ->where('EmpID', '=', $empid)
+            ->where('status', '=', 0)
+            ->get();
 
         if (count($data) > 0) {
             return response()->json($data);

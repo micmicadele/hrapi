@@ -237,15 +237,15 @@ class EventEvaluationCtrl extends Controller
         $all = $body;
 
         $new_body = [];
- 
+
         $new_body  = array_map(function ($item) {
             $item['qType'] = $item['category'];
             return $item;
         }, array_filter($body, function ($item) {
-            return (int) $item['category'] === 1 || (int) $item['category'] === 2;
+            return (int) $item['category'] == 1 || (int) $item['category'] == 2;
         }));
 
-        
+
         foreach ($new_body  as &$main) {
             foreach ($all as $sub) {
                 if ($sub['category'] == 3 && $sub['categoryReference'] == $main['question_body_id']) {
@@ -257,7 +257,7 @@ class EventEvaluationCtrl extends Controller
             }
             unset($main); // Unset reference to avoid side effects
         }
-  
+
         foreach ($new_body as &$value) {
             //
             if ($value['qType'] == 2) {
@@ -282,7 +282,7 @@ class EventEvaluationCtrl extends Controller
             $value['answer'] = $answer->answer ?? '';
         }
 
-     
+
         $data->question = $new_body;
 
         return response()->json($data, 200);
@@ -328,15 +328,51 @@ class EventEvaluationCtrl extends Controller
         try {
             foreach ($request->question as $value) {
                 //answers
+
+                $event_answers = EventAnswers::where('event_body_id', $value['event_body_id'])
+                    ->where('question_head_id', $value['question_head_id'])
+                    ->where('question_body_id', $value['question_body_id']);
+
                 if ($value['qType'] == 2) {
 
                     foreach ($value['sub_questions'] as $sub_question) {
-                        EventAnswers::updateOrCreate(['id' => $sub_question['id']], Arr::except($sub_question, ['id']));
+
+                        $check = (clone $event_answers)->first();
+
+                        if (empty($check)) {
+                            EventAnswers::create(
+                                [
+                                    'question_head_id' => $sub_question['question_head_id'],
+                                    'question_body_id' => $sub_question['question_body_id'],
+                                    'event_body_id' => $sub_question['event_body_id'],
+                                    'answer' =>  $sub_question['answer']
+                                ]
+                            );
+                        } else {
+                            (clone $event_answers)->update([
+                                'answer' =>  $sub_question['answer']
+                            ]);
+                        }
                     }
                     continue;
                 }
 
-                EventAnswers::updateOrCreate(['id' => $value['id']], Arr::except($value, ['id']));
+                $check = (clone $event_answers)->first();
+
+                if (empty($check)) {
+                    EventAnswers::create(
+                        [
+                            'question_head_id' => $value['question_head_id'],
+                            'question_body_id' => $value['question_body_id'],
+                            'event_body_id' => $value['event_body_id'],
+                            'answer' =>  $value['answer']
+                        ]
+                    );
+                } else {
+                    (clone $event_answers)->update([
+                        'answer' =>  $value['answer']
+                    ]);
+                }
             }
 
             //tag status

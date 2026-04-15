@@ -178,7 +178,7 @@ class ManagersAttendanceCtrl extends Controller
             //cut off and employee details
             $employee_details = (object) ['EmpID' => $employee_id, 'Wname' => $emp_wname, 'PayFreq' => $emp_payfreq, 'Division' => $employee_division, 'TimeID' => $emp->TimeID, 'LevelID' => $emp->LevelID, 'total_days_of_month' => $total_days_of_month,  'month_number' => $month];
 
-            $final_data = $this->getDTRrecords($employee_id, $date_periods, $employee_details);
+            $final_data = $this->getDTRrecords($employee_id, $date_periods);
 
             $date_details = (object) [
                 'period' => $date_periods->start_period,
@@ -240,7 +240,7 @@ class ManagersAttendanceCtrl extends Controller
                     //cut off and employee details
                     $employee_details = (object) ['EmpID' => $employee_id, 'Wname' => $emp_wname, 'PayFreq' => $emp_payfreq, 'Division' => $employee_division, 'TimeID' => $emp->TimeID, 'LevelID' => $emp->LevelID, 'total_days_of_month' => $total_days_of_month,  'month_number' => $month];
 
-                    $final_data = $this->getDTRrecords($employee_id, $date_periods, $employee_details);
+                    $final_data = $this->getDTRrecords($employee_id, $date_periods);
 
                     $date_details = (object) [
                         'period' => $date_periods->start_period,
@@ -314,7 +314,7 @@ class ManagersAttendanceCtrl extends Controller
             //cut off and employee details
             $employee_details = (object) ['EmpID' => $employee_id, 'Wname' => $emp_wname, 'PayFreq' => $emp_payfreq, 'Division' => $employee_division, 'TimeID' => $emp->TimeID, 'LevelID' => $emp->LevelID, 'total_days_of_month' => $total_days_of_month,  'month_number' => $request->month];
 
-            $final_data = $this->getDTRrecords($employee_id, $date_periods, $employee_details);
+            $final_data = $this->getDTRrecords($employee_id, $date_periods);
 
             try {
                 $date_details = (object) [
@@ -862,7 +862,11 @@ class ManagersAttendanceCtrl extends Controller
                 $division = $tempo->Division;
             }
 
-            $full_day_minutes = ($division === 'Eternal Gardens - Head Office') ? 540 : 480;
+            $currentDay = Carbon::parse($value['trdate']);
+
+            $full_day_minutes = ($division === 'Eternal Gardens - Head Office')
+                ? ($currentDay->isFriday() ? 480 : 540)
+                : 480;
 
             $has_full_leave = in_array(1, [$value['sl'], $value['vl'], $value['el'], $value['ml'], $value['pl'], $value['bl']]);
 

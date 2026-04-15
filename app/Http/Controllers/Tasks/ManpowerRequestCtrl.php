@@ -5,12 +5,11 @@ namespace App\Http\Controllers\Tasks;
 use App\Services\Common\ExcelImportService;
 use App\Services\Common\EmployeeLookupService;
 use App\Services\Common\TransactionHistoryService;
+use App\Services\Tasks\ManpowerRequestPrintService;
 use App\Http\Controllers\Controller;
 use App\Models\Libraries\BranchLibrary;
-use App\Models\Libraries\ExecutivePositions;
 use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
-use App\Models\PayrollExtraction\tEmployee;
 use App\Models\Tasks\ApplicantMonitoring;
 use App\Models\Tasks\ManpowerRequest;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -406,74 +405,12 @@ class ManpowerRequestCtrl extends Controller
 
     public function printManpowerRequest($id)
     {
-        $mrfID = str_pad((int) $id, 8, '0', STR_PAD_LEFT);
-        $manpower = ManpowerRequest::select('tmrf.*', 'lbBranch.BrAddress', DB::raw("RTRIM(lbBranch.Company) as Company"))
-            ->join('lbBranch', 'lbBranch.BrLoc', '=', 'tmrf.branch')
-            ->where('rsno', '=', $mrfID)
-            ->first();
-
-        if (!empty($manpower)) {
-            $signatories = (object) [
-                'requested_by' => $manpower?->requestby ? $this->getEEDetails($manpower->requestby, $manpower->Company, 'requested') : (array) ['Wname' => '', 'Positn' => ''],
-                'check_by' => $manpower?->chkby ? $this->getEEDetails($manpower->chkby, $manpower->Company) : (array) ['Wname' => '', 'Positn' => ''],
-                'check_by_1' => $manpower?->chkby1 ? $this->getEEDetails($manpower->chkby1, $manpower->Company) : (array) ['Wname' => '', 'Positn' => ''],
-                'recommending' => $manpower?->recapp ? $this->getEEDetails($manpower->recapp, $manpower->Company) : (array) ['Wname' => '', 'Positn' => ''],
-                'noted_by' => $this->getEEDetails('MOJICA, EVAN ROJALES'),
-            ];
-
-            $pdf = Pdf::loadView('MRF.print-mrf', ['head' => $manpower, 'signatories' => $signatories])->setPaper('letter', 'portrait');
-            return $pdf->stream('MRF#_.' . $mrfID . ".pdf"); // ->download
-        }
-
-        return response()->json(['message' => 'MRF was not found'], 400);
+        return $this->streamManpowerRequestPdf($id);
     }
 
-    public function getEEDetails(string $wname, $company = '', $type = '')
+    public function printManpowerRequestPost(Request $request)
     {
-        $query = tEmployee::select(
-            'EmpID',
-            DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ', LEFT(Mname,1), '.') as Wname"),
-            DB::raw('RTRIM(Positn) as Positn'),
-            'LevelID',
-            'Division',
-        )
-            ->where('wname', 'LIKE', '%' . $wname . '%');
-
-        $data = $query
-            ->orderBy('EmpID', 'desc')
-            ->first();
-
-        if (empty($data)) {
-            return (array) ['Wname' => '', 'Positn' => ''];
-        }
-
-        if ($data->LevelID >= 3 && $type === 'requested' && $data->Division != 'Eternal Gardens - Head Office') {
-            $manager = tEmployee::select(
-                'EmpID',
-                DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),
-                DB::raw('RTRIM(Positn) as Positn'),
-                'LevelID',
-                'Division',
-            )
-                ->where('eRem', '=', 'Active')
-                ->where('Division', '=', trim($data->Division))
-                ->where('LevelID', '<=', 2)
-                ->orderBy('Positn', 'asc')
-                ->first();
-
-            return $manager ? $manager : $data;
-        }
-
-        if ((int) $data->LevelID === 1) {
-            $executivePos = ExecutivePositions::select('position')
-                ->where('company', '=', trim($company))
-                ->where('EmpID', '=', $data->EmpID)
-                ->first();
-
-            $data->Positn = $executivePos?->position ? $executivePos?->position : $data->Positn;
-        }
-
-        return $data;
+        return $this->streamManpowerRequestPdf($request->input('id', $request->input('mrf_id')));
     }
 
     public function generateExcel(Request $request)
@@ -704,7 +641,7 @@ class ManpowerRequestCtrl extends Controller
 
         if (!empty($manpower)) {
             foreach ($manpower as $mrf) {
-                $applicant_data = ApplicantMonitoring::where('mrfID', '=', +$mrf->rsno)->orderBy('applicationStatus')->get();
+                $applicant_data = ApplicantMonitoring::where('mrfID', '=', intval($mrf->rsno))->orderBy('applicationStatus')->get();
 
                 foreach ($applicant_data as $applicant) {
                     $applicant_arr = (object) [
@@ -764,6 +701,7 @@ class ManpowerRequestCtrl extends Controller
 
             $validator = Validator::make($request->all(), [
                 'file' => 'required|mimes:xlsx,xls,csv',
+                'action' => 'required',
                 'UserID' => 'required',
             ]);
 
@@ -819,7 +757,7 @@ class ManpowerRequestCtrl extends Controller
 
                 $data = (array) [
                     'rsno' => str_pad((int) (is_array($val) ? $val['rsno'] : $val->rsno), 8, '0', STR_PAD_LEFT),
-                    'branch' => $BranchDetails?->BrLoc ? $BranchDetails?->BrLoc : '',
+                    'branch' => $BranchDetails?->BrLoc ?? '',
                     'brcode' => str_pad(is_array($val) ? (int) $val['brcode'] : (int) $val->brcode, 3, '0', STR_PAD_LEFT),
                     'rsdate' => date('Y-m-d', strtotime(is_array($val) ? $val['rsdate'] : $val->rsdate)),
                     'department' => is_array($val) ? $val['department'] : $val->department,
@@ -827,44 +765,41 @@ class ManpowerRequestCtrl extends Controller
                     'purpose' => is_array($val) ? $val['purpose'] : $val->purpose,
                     'nature' => is_array($val) ? $val['nature'] : $val->nature,
                     'noofpersonnel' => is_array($val) ? $val['noofpersonnel'] : $val->noofpersonnel,
+                    'active' => 1,
+                    'status' => 0,
                 ];
 
                 if ($data['rsno'] == '00000000') {
                     continue;
                 }
 
-                $check_if_existing = ManpowerRequest::where('rsno', '=', $data['rsno'])->first();
+                if ($request->action == 'save') {
+                    $check_if_existing = ManpowerRequest::find($data['rsno']);
 
-                if (!empty($check_if_existing)) {
-                    $check_if_existing->update($data);
-                } else {
-                    $latest = ManpowerRequest::select('rsno')->orderBy('rsno', 'desc')->first();
-
-                    if (!empty($latest)) {
-                        $rsno = str_pad((int) $latest->rsno, 8, '0', STR_PAD_LEFT);
+                    if (!empty($check_if_existing)) {
+                        $check_if_existing->update($data);
                     } else {
-                        $rsno = '00000001';
+                        $latestRsno = ManpowerRequest::max('rsno');
+
+                        $rsno = str_pad(((int) $latestRsno ?? 0) + 1, 8, '0', STR_PAD_LEFT);
+
+                        $data['rsno'] = $rsno;
+
+                        ManpowerRequest::create(
+                            $data +
+                                (array) [
+                                    'age1' => 0,
+                                    'age2' => 0,
+                                    'gender' => '',
+                                    'salary1' => 0,
+                                    'salary2' => 0,
+                                    'academic' => '',
+                                    'workexp' => '',
+                                    'contractual' => '',
+                                    'replace' => '',
+                                ]
+                        );
                     }
-
-                    $data['rsno'] = $rsno;
-
-                    // ManpowerRequest::create(
-                    //     $data
-                    //         +
-                    //         (array) [
-                    //             'age1' => 0,
-                    //             'age2' => 0,
-                    //             'gender' => '',
-                    //             'salary1' => 0,
-                    //             'salary2' => 0,
-                    //             'academic' => '',
-                    //             'workexp' => '',
-                    //             'contractual' => '',
-                    //             'replace' => '',
-                    //             'status' => 0,
-                    //             'active' => 1,
-                    //         ]
-                    // );
                 }
 
                 $final_arr[] = $data;
@@ -880,12 +815,11 @@ class ManpowerRequestCtrl extends Controller
 
     public function uploadApplicants(Request $request)
     {
-
         DB::beginTransaction();
-
         try {
             $validator = Validator::make($request->all(), [
                 'file' => 'required|mimes:xlsx,xls,csv',
+                'action' => 'required',
                 'UserID' => 'required',
             ]);
 
@@ -897,11 +831,11 @@ class ManpowerRequestCtrl extends Controller
 
             $requiredHeaders = [
                 'rsno',
-                'firstName',
-                'middleName',
-                'lastName',
-                'statusOfEmployment',
-                'applicantSource',
+                'firstname',
+                'middlename',
+                'lastname',
+                'status',
+                'source',
             ];
 
             // Check if data is an array and has at least one row
@@ -935,16 +869,27 @@ class ManpowerRequestCtrl extends Controller
 
             foreach ($data_from_excel as $val) {
 
-                $data = (array) [
-                    'mrfID' => str_pad((int) (is_array($val) ? $val['rsno'] : $val->rsno), 8, '0', STR_PAD_LEFT),
-                    'firstName' => is_array($val) ? $val['firstName'] : $val->firstName,
-                    'middleName' => is_array($val) ? $val['middleName'] : $val->middleName,
-                    'lastName' => is_array($val) ? $val['lastName'] : $val->lastName,
-                    'statusOfEmployment' => is_array($val) ? $val['statusOfEmployment'] : $val->statusOfEmployment,
-                    'applicantSource' => is_array($val) ? $val['applicantSource'] : $val->applicantSource,
+                $data = [
+                    'mrfID' => (int) (is_array($val) ? $val['rsno'] : $val->rsno),
+                    'firstName' => is_array($val) ? $val['firstname'] : $val->firstname,
+                    'middleName' => is_array($val) ? $val['middlename'] : $val->middlename,
+                    'lastName' => is_array($val) ? $val['lastname'] : $val->lastname,
+                    'statusOfEmployment' => is_array($val) ? $val['status'] : $val->status,
+                    'applicantSource' => is_array($val) ? $val['source'] : $val->source,
                 ];
 
-                // ApplicantMonitoring::create($data);
+                if ($request->action === 'save') {
+                    $isDuplicate = ApplicantMonitoring::where('mrfID', $data['mrfID'])
+                        ->where('firstName', $data['firstName'])
+                        ->where('middleName', $data['middleName'])
+                        ->where('lastName', $data['lastName'])
+                        ->exists();
+
+                    if (!$isDuplicate) {
+                        ApplicantMonitoring::create($data);
+                    }
+                }
+
                 $final_arr[] = $data;
             }
 
@@ -1141,5 +1086,21 @@ END AS label")
             ->get();
 
         return response()->json($data);
+    }
+
+    private function streamManpowerRequestPdf(string|int|null $id)
+    {
+        $printData = app(ManpowerRequestPrintService::class)->getPrintData($id);
+
+        if (isset($printData['message'])) {
+            return response()->json(['message' => $printData['message']], $printData['status']);
+        }
+
+        $pdf = Pdf::loadView('MRF.print-mrf', [
+            'head' => $printData['head'],
+            'signatories' => $printData['signatories'],
+        ])->setPaper('letter', 'portrait');
+
+        return $pdf->stream($printData['filename']);
     }
 }

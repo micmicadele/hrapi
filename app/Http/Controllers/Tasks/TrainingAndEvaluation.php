@@ -317,7 +317,7 @@ class TrainingAndEvaluation extends Controller
             $item['qType'] = $item['category'];
             return $item;
         }, array_filter($body, function ($item) {
-            return $item['category'] === 1 || $item['category'] === 2;
+            return $item['category'] == 1 || $item['category'] == 2;
         }));
 
         foreach ($new_body  as &$main) {
@@ -399,16 +399,54 @@ class TrainingAndEvaluation extends Controller
         }
 
         try {
+
             foreach ($request->question as $value) {
                 //answers
+
+                $training_answers = TrainingAndEvalAnswers::where('training_body_id', $value['training_body_id'])
+                    ->where('question_head_id', $value['question_head_id'])
+                    ->where('question_body_id', $value['question_body_id']);
+
                 if ($value['qType'] == 2) {
 
                     foreach ($value['sub_questions'] as $sub_question) {
-                        TrainingAndEvalAnswers::updateOrCreate(['id' => $sub_question['id']], Arr::except($sub_question, ['id']));
+
+                        $check = (clone $training_answers)->first();
+
+                        if (empty($check)) {
+                            TrainingAndEvalAnswers::create(
+                                [
+                                    'question_head_id' => $sub_question['question_head_id'],
+                                    'question_body_id' => $sub_question['question_body_id'],
+                                    'training_body_id' => $sub_question['training_body_id'],
+                                    'answer' =>  $sub_question['answer']
+                                ]
+                            );
+                        } else {
+                            (clone $training_answers)->update([
+                                'answer' =>  $sub_question['answer']
+                            ]);
+                        }
                     }
                     continue;
                 }
-                TrainingAndEvalAnswers::updateOrCreate(['id' => $value['id']], Arr::except($value, ['id']));
+
+                $check = (clone $training_answers)->first();
+
+                if (empty($check)) {
+                    TrainingAndEvalAnswers::create(
+                        [
+                            'question_head_id' => $value['question_head_id'],
+                            'question_body_id' => $value['question_body_id'],
+                            'training_body_id' => $value['training_body_id'],
+                            'answer' =>  $value['answer']
+                        ]
+                    );
+                } else {
+                    (clone $training_answers)->update([
+                        'answer' =>  $value['answer']
+                    ]);
+                }
             }
 
             //tag status

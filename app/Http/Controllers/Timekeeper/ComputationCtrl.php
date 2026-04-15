@@ -22,6 +22,7 @@ use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\Libraries\EarlyDismissal;
 use App\Models\Libraries\LateArrivalConsiderationHist;
+use App\Services\Common\TimeScheduleService;
 use Carbon\Carbon;
 use DateInterval;
 use DatePeriod;
@@ -54,6 +55,7 @@ class ComputationCtrl extends Controller
                 $query->where('tEmployee.separatedate', '=', null)
                     ->orWhereDate('tEmployee.separatedate', '>', $data->start_period);
             })
+            ->whereNotNull('tDtrBranch.pmonth')
             ->distinct('tDtrBranch.empid')
             ->orderBy('tEmployee.Wname', 'asc')
             ->get();
@@ -141,6 +143,7 @@ class ComputationCtrl extends Controller
             ->where('tEmployee.PayFreq', '=', trim($request->PayFreq))
             ->whereBetween('tDtrBranch.trdate', [$date_periods->start_period, $date_periods->end_period])
             ->where('posted', '=', 0)
+            ->whereNotNull('tDtrBranch.pmonth')
             ->orderBy('tDtrBranch.empid', 'asc')
             ->orderBy('tDtrBranch.trdate', 'asc')
             ->get();
@@ -334,7 +337,7 @@ class ComputationCtrl extends Controller
                 //update if approved
                 if (!empty($filed_crd)) {
                     $recordLookup->changeTimeIdFromCRD($tr_date, $employee_id, $filed_crd);
-                    $employee_details->TimeID = $filed_crd->TimeId1;
+                    $employee_details->TimeID = $filed_crd->TimeId2;
                 }
 
                 $work_suspension = $attendanceCalendar->getWorkSuspension($tr_date, $employee_details->Division);
@@ -345,7 +348,7 @@ class ComputationCtrl extends Controller
 
                 if (!empty($filed_crd)) {
                     if (!str_contains($rendered_logs['dtr_info']->Remarks, 'Change Rest Day')) {
-                        $rendered_logs['dtr_info']->Remarks = $rendered_logs['dtr_info']->Remarks ? (' | Change Rest Day: to ' . $filed_crd->TimeId1) : ('Change Rest Day: to ' . $filed_crd->TimeId1);
+                        $rendered_logs['dtr_info']->Remarks = $rendered_logs['dtr_info']->Remarks ? (' | Change Rest Day: to ' . $filed_crd->TimeId2) : ('Change Rest Day: to ' . $filed_crd->TimeId2);
                     }
                 }
 
@@ -363,9 +366,9 @@ class ComputationCtrl extends Controller
                 $holiday = (array) ['details' => $holidayDetails, 'is_holiday' => !empty($holidayDetails)];
 
                 $filed_time_adjustment = $recordLookup->getApprovedTimeAdjustment($employee_details->EmpID, $tr_date);
-                $filed_ot = $applicationLookup->getOvertime($tr_date, $employee_details->EmpID, $nextday_rendered_out);
+                $filed_ot = $applicationLookup->getOvertime($tr_date, $employee_details->EmpID, $nextday_rendered_out, $rendered_logs);
 
-                $filed_ot_desc_nd = $applicationLookup->getOvertimeForNightDiff($tr_date, $employee_details->EmpID, $isNextDayLogOut);
+                $filed_ot_desc_nd = $applicationLookup->getOvertimeForNightDiff($tr_date, $employee_details->EmpID, $isNextDayLogOut, $rendered_logs);
 
                 $filed_wfh = $applicationLookup->getWFH($employee_details->EmpID, $tr_date);
                 $filed_ob = $attendanceContext->getBusinessTrip($employee_details->EmpID, $tr_date, $employee_details->LevelID);
@@ -402,6 +405,7 @@ class ComputationCtrl extends Controller
                 $flexi_time = $this->computeFlexiTime($required_logs, $rendered_logs, $filed_ob, $isFlexi, $holiday['is_holiday']);
 
                 $night_differential = $this->computeNightDiff($tr_date, $employee_details, $rendered_logs, $required_logs, $filed_ob, $filed_ot_desc_nd, $holiday['is_holiday'], $isFlexi);
+
 
                 $total_hours_rendered = $this->getTotalHours($rendered_logs['min_and_max_logs']);
 
@@ -963,7 +967,7 @@ class ComputationCtrl extends Controller
                     'worksus' => (!is_null($work_suspension) && $rendered_logs['no_of_logs'] == 0 && $overtime == 0) ? 1 : 0,
                     'wsus' => (!is_null($work_suspension) && $rendered_logs['no_of_logs'] == 0 && $overtime == 0) ? 1 : 0,
                     'is_rest_day' => (
-                        $required_logs['no_of_logs'] === 0) && (is_null($work_suspension)) ? 1 : 0,
+                        $required_logs['no_of_logs'] == 0) && (is_null($work_suspension)) ? 1 : 0,
                     'is_work_sus' => (!is_null($work_suspension) && $rendered_logs['no_of_logs'] == 0 && $overtime == 0) ? 1 : 0,
                     'is_early_dismissal' => !empty($early_dismissal) ? 1 : 0,
                     'is_business_lunch' => $business_lunch,
@@ -1206,7 +1210,7 @@ class ComputationCtrl extends Controller
                     // changed work sus reading to dtr, changed december 02, 2025
                     'worksus' => (float) $value['worksus'],
                     'is_rest_day' => (
-                        $required_logs['no_of_logs'] === 0) && (is_null($work_suspension)) ? 1 : 0,
+                        $required_logs['no_of_logs'] == 0) && (is_null($work_suspension)) ? 1 : 0,
                     'is_work_sus' => (!is_null($work_suspension) && $rendered_logs['no_of_logs'] == 0 && $value['ot'] == 0) ? 1 : 0,
                     'is_early_dismissal' => !empty($early_dismissal) ? 1 : 0,
                     'is_business_lunch' => is_null($filed_business_lunch) ? 0 : 1,
@@ -1336,7 +1340,6 @@ class ComputationCtrl extends Controller
         $date1 = null;
         $date2 = null;
         $computed_nd_in_regular_day = false;
-        $current_date = new DateTime($tr_date);
         $isNoLogOut = '';
 
         $startND = new DateTime($tr_date);

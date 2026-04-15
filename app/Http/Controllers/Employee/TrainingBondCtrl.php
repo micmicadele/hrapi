@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Employee;
 
 use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Models\Libraries\ExecutivePositions;
 use App\Models\Tasks\TrainingBond;
+use App\Services\Employee\EmployeeDocumentPrintService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -212,62 +212,42 @@ class TrainingBondCtrl extends Controller
 
     public function printNotice($uid)
     {
-        $details = TrainingBond::select(
-            DB::raw("CONCAT(RTRIM(Fname), ' ',LEFT(Mname,1), '. ',RTRIM(Lname)) as WholeName"),
-            DB::raw('RTRIM(CAST(tEmployee.HAddr as varchar(max))) as HomeAddress'),
-            DB::raw('RTRIM(tEmployee.Positn) as Position'),
-            DB::raw('RTRIM(tEmployee.Division) as Division'),
-            'tSemAttend.*',
-            DB::raw('convert(varchar, CAST(tSemAttend.StartBond as date), 23) as BondStart'),
-            DB::raw('convert(varchar, CAST(tSemAttend.EndBond as date), 23) as BondEnd'),
-            DB::raw('RTRIM(lbBranch.Company) as Company'),
-        )
-            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSemAttend.EmpID')
-            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
-            ->where('tSemAttend.uid', $uid)
-            ->first();
-
-        if (empty($details)) {
-            return response()->json(['message' => 'Training bond does not exist, please double check and try again!'], 400);
-        }
-
-        $details->signatory = $this->getCompanyApprover($details->Company);
-
-        $pdf = Pdf::loadView('TrainingBond.print_training_bond_notice', ['details' => $details])->setPaper('legal', 'portrait');
-        return $pdf->stream("TRAINING_BOND_NOTICE_" . $details->EmpID . ".pdf");
+        return $this->streamTrainingBondPdf($uid, 'notice');
     }
 
     public function printContract($uid)
     {
-        $details = TrainingBond::select(
-            DB::raw("CONCAT(RTRIM(Fname), ' ',LEFT(Mname,1), '. ',RTRIM(Lname)) as WholeName"),
-            DB::raw('RTRIM(CAST(tEmployee.HAddr as varchar(max))) as HomeAddress'),
-            'tSemAttend.*',
-            DB::raw('convert(varchar, CAST(tSemAttend.StartBond as date), 23) as BondStart'),
-            DB::raw('convert(varchar, CAST(tSemAttend.EndBond as date), 23) as BondEnd'),
-            DB::raw('RTRIM(lbBranch.Company) as Company'),
-        )
-            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tSemAttend.EmpID')
-            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
-            ->where('tSemAttend.uid', $uid)
-            ->first();
-
-        if (empty($details)) {
-            return response()->json(['message' => 'Training bond does not exist, please double check and try again!'], 400);
-        }
-
-        $details->signatory = $this->getCompanyApprover($details->Company);
-
-        $pdf = Pdf::loadView('TrainingBond.print_training_bond_contract', ['details' => $details])->setPaper('legal', 'portrait');
-        return $pdf->stream("TRAINING_BOND_CONTRACT_" . $details->EmpID . ".pdf");
+        return $this->streamTrainingBondPdf($uid, 'contract');
     }
 
-    public function getCompanyApprover($company)
+    public function printNoticePost(Request $request)
     {
-        $approver = ExecutivePositions::where('company', trim($company))
-            ->orderBy('EmpID', 'asc')
-            ->first();
+        return $this->streamTrainingBondPdf($request->uid ?? $request->id, 'notice');
+    }
 
-        return (array) ['Positn' => $approver?->position ? $approver->position : 'PRESIDENT & COO', 'Wname' => $approver?->name ? $approver->name : 'NUMERIANO B. RODRIN'];
+    public function printContractPost(Request $request)
+    {
+        return $this->streamTrainingBondPdf($request->uid ?? $request->id, 'contract');
+    }
+
+    private function streamTrainingBondPdf($uid, string $documentType)
+    {
+        if (blank($uid)) {
+            return response()->json(['message' => 'Training bond ID is required.'], 400);
+        }
+
+        $printData = app(EmployeeDocumentPrintService::class)->getTrainingBondPrintData($uid, $documentType);
+
+        if (isset($printData['message'])) {
+            return response()->json(['message' => $printData['message']], $printData['status']);
+        }
+
+        $view = $documentType === 'notice'
+            ? 'TrainingBond.print_training_bond_notice'
+            : 'TrainingBond.print_training_bond_contract';
+
+        $pdf = Pdf::loadView($view, ['details' => $printData['details']])->setPaper('legal', 'portrait');
+
+        return $pdf->stream($printData['filename']);
     }
 }

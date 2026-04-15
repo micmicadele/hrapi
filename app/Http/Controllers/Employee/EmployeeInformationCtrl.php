@@ -21,8 +21,7 @@ class EmployeeInformationCtrl extends Controller
         private readonly EmployeeInformationService $employeeInformationService,
         private readonly EmployeeInformationReportService $employeeInformationReportService,
         private readonly ExcelImportService $excelImportService,
-    ) {
-    }
+    ) {}
 
     /**
      * Display a listing of the resource.
@@ -382,13 +381,19 @@ class EmployeeInformationCtrl extends Controller
 
         try {
             $data_from_excel = $this->excelImportService->extractRowsFromRequest($request);
+
             $this->excelImportService->assertRequiredHeaders($data_from_excel, [
                 'empid',
                 'job_classification',
             ]);
-            $this->employeeInformationReportService->updateJobClassifications($data_from_excel);
 
-            return response()->json(['message' => 'Employee Job Class has been successfully uploaded!']);
+            if ($request->action == 'save') {
+                $this->employeeInformationReportService->updateJobClassifications($data_from_excel);
+            }
+
+            $final_arr =  $this->employeeInformationReportService->getRowData($data_from_excel);
+
+            return response()->json($final_arr);
         } catch (InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 400);
         }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tasks;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Tasks\AnnualPhysicalExam;
+use App\Services\Tasks\AnnualPhysicalExamPrintService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Exception;
 use Illuminate\Database\QueryException;
@@ -261,36 +262,15 @@ class APECtrl extends Controller
 
     public function printAPEMemo($EmpID, $year)
     {
-        $details = AnnualPhysicalExam::select(
-            DB::raw('RTRIM(tEmployee.wname) as wname'),
-            DB::raw('RTRIM(tEmployee.Positn) as positn'),
-            'tEmployee.division',
-            'tApe.clinical',
-            'tApe.clinicalRecommendations',
-            'tApe.followUpRecommendations',
-            DB::raw('CAST(deadlineMedical as date) as deadlineMedical')
-        )
-            ->join('tEmployee', 'tEmployee.EmpID', '=', 'tApe.empId')
-            ->where('tEmployee.EmpID', '=', $EmpID)
-            ->where('tApe.year', $year)
-            ->where('tEmployee.eRem', '=', 'Active')
-            ->first();
+        return $this->streamApeMemoPdf($EmpID, $year);
+    }
 
-        if (empty($details)) {
-            return response()->json(['message' => 'No Data Found, Failed to Print!'], 400);
-        }
-
-        $recommendations = explode("|", $details->clinicalRecommendations);
-
-        if ($details->followUpRecommendations) {
-            $recommendations = explode("|", $details->followUpRecommendations);
-        }
-
-        // take out all empty array items
-        $recommendations = array_filter($recommendations, fn($item) => trim($item) !== "");
-
-        $pdf = Pdf::loadView('APE.print_ape_follow_up_notice', ['details' => $details, 'recommendations' => $recommendations])->setPaper('letter', 'portrait');
-        return $pdf->stream("APE_NOTICE_" . $EmpID . "_" . $year . ".pdf");
+    public function printAPEMemoPost(Request $request)
+    {
+        return $this->streamApeMemoPdf(
+            $request->input('EmpID', $request->input('empId')),
+            $request->input('year')
+        );
     }
 
     //api
@@ -317,5 +297,21 @@ class APECtrl extends Controller
             ->get();
 
         return response()->json($data);
+    }
+
+    private function streamApeMemoPdf(string|int|null $employeeId, string|int|null $year)
+    {
+        $printData = app(AnnualPhysicalExamPrintService::class)->getNoticePrintData($employeeId, $year);
+
+        if (isset($printData['message'])) {
+            return response()->json(['message' => $printData['message']], $printData['status']);
+        }
+
+        $pdf = Pdf::loadView('APE.print_ape_follow_up_notice', [
+            'details' => $printData['details'],
+            'recommendations' => $printData['recommendations'],
+        ])->setPaper('letter', 'portrait');
+
+        return $pdf->stream($printData['filename']);
     }
 }

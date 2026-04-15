@@ -7,6 +7,34 @@
 - Leave broader parent tasks open until the whole area is actually safe to skip on later passes.
 
 ### Verified Completed Slices
+- [x] `2026-03-29` 9-box tool print payload extraction with POST route support.
+  Notes: extracted the shared 9-box individual and overall print-data shaping into `BoxToolPrintService`, removed the per-row evaluator lookup from the overall print flow, converted `BoxToolsCtrl` print endpoints into thin GET/POST wrappers over the shared service, and added POST routes for the individual, overall, and blank-form print flows while keeping the legacy GET routes as compatibility wrappers.
+  Verified scope: `BoxToolsCtrl`, `BoxToolPrintService`, and the affected route definitions in `denmark-routes.php`; touched PHP files pass syntax checks.
+  Skip note: this 9-box print slice is complete for the current print contracts and can be skipped on later passes unless the printable payloads or frontend routing contracts change.
+- [x] `2026-03-29` Entry interview detail-query extraction with POST print-route support.
+  Notes: extracted the shared entry-interview detail query used by both `show()` and `print()` into `EntryInterviewService`, kept the controller focused on response handling, and added a POST print endpoint while keeping the legacy GET route as a compatibility wrapper.
+  Verified scope: `EntryInterviewCtrl`, `EntryInterviewService`, and the affected route definition in `denmark-routes.php`; touched PHP files pass syntax checks.
+  Skip note: this entry-interview detail/print slice is complete for the current controller paths and can be skipped on later passes unless the print payload or interview detail contract changes.
+- [x] `2026-03-29` Position profile/job-description extraction with POST print-route support.
+  Notes: extracted the shared position profile and nested job-description tree loading used by both `show()` and `printJobDescription()` into `PositionProfileService`, converted `PositionCtrl` into thin wrappers over that service, and added a POST print-job-description endpoint while keeping the legacy GET route as a compatibility wrapper.
+  Verified scope: `PositionCtrl`, `PositionProfileService`, and the affected route definition in `denmark-routes.php`; touched PHP files pass syntax checks.
+  Skip note: this position-profile/job-description slice is complete for the current controller paths and can be skipped on later passes unless the printable payload or position detail contract changes.
+- [x] `2026-03-29` Calamity fund extracted-report print payload extraction with POST route support.
+  Notes: extracted the calamity-fund extracted-report status grouping and printable payload assembly into `CalamityFundPrintService`, converted `CalamityFundCtrl` into thin GET/POST print wrappers over that service, and added a POST print-extracted-data endpoint while keeping the legacy GET route as a compatibility wrapper.
+  Verified scope: `CalamityFundCtrl`, `CalamityFundPrintService`, and the affected route definition in `denmark-routes.php`; touched PHP files pass syntax checks.
+  Skip note: this calamity-fund extracted report print slice is complete for the current print contract and can be skipped on later passes unless the printable payload or frontend routing contract changes.
+- [x] `2026-03-29` Applicant detail enrichment extraction and print-route standardization.
+  Notes: extracted the shared applicant detail, branch/company enrichment, and lead-time calculation used by both `show()` and `print()` into `ApplicantProfileService`, converted `ApplicantCtrl` into thin wrappers over that service, and added a POST print endpoint while keeping the legacy GET route as a compatibility wrapper.
+  Verified scope: `ApplicantCtrl`, `ApplicantProfileService`, and the affected route definition in `denmark-routes.php`; touched PHP files pass syntax checks.
+  Skip note: this applicant-monitoring detail/print slice is complete for the current controller paths and can be skipped on later passes unless the printable payload or applicant detail contract changes.
+- [x] `2026-03-29` Annual physical exam follow-up notice print extraction with POST route support.
+  Notes: extracted the APE follow-up notice print query and recommendation shaping into `AnnualPhysicalExamPrintService`, converted `APECtrl` into thin GET/POST print wrappers over that service, and added a POST print-notice endpoint while keeping the legacy GET route as a compatibility wrapper.
+  Verified scope: `APECtrl`, `AnnualPhysicalExamPrintService`, and the affected route definition in `denmark-routes.php`; touched PHP files pass syntax checks.
+  Skip note: this APE notice print slice is complete for the current print contract and can be skipped on later passes unless the printable payload or frontend routing contract changes.
+- [x] `2026-03-29` Manpower request print payload extraction with POST route support.
+  Notes: extracted the manpower-request print query and signatory assembly into `ManpowerRequestPrintService`, converted `ManpowerRequestCtrl` into thin GET/POST print wrappers over that service, and added a POST print endpoint while keeping the legacy GET route as a compatibility wrapper.
+  Verified scope: `ManpowerRequestCtrl`, `ManpowerRequestPrintService`, and the affected route definition in `denmark-routes.php`; touched PHP files pass syntax checks.
+  Skip note: this manpower-request print slice is complete for the current print contract and can be skipped on later passes unless the printable payload or frontend routing contract changes.
 - [x] `2026-03-23` First-pass refactor of `EmployeeInformationCtrl` core workflows.
   Notes: centralized duplicate identity lookup, extracted employee persistence/query logic into services, removed this controller's direct history/date helper usage for the audited methods, and fixed the missing transaction boundary in the multi-write update flow.
   Verified scope: `index`, `dataForNonHR`, `store`, `show`, `getLatestEmployeeID`, `update`, `getContriStatus`, `changeContriStatus`, `setEmail`, and the age/years refresh path used by `extractEmployeeInformation`.
@@ -142,6 +170,22 @@
   Notes: added practical docs for project overview, backend architecture, controller conventions, service/helper usage, route rules, print standards, query guidelines, and the standard pattern for adding new endpoints.
   Verified scope: the `documentation` folder now contains the expected backend docs plus an index `README.md`, and the content reflects the current refactor direction and compatibility policy.
   Skip note: update these docs when route structure, shared services, or print contracts materially change.
+- [x] `2026-03-25` Incremental POST print-route standardization for loan and advances ledger reports.
+  Notes: extracted the shared ledger print-data assembly into `FinancialLedgerPrintService`, moved the repeated report-print queries out of `LoanLedgerCtrl` and `AdvancesLedgerCtrl`, added POST print endpoints for request-payload-driven blob responses, and kept the legacy GET routes as compatibility wrappers.
+  Verified scope: `LoanLedgerCtrl`, `AdvancesLedgerCtrl`, `FinancialLedgerPrintService`, and their route definitions in `denmark-routes.php`; touched PHP files pass syntax checks.
+  Skip note: this ledger-print slice is complete for these two report modules and can be skipped on later passes unless their print payload contracts change or the remaining report print endpoints are standardized.
+- [x] `2026-03-25` Incremental POST print-route standardization for employee document prints.
+  Notes: extracted COE, training-certificate, and personnel-record print payload assembly into `EmployeeDocumentPrintService`, removed the bulky print-query setup from the corresponding employee controllers, added POST print endpoints for payload-driven blob responses, and kept the legacy GET routes as compatibility wrappers.
+  Verified scope: `COECtrl`, `CertificatesCtrl`, `EmploymentRecordsCtrl`, `EmployeeDocumentPrintService`, and the affected route definitions in `denmark-routes.php`; touched PHP files pass syntax checks.
+  Skip note: this employee-document print slice is complete for the current COE, certificate, and personnel-record endpoints and can be skipped on later passes unless their print contracts or underlying document data requirements change.
+- [x] `2026-03-25` Training-bond print extraction and shared company-approver lookup cleanup.
+  Notes: extended `EmployeeDocumentPrintService` with the shared training-bond print payload builder, added POST print endpoints for the notice and contract flows, and moved the repeated executive/company approver lookup into `EmployeeLookupService` so `TrainingBondCtrl` and `DisciplinaryActionCtrl` no longer keep private copies of that query.
+  Verified scope: `TrainingBondCtrl`, `DisciplinaryActionCtrl`, `EmployeeDocumentPrintService`, `EmployeeLookupService`, and the affected route definitions in `denmark-routes.php`; touched PHP files pass syntax checks.
+  Skip note: this training-bond/company-approver slice is complete for the current audited call sites and can be skipped on later passes unless more company-approver copies are introduced or the training-bond print payload changes.
+- [x] `2026-03-25` WAIR and overtime-authorization print payload extraction with POST route support.
+  Notes: extracted the shared WAIR and overtime-authorization print payload assembly into `ReportDocumentPrintService`, removed duplicated record/branch lookup logic from the report controllers, added POST print endpoints plus a POST extract endpoint for overtime authorization, and kept the legacy GET routes as compatibility wrappers.
+  Verified scope: `WAIRCtrl`, `OvertimeAuthorizationCtrl`, `ReportDocumentPrintService`, and the affected route definitions in `denmark-routes.php`; touched PHP files pass syntax checks.
+  Skip note: this WAIR/overtime print slice is complete for the current form/report endpoints and can be skipped on later passes unless their payload contracts change or the remaining report print families are standardized.
 
 ### Follow-up Notes
 - The PHP 8.3 parameter-order deprecation warnings observed during verification were resolved in `DataFetchCtrl` and `AnalyticsCtrl` during the continued refactor pass.

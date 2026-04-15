@@ -2,17 +2,15 @@
 
 namespace App\Http\Controllers\Employee;
 
-use App\Services\Common\EmployeeLookupService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\CertificateOfEmployment;
 use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
 use App\Models\PayrollExtraction\tEmployee;
-use App\Models\PayrollExtraction\ZXBSAmt;
+use App\Services\Employee\EmployeeDocumentPrintService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Carbon\Carbon;
 
 class COECtrl extends Controller
 {
@@ -221,61 +219,35 @@ class COECtrl extends Controller
 
     public function printCoe($id, $empid)
     {
+        return $this->streamCoePdf($id, $empid);
+    }
 
-        $coe = CertificateOfEmployment::find($id);
+    public function printCoePost(Request $request)
+    {
+        return $this->streamCoePdf(
+            $request->id ?? $request->coe_id,
+            $request->empid ?? $request->EmpID ?? $request->user_id,
+        );
+    }
 
-        if (empty($coe)) {
-            return response()->json(['message' => 'Certificate of Employment not found'], 404);
+    private function streamCoePdf($id, $viewerId)
+    {
+        if (blank($id) || blank($viewerId)) {
+            return response()->json(['message' => 'COE ID and requesting employee ID are required.'], 400);
         }
 
-        $employee = tEmployee::selectRaw('tEmployee.sex,tEmployee.LevelID, tEmployee.separatedate,tEmployee.positn,tEmployee.fname,tEmployee.lname,tEmployee.mname,tEmployee.suffix,tEmployee.dhired,tEmployee.payFreq,tEmployee.CStatus,tEmployee.division as busname')
-            ->where('tEmployee.EmpID', $coe->empId)
-            ->first();
+        $printData = app(EmployeeDocumentPrintService::class)->getCoePrintData($id, $viewerId);
 
-        if (empty($employee)) {
-            return response()->json(['message' => 'Employee not found'], 404);
+        if (isset($printData['message'])) {
+            return response()->json(['message' => $printData['message']], $printData['status']);
         }
-
-        $staffInfo = tEmployee::select('LevelID')
-            ->where('Empid', '=', $empid)
-            ->first();
-
-        $salary = ZXBSAmt::where('EmpID', $coe->empId)->first();
-
-        $prefixName = 'Ms.';
-
-        if (trim($employee->CStatus) === 'Married' && trim($employee->sex) === 'Female') {
-            $prefixName = 'Mrs.';
-        } elseif (trim($employee->sex) === 'Male') {
-            $prefixName = 'Mr.';
-        }
-
-        $hrmd = app(EmployeeLookupService::class)->getEmployeeDetails(350);
-
-        $canSee = false;
-
-        if ($staffInfo->LevelID == 1) {
-            $canSee = $employee->LevelID >= 1 && $employee->LevelID <= 4;
-        } elseif ($staffInfo->LevelID == 2) {
-            $canSee = $employee->LevelID >= 2 && $employee->LevelID <= 4;
-        } elseif ($staffInfo->LevelID == 3 || $staffInfo->LevelID == 4) {
-            $canSee = $employee->LevelID >= 3 && $employee->LevelID <= 4;
-        }
-
-        $employee->salary = $canSee ? ($salary->BSAmt ? $salary->BSAmt : 0) : 0;
-        $employee->prefixName = $prefixName;
-
-        $employee->hrmd_pos = $hrmd->Positn ? $hrmd->Positn : '';
-        $employee->hrmd = $hrmd->FullName ? $hrmd->FullName : '';
-
-        $currentDate = Carbon::now();
 
         $pdf = Pdf::loadView('COE.print_coe', [
-            'coe' => $coe,
-            'employee' => $employee,
-            'currentDate' => $currentDate,
+            'coe' => $printData['coe'],
+            'employee' => $printData['employee'],
+            'currentDate' => $printData['currentDate'],
         ])->setPaper('letter', 'portrait');
 
-        return $pdf->stream("CERTIFICATE_OF_EMPLOYMENT_ID_" . $coe->empId . "_" . $id . ".pdf");
+        return $pdf->stream($printData['filename']);
     }
 }

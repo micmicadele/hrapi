@@ -7,7 +7,7 @@ use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EmployeeViolations;
-use App\Models\Libraries\ExecutivePositions;
+use App\Models\Libraries\BranchLibrary;
 use App\Models\Libraries\ViolationPenalty;
 use App\Models\Libraries\ViolationSubTypes;
 use App\Models\Libraries\ViolationTypes;
@@ -364,7 +364,7 @@ class DisciplinaryActionCtrl extends Controller
         $signatories = (object) [
             'prepared' => app(EmployeeLookupService::class)->getEmployeeDetails($UserID),
             'noted' => app(EmployeeLookupService::class)->getEmployeeDetails(350),
-            'approved' => $this->getCompanyApprover(trim($head->Company), isset($approver_signatory[trim($head->Company)]) ? $approver_signatory[trim($head->Company)] : 0),
+            'approved' => app(EmployeeLookupService::class)->getCompanyApprover(trim($head->Company), isset($approver_signatory[trim($head->Company)]) ? $approver_signatory[trim($head->Company)] : 0, '', ''),
             'received' => app(EmployeeLookupService::class)->getEmployeeDetails($head->empid),
         ];
 
@@ -378,16 +378,6 @@ class DisciplinaryActionCtrl extends Controller
         $pdf = Pdf::loadView('DisciplinaryAction.print_disciplinary_action_new', ['head' => $head, 'second_violation' => $second_violation, 'signatories' => $signatories])->setPaper('legal', 'portrait');
         return $pdf->stream("DISCIPLINARY_ACTION_REPORT_" . $head->empid . "_" . $id . ".pdf");
     }
-
-    public function getCompanyApprover($company, $empid)
-    {
-        $approver = ExecutivePositions::where('company', $company)
-            ->where('EmpID', $empid)
-            ->first();
-
-        return (array) ['Positn' => $approver?->position ? $approver->position : '', 'Wname' => $approver?->name ? $approver->name : ''];
-    }
-
     public function summaryOfViolations($EmpID, $start_date, $end_date)
     {
         $violations = EmployeeViolations::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), 'tViolation.*')
@@ -829,6 +819,7 @@ class DisciplinaryActionCtrl extends Controller
             ->where($tables[$details?->type] . '.FinalStatus', '=', 1)
             ->whereIn('tEmployee.LevelID', [3, 4])
             ->where('tEmployee.eRem', '=', 'Active')
+            ->where($tables[$details?->type] . '.is_deleted', '=', 0)
             ->whereBetween(DB::raw('CAST(' . $tables[$details?->type] . '.' . $where_param[$details?->type] . ' as DATE)'), [date('Y-m-d', strtotime($details?->start_period)), date('Y-m-d', strtotime($details?->end_period))]);
 
         if ($details->pay_freq) {
@@ -837,7 +828,9 @@ class DisciplinaryActionCtrl extends Controller
 
         //if leave
         if ($details->type == 'LV') {
-            $query->where('tLBT_LvHist.Reason', 'not like', "%refiled%")
+            $query->where('tLBT_LvHist.Reason', 'not like', "%refile%")
+                ->where('tLBT_LvHist.Reason', 'not like', "%refiled%")
+                ->where('tLBT_LvHist.Reason', 'not like', "%re-filed%")
                 ->where('tLBT_LvHist.LeaveType', '=', $details->type_meaning);
         }
 
@@ -912,13 +905,13 @@ class DisciplinaryActionCtrl extends Controller
         return $with_violations;
     }
 
-    public function fetchEmployeeDAList($empid, $date_from, $date_to, $cancelled = 0)
+    public function fetchEmployeeDAList($empid, $cancelled = 0)
     {
         set_time_limit(0);
 
         $da = EmployeeViolations::selectRaw("RTRIM(violationtype) as violationtype, RTRIM(description) as description, CAST(vdate as date) as offense_date,penalty, susdates")
             ->where('empid', '=', $empid)
-            ->whereBetween('vdate', [$date_from, $date_to])
+            // ->whereBetween('vdate', [$date_from, $date_to])
             ->where(DB::raw("COALESCE(cancel,0)"), '=', $cancelled)
             ->orderBy('vdate', 'asc')
             ->get();
@@ -929,9 +922,15 @@ class DisciplinaryActionCtrl extends Controller
 
         $head = app(EmployeeLookupService::class)->getEmployeeDetails($empid);
 
+        $branch_details = BranchLibrary::select('BrLoc', 'Company')
+            ->where('BrLoc', '=', $head->Division)
+            ->first();
+
         if (empty($head)) {
             return response()->json(['message' => 'Employee not found!'], 400);
         }
+
+        $head->branch_details = $branch_details ?? (object) ['BrLoc' => '', 'Company' => ''];
 
         $pdf = Pdf::loadView('DisciplinaryAction.print_summary_of_da', ['head' => $head, 'data' => $da])->setPaper('portrait', 'landscape');
         return $pdf->stream("DISCIPLINARY_ACTION_REPORT_SUMMARY_" . $empid  . ".pdf");

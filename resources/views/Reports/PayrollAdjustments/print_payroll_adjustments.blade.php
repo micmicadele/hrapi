@@ -32,7 +32,7 @@
         '0' => 'For BM Approval',
         '1' => 'For HR Approval',
         '2' => 'For HR Approval',
-        '3' => 'For ENR Approval',
+        '3' => 'For ERM Approval',
         '4' => 'For RSD Approval',
         '5' => 'For MCT Approval',
         '6' => 'Approved',

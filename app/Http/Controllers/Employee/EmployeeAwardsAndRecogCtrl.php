@@ -153,6 +153,8 @@ class EmployeeAwardsAndRecogCtrl extends Controller
                 ], 400);
             }
 
+            $final_arr = [];
+
             foreach ($data_from_excel as $data) {
 
                 $data_array = (array) [
@@ -165,14 +167,18 @@ class EmployeeAwardsAndRecogCtrl extends Controller
                 $EmpID = $data_array['EmpID'];
 
                 if ($EmpID != null) {
-                    RecognitionsAndAwards::create($data_array + [
-                        'lastupdated' => $request->UserID,
-                        'lastupdatedon' => date('Y-m-d H:i:s'),
-                    ]);
+                    if ($request->action == 'save') {
+                        RecognitionsAndAwards::create($data_array + [
+                            'lastupdated' => $request->UserID,
+                            'lastupdatedon' => date('Y-m-d H:i:s'),
+                        ]);
+                    }
+
+                    $final_arr[] = $data_array;
                 }
             }
 
-            return response()->json(['message' => 'Awards and Recognitions has been successfully uploaded!']);
+            return response()->json($final_arr);
         } else {
             // Handle empty or invalid data
             return response()->json(['message' => 'Invalid or empty data from Excel'], 400);

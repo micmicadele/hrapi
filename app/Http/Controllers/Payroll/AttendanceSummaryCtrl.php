@@ -438,10 +438,10 @@ class AttendanceSummaryCtrl extends Controller
 
         $less_8_discreps = 0;
 
-        //remove issue:
-        // if (trim($employee_details->pay_freq) == 'Semi-Monthly') {
-        //     $less_8_discreps = $ot_rendered['rd_less_8_ot'] + $ot_rendered['legal_less_8_ot']  + $ot_rendered['special_less_8_ot'];
-        // }
+        //remove issue: + $ot_rendered['legal_less_8_ot']  + $ot_rendered['special_less_8_ot'] added back the less 8 ot (overpayment issue march 2026)
+        if (trim($employee_details->pay_freq) == 'Semi-Monthly') {
+            $less_8_discreps = $ot_rendered['rd_less_8_ot'];
+        }
 
         $discreps = $sum_val->sum_absent + $total_ob + $sum_val->sum_sus + $total_rest_days +
             $sum_val->sum_vl + $sum_val->sum_el + $sum_val->sum_sl + $sum_val->sum_bl + $total_wfh + $sum_val->sum_ml + $sum_val->sum_mcl +
@@ -464,7 +464,7 @@ class AttendanceSummaryCtrl extends Controller
             'absent' => $sum_val->sum_absent,
             'suspension' => $sum_val->sum_sus,
             'late' => $sum_val->sum_late,
-            'ot_count' => $ot_rendered['rd_ot'],
+            'ot_count' => $ot_rendered['rd_ot'] + $ot_rendered['rd_less_8_ot'],
             'undertime' => $sum_val->sum_ut,
             'night_diff' => $sum_val->sum_nd,
             'work_from_home' => $total_wfh,

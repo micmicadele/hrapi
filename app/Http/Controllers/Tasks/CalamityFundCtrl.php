@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Tasks;
 
-use App\Services\Common\EmployeeLookupService;
+use App\Services\Tasks\CalamityFundPrintService;
 use App\Http\Controllers\Controller;
 use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\tEmployee;
@@ -181,33 +181,28 @@ class CalamityFundCtrl extends Controller
 
     public function printExtractedData($type, $year, $UserID)
     {
+        return $this->streamExtractedDataPdf($type, $year, $UserID);
+    }
 
-        $head = CalamityFund::select('status')
-            ->whereIn('status', $type == 4 ? [0, 1, 2, 3] : [$type])
-            ->whereYear('effectivityDate', $year)
-            ->distinct('status')
-            ->get();
+    public function printExtractedDataPost(Request $request)
+    {
+        return $this->streamExtractedDataPdf(
+            $request->input('type'),
+            $request->input('year'),
+            $request->input('UserID', $request->input('userId'))
+        );
+    }
 
-        if (count($head) == 0) {
-            return response()->json(['message' => 'No Data found...'], 400);
+    private function streamExtractedDataPdf(string|int|null $type, string|int|null $year, string|int|null $userId)
+    {
+        $printData = app(CalamityFundPrintService::class)->getExtractedReportData($type, $year, $userId);
+
+        if (isset($printData['message'])) {
+            return response()->json(['message' => $printData['message']], $printData['status']);
         }
 
-        $requested_details = app(EmployeeLookupService::class)->getEmployeeDetails($UserID);
+        $pdf = Pdf::loadView('CFD.print_cfd_report', ['data' => $printData['data']])->setPaper('a4', 'portrait');
 
-        foreach ($head as $dt) {
-            $dt->year = $year;
-            $dt->prepared = $requested_details->Wname;
-            $dt->preparedpos = trim($requested_details->Positn);
-
-            $dt->body = CalamityFund::select(DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"), 'tCfd.*')
-                ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tCfd.empId')
-                ->where('status', $dt->status)
-                ->whereYear('effectivityDate', $year)
-                ->orderBy('Wname')
-                ->get();
-        }
-
-        $pdf = Pdf::loadView('CFD.print_cfd_report', ['data' => $head])->setPaper('a4', 'portrait');
-        return $pdf->stream('CALAMITY_FUND_REPORT_' . $year . ".pdf");
+        return $pdf->stream($printData['filename']);
     }
 }
