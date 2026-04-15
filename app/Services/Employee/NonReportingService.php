@@ -8,6 +8,7 @@ use App\Models\Employee\NonReportingEmployees;
 use App\Models\Libraries\LeaveHist;
 use App\Models\Libraries\OBApplications;
 use App\Models\PayrollExtraction\TDTRBranch;
+use App\Services\Common\EmployeeLookupService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -54,6 +55,10 @@ class NonReportingService
             return response()->json(['message' => 'This entry has already been approved.'], 422);
         }
 
+        $data->last_log = date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $data->last_log)));
+        $data->periodFrom = date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $data->periodFrom)));
+        $data->periodTo = date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $data->periodTo)));
+
         return response()->json($data);
     }
 
@@ -62,9 +67,18 @@ class NonReportingService
         return NonReportingEmployees::find($id);
     }
 
+    private function getApprovers(?string $empid = null)
+    {
+        return app(EmployeeLookupService::class)->getEmployeeApproverDetails($empid);
+    }
+
     public function saveNonReportingEmployees(Request $data)
     {
-        NonReportingEmployees::updateOrCreate($data->all());
+        $supervisor = $this->getApprovers($data->empid);
+
+        $data['forwarded_to'] = $supervisor->Supervisor;
+
+        NonReportingEmployees::updateOrCreate(['uid' => $data->uid], $data->except('uid'));
     }
 
     public function cancelMemo($uid)

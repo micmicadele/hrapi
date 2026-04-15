@@ -24,5 +24,6 @@ class NonReportingEmployees extends Model
         'forwarded_to',
         'status',
     ];
+
     public $timestamps = true;
 }

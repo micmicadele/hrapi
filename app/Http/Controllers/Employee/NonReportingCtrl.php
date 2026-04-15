@@ -49,7 +49,7 @@ class NonReportingCtrl extends Controller
 
     public function fetchDetails(Request $request)
     {
-        app(NonReportingService::class)->fetchDetails($request->uid);
+        return app(NonReportingService::class)->getDetails($request->uid);
     }
 
     private function validateData(Request $request)
@@ -79,7 +79,7 @@ class NonReportingCtrl extends Controller
             return response()->json(['message' => 'Data has been successfully saved!']);
         } catch (\Exception $e) {
             DB::connection('sqlsrv')->rollBack();
-            return response()->json(['message' => $e->getMessage()], $e->getCode());
+            return response()->json(['message' => $e->getMessage()], 500);
         }
     }
 
