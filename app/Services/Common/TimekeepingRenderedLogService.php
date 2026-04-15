@@ -18,11 +18,6 @@ class TimekeepingRenderedLogService
             ->first();
 
         if (!empty($existingLog)) {
-            TDTRBranch::where('uniqueid', '!=', $existingLog->uniqueid)
-                ->where('empid', '=', $employeeId)
-                ->whereDate('trdate', '=', $date->format('Y-m-d'))
-                ->delete();
-
             return;
         }
 
@@ -66,7 +61,7 @@ class TimekeepingRenderedLogService
                     $logQuery->update(['timeid' => $employeeInfo->TimeID]);
                 }
 
-                if ($logCount > 1) {
+                if ($logCount > 1 && (int) $employeeInfo->EmpID < 4000) {
                     TDTRBranch::where('uniqueid', '=', $value->uniqueid)->delete();
                     $logCount = 0;
                 }

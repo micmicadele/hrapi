@@ -13,10 +13,20 @@ class NonReportingCtrl extends Controller
 {
     protected $rules = [
         'empid' => ['required'],
+        'periodFrom'  => ['required'],
+        'periodTo'  => ['required'],
+        'days_gone'  => ['required'],
+        'last_log'  => ['required'],
+        'remarks'  => ['required'],
     ];
 
     protected $messages = [
         'empid.required' => 'You are not authorized to do this!',
+        'periodFrom.required' => 'Please indicate date period of non reporting.',
+        'periodTo.required' => 'Please indicate date period of non reporting.',
+        'days_gone.required' => 'Please indicate the number of days the employee has been away.',
+        'last_log.required' => 'Please indicate the last day the employee has reported',
+        'remarks.required' => 'Please indicate remarks',
     ];
 
     public function getNonReporting(Request $request)
@@ -35,6 +45,11 @@ class NonReportingCtrl extends Controller
         return response()->json(
             app(NonReportingService::class)->buildDashboard()
         );
+    }
+
+    public function fetchDetails(Request $request)
+    {
+        app(NonReportingService::class)->fetchDetails($request->uid);
     }
 
     private function validateData(Request $request)

@@ -34,7 +34,32 @@ class NonReportingService
     {
         return NonReportingEmployees::select('tEmployee.EmpID', 'tEmployee.Wname', 'tbl_non_reporting_employees.*')
             ->leftJoin('tEmployee', 'tEmployee.EmpID', 'tbl_non_reporting_employees.empid')
-            ->orderBy('uid', 'desc')->get();
+            ->orderBy('uid', 'desc')
+            ->get();
+    }
+
+    public function getDetails(?string $id = null)
+    {
+        $data = $this->fetchInfo($id);
+
+        if (empty($data)) {
+            return response()->json(['message' => 'No data found'], 400);
+        }
+
+        if ($data->status == 2) {
+            return response()->json(['message' => 'This entry has already been disapproved.'], 422);
+        }
+
+        if ($data->status == 1) {
+            return response()->json(['message' => 'This entry has already been approved.'], 422);
+        }
+
+        return response()->json($data);
+    }
+
+    private function fetchInfo($id = null)
+    {
+        return NonReportingEmployees::find($id);
     }
 
     public function saveNonReportingEmployees(Request $data)
@@ -98,7 +123,7 @@ class NonReportingService
         return DB::table(DB::raw("({$latestLogs->toSql()}) as t"))
             ->mergeBindings($latestLogs->getQuery())
             ->select(
-                'e.EmpID',
+                DB::raw('e.EmpID as empid'),
                 DB::raw('RTRIM(e.Wname) as fullname'),
                 DB::raw('RTRIM(e.Division) as Division'),
                 't.last_log',
@@ -145,15 +170,15 @@ class NonReportingService
     {
         $reasons = [];
 
-        if ($this->hasApprovedLeave($employee->EmpID, $date)) {
+        if ($this->hasApprovedLeave($employee->empid, $date)) {
             $reasons[] = 'leave';
         }
 
-        if ($this->hasOB($employee->EmpID, $date)) {
+        if ($this->hasOB($employee->empid, $date)) {
             $reasons[] = 'business_trip';
         }
 
-        if ($this->hasSuspension($employee->EmpID, $date)) {
+        if ($this->hasSuspension($employee->empid, $date)) {
             $reasons[] = 'suspension';
         }
 
@@ -165,7 +190,7 @@ class NonReportingService
             $reasons[] = 'holiday';
         }
 
-        if ($this->isRestDay($employee->EmpID, $date)) {
+        if ($this->isRestDay($employee->empid, $date)) {
             $reasons[] = 'rest_day';
         }
 

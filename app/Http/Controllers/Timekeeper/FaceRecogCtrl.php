@@ -6,6 +6,7 @@ use App\Services\Common\TimekeepingRenderedLogService;
 use App\Services\Common\TimeScheduleService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Libraries\Contractuals;
 use App\Models\Libraries\EarlyDismissal;
 use App\Models\PayrollExtraction\TDTRBranch;
 use DateTime;
@@ -17,16 +18,29 @@ class FaceRecogCtrl extends Controller
     {
         $currentDate = date('Y-m-d');
 
-        $employee_information = EmployeeInformation::select(
-            DB::raw("CONCAT(RTRIM(Lname), ', ', RTRIM(Fname)) as full_name"),
-            DB::raw('RTRIM(Division) as Division'),
-            DB::raw('RTRIM(Positn) as Position'),
-            'EmpID',
-            'TimeID',
-            'LevelID',
-        )
-            ->where('EmpID', '=', $employee_id)
-            ->first();
+        if ((int) $employee_id < 4000) {
+            $employee_information = EmployeeInformation::select(
+                DB::raw("CONCAT(RTRIM(Lname), ', ', RTRIM(Fname)) as full_name"),
+                DB::raw('RTRIM(Division) as Division'),
+                DB::raw('RTRIM(Positn) as Position'),
+                'EmpID',
+                'TimeID',
+                'LevelID',
+            )
+                ->where('EmpID', '=', $employee_id)
+                ->first();
+        } else {
+            $employee_information = Contractuals::select(
+                DB::raw("RTRIM(fullname) as full_name"),
+                DB::raw("'' as Division"),
+                DB::raw("as Position"),
+                DB::raw('empid as EmpID'),
+                DB::raw("'1' as TimeID"),
+                DB::raw("'4' as LevelID"),
+            )
+                ->where('empid', '=', $employee_id)
+                ->first();
+        }
 
         if (!empty($employee_information)) {
             $dtr_info = $this->getRenderedLogs($currentDate, $employee_information);
