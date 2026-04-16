@@ -89,16 +89,30 @@
 
         <div class="section-title">Professional Skills</div>
         <table class="rating-table bw-print-table professional-skills-table">
+            <colgroup>
+                <col class="prof-col-no">
+                <col class="prof-col-particulars">
+                <col class="prof-col-score">
+                <col class="prof-col-score">
+                <col class="prof-col-score">
+                <col class="prof-col-score">
+                <col class="prof-col-score">
+                <col class="prof-col-score">
+                <col class="prof-col-score">
+                <col class="prof-col-score">
+                <col class="prof-col-na">
+                <col class="prof-col-remarks">
+            </colgroup>
             <thead>
-                <tr>
-                    <th class="w-no">No.</th>
+                <tr class="professional-header-top">
+                    <th class="w-no">No</th>
                     <th class="w-skill">Particulars</th>
                     <th colspan="4">Punctuality / Timeliness</th>
                     <th colspan="4">Accuracy / Correctness</th>
                     <th class="w-na">NA</th>
                     <th class="w-remarks">Remarks</th>
                 </tr>
-                <tr>
+                <tr class="professional-header-sub">
                     <th></th>
                     <th></th>
                     <th class="rating-col">1</th>
@@ -122,7 +136,7 @@
                 </tr>
 
                 @foreach ($section['items'] as $item)
-                <tr>
+                <tr class="professional-item-row">
                     <td class="center score-cell">{{ $item['sub'] }}</td>
                     <td class="skill-text">{{ $item['attribute'] }}</td>
 

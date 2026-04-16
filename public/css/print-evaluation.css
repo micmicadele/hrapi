@@ -262,11 +262,34 @@ footer {
     table-layout: fixed;
 }
 
+.professional-skills-table .prof-col-no {
+    width: 4%;
+}
+
+.professional-skills-table .prof-col-particulars {
+    width: 52%;
+}
+
+.professional-skills-table .prof-col-score {
+    width: 4%;
+}
+
+.professional-skills-table .prof-col-na {
+    width: 3%;
+}
+
+.professional-skills-table .prof-col-remarks {
+    width: 9%;
+}
+
 .professional-skills-table th,
 .professional-skills-table td {
     border: 1px solid #000;
     background: #fff;
     color: #000;
+    padding: 4px;
+    font-size: 12px;
+    vertical-align: middle;
 }
 
 .professional-skills-table th {
@@ -274,6 +297,13 @@ footer {
     color: #000;
     font-weight: 700;
     line-height: 1.05;
+    text-align: center;
+}
+
+.professional-skills-table .professional-header-top th,
+.professional-skills-table .professional-header-sub th {
+    background: #fff;
+    color: #000;
 }
 
 .professional-skills-table .professional-section-title,
@@ -288,6 +318,7 @@ footer {
 .professional-skills-table .score-cell {
     text-align: center;
     vertical-align: middle;
+    white-space: nowrap;
 }
 
 .professional-skills-table .skill-text,
@@ -299,10 +330,16 @@ footer {
 .professional-skills-table .skill-text {
     white-space: normal;
     word-break: normal;
+    line-height: 1.15;
 }
 
 .professional-skills-table .remarks-cell {
     white-space: pre-line;
+}
+
+.professional-skills-table .professional-item-row td {
+    background: #fff;
+    color: #000;
 }
 
 .professional-skills-table .center {
@@ -569,5 +606,7 @@ footer {
     .professional-skills-table th,
     .professional-skills-table td {
         border: 1px solid #000;
+        background: #fff;
+        color: #000;
     }
 }
