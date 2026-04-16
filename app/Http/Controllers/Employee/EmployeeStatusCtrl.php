@@ -193,6 +193,7 @@ class EmployeeStatusCtrl extends Controller
         $history_data = (object) [
             'program_name' => 'PeopleHub',
             'action_type' => 'Employment Status Entry for ID # ' . $request->Employee,
+            'employee' => $request->Employee,
             'UserID' => $request->UserID,
         ];
 
