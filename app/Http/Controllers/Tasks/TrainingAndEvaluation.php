@@ -552,7 +552,7 @@ class TrainingAndEvaluation extends Controller
             $item['qType'] = $item['category'];
             return $item;
         }, array_filter($body, function ($item) {
-            return $item['category'] === 1 || $item['category'] === 2;
+            return $item['category'] == 1 || $item['category'] == 2;
         }));
 
         foreach ($new_body  as &$main) {
