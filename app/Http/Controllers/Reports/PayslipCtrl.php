@@ -223,12 +223,25 @@ class PayslipCtrl extends Controller
 
         $pay_frequency = 'Monthly';
 
+        $user = EmployeeInformation::select('EmpID', 'NickN', 'Wname', 'Email', 'payslippin', 'Positn', 'Department',  'Division', 'PayFreq', 'dHired', 'separatedate', 'LevelID')
+            ->where('EmpID', $UserID)
+            ->where('eRem', '=', 'Active')
+            ->first();
+
+        if (empty($user)) {
+            return response()->json(['message' => 'You are not authorized to print this payslip!'], 400);
+        }
+
         $employee = EmployeeInformation::select('EmpID', 'NickN', 'Wname', 'Email', 'payslippin', 'Positn', 'Department',  'Division', 'PayFreq', 'dHired', 'separatedate', 'LevelID')
             ->where('EmpID', $empid)
             ->first();
 
         if (empty($employee)) {
             return response()->json(['message' => 'Employee not found!'], 400);
+        }
+
+        if ((int) $user->LevelID >= 3 && (int) $employee->LevelID <= 2) {
+            return response()->json(['message' => 'You are not authorized to print this payslip!'], 400);
         }
 
         $pay_data = DB::connection('sqlsrv')
@@ -368,6 +381,15 @@ class PayslipCtrl extends Controller
 
         $employee_payroll_data = array();
 
+        $user = EmployeeInformation::select('EmpID', 'NickN', 'Wname', 'Email', 'payslippin', 'Positn', 'Department',  'Division', 'PayFreq', 'dHired', 'separatedate', 'LevelID')
+            ->where('EmpID', $UserID)
+            ->where('eRem', '=', 'Active')
+            ->first();
+
+        if (empty($user)) {
+            return response()->json(['message' => 'You are not authorized to print this payslip!'], 400);
+        }
+
         $all_employees = EmployeeInformation::select('EmpID', 'NickN', 'Wname', 'Email', 'payslippin', 'Positn', 'Department',  'Division', 'PayFreq', 'dHired', 'separatedate', 'LevelID')
             ->where('Division', trim($division))
             ->where('PayFreq', $pay_freq)
@@ -395,6 +417,11 @@ class PayslipCtrl extends Controller
             ];
 
             if (empty($employee)) {
+                continue;
+            }
+
+
+            if ((int) $user->LevelID >= 3 && (int) $employee->LevelID <= 2) {
                 continue;
             }
 
