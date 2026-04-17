@@ -27,6 +27,22 @@ class EmployeeInformationService
         'PAGNo',
         'NickN',
         'DOB',
+        'hunit',
+        'hbuilding',
+        'hlot',
+        'hstreet',
+        'hsubd',
+        'hbrgy',
+        'hcity',
+        'hprovince',
+        'punit',
+        'pbuilding',
+        'plot',
+        'pstreet',
+        'psubd',
+        'pbrgy',
+        'pcity',
+        'pprovince',
         'POB',
         'HAddr',
         'HTelno',
@@ -132,8 +148,7 @@ class EmployeeInformationService
     public function __construct(
         private readonly DateDifferenceService $dateDifferenceService,
         private readonly TransactionHistoryService $transactionHistoryService,
-    ) {
-    }
+    ) {}
 
     public function getEmployeeDirectory(): Collection
     {
@@ -154,8 +169,8 @@ class EmployeeInformationService
     public function findDuplicateIdentityRecord(array $attributes, string|int $ignoredEmployeeId): ?EmployeeInformation
     {
         $duplicateValues = collect(self::DUPLICATE_IDENTITY_FIELDS)
-            ->mapWithKeys(fn ($field) => [$field => $attributes[$field] ?? null])
-            ->filter(fn ($value) => !empty($value));
+            ->mapWithKeys(fn($field) => [$field => $attributes[$field] ?? null])
+            ->filter(fn($value) => !empty($value));
 
         if ($duplicateValues->isEmpty()) {
             return null;
@@ -187,7 +202,7 @@ class EmployeeInformationService
 
             $this->syncJobClassification($employee?->Positn, $attributes['job_classification'] ?? null);
 
-            PreviousEmployeeRecord::create(['EmpID' => $employeeId] + $employeePayload);
+            $this->createPreviousEmployeeRecord(['EmpID' => $employeeId] + $employeePayload);
 
             EmployeeEducation::updateOrCreate(
                 ['EmpId' => $employeeId],
@@ -232,7 +247,9 @@ class EmployeeInformationService
                 return null;
             }
 
-            PreviousEmployeeRecord::create($employee->toArray());
+            $employee->PayrollCutoff = date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $employee->PayrollCutoff)));
+
+            $this->createPreviousEmployeeRecord($employee->getAttributes());
 
             $employee->update($this->employeePayload($attributes));
 
@@ -414,19 +431,49 @@ class EmployeeInformationService
             ->toArray();
     }
 
-    private function replaceDependents(string|int $employeeId, array $dependents): void
+    private function createPreviousEmployeeRecord(array $attributes): void
+    {
+        $payload = collect($attributes)
+            ->only((new PreviousEmployeeRecord())->getFillable())
+            ->toArray();
+
+        if (empty($payload)) {
+            return;
+        }
+
+        PreviousEmployeeRecord::query()->insert($payload);
+    }
+
+    private function replaceDependents(string|int $employeeId, mixed $dependents): void
     {
         EmployeeDependents::where('EmpId', $employeeId)->delete();
 
+        if (!is_iterable($dependents)) {
+            return;
+        }
+
         foreach ($dependents as $dependent) {
+            if (!is_array($dependent) && !is_object($dependent)) {
+                continue;
+            }
+
             EmployeeDependents::create([
                 'EmpId' => $employeeId,
-                'DepName' => $dependent['DepName'] ?? null,
-                'DepRelation' => $dependent['DepRelation'] ?? null,
-                'DepDOB' => $dependent['DepDOB'] ?? null,
-                'remarks' => $dependent['remarks'] ?? null,
+                'DepName' => $this->dependentValue($dependent, 'DepName'),
+                'DepRelation' => $this->dependentValue($dependent, 'DepRelation'),
+                'DepDOB' => $this->dependentValue($dependent, 'DepDOB'),
+                'remarks' => $this->dependentValue($dependent, 'remarks'),
             ]);
         }
+    }
+
+    private function dependentValue(array|object $dependent, string $field): mixed
+    {
+        if (is_array($dependent)) {
+            return $dependent[$field] ?? null;
+        }
+
+        return $dependent->{$field} ?? null;
     }
 
     private function syncJobClassification(?string $positionName, ?string $jobClassification): void

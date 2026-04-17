@@ -927,6 +927,8 @@ class LVOBOTWFHCtrl extends Controller
             }
         }
 
+        //check if sl ml bl mcl has attachment
+
         return response()->json(['message' => 'Confirm action and save?'], 200);
     }
 

@@ -8,10 +8,13 @@ use Illuminate\Database\Eloquent\Model;
 class PreviousEmployeeRecord extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+
+    protected $connection = 'sqlsrv';
 
     protected $table = 'temployee_prevrec';
     protected $primaryKey = "EmpID";
+    public $incrementing = false;
+    protected $keyType = 'string';
 
     protected $fillable = [
         'EmpID',

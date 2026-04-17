@@ -12,8 +12,10 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use InvalidArgumentException;
+use Throwable;
 
 class EmployeeInformationCtrl extends Controller
 {
@@ -44,9 +46,9 @@ class EmployeeInformationCtrl extends Controller
         'DOB.required' => 'Please indicate date of birth',
         'POB.required' => 'Please indicate place of birth',
         'dHired.required' => 'Please indicate hire date!',
-        'Department' => 'Please indicate Department',
-        'Division' => 'Please indicate Division',
-        'Positn' => 'Please indicate Position',
+        'Department.required' => 'Please indicate Department',
+        'Division.required' => 'Please indicate Division',
+        'Positn.required' => 'Please indicate Position',
         'EmpID.unique' => 'Employee ID already exists, please check and try again.',
         'atmAcctNum.unique' => 'ATM account number already exists, please check and try again.',
         'SSSNo.unique' => 'SSS number already exists, please check and try again.',
@@ -155,7 +157,17 @@ class EmployeeInformationCtrl extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Error: ' . $e->getMessage()
+            ], 500);
+        } catch (Throwable $e) {
+            Log::error('Employee information store failed.', [
+                'EmpID' => $request->EmpID,
+                'exception' => $e,
             ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Unable to save employee details. Please check the server logs and try again.',
+            ], 500);
         }
     }
 
@@ -193,7 +205,7 @@ class EmployeeInformationCtrl extends Controller
 
         $validator = Validator::make(
             $request->all(),
-            $this->tEmployee_rules + ['EmpID' => ['required'],]
+            $this->tEmployee_rules + ['EmpID' => ['required']]
             //  [
             //     'atmAcctNum' => [
             //         'nullable',
@@ -243,13 +255,18 @@ class EmployeeInformationCtrl extends Controller
             if (empty($employee_primary_data)) {
                 return response()->json(['message' => 'Employee does not exist!'], 400);
             }
+
             return response()
                 ->json(['message' => "You have successfully updated the employee details!"]);
         } catch (QueryException $e) {
+            Log::error('Employee information update failed.', [
+                'EmpID' => $EmpID,
+                'exception' => $e,
+            ]);
             return response()->json([
                 'success' => false,
                 'message' => 'Error: ' . $e->getMessage()
-            ]);
+            ], 500);
         }
     }
 
