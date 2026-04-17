@@ -62,7 +62,8 @@ class AwardsCtrl extends Controller
                 ->where('EmpID', '=', $ee->EmpID)
                 ->where('FinalStatus', '=', 1)
                 ->whereIn('LeaveType', ['SL', 'EL', 'ML', 'PL', 'BL'])
-                ->whereBetween('StartDate', [$date_periods->start_period, $date_periods->end_period])
+                ->where('StartDate', '<=', $date_periods->end_period)
+                ->where('EndDate', '>=', $date_periods->start_period)
                 ->first();
 
             //check leavehist checker
