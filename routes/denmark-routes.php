@@ -54,7 +54,7 @@ use App\Http\Controllers\Tasks\APECtrl;
 use App\Http\Controllers\Tasks\BoxToolsCtrl;
 use App\Http\Controllers\Tasks\CalamityFundCtrl;
 use App\Http\Controllers\Tasks\EmployeeEnrollmentCtrl;
-use App\Http\Controllers\Tasks\Evaluation\EvalMonitoringCtrl;
+use App\Http\Controllers\Tasks\EvalMonitoringCtrl;
 use App\Http\Controllers\Tasks\EventEvaluationCtrl;
 use App\Http\Controllers\Tasks\LVOBOTWFHCtrl;
 use App\Http\Controllers\Tasks\ManpowerRequestCtrl;

@@ -6,9 +6,370 @@
     <title>Evaluation Form</title>
 
     <style>
-        {!! file_get_contents(public_path('css/print-evaluation.css')) !!}
+        @page {
+            margin: 7mm 6mm 17mm;
+        }
+
+        body {
+            margin: 0;
+            color: #111827;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 11px;
+            line-height: 1.3;
+        }
+
+        footer {
+            position: fixed;
+            right: 0;
+            bottom: -14mm;
+            left: 0;
+            height: 12mm;
+        }
+
+        .page-number:before {
+            content: "Page: " counter(page);
+        }
+
+        .page {
+            page-break-after: always;
+        }
+
+        .page:last-child {
+            page-break-after: auto;
+        }
+
+        .header {
+            margin-bottom: 8px;
+        }
+
+        .header.compact {
+            margin-bottom: 6px;
+        }
+
+        .brand-row {
+            min-height: 50px;
+            text-align: center;
+        }
+
+        .company-logo {
+            display: block;
+            max-height: 48px;
+            width: auto;
+            margin: 0 auto;
+        }
+
+        .rule {
+            margin: 4px 0;
+            border-top: 1px solid #9ca3af;
+        }
+
+        .rule.light {
+            margin-top: 2px;
+            border-top-color: #d1d5db;
+        }
+
+        .title {
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        .meta-table,
+        .rating-table,
+        .signature-table,
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .meta-table {
+            margin-bottom: 6px;
+            table-layout: fixed;
+        }
+
+        .compact-meta {
+            margin-bottom: 4px;
+        }
+
+        .meta-table td {
+            padding: 1px 4px;
+            line-height: 1.2;
+            vertical-align: top;
+        }
+
+        .meta-table td:nth-child(1),
+        .meta-table td:nth-child(3) {
+            width: 14%;
+            white-space: nowrap;
+        }
+
+        .meta-table td:nth-child(2),
+        .meta-table td:nth-child(4) {
+            width: 36%;
+        }
+
+        .meta-table strong {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .meta-table td:nth-child(2)::before,
+        .meta-table td:nth-child(4)::before {
+            content: ": ";
+            font-weight: 700;
+        }
+
+        .section-title,
+        .panel-title {
+            margin: 8px 0 4px;
+            padding: 3px 5px;
+            border-top: 1px solid #9ca3af;
+            border-bottom: 1px solid #d1d5db;
+            font-size: 11px;
+            font-weight: 700;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        .instruction-block p {
+            margin: 0;
+        }
+
+        .section-spacing,
+        .review-block,
+        .prompt-item {
+            margin-bottom: 6px;
+        }
+
+        .prompt-item.tight,
+        .compact-meta+.section-title {
+            margin-bottom: 4px;
+        }
+
+        .legend-grid {
+            margin-top: 3px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .legend-grid span {
+            display: inline-block;
+            margin: 0 10px 4px 0;
+        }
+
+        .legend-grid strong {
+            display: inline-block;
+            min-width: 12px;
+        }
+
+        .rating-table {
+            table-layout: fixed;
+        }
+
+        .rating-table th,
+        .rating-table td,
+        .signature-table td,
+        .summary-table td {
+            padding: 4px 5px;
+            border: 1px solid #000;
+        }
+
+        .rating-table th {
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 1.2;
+            text-align: center;
+            text-transform: uppercase;
+            vertical-align: middle;
+        }
+
+        .rating-table td {
+            font-size: 11px;
+            vertical-align: top;
+        }
+
+        .center {
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .checkbox-box {
+            font-family: DejaVu Sans, sans-serif;
+            font-size: 12px;
+            font-weight: bold;
+            color: #008000;
+            display: inline-block;
+            text-align: center;
+            line-height: 1;
+        }
+
+        .professional-skills-table .prof-col-no {
+            width: 5%;
+        }
+
+        .professional-skills-table .prof-col-particulars {
+            width: 39%;
+        }
+
+        .professional-skills-table .prof-col-score {
+            width: 5%;
+        }
+
+        .professional-skills-table .prof-col-na {
+            width: 5%;
+        }
+
+        .professional-skills-table .prof-col-remarks {
+            width: 11%;
+        }
+
+        .professional-skills-table .professional-section-title,
+        .section-row td {
+            font-weight: 700;
+            background: #f3f4f6;
+        }
+
+        .professional-skills-table .professional-section-title {
+            text-align: left;
+        }
+
+        .professional-skills-table .skill-text,
+        .professional-skills-table .remarks-cell,
+        .text-block {
+            white-space: pre-line;
+        }
+
+        .professional-skills-table .skill-text,
+        .professional-skills-table .remarks-cell {
+            line-height: 1.2;
+        }
+
+        .w-no {
+            width: 8%;
+        }
+
+        .w-skill {
+            width: 52%;
+        }
+
+        .w-na {
+            width: 5%;
+        }
+
+        .w-remarks {
+            width: 11%;
+        }
+
+        .rating-col {
+            width: 6%;
+        }
+
+        .prompt-label {
+            margin-bottom: 2px;
+            font-weight: 700;
+        }
+
+        .prompt-answer {
+            min-height: 22px;
+            padding: 5px 6px;
+            border: 1px solid #9ca3af;
+        }
+
+        .option-row {
+            padding-top: 2px;
+        }
+
+        .option-item {
+            display: inline-block;
+            min-width: 150px;
+            margin: 0 12px 4px 0;
+        }
+
+        .option-check {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            margin-right: 6px;
+            line-height: 13px;
+            border: 1px solid #000;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .signature-table {
+            table-layout: fixed;
+        }
+
+        .signature-box {
+            min-height: 68px;
+            padding: 5px;
+            text-align: center;
+        }
+
+        .signature-line {
+            margin: 28px 0 4px;
+            border-bottom: 1px solid #000;
+        }
+
+        .signature-name {
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .signature-position,
+        .signature-date {
+            margin-top: 2px;
+            font-size: 10px;
+        }
+
+        .two-column-grid.single-panel .panel {
+            width: 100%;
+        }
+
+        .overall-performance-panel {
+            max-width: 68%;
+        }
+
+        .summary-table {
+            margin-top: 4px;
+        }
+
+        .summary-total td {
+            font-weight: 700;
+            background: #f3f4f6;
+        }
+
+        .right {
+            text-align: right;
+        }
+
+        .large-space {
+            min-height: 40px;
+        }
+
+        .empty-row {
+            padding: 8px 0;
+            font-style: italic;
+            text-align: center;
+        }
+
+        .mt-24 {
+            margin-top: 14px;
+        }
 
         @media print {
+            body {
+                font-size: 11px;
+            }
+
+            img {
+                max-width: 100%;
+            }
+
             .page-break {
                 page-break-before: always;
             }
@@ -18,38 +379,40 @@
 
 <body>
     @php
-        $mark = fn ($checked) => $checked ? "\u{2713}" : '';
-        $signatureCount = max(count($signatureEvaluators), 1);
-        $logo = 'eg_logo.png';
+    $mark = fn ($checked) => $checked
+    ? '<span class="checkbox-box">&#10004;</span>'
+    : '';
+    $signatureCount = max(count($signatureEvaluators), 1);
+    $logo = 'eg_logo.png';
 
-        if (trim($head['company']) == 'VENTURES') {
-            $logo = 'batven.png';
-        } elseif (trim($head['company']) == 'CREMATORY') {
-            $logo = 'ecc_logo.png';
-        } elseif (trim($head['company']) == 'MORTUARY') {
-            $logo = 'chapels.png';
-        } elseif (trim($head['company']) == 'KIA') {
-            $logo = 'primelegacy.png';
-        } elseif (trim($head['company']) == 'GARDEN PAWS') {
-            $logo = 'pawcrem.png';
-        }
+    if (trim($head['company']) == 'VENTURES') {
+    $logo = 'batven.png';
+    } elseif (trim($head['company']) == 'CREMATORY') {
+    $logo = 'ecc_logo.png';
+    } elseif (trim($head['company']) == 'MORTUARY') {
+    $logo = 'chapels.png';
+    } elseif (trim($head['company']) == 'KIA') {
+    $logo = 'primelegacy.png';
+    } elseif (trim($head['company']) == 'GARDEN PAWS') {
+    $logo = 'pawcrem.png';
+    }
 
-        $logoPath = public_path($logo);
-        $metaRows = [
-            ['Name', $head['employee_name'], 'Period Covered', $head['period_covered']],
-            ['Branch', $head['branch'], 'Evaluation Type', $head['evaluation_type']],
-            ['Department', $head['department'], 'Years in Service', $head['years_in_service']],
-            ['Position', $head['position'], 'Form No.', $head['id']],
-        ];
+    $logoPath = public_path($logo);
+    $metaRows = [
+    ['Name', $head['employee_name'], 'Period Covered', $head['period_covered']],
+    ['Branch', $head['branch'], 'Evaluation Type', $head['evaluation_type']],
+    ['Department', $head['department'], 'Years in Service', $head['years_in_service']],
+    ['Position', $head['position'], 'Form No.', $head['id']],
+    ];
     @endphp
 
     <footer>
-        <table class="page_footer" style="width: 100%; font-size:15px;">
-            <tr style="border-top: solid 1px #A7A7A7;">
-                <td style="text-align: left; width: 90%; font-size:9px;">
-                    <b>Run date: <?php echo date('j-F Y h:i a'); ?> | PeopleHub | PERFORMANCE REVIEW FOR {{ $head['employee_name'] }}</b>
+        <table class="page_footer" style="width: 100%; font-size:15px; border-collapse: collapse;">
+            <tr>
+                <td style="text-align: left; width: 90%; font-size:9px; border-top: solid 1px #A7A7A7;">
+                    <b>Run date: <?php echo date('j-F Y h:i a'); ?> | PeopleHub | Performance Review for {{ $head['employee_name'] }} | {{ $head['evaluation_type'] }} | {{ $head['period_covered'] }}</b>
                 </td>
-                <td style="text-align: right; width: 10%; font-size:9px;">
+                <td style="text-align: right; width: 10%; font-size:9px; border-top: solid 1px #A7A7A7;">
                     <strong class="page-number"></strong>
                 </td>
             </tr>
@@ -59,7 +422,7 @@
     <section class="page">
         <div class="header">
             <div class="brand-row">
-                <img src="{{ $logoPath }}" alt="Company Logo" class="company-logo">
+                <img src="{{ $logoPath }}" alt="Company Logo" class="company-logo" style="height: 50px;">
             </div>
             <div class="rule"></div>
             <div class="title">PERFORMANCE REVIEW</div>
@@ -68,7 +431,7 @@
 
         @include('EmployeeEvaluation.partials.evaluation_meta_table', ['class' => 'meta-table', 'rows' => $metaRows])
 
-        <div class="instruction-block">
+        <div class="instruction-block" style="text-align: center;">
             <div class="section-title">Instruction</div>
             <p>
                 Rate objectively the personnel concerned on the items below by placing a mark on the
@@ -76,14 +439,14 @@
             </p>
         </div>
 
-        <div class="legend-block section-spacing">
+        <div class="legend-block section-spacing" style="text-align: center;">
             <div class="section-title">Ratings</div>
             <div class="legend-grid">
-                <span><strong>1</strong> Needs Improvement</span>
-                <span><strong>2</strong> Average</span>
-                <span><strong>3</strong> Above Average</span>
-                <span><strong>4</strong> Excellent</span>
-                <span><strong>NA</strong> Not Applicable</span>
+                <span><strong>1 - Needs Improvement</strong></span>
+                <span><strong>2 - Average</strong></span>
+                <span><strong>3 - Above Average</strong></span>
+                <span><strong>4 - Excellent</strong></span>
+                <span><strong>NA - Not Applicable</strong></span>
             </div>
         </div>
 
@@ -105,16 +468,16 @@
             </colgroup>
             <thead>
                 <tr class="professional-header-top">
-                    <th class="w-no">No</th>
-                    <th class="w-skill">Particulars</th>
+                    <th rowspan="2" class="w-no">No</th>
+                    <th rowspan="2" class="w-skill">Particulars</th>
                     <th colspan="4">Punctuality / Timeliness</th>
                     <th colspan="4">Accuracy / Correctness</th>
-                    <th class="w-na">NA</th>
-                    <th class="w-remarks">Remarks</th>
+                    <th rowspan="2" class="w-na">NA</th>
+                    <th rowspan="2" class="w-remarks">Remarks</th>
                 </tr>
                 <tr class="professional-header-sub">
-                    <th></th>
-                    <th></th>
+                    <!-- <th></th>
+                    <th></th> -->
                     <th class="rating-col">1</th>
                     <th class="rating-col">2</th>
                     <th class="rating-col">3</th>
@@ -123,34 +486,28 @@
                     <th class="rating-col">2</th>
                     <th class="rating-col">3</th>
                     <th class="rating-col">4</th>
-                    <th></th>
-                    <th></th>
+                    <!-- <th></th>
+                    <th></th> -->
                 </tr>
             </thead>
             <tbody>
                 @forelse ($professionalSkills as $section)
-                <tr class="section-row">
-                    <td colspan="12" class="professional-section-title">
-                        {{ $section['ordinal'] }}. {{ $section['title'] }}
-                    </td>
-                </tr>
-
                 @foreach ($section['items'] as $item)
                 <tr class="professional-item-row">
-                    <td class="center score-cell">{{ $item['sub'] }}</td>
+                    <td class="center score-cell">{{ (int) ($section['ordinal'] ?? 0) > 0 ? $section['ordinal'] : '' }}</td>
                     <td class="skill-text">{{ $item['attribute'] }}</td>
 
-                    <td class="center score-cell">{{ $mark($item['punctual'] === 1) }}</td>
-                    <td class="center score-cell">{{ $mark($item['punctual'] === 2) }}</td>
-                    <td class="center score-cell">{{ $mark($item['punctual'] === 3) }}</td>
-                    <td class="center score-cell">{{ $mark($item['punctual'] === 4) }}</td>
+                    <td class="center score-cell">{!! $mark($item['punctual'] == 1) !!}</td>
+                    <td class="center score-cell">{!! $mark($item['punctual'] == 2) !!}</td>
+                    <td class="center score-cell">{!! $mark($item['punctual'] == 3) !!}</td>
+                    <td class="center score-cell">{!! $mark($item['punctual'] == 4) !!}</td>
 
-                    <td class="center score-cell">{{ $mark($item['accuracy'] === 1) }}</td>
-                    <td class="center score-cell">{{ $mark($item['accuracy'] === 2) }}</td>
-                    <td class="center score-cell">{{ $mark($item['accuracy'] === 3) }}</td>
-                    <td class="center score-cell">{{ $mark($item['accuracy'] === 4) }}</td>
+                    <td class="center score-cell">{!! $mark($item['accuracy'] == 1) !!}</td>
+                    <td class="center score-cell">{!! $mark($item['accuracy'] == 2) !!}</td>
+                    <td class="center score-cell">{!! $mark($item['accuracy'] == 3) !!}</td>
+                    <td class="center score-cell">{!! $mark($item['accuracy'] == 4) !!}</td>
 
-                    <td class="center score-cell">{{ $mark($item['na']) }}</td>
+                    <td class="center score-cell">{!! $mark($item['na']) !!}</td>
                     <td class="text-block remarks-cell">{{ $item['evaluatorremarks'] ?? '' }}</td>
                 </tr>
                 @endforeach
@@ -192,10 +549,10 @@
                 <tr>
                     <td class="center">{{ $loop->iteration }}</td>
                     <td>{{ $item['attribute'] }}</td>
-                    <td class="center">{{ $mark($item['accuracy'] === 1) }}</td>
-                    <td class="center">{{ $mark($item['accuracy'] === 2) }}</td>
-                    <td class="center">{{ $mark($item['accuracy'] === 3) }}</td>
-                    <td class="center">{{ $mark($item['accuracy'] === 4) }}</td>
+                    <td class="center">{!! $mark($item['accuracy'] === 1) !!}</td>
+                    <td class="center">{!! $mark($item['accuracy'] === 2) !!}</td>
+                    <td class="center">{!! $mark($item['accuracy'] === 3) !!}</td>
+                    <td class="center">{!! $mark($item['accuracy'] === 4) !!}</td>
                 </tr>
                 @empty
                 <tr>
@@ -222,10 +579,10 @@
                 <tr>
                     <td class="center">{{ $loop->iteration }}</td>
                     <td>{{ $item['attribute'] }}</td>
-                    <td class="center">{{ $mark($item['accuracy'] === 1) }}</td>
-                    <td class="center">{{ $mark($item['accuracy'] === 2) }}</td>
-                    <td class="center">{{ $mark($item['accuracy'] === 3) }}</td>
-                    <td class="center">{{ $mark($item['accuracy'] === 4) }}</td>
+                    <td class="center">{!! $mark($item['accuracy'] === 1) !!}</td>
+                    <td class="center">{!! $mark($item['accuracy'] === 2) !!}</td>
+                    <td class="center">{!! $mark($item['accuracy'] === 3) !!}</td>
+                    <td class="center">{!! $mark($item['accuracy'] === 4) !!}</td>
                 </tr>
                 @empty
                 <tr>
@@ -287,7 +644,7 @@
             <div class="option-row">
                 @foreach ($remarks['employment_status_options'] as $option)
                 <div class="option-item">
-                    <span class="checkbox-box">{{ $mark($option['checked']) }}</span>
+                    <span class="option-check">{!! $mark($option['checked']) !!}</span>
                     <span>{{ $option['label'] }}</span>
                 </div>
                 @endforeach
@@ -308,7 +665,7 @@
             <div class="option-row">
                 @foreach ($remarks['transfer_options'] as $option)
                 <div class="option-item">
-                    <span class="checkbox-box">{{ $mark($option['checked']) }}</span>
+                    <span class="option-check">{!! $mark($option['checked']) !!}</span>
                     <span>{{ $option['label'] }}</span>
                 </div>
                 @endforeach

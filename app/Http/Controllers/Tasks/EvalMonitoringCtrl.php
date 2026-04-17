@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Tasks\Evaluation;
+namespace App\Http\Controllers\Tasks;
 
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EvaluatorBody;
@@ -264,18 +264,32 @@ class EvalMonitoringCtrl extends Controller
 
     private function buildProfessionalSkills($rows): array
     {
-        $parents = $rows
-            ->filter(fn($row) => (int) $row->code === 1 && (int) $row->head === 0)
+        $professionalRows = $rows
+            ->filter(fn($row) => (int) ($row->code ?? 0) === 1)
+            ->sortBy([
+                ['ordinal', 'asc'],
+                ['uid', 'asc'],
+            ])
             ->values();
 
-        return $parents->map(function ($parent) use ($rows) {
-            $children = $rows
-                ->filter(fn($row) => (int) $row->head === (int) $parent->uid)
+        $parents = $professionalRows
+            ->filter(fn($row) => (int) ($row->head ?? 0) === 0)
+            ->values();
+
+        return $parents->map(function ($parent) use ($professionalRows) {
+            $children = $professionalRows
+                ->filter(
+                    fn($row) =>
+                    (int) ($row->head ?? 0) === (int) $parent->uid
+                )
                 ->sortBy([
                     ['ordinal', 'asc'],
                     ['uid', 'asc'],
                 ])
-                ->values()
+                ->values();
+
+            $items = collect([$parent])
+                ->merge($children)
                 ->map(fn($row) => [
                     'sub' => $this->clean($row->sub),
                     'attribute' => $this->clean($row->attribute),
@@ -283,13 +297,16 @@ class EvalMonitoringCtrl extends Controller
                     'accuracy' => (int) ($row->accuracy ?? 0),
                     'na' => (int) ($row->na ?? 0) === 1,
                     'evaluatorremarks' => $this->clean($row->evaluatorremarks),
+                    'is_parent' => (int) ($row->head ?? 0) === 0,
+                    'ordinal' => (int) ($row->ordinal ?? 0),
                 ])
+                ->values()
                 ->all();
 
             return [
                 'title' => $this->clean($parent->attribute),
                 'ordinal' => (int) ($parent->ordinal ?? 0),
-                'items' => $children,
+                'items' => $items,
             ];
         })->all();
     }

@@ -1,25 +1,21 @@
-.section-spacing {
-    margin-bottom: 10px;
-}
-
 @page {
     margin: 7mm 6mm 17mm;
 }
 
 body {
-    font-family: Arial, sans-serif;
-    font-size: 12px;
-    line-height: 1.25;
-    color: #1f2933;
     margin: 0;
+    color: #111827;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 11px;
+    line-height: 1.3;
 }
 
 footer {
     position: fixed;
-    bottom: -14mm;
-    left: 0;
     right: 0;
-    height: 12mm;
+    bottom: -15.87mm;
+    left: 0;
+    height: 13.23mm;
 }
 
 .page-number:before {
@@ -35,44 +31,41 @@ footer {
 }
 
 .header {
-    margin-bottom: 7px;
+    margin-bottom: 8px;
 }
 
 .header.compact {
-    margin-bottom: 5px;
+    margin-bottom: 6px;
 }
 
 .brand-row {
-    position: relative;
-    min-height: 72px;
-    padding-left: 82px;
+    min-height: 50px;
+    text-align: center;
 }
 
 .company-logo {
-    position: absolute;
-    top: 0;
-    left: 0;
-    height: 70px;
+    display: block;
+    max-height: 48px;
     width: auto;
+    margin: 0 auto;
 }
 
 .rule {
-    height: 0;
-    margin: 3px 0 3px;
-    border-top: 2px solid #d1d5db;
+    margin: 4px 0;
+    border-top: 1px solid #9ca3af;
 }
 
 .rule.light {
-    margin-top: 3px;
-    border-top-width: 1px;
+    margin-top: 2px;
+    border-top-color: #d1d5db;
 }
 
 .title {
     font-size: 13px;
     font-weight: 700;
+    letter-spacing: 0.8px;
     text-align: center;
     text-transform: uppercase;
-    letter-spacing: 0.4px;
 }
 
 .meta-table,
@@ -84,43 +77,29 @@ footer {
 }
 
 .meta-table {
-    margin-bottom: 5px;
+    margin-bottom: 6px;
     table-layout: fixed;
 }
 
 .compact-meta {
-    margin-bottom: 3px;
+    margin-bottom: 4px;
 }
 
 .meta-table td {
-    padding: 0 3px;
+    padding: 1px 4px;
+    line-height: 1.2;
     vertical-align: top;
-    line-height: 1.1;
-}
-
-.compact-meta td {
-    padding: 0 2px;
 }
 
 .meta-table td:nth-child(1),
 .meta-table td:nth-child(3) {
+    width: 14%;
     white-space: nowrap;
 }
 
-.meta-table td:nth-child(1) {
-    width: 13%;
-}
-
-.meta-table td:nth-child(2) {
-    width: 37%;
-}
-
-.meta-table td:nth-child(3) {
-    width: 16%;
-}
-
+.meta-table td:nth-child(2),
 .meta-table td:nth-child(4) {
-    width: 34%;
+    width: 36%;
 }
 
 .meta-table strong {
@@ -129,22 +108,19 @@ footer {
     text-transform: uppercase;
 }
 
-.compact-meta strong {
-    font-size: 10px;
-}
-
 .meta-table td:nth-child(2)::before,
 .meta-table td:nth-child(4)::before {
     content: ": ";
     font-weight: 700;
 }
 
-.section-title {
-    margin: 7px 0 4px;
-    padding: 2px 0;
-    border-top: 2px solid #d1d5db;
+.section-title,
+.panel-title {
+    margin: 8px 0 4px;
+    padding: 3px 5px;
+    border-top: 1px solid #9ca3af;
     border-bottom: 1px solid #d1d5db;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
     text-align: center;
     text-transform: uppercase;
@@ -152,31 +128,34 @@ footer {
 
 .instruction-block p {
     margin: 0;
-    padding: 0 1px;
-    text-indent: 12px;
+}
+
+.section-spacing,
+.review-block,
+.prompt-item {
+    margin-bottom: 6px;
+}
+
+.prompt-item.tight,
+.compact-meta + .section-title {
+    margin-bottom: 4px;
 }
 
 .legend-grid {
-    margin-top: 2px;
+    margin-top: 3px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
 }
 
 .legend-grid span {
     display: inline-block;
-    margin-right: 6px;
-    margin-bottom: 4px;
-    padding: 2px 6px;
-    border: 1px solid #7b8794;
-    background: #f7fafc;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
+    margin: 0 10px 4px 0;
 }
 
 .legend-grid strong {
     display: inline-block;
     min-width: 12px;
-    margin-right: 4px;
-    text-align: center;
 }
 
 .rating-table {
@@ -187,18 +166,17 @@ footer {
 .rating-table td,
 .signature-table td,
 .summary-table td {
-    border: 1px solid #6b7280;
-    padding: 2px 3px;
-    vertical-align: middle;
+    padding: 4px 5px;
+    border: 1px solid #000;
 }
 
 .rating-table th {
-    background: #f5f7fa;
     font-size: 10px;
     font-weight: 700;
-    text-transform: uppercase;
+    line-height: 1.2;
     text-align: center;
-    line-height: 1.15;
+    text-transform: uppercase;
+    vertical-align: middle;
 }
 
 .rating-table td {
@@ -206,187 +184,79 @@ footer {
     vertical-align: top;
 }
 
-.rating-table .center {
-    vertical-align: middle;
+.center {
     text-align: center;
-    font-weight: 700;
-    font-family: "DejaVu Sans", Arial, sans-serif;
-    color: #17803d;
-    font-size: 13px;
+    vertical-align: middle;
 }
 
-.section-row td {
-    background: #eef2f7;
-    font-weight: 700;
-}
-
-.bw-print-table,
-.bw-print-table th,
-.bw-print-table td {
-    color: #000;
-    border-color: #000;
-    background: none;
-    box-shadow: none;
-}
-
-.bw-print-table {
-    border-collapse: collapse;
-    width: 100%;
-}
-
-.bw-print-table th,
-.bw-print-table td {
-    border: 1px solid #000;
-    padding: 4px;
+.score-cell,
+.checkbox-box {
+    font-family: DejaVu Sans, sans-serif;
     font-size: 12px;
+    font-weight: bold;
+    display: inline-block;
+    text-align: center;
+    line-height: 1;
 }
-
-.bw-print-table th {
-    font-weight: 700;
-    background: none;
-    color: #000;
-}
-
-.bw-print-table .center {
-    color: #000;
-}
-
-.bw-print-table .section-row td {
-    background: none;
-    color: #000;
-}
-
-.professional-skills-table {
-    border-collapse: collapse;
-    width: 100%;
-    table-layout: fixed;
-}
-
 .professional-skills-table .prof-col-no {
-    width: 4%;
+    width: 5%;
 }
 
 .professional-skills-table .prof-col-particulars {
-    width: 52%;
+    width: 39%;
 }
 
 .professional-skills-table .prof-col-score {
-    width: 4%;
+    width: 5%;
 }
 
 .professional-skills-table .prof-col-na {
-    width: 3%;
+    width: 5%;
 }
 
 .professional-skills-table .prof-col-remarks {
-    width: 9%;
-}
-
-.professional-skills-table th,
-.professional-skills-table td {
-    border: 1px solid #000;
-    background: #fff;
-    color: #000;
-    padding: 4px;
-    font-size: 12px;
-    vertical-align: middle;
-}
-
-.professional-skills-table th {
-    background: none;
-    color: #000;
-    font-weight: 700;
-    line-height: 1.05;
-    text-align: center;
-}
-
-.professional-skills-table .professional-header-top th,
-.professional-skills-table .professional-header-sub th {
-    background: #fff;
-    color: #000;
+    width: 11%;
 }
 
 .professional-skills-table .professional-section-title,
-.professional-skills-table .section-row td {
-    background: #fff;
-    color: #000;
+.section-row td {
     font-weight: 700;
-    text-align: left;
-    padding: 4px 6px;
+    background: #f3f4f6;
 }
 
-.professional-skills-table .score-cell {
-    text-align: center;
-    vertical-align: middle;
-    white-space: nowrap;
+.professional-skills-table .professional-section-title {
+    text-align: left;
+}
+
+.professional-skills-table .skill-text,
+.professional-skills-table .remarks-cell,
+.text-block {
+    white-space: pre-line;
 }
 
 .professional-skills-table .skill-text,
 .professional-skills-table .remarks-cell {
-    text-align: left;
-    vertical-align: top;
-}
-
-.professional-skills-table .skill-text {
-    white-space: normal;
-    word-break: normal;
-    line-height: 1.15;
-}
-
-.professional-skills-table .remarks-cell {
-    white-space: pre-line;
-}
-
-.professional-skills-table .professional-item-row td {
-    background: #fff;
-    color: #000;
-}
-
-.professional-skills-table .center {
-    color: #000;
-}
-
-.bw-table {
-    border-collapse: collapse;
-    width: 100%;
-}
-
-.bw-table th,
-.bw-table td {
-    border: 1px solid #000;
-    padding: 4px;
-    font-size: 12px;
-    color: #000;
-    background: none;
-    border-color: #000;
-    box-shadow: none;
-}
-
-.bw-table th {
-    font-weight: 700;
-    background: none;
-    color: #000;
-}
-
-.bw-table .center {
-    color: #000;
-}
-
-.text-block {
-    white-space: pre-line;
     line-height: 1.2;
 }
 
-.review-block {
-    margin-bottom: 6px;
+.w-no {
+    width: 8%;
 }
 
-.prompt-item {
-    margin-bottom: 5px;
+.w-skill {
+    width: 52%;
 }
 
-.prompt-item.tight {
-    margin-bottom: 3px;
+.w-na {
+    width: 5%;
+}
+
+.w-remarks {
+    width: 11%;
+}
+
+.rating-col {
+    width: 6%;
 }
 
 .prompt-label {
@@ -395,34 +265,29 @@ footer {
 }
 
 .prompt-answer {
-    min-height: 20px;
-    padding: 4px 6px;
-    border: 1px solid #cbd5e1;
-    background: #fbfdff;
+    min-height: 22px;
+    padding: 5px 6px;
+    border: 1px solid #9ca3af;
 }
 
 .option-row {
-    padding: 3px 0 0;
+    padding-top: 2px;
 }
 
 .option-item {
     display: inline-block;
     min-width: 150px;
-    margin: 0 10px 4px 0;
+    margin: 0 12px 4px 0;
 }
 
 .checkbox-box {
     display: inline-block;
     width: 14px;
     height: 14px;
-    line-height: 13px;
     margin-right: 6px;
-    border: 1px solid #374151;
+    line-height: 13px;
+    border: 1px solid #000;
     text-align: center;
-    font-size: 14px;
-    font-weight: 700;
-    color: #17803d;
-    font-family: "DejaVu Sans", Arial, sans-serif;
 }
 
 .signature-table {
@@ -431,13 +296,13 @@ footer {
 
 .signature-box {
     min-height: 68px;
-    padding: 5px 5px 4px;
+    padding: 5px;
     text-align: center;
 }
 
 .signature-line {
     margin: 28px 0 4px;
-    border-bottom: 1px solid #111827;
+    border-bottom: 1px solid #000;
 }
 
 .signature-name {
@@ -451,73 +316,21 @@ footer {
     font-size: 10px;
 }
 
-.two-column-grid {
-    width: 100%;
-}
-
-.two-column-grid .panel {
-    display: inline-block;
-    width: 49%;
-    vertical-align: top;
-}
-
-.two-column-grid .panel + .panel {
-    margin-left: 1.2%;
-}
-
 .two-column-grid.single-panel .panel {
-    display: block;
     width: 100%;
-}
-
-.two-column-grid.single-panel .panel + .panel {
-    margin-left: 0;
 }
 
 .overall-performance-panel {
     max-width: 68%;
 }
 
-.panel-title {
-    padding: 3px 5px;
-    border-top: 2px solid #d1d5db;
-    border-bottom: 1px solid #d1d5db;
-    font-size: 11px;
-    font-weight: 700;
-    text-align: center;
-    text-transform: uppercase;
-}
-
-.checkbox-list {
-    padding-top: 5px;
-}
-
-.checkbox-list.compact {
-    padding-top: 0;
-}
-
-.checkbox-item {
-    margin-bottom: 5px;
-}
-
-.mini-divider,
-.transfer-note {
-    margin-top: 5px;
-    padding-top: 4px;
-    border-top: 1px solid #d1d5db;
-}
-
 .summary-table {
-    margin-top: 3px;
-}
-
-.summary-table td {
-    padding: 4px 5px;
+    margin-top: 4px;
 }
 
 .summary-total td {
-    background: #eef2f7;
     font-weight: 700;
+    background: #f3f4f6;
 }
 
 .right {
@@ -529,84 +342,25 @@ footer {
 }
 
 .empty-row {
-    padding: 6px 0;
+    padding: 8px 0;
     font-style: italic;
     text-align: center;
-}
-
-.mt-16 {
-    margin-top: 10px;
 }
 
 .mt-24 {
     margin-top: 14px;
 }
 
-.w-no {
-    width: 5%;
-}
-
-.w-skill {
-    width: 39%;
-}
-
-.w-na {
-    width: 4%;
-}
-
-.w-remarks {
-    width: 12%;
-}
-
-.rating-col {
-    width: 4%;
-}
-
 @media print {
     body {
-        margin: 0;
-        padding: 0;
-        font-family: Arial, Helvetica, sans-serif;
-        font-size: 12px;
-    }
-
-    table {
-        border-collapse: collapse;
-        width: 100%;
-    }
-
-    th,
-    td {
-        border: 1px solid #000;
-        padding: 4px;
-    }
-
-    .page-break {
-        page-break-before: always;
+        font-size: 11px;
     }
 
     img {
         max-width: 100%;
     }
 
-    .bw-print-table {
-        border-collapse: collapse;
-    }
-
-    .bw-print-table th,
-    .bw-print-table td {
-        border: 1px solid #000;
-    }
-
-    .bw-table th,
-    .bw-table td {
-        border: 1px solid #000;
-    }
-
-    .professional-skills-table th,
-    .professional-skills-table td {
-        border: 1px solid #000;
-        background: #fff;
-        color: #000;
+    .page-break {
+        page-break-before: always;
     }
 }
