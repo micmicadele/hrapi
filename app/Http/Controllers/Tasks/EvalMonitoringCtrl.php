@@ -279,8 +279,7 @@ class EvalMonitoringCtrl extends Controller
         return $parents->map(function ($parent) use ($professionalRows) {
             $children = $professionalRows
                 ->filter(
-                    fn($row) =>
-                    (int) ($row->head ?? 0) === (int) $parent->uid
+                    fn($row) => (int) ($row->head ?? 0) === (int) $parent->uid
                 )
                 ->sortBy([
                     ['ordinal', 'asc'],
@@ -298,9 +297,7 @@ class EvalMonitoringCtrl extends Controller
                     'na' => (int) ($row->na ?? 0) === 1,
                     'evaluatorremarks' => $this->clean($row->evaluatorremarks),
                     'is_parent' => (int) ($row->head ?? 0) === 0,
-                    'ordinal' => (int) ($row->ordinal ?? 0),
                 ])
-                ->values()
                 ->all();
 
             return [
@@ -310,7 +307,6 @@ class EvalMonitoringCtrl extends Controller
             ];
         })->all();
     }
-
     private function buildAttributeRows($rows, int $code): array
     {
         return $rows

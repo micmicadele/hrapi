@@ -122,6 +122,10 @@
             font-weight: 700;
         }
 
+        .meta-table td.no-colon::before {
+            content: "";
+        }
+
         .section-title,
         .panel-title {
             margin: 8px 0 4px;
@@ -402,7 +406,7 @@
     ['Name', $head['employee_name'], 'Period Covered', $head['period_covered']],
     ['Branch', $head['branch'], 'Evaluation Type', $head['evaluation_type']],
     ['Department', $head['department'], 'Years in Service', $head['years_in_service']],
-    ['Position', $head['position'], 'Form No.', $head['id']],
+    ['Position', $head['position'], '', ''],
     ];
     @endphp
 
@@ -494,8 +498,16 @@
                 @forelse ($professionalSkills as $section)
                 @foreach ($section['items'] as $item)
                 <tr class="professional-item-row">
-                    <td class="center score-cell">{{ (int) ($section['ordinal'] ?? 0) > 0 ? $section['ordinal'] : '' }}</td>
-                    <td class="skill-text">{{ $item['attribute'] }}</td>
+                    <td class="center score-cell">
+                        {{ $loop->first ? ($section['ordinal'] ?? '') : '' }}
+                    </td>
+
+                    <td class="skill-text">
+                        @if(!$item['is_parent'])
+                        <span style="display: inline-block; width: 12px;"></span>
+                        @endif
+                        {{ $item['attribute'] }}
+                    </td>
 
                     <td class="center score-cell">{!! $mark($item['punctual'] == 1) !!}</td>
                     <td class="center score-cell">{!! $mark($item['punctual'] == 2) !!}</td>
