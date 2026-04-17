@@ -378,9 +378,19 @@ class LVOBOTWFHCtrl extends Controller
 
         $final_data = $query->get();
 
-        if ($data?->Type == 'LV') {
+        foreach ($final_data as &$value) {
 
-            foreach ($final_data as &$value) {
+            if ($data?->Type == 'LV' || $data?->Type == 'CRD' || $data?->Type == 'WFH' || $data?->Type == 'LTCONSIDERATION') {
+                $value->first_date = date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $value->first_date)));
+                $value->second_date = date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $value->second_date)));
+            }
+
+            if ($data?->Type == 'UT') {
+                $value->first_date = date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $value->first_date)));
+            }
+
+
+            if ($data?->Type == 'LV') {
 
                 if (str_contains(trim($value->particulars), 'EL')) {
 

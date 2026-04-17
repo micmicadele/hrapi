@@ -1,5 +1,4 @@
 <!doctype html>
-
 <html lang="en">
 <meta charset="UTF-8">
 <title>LVOBOTWFH REPORT</title>
@@ -10,20 +9,13 @@
     <style>
         /** Define the margins of your page **/
         @page {
-            margin: 70px 25px;
+            margin: 15px 15px;
         }
 
-        header {
-            position: fixed;
-            top: -60px;
-            left: 0px;
-            right: 0px;
-            height: 50px;
-        }
 
         footer {
             position: fixed;
-            bottom: -60px;
+            bottom: 0px;
             left: 0px;
             right: 0px;
             height: 50px;
@@ -32,7 +24,6 @@
         .page-number:before {
             content: "Page: " counter(page);
         }
-
 
         .chip {
             display: inline-block;
@@ -66,30 +57,32 @@
                 'LTCONSIDERATION' => 'LATE ARRIVAL CONSIDERATION',
             ];
 
+            $status = (array) [
+                '0' => 'Pending',
+                '1' => 'Approved',
+                '2' => 'Disapproved',
+                '99' => 'Cancelled',
+            ];
+
         @endphp
-        <!-- Define header and footer blocks before your content -->
-        <header>
 
-            <div
-                style='text-align:left; position:absolute; width:200mm; height:10mm; left:0mm; top:0mm; border:solid 0px; font-size:22px;'>
-                <img style="margin: 5px;" src={{ $logo }} height=70 />
-            </div>
+        <table width="100%" style="margin-bottom:10px">
+            <thead>
+                <tr>
+                    <th colspan="10">
+                        <img style="margin: 5px;" src={{ $logo }} height=70 />
+                    </th>
+                </tr>
+                <tr>
+                    <th colspan="10">
+                        <div
+                            style='color:#222222; padding-left:5px; text-align:left; height:8mm; border:solid 0px; background:#e0dede; font-size:18px;'>
+                            <b>LVOBOTWFH REPORT - {{ $types[$header->Type] }} &nbsp;
+                            </b>
+                        </div>
+                    </th>
+                </tr>
 
-            <div
-                style='color:#222222; padding-left:5px; text-align:left; position:absolute; width:265mm; height:8mm; left:0mm; top:17mm; border:solid 0px; background:#e0dede; font-size:18px;'>
-                <b>LVOBOTWFH REPORT - {{ $types[$header->Type] }} &nbsp;
-                </b>
-            </div>
-
-
-        </header>
-
-        <div id="table-container" style="position: relative; top:15mm; bottom:0mm; width:265mm; ">
-            <div
-                style="width: 50mm; border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
-                <label style='color:#000000; padding:5px;'>DETAILS</label>
-            </div>
-            <table width="100%" style="border: 1px solid black; margin-bottom:10px">
                 <tr>
                     <th width='28mm' height='15' style=" text-align:center; font-size:12px; ">
                         #</th>
@@ -112,16 +105,8 @@
                     <th width='15mm' height='15' style=" text-align:center; font-size:12px; ">
                         Status</th>
                 </tr>
-                @php
-                    $total_rows = 0;
-
-                    $status = (array) [
-                        '0' => 'Pending',
-                        '1' => 'Approved',
-                        '2' => 'Disapproved',
-                        '99' => 'Cancelled',
-                    ];
-                @endphp
+            </thead>
+            <tbody style="border: 1px solid black; ">
                 @foreach ($data as $details)
                     <tr>
                         <td width='28mm' height='15' style=" text-align:center; font-size:12px; ">
@@ -159,95 +144,23 @@
                             </div>
                         </td>
                     </tr>
+                @endforeach
+            </tbody>
+        </table>
 
-                    @php
-                        $total_rows++;
 
-                        if (strlen($details->particulars) >= 20) {
-                            $total_rows += max(1, ceil(strlen($details->particulars) / 21));
-                        }
 
-                    @endphp
-
-                    @if ($total_rows == 35)
-                        @php
-                            $total_rows = 0;
-                        @endphp
-            </table>
-        </div>
         <footer>
             <table class='page_footer' style='width: 100%; font-size:15px; '>
                 <tr style="border-top: solid 1px #A7A7A7;">
-                    <td style='text-align: left; width: 50%; font-size:9px;'><b>PeopleHub | Run date:<?php echo date('j-F Y h:i a'); ?>
+                    <td style='text-align: left; width: 100%; font-size:9px;'><b>PeopleHub | Run
+                            date:<?php echo date('j-F Y h:i a'); ?>
                             |
                             LVOBOTWFH Report | {{ $header->start_date }} - {{ $header->end_date }}</b></td>
-                    <td colspan="2" style='text-align: right; width: 50%; font-size:9px;'><strong
-                            class="page-number"></strong>
-                    </td>
+
                 </tr>
             </table>
         </footer>
-        <div style="page-break-after: always"></div>
-
-        {{-- header --}}
-        <header>
-            <div
-                style='text-align:left; position:absolute; width:200mm; height:10mm; left:0mm; top:0mm; border:solid 0px; font-size:22px;'>
-                <img style="margin: 5px;" src={{ $logo }} height=70 />
-            </div>
-
-            <div
-                style='color:#222222; padding-left:5px; text-align:left; position:absolute; width:265mm; height:8mm; left:0mm; top:17mm; border:solid 0px; background:#e0dede; font-size:18px;'>
-                <b>LVOBOTWFH REPORT - {{ $types[$header->Type] }} &nbsp;
-                </b>
-            </div>
-            <div id="table-container" style="position: relative; top:30mm; bottom:0mm; width:265mm; ">
-                <div
-                    style="width: 50mm; border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
-                    <label style='color:#000000; padding:5px;'>DETAILS</label>
-                </div>
-                <table width="100%" style="border: 1px solid black; margin-bottom:10px">
-                    <tr>
-                        <th width='28mm' height='15' style=" text-align:center; font-size:12px; ">
-                            #</th>
-                        <th width='28mm' height='15' style=" text-align:center; font-size:12px; ">
-                            App Date</th>
-                        <th width='37mm' height='15' style=" text-align:center; font-size:12px; ">
-                            From | To</th>
-                        <th width='38mm' height='15' style=" text-align:center; font-size:12px; ">
-                            Particulars</th>
-                        <th width='21mm' height='15' style=" text-align:center; font-size:12px; ">
-                            1st Appr</th>
-                        <th width='21mm' height='15' style=" text-align:center; font-size:12px; ">
-                            2nd Appr</th>
-                        <th width='21mm' height='15' style=" text-align:center; font-size:12px; ">
-                            3rd Appr</th>
-                        <th width='21mm' height='15' style=" text-align:center; font-size:12px; ">
-                            4th Appr</th>
-                        <th width='21mm' height='15' style=" text-align:center; font-size:12px; ">
-                            5th Appr</th>
-                        <th width='15mm' height='15' style=" text-align:center; font-size:12px; ">
-                            Status</th>
-                    </tr>
-                    @endif
-                    @endforeach
-
-                </table>
-            </div>
-
-
-            <footer>
-                <table class='page_footer' style='width: 100%; font-size:15px; '>
-                    <tr style="border-top: solid 1px #A7A7A7;">
-                        <td style='text-align: left; width: 50%; font-size:9px;'><b>PeopleHub | Run date:<?php echo date('j-F Y h:i a'); ?>
-                                |
-                                LVOBOTWFH Report | {{ $header->start_date }} - {{ $header->end_date }}</b></td>
-                        <td colspan="2" style='text-align: right; width: 50%; font-size:9px;'><strong
-                                class="page-number"></strong>
-                        </td>
-                    </tr>
-                </table>
-            </footer>
     </page>
 </body>
 
