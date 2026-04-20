@@ -73,7 +73,6 @@ class PayrollAdjustmentCtrl extends Controller
 
     public function getEmployeeDetails($EmpID)
     {
-
         $data = EmployeeInformation::select(
             'ZXBSAmt.EmpID',
             DB::raw("CONCAT(RTRIM(Lname), ', ' ,RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),
@@ -119,7 +118,7 @@ class PayrollAdjustmentCtrl extends Controller
 
     public function getPayPeriod()
     {
-
+        $date = new DateTime();
         $month = date('F');
         $year = date('Y');
 
@@ -138,7 +137,7 @@ class PayrollAdjustmentCtrl extends Controller
         $pay_periods = (object) [
             'month' => $month,
             'year' => $year,
-            'pay_period' => date('F 01, Y') . ' - ' . date('F t, Y'),
+            'pay_period' => date('F 01, Y', strtotime($date->format('Y-m-d'))) . ' - ' . date('F t, Y',  strtotime($date->format('Y-m-d'))),
         ];
 
         return $pay_periods;
@@ -185,8 +184,8 @@ class PayrollAdjustmentCtrl extends Controller
                 [
                     'dateencode' => date('Y-m-d H:i:s'),
                     'encodedby' => $request->UserID . ' | ' . date('H:i:s'),
-                    'startperiod' => date('Y-m-d H:i:s', strtotime($date_periods[0])),
-                    'endperiod' => date('Y-m-d H:i:s', strtotime($date_periods[1])),
+                    'startperiod' => date('Y-m-d', strtotime($date_periods[0])),
+                    'endperiod' => date('Y-m-d', strtotime($date_periods[1])),
                 ] +
                     $request->all(),
             );
@@ -208,6 +207,7 @@ class PayrollAdjustmentCtrl extends Controller
                 'program_name' => 'PeopleHub',
                 'action_type' => 'Adjustment Request Entry with ADJ#:' . $adjustment->adjid,
                 'UserID' => $request->UserID,
+                'employee' => $request->empid,
             ];
 
             app(TransactionHistoryService::class)->record($history_data);
@@ -277,6 +277,7 @@ class PayrollAdjustmentCtrl extends Controller
                 'program_name' => 'PeopleHub',
                 'action_type' => 'Adjustment Request Editing with ADJ#:' . $adjid,
                 'UserID' => $request->UserID,
+                'employee' => $request->empid,
             ];
 
             app(TransactionHistoryService::class)->record($history_data);
