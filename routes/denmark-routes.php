@@ -54,7 +54,7 @@ use App\Http\Controllers\Tasks\APECtrl;
 use App\Http\Controllers\Tasks\BoxToolsCtrl;
 use App\Http\Controllers\Tasks\CalamityFundCtrl;
 use App\Http\Controllers\Tasks\EmployeeEnrollmentCtrl;
-use App\Http\Controllers\Tasks\Evaluation\EvalMonitoringCtrl;
+use App\Http\Controllers\Tasks\EvalMonitoringCtrl;
 use App\Http\Controllers\Tasks\EventEvaluationCtrl;
 use App\Http\Controllers\Tasks\LVOBOTWFHCtrl;
 use App\Http\Controllers\Tasks\ManpowerRequestCtrl;
@@ -723,12 +723,24 @@ Route::group(
     }
 );
 
+//employee evaluation
 Route::group(
     ['prefix' => 'tasks/employee-evaluation'],
     function () {
-        Route::get('/get-all/{year}', [EvalMonitoringCtrl::class, 'index']);
         Route::get('/print-job-description/{position_id}', [PositionCtrl::class, 'printJobDescription']);
         Route::post('/print-job-description', [PositionCtrl::class, 'printJobDescriptionPost']);
+        Route::get('/get-all/{year}', [EvalMonitoringCtrl::class, 'index']);
+    }
+);
+
+// evaluation monitoring
+Route::group(
+    ['prefix' => 'tasks/evaluation-monitoring'],
+    function () {
+        Route::get('/{year}', [EvalMonitoringCtrl::class, 'index']);
+        Route::post('/delete-evaluation', [EvalMonitoringCtrl::class, 'deleteEvaluation']);
+        Route::get('/print-evaluation-form/{head_id}', [EvalMonitoringCtrl::class, 'printEvaluationForm']);
+        Route::get('/print-job-description/{position_id}', [PositionCtrl::class, 'printJobDescription']);
     }
 );
 
@@ -1028,13 +1040,5 @@ Route::group(
     ['prefix' => 'excel'],
     function () {
         Route::post('/extract-job-class', [UtilityCtrl::class, 'uploadExcelTest']);
-    }
-);
-
-// evaluation monitoring
-Route::group(
-    ['prefix' => 'tasks/evaluation-monitoring'],
-    function () {
-        Route::get('/{year}', [EvalMonitoringCtrl::class, 'index']);
     }
 );
