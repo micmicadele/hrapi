@@ -61,7 +61,8 @@ class AttendanceCalendarService
         return Holiday::whereDate('CalDate', $holidayDate)
             ->where(function ($query) use ($division) {
                 $query->whereNull('Branch')
-                    ->orWhere('Branch', trim((string) $division));
+                    ->orWhere('Branch', trim((string) $division))
+                    ->orWhere('Branch', '');
             })
             ->first();
     }
