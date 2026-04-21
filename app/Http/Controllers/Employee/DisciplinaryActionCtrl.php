@@ -862,44 +862,50 @@ class DisciplinaryActionCtrl extends Controller
                     ->orderBy('trdate', 'asc')
                     ->first();
 
-                //if SL must check if the difference of the file data and start date is >= 4 before proceeding to other checks
+                // if SL/EL, check if employee filed more than 1 day after returning to office
                 if ($details->type_meaning == 'SL' || $details->type_meaning == 'EL') {
 
                     if (!empty($dtr)) {
-                        $returnDate = Carbon::parse($dtr->trdate)->startOfDay();
+                        $returnDate = Carbon::parse(str_replace([':AM', ':PM'], '', $dtr->trdate))->startOfDay();
+                        $filingDate = $fileDate->copy()->startOfDay();
 
-                        if ($fileDate->gt($returnDate)) {
+                        // only check if filing date is after return date
+                        if ($filingDate->gt($returnDate)) {
+                            $dayDiff = $returnDate->diffInDays($filingDate);
 
-                            $with_violations[] = [
-                                'EmpID' => $val->EmpID,
-                                'Wname' => $val->Wname,
-                                'Division' => $val->Division,
-                                'particulars' =>
-                                'Filed Leave: ' . $startDate->format('Y-m-d')
-                                    . ' to ' . $endDate->format('Y-m-d')
-                                    . ' | Filed On: ' . $fileDate->format('Y-m-d'),
-                                'type' => 'emp',
-                                'year' => date('Y', strtotime('+1 month ' . $details->start_period)),
-                                'month' => date('m', strtotime('+1 month ' . $details->start_period)),
-
-                            ];
+                            if ($dayDiff > 1) {
+                                $with_violations[] = [
+                                    'EmpID' => $val->EmpID,
+                                    'Wname' => $val->Wname,
+                                    'Division' => $val->Division,
+                                    'particulars' =>
+                                    'Filed Leave: (' . $details->type_meaning . ') ' . $startDate->format('Y-m-d')
+                                        . ' to ' . $endDate->format('Y-m-d')
+                                        . ' | Returned On: ' . $returnDate->format('Y-m-d')
+                                        . ' | Filed On: ' . $filingDate->format('Y-m-d')
+                                        . ' | Late Filing: ' . $dayDiff . ' day(s) ' . ' test',
+                                    'type' => 'emp',
+                                    'year' => date('Y', strtotime('+1 month ' . $details->start_period)),
+                                    'month' => date('m', strtotime('+1 month ' . $details->start_period)),
+                                ];
+                            }
                         }
                     }
                 }
+            } else {
+                //non query mode 2
+                $with_violations[] = [
+                    'EmpID' => $val->EmpID,
+                    'Wname' => $val->Wname,
+                    'Division' => $val->Division,
+                    'particulars' => 'Filed Leave: (' . $details->type_meaning . ') ' . $startDate->format('Y-m-d')
+                        . ' to ' . $endDate->format('Y-m-d')
+                        . ' | Filed On: ' . $fileDate->format('Y-m-d'),
+                    'type' => 'emp',
+                    'year' => date('Y', strtotime('+1 month ' . $details->start_period)),
+                    'month' => date('m', strtotime('+1 month ' . $details->start_period))
+                ];
             }
-
-            //non query mode 2
-            $with_violations[] = [
-                'EmpID' => $val->EmpID,
-                'Wname' => $val->Wname,
-                'Division' => $val->Division,
-                'particulars' => 'Filed Leave: ' . $startDate->format('Y-m-d')
-                    . ' to ' . $endDate->format('Y-m-d')
-                    . ' | Filed On: ' . $fileDate->format('Y-m-d'),
-                'type' => 'emp',
-                'year' => date('Y', strtotime('+1 month ' . $details->start_period)),
-                'month' => date('m', strtotime('+1 month ' . $details->start_period))
-            ];
         }
 
         return $with_violations;
