@@ -11,7 +11,6 @@ use App\Models\Libraries\LeaveHist;
 use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\Other\Notification;
 use App\Models\Libraries\LateArrivalConsiderationHist;
-use App\Models\PayrollExtraction\AdjustmentRequest;
 use App\Models\Libraries\EarlyDismissal;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
