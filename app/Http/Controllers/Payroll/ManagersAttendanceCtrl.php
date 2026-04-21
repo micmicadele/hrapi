@@ -619,6 +619,7 @@ class ManagersAttendanceCtrl extends Controller
         set_time_limit(0);
 
         $attendance_array = array();
+        $total_data = array();
         $final_array = array();
         //convert date range to string month and year
         //date handling
@@ -678,50 +679,13 @@ class ManagersAttendanceCtrl extends Controller
 
                 app(TransactionHistoryService::class)->record($data);
 
-                // $existing_data = ManagerAttendanceSummary::select(
-                //     'empid',
-                //     'wname',
-                //     'pay_freq',
-                //     DB::raw("'" . $dtrPeriod->start_period . ' to ' . $dtrPeriod->end_period . "'" . ' as period'),
-                //     DB::raw("'" . trim($emp->Division) . "'" . "as Division"),
-                //     'pay_year',
-                //     'pay_month',
-                //     'total_days_of_month',
-                //     'total_rendered_hours',
-                //     'required_rendered_hours',
-                //     'lost_hours',
-                //     'excess_hours',
-                //     'awop',
-                //     'el',
-                //     'vl',
-                //     'sl',
-                //     'bl',
-                //     'pl',
-                //     'ml',
-                //     'ob',
-                //     'wfh',
-                //     "hol",
-                //     "rd",
-                // )
-                //     ->where('pay_month', '=', $pay_month_name)
-                //     ->where('empid', '=', $request->EmpID)
-                //     ->where('pay_year', '=', $pay_year)
-                //     ->first();
-
-                // if (!empty($existing_data)) {
-                //     //if data already exists, push to array for final return then skip to the next month
-                //     $attendance_array[] = $existing_data->toArray();
-                //     $current_date->add($interval);
-                //     continue;
-                // }
-
                 //remove data
                 $this->deleteData($pay_month_name, $pay_year, $request->EmpID);
 
                 //cut off and employee details
                 $employee_details = (object) ['EmpID' => trim($emp->empid), 'Wname' => trim($emp->Wname), 'PayFreq' => trim($emp->PayFreq), 'Division' => trim($emp->Division), 'TimeID' => $emp->TimeID, 'LevelID' => $emp->LevelID, 'total_days_of_month' => $total_days_of_month,  'month_number' => $request->month];
 
-                $final_data = $this->getDTRrecords(trim($emp->empid), $date_periods, $employee_details);
+                $final_data = $this->getDTRrecords(trim($emp->empid), $date_periods);
 
                 $date_details = (object) [
                     'period' => $date_periods->start_period,
@@ -730,13 +694,15 @@ class ManagersAttendanceCtrl extends Controller
                     'total_days_of_month' => $total_days_of_month,
                 ];
 
+                $total_array = [];
+
                 $this->computeManagersData($final_data, $employee_details, $date_details, $attendance_array, $total_array);
 
                 // added this for excess and lost hours -kerbs
                 ManagerAttendanceSummary::create($total_array);
 
                 $total_array['period'] = $date_periods->start_period . ' to ' . $date_periods->end_period;
-                $attendance_array[] = $total_array;
+                $total_data[] = $total_array;
 
                 DB::commit();
 
@@ -744,7 +710,9 @@ class ManagersAttendanceCtrl extends Controller
                 $current_date->add($interval);
             }
 
-            foreach ($attendance_array as &$attendance) {
+
+            foreach ($total_data as &$attendance) {
+
                 $new_array = [
                     'empid' => $attendance['empid'],
                     'wname' => $attendance['wname'],

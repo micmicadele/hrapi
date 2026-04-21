@@ -18,6 +18,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use InvalidArgumentException;
 
 class LeaveLedgerCtrl extends Controller
 {
@@ -513,42 +514,29 @@ class LeaveLedgerCtrl extends Controller
     }
     public function uploadAuditedLeaveCredits(Request $request)
     {
-
         $validator = Validator::make($request->all(), [
             'file' => 'required|mimes:xlsx,xls,csv',
             'UserID' => 'required',
-            'year' => 'required|numeric',
         ]);
 
         if ($validator->fails()) {
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $data_from_excel = app(ExcelImportService::class)->extractRowsFromRequest($request);
+        try {
+            $final_arr = [];
 
-        $requiredHeaders = ['remaining_sl', 'remaining_vl', 'empid', 'earned_sl', 'earned_vl', 'used_sl', 'used_vl'];
-        // Check if data is an array and has at least one row
-        if (!empty($data_from_excel)) {
-            // Assume the first row contains the headers
-            if (is_array($data_from_excel[0])) {
-                // If the first row is an array
-                $headers = array_keys($data_from_excel[0]);
-            } elseif (is_object($data_from_excel[0])) {
-                // If the first row is an object
-                $headers = array_keys(get_object_vars($data_from_excel[0]));
-            } else {
-                // Handle invalid or empty data
-                return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
-            }
+            $data_from_excel = app(ExcelImportService::class)->extractRowsFromRequest($request);
 
-            // Check if all required headers are present
-            $missingHeaders = array_diff($requiredHeaders, $headers);
-            if (!empty($missingHeaders)) {
-                // Handle missing headers
-                return response()->json([
-                    'message' => 'Missing required headers: ' . implode(', ', $missingHeaders),
-                ], 400);
-            }
+            app(ExcelImportService::class)->assertRequiredHeaders($data_from_excel, [
+                'remaining_sl',
+                'remaining_vl',
+                'empid',
+                'earned_sl',
+                'earned_vl',
+                'used_sl',
+                'used_vl'
+            ]);
 
             foreach ($data_from_excel as $data) {
 
@@ -560,20 +548,22 @@ class LeaveLedgerCtrl extends Controller
                     'vlused' => (is_array($data) && isset($data['used_vl'])) ? $data['used_vl'] : (is_object($data) && isset($data->used_vl) ? $data->used_vl : 0),
                     'slused' => (is_array($data) && isset($data['used_sl'])) ? $data['used_sl'] : (is_object($data) && isset($data->used_sl) ? $data->used_sl : 0),
                     'remarks' => 'Uploaded Credits from Excel by ' . $request->UserID . ' - on ' . date('Y-m-d'),
-                    'nyear' => $request->year,
+                    'nyear' => date('Y'),
                 ];
 
                 $EmpID = (is_array($data) && isset($data['empid'])) ? $data['empid'] : (is_object($data) && isset($data->empid) ? $data->empid : null);
-
                 if ($EmpID != null) {
-                    LeaveHistory::updateOrCreate(['empid' => $EmpID], $data_array);
+                    if ($request->action == 'save') {
+                        LeaveHistory::updateOrCreate(['empid' => $EmpID], $data_array);
+                    }
+
+                    $final_arr[] = $data_array;
                 }
             }
 
-            return response()->json(['message' => 'Leave credits has been successfully uploaded!']);
-        } else {
-            // Handle empty or invalid data
-            return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+            return response()->json($final_arr);
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 400);
         }
     }
 }
