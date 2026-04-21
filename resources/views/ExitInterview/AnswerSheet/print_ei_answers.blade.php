@@ -665,11 +665,11 @@
                                     {{ $question25opts[$head->language]->work }}
                                 </td>
                                 <td width="2%">:</td>
-                                <input type="checkbox" @checked($head->work25 == $options[$head->language]->vg || $head->work25 == 'Very Good') />
+                                <input type="checkbox" @checked($head->work25 == $options[$head->language]->vg || $head->work25 == 'High') />
                                 <td>{{ $options[$head->language]->vg }}</td>
                                 <input type="checkbox" @checked($head->work25 == $options[$head->language]->ad || $head->work25 == 'Adequate') />
                                 <td>{{ $options[$head->language]->ad }}</td>
-                                <input type="checkbox" @checked($head->work25 == $options[$head->language]->la || $head->work25 == 'Lacking') />
+                                <input type="checkbox" @checked($head->work25 == $options[$head->language]->la || $head->work25 == 'Poor') />
                                 <td>{{ $options[$head->language]->la }}</td>
                             </tr>
                             <tr>
@@ -689,7 +689,7 @@
                                     {{ $question25opts[$head->language]->worker }}
                                 </td>
                                 <td width="2%">:</td>
-                                <input type="checkbox" @checked($head->worker25 == $options[$head->language]->vg || $head->worker25 == 'Very Good') />
+                                <input type="checkbox" @checked($head->worker25 == $options[$head->language]->vg || $head->worker25 == 'High') />
                                 <td>{{ $options[$head->language]->vg }}</td>
                                 <input type="checkbox" @checked($head->worker25 == $options[$head->language]->ad || $head->worker25 == 'Adequate') />
                                 <td>{{ $options[$head->language]->ad }}</td>

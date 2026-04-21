@@ -153,7 +153,8 @@
 
                 @foreach (explode(',', $data->concatenated_answers) as $answers)
                     <tr>
-                        <td style="height:3mm;padding-left:3mm;   text-align:left; color:#222222;">{{ $answers == '' ? 'No Data' : $answers }}
+                        <td style="height:3mm;padding-left:3mm;   text-align:left; color:#222222;">
+                            {{ $answers == '' ? 'No Data' : $answers }}
                         </td>
                     </tr>
                 @endforeach
