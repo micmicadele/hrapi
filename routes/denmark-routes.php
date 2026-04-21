@@ -835,8 +835,10 @@ Route::group(
         Route::get('/breakDown/{EmpID}/{year}', [ThirteenthMonthAttendance::class, 'showBreakdown']);
         Route::get('/yearlySummary/{year}', [ThirteenthMonthAttendance::class, 'getYearlySummary']);
         Route::get('/for-approval/{empid}', [AttendanceSummaryCtrl::class, 'forApproval']);
+        Route::get('/overtime-cutoff', [AttendanceSummaryCtrl::class, 'getOvertimeCutoffs']);
         Route::get('/cutoff/{year}', [AttendanceSummaryCtrl::class, 'getCutOff']);
         Route::post('/finalizeYearlySummary', [ThirteenthMonthAttendance::class, 'extractionOfThirteenthMonth']);
+        Route::post('/get-overtime-summary', [AttendanceSummaryCtrl::class, 'getOvertimeMinutes']);
         Route::post('/generateExcel', [ThirteenthMonthAttendance::class, 'extractToExcel']);
         Route::post('/re-finalize', [AttendanceSummaryCtrl::class, 'requestForRefinalization']);
         Route::post('/finalize', [AttendanceSummaryCtrl::class, 'finalizationOfDTR']);

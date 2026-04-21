@@ -1399,4 +1399,46 @@ class AttendanceSummaryCtrl extends Controller
 
         return ['15th' => $employees_on_15th, 'end' => $employees_on_end];
     }
+
+    public function getOvertimeMinutes(Request $request)
+    {
+        $checkIfWithData = OTDetails::select('empid')
+            ->where('tOTdetails.pmonth', '=', $request->pmonth)
+            ->where('tOTdetails.pyear', '=', $request->pyear)
+            ->first();
+
+        if (empty($checkIfWithData)) {
+            return response()->json(['message' => 'No Attendance Summary was found for this period.'], 404);
+        }
+
+        $query = OTDetails::select('tEmployee.PayFreq', 'tOTdetails.division', DB::raw('SUM(tOTdetails.total_minutes) as minutes'))
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', 'tOTdetails.empid');
+
+        if ($request->pmonth && $request->pyear) {
+            $query->where('tOTdetails.pmonth', '=', $request->pmonth)
+                ->where('tOTdetails.pyear', '=', $request->pyear);
+        }
+
+        $data = $query->groupBy('tEmployee.PayFreq', 'tOTdetails.division')
+            ->orderBy('tEmployee.PayFreq')
+            ->orderBy('tOTdetails.division')
+            ->get();
+
+        return response()->json($data);
+    }
+
+    public function getOvertimeCutoffs()
+    {
+        $all_summary = OTDetails::select(
+            DB::raw('RTRIM(pmonth) as month'),
+            DB::raw('RTRIM(pyear) as year'),
+            DB::raw("MONTH(pmonth + '1,1') as month_order"),
+        )
+            ->distinct()
+            ->orderBy('month_order', 'desc')
+            ->orderBy('year', 'desc')
+            ->get();
+
+        return response()->json($all_summary);
+    }
 }
