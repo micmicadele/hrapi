@@ -7,6 +7,7 @@ use App\Models\Employee\EmployeeEducation;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\PreviousEmployeeRecord;
 use App\Models\Employee\TemporaryBranchAssignment;
+use App\Models\Libraries\LeaveHistory;
 use App\Models\Libraries\Position;
 use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\ZXBSAmt;
@@ -221,6 +222,18 @@ class EmployeeInformationService
                     'UserDate' => date('Y-m-d h:i'),
                 ]
             );
+
+            LeaveHistory::create([
+                'empid' => $employeeId,
+                'slbalance' => 0,
+                'vlbalance' => 0,
+                'vlearned' => 0,
+                'slused' => 0,
+                'vlused' => 0,
+                'slearned' => 0,
+                'remarks' => 'New Encoded Employee by ~ ' . $attributes['UserID'] . date('YmdHiA'),
+                'nyear' => date('Y'),
+            ]);
 
             DB::connection('sqlsrv')
                 ->table('tLastNum')

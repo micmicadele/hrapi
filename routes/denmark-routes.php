@@ -335,6 +335,7 @@ Route::group(
     ['prefix' => 'reports/leave-ledger'],
     function () {
         Route::get('/get-leave-details/{year}', [HelpersCtrl::class, 'extractLeaveDetails']);
+        Route::get('/for-approval/{empid}', [LeaveLedgerCtrl::class, 'getForApproval']);
         Route::get('/{EmpID}/{year}', [LeaveLedgerCtrl::class, 'show']);
         Route::post('/upload-audited-and-finalized-leave-report', [LeaveLedgerCtrl::class, 'uploadAuditedLeaveCredits']);
         Route::post('/generate-finalized-leave-report/{type}', [LeaveLedgerCtrl::class, 'getPaidLeave']);
@@ -342,7 +343,8 @@ Route::group(
         Route::post('/generate-new-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOnDateRange']);
         Route::post('/fetch-filed-leave', [LeaveLedgerCtrl::class, 'getLeaveDetails']);
         Route::post('/fetch-all', [LeaveLedgerCtrl::class, 'index']);
-        Route::patch('/edit-leave-credits/{EmpID}', [LeaveLedgerCtrl::class, 'update']);
+        Route::post('/approve', [LeaveLedgerCtrl::class, 'approveEditOfLeaveCredits']);
+        Route::patch('/edit-leave-credits', [LeaveLedgerCtrl::class, 'editLeaveCredits']);
     }
 );
 

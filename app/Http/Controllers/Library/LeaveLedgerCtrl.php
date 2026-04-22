@@ -6,16 +6,20 @@ use App\Services\Common\ExcelImportService;
 use App\Services\Common\DateRangeService;
 use App\Services\Common\DateDifferenceService;
 use App\Http\Controllers\Controller;
+use App\Models\Employee\LeaveEditRequests;
 use App\Models\Libraries\LeaveHist;
 use App\Models\Libraries\LeaveHistory;
+use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\Adjustment;
 use App\Models\PayrollExtraction\AdjustmentRequest;
 use App\Models\PayrollExtraction\AttendanceSummary;
-use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\SMAdjustment;
 use App\Models\PayrollExtraction\tEmployee;
+use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\TransactionHistoryService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use InvalidArgumentException;
@@ -73,18 +77,7 @@ class LeaveLedgerCtrl extends Controller
             ->get();
 
         foreach ($data as &$value) {
-            // $used_leave = $this->getUserLeave($request->year, $value['EmpID']);
-
-            // $earned_vl  = $value['Earned_VL'] ? $value['Earned_VL'] : 0;
-            // $earned_sl = $value['Earned_SL'] ? $value['Earned_SL'] : 0;
-
-            // $value['Used_VL'] = floatval($used_leave->sum_vl);
-            // $value['Used_SL'] = floatval($used_leave->sum_sl);
-
-            // $value['Remaining_VL'] = floatval($earned_vl) - (floatval($used_leave->sum_vl));
-            // $value['Remaining_SL'] = floatval($earned_sl) - (floatval($used_leave->sum_sl));
-
-            $value['used_leave'] = $this->getDetailed($value['EmpID'], $request->year);
+            $value['used_leave'] = [];
         }
 
         return response()->json($data);
@@ -245,31 +238,31 @@ class LeaveLedgerCtrl extends Controller
         return $data;
     }
 
-    public function update(Request $request, string $EmpID)
-    {
-        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+    // public function update(Request $request, string $EmpID)
+    // {
+    //     $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
-        if ($validator->fails()) {
-            return response()->json(['message' => $validator->errors()->first()], 400);
-        }
+    //     if ($validator->fails()) {
+    //         return response()->json(['message' => $validator->errors()->first()], 400);
+    //     }
 
-        try {
-            $leave = LeaveHistory::find($EmpID);
+    //     try {
+    //         $leave = LeaveHistory::find($EmpID);
 
-            $leave->update($request->all());
+    //         $leave->update($request->all());
 
-            DB::commit();
-            return response()
-                ->json(['message' => "Leave credits has been successfully updated!"]);
-        } catch (QueryException $e) {
-            // Something went wrong with the query
-            DB::rollback();
-            return response()->json([
-                'success' => false,
-                'message' => 'Error: ' . $e->getMessage()
-            ]);
-        }
-    }
+    //         DB::commit();
+    //         return response()
+    //             ->json(['message' => "Leave credits has been successfully updated!"]);
+    //     } catch (QueryException $e) {
+    //         // Something went wrong with the query
+    //         DB::rollback();
+    //         return response()->json([
+    //             'success' => false,
+    //             'message' => 'Error: ' . $e->getMessage()
+    //         ]);
+    //     }
+    // }
 
     public function getAdjustedLeave($empid, $year, $pay_freq)
     {
@@ -297,6 +290,15 @@ class LeaveLedgerCtrl extends Controller
     public function getLeaveCreditsOfAllEmployees(Request $request)
     {
         set_time_limit(0);
+
+        $history_data = (object) [
+            'program_name' => 'PeopleHub Leave Ledger',
+            'action_type' => 'Extraction of All Employee Leave Credits - ' . date('Y-m-d H:i A'),
+            'UserID' => $request->UserID,
+            'employee' => null,
+        ];
+
+        app(TransactionHistoryService::class)->record($history_data);
 
         $date_periods = app(DateRangeService::class)->monthRange($request->year, 1);
 
@@ -350,6 +352,16 @@ class LeaveLedgerCtrl extends Controller
     public function getLeaveCreditsOnDateRange(Request $request)
     {
         set_time_limit(0);
+
+        $history_data = (object) [
+            'program_name' => 'PeopleHub Leave Ledger',
+            'action_type' => 'Extraction of New Employee Leave Credits - ' . date('Y-m-d H:i A'),
+            'UserID' => $request->UserID,
+            'employee' => null,
+        ];
+
+        app(TransactionHistoryService::class)->record($history_data);
+
 
         $date_periods = app(DateRangeService::class)->monthRange($request->year, 1);
 
@@ -406,6 +418,14 @@ class LeaveLedgerCtrl extends Controller
 
     public function getPaidLeave(Request $request, $type)
     {
+        $history_data = (object) [
+            'program_name' => 'PeopleHub Leave Ledger',
+            'action_type' => 'Generation of finalized leave report for all employees - ' . date('Y-m-d H:i A'),
+            'UserID' => $request->UserID,
+            'employee' => null,
+        ];
+
+        app(TransactionHistoryService::class)->record($history_data);
 
         if (($type == 'detailed') || ($type == 'total')) {
             $data = $this->totalQuery($request, $type);
@@ -523,6 +543,15 @@ class LeaveLedgerCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
+        $history_data = (object) [
+            'program_name' => 'PeopleHub Leave Ledger',
+            'action_type' => 'Uploading of Leave from Excel ' . date('Y-m-d H:i A'),
+            'UserID' => $request->UserID,
+            'employee' => null,
+        ];
+
+        app(TransactionHistoryService::class)->record($history_data);
+
         try {
             $final_arr = [];
 
@@ -541,14 +570,14 @@ class LeaveLedgerCtrl extends Controller
             foreach ($data_from_excel as $data) {
 
                 $data_array = (array) [
+                    'nyear' => date('Y'),
                     'vlearned' => (is_array($data) && isset($data['earned_vl'])) ? $data['earned_vl'] : (is_object($data) && isset($data->earned_vl) ? $data->earned_vl : 0),
                     'slearned' => (is_array($data) && isset($data['earned_sl'])) ? $data['earned_sl'] : (is_object($data) && isset($data->earned_sl) ? $data->earned_sl : 0),
-                    'slbalance' => (is_array($data) && isset($data['remaining_sl'])) ? $data['remaining_sl'] : (is_object($data) && isset($data->remaining_sl) ? $data->remaining_sl : 0),
-                    'vlbalance' => (is_array($data) && isset($data['remaining_vl'])) ? $data['remaining_vl'] : (is_object($data) && isset($data->remaining_vl) ? $data->remaining_vl : 0),
                     'vlused' => (is_array($data) && isset($data['used_vl'])) ? $data['used_vl'] : (is_object($data) && isset($data->used_vl) ? $data->used_vl : 0),
                     'slused' => (is_array($data) && isset($data['used_sl'])) ? $data['used_sl'] : (is_object($data) && isset($data->used_sl) ? $data->used_sl : 0),
+                    'slbalance' => (is_array($data) && isset($data['remaining_sl'])) ? $data['remaining_sl'] : (is_object($data) && isset($data->remaining_sl) ? $data->remaining_sl : 0),
+                    'vlbalance' => (is_array($data) && isset($data['remaining_vl'])) ? $data['remaining_vl'] : (is_object($data) && isset($data->remaining_vl) ? $data->remaining_vl : 0),
                     'remarks' => 'Uploaded Credits from Excel by ' . $request->UserID . ' - on ' . date('Y-m-d'),
-                    'nyear' => date('Y'),
                 ];
 
                 $EmpID = (is_array($data) && isset($data['empid'])) ? $data['empid'] : (is_object($data) && isset($data->empid) ? $data->empid : null);
@@ -557,7 +586,7 @@ class LeaveLedgerCtrl extends Controller
                         LeaveHistory::updateOrCreate(['empid' => $EmpID], $data_array);
                     }
 
-                    $final_arr[] = $data_array;
+                    $final_arr[] = array_merge(['empid' => $EmpID], Arr::except($data_array, ['remarks']));
                 }
             }
 
@@ -565,5 +594,154 @@ class LeaveLedgerCtrl extends Controller
         } catch (InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 400);
         }
+    }
+
+    public function getForApproval(string $empid)
+    {
+        $data = LeaveEditRequests::select('tLBT_LeaveEditApproval.*', DB::raw("RTRIM(tEmployee.Wname) as Wname"))
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tLBT_LeaveEditApproval.empid')
+            ->where('tLBT_LeaveEditApproval.status', '=', 0)
+            ->where('tLBT_LeaveEditApproval.forward_to', '=', $empid)
+            ->get();
+
+        return response()->json($data);
+    }
+
+    public function editLeaveCredits(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'empid' => 'required',
+            'UserID' => 'required',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $check_if_duplicate = $this->checkIfDuplicate($request->all());
+
+        if ($check_if_duplicate) {
+            return response()->json(['message' => 'There`s an existing edit request'], 422);
+        }
+
+        $history_data = (object) [
+            'program_name' => 'PeopleHub Leave Ledger',
+            'action_type' => 'Updating of Leave Credits ' . date('Y-m-d H:i A'),
+            'UserID' => $request->UserID,
+            'employee' => $request->empid,
+        ];
+
+        app(TransactionHistoryService::class)->record($history_data);
+
+        try {
+            $approverId = app(EmployeeLookupService::class)->getInitialApproverId($request->empid);
+
+            $edit_request = LeaveEditRequests::create($request->all() + ['forwarded_to' => $approverId]);
+
+            Notification::create([
+                'EmpID' => $approverId,
+                'transaction_id' => $edit_request->RecordNo,
+                'transaction_type' => '17',
+                'remarks' => 'Suspension Entry for Approval!',
+                'status' => 0,
+            ]);
+
+            //
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 400);
+        }
+    }
+
+    public function approveEditOfLeaveCredits(Request $request)
+    {
+        try {
+            foreach ($request->Data as $value) {
+
+                $request->validate([
+                    'Data' => 'required',
+                    'action' => 'required',
+                ]);
+
+                $history_data = (object) [
+                    'program_name' => 'PeopleHub Leave Edit Request',
+                    'action_type' => $value['action'] . ' of Leave Edit Request ' . date('Y-m-d H:i A'),
+                    'UserID' => $request->UserID,
+                    'employee' => $value['empid'],
+                ];
+
+                app(TransactionHistoryService::class)->record($history_data);
+
+                $next_approver = app(EmployeeLookupService::class)->getNextApproverMap($value['empid']);
+
+                $id = $value['id'];
+
+                $leave_edit_details = LeaveEditRequests::find($id);
+
+                $status = 0;
+                $approver = $value['approver'];
+
+                if (is_null($next_approver[$approver]) && $value['action'] == 'Approved' && !empty($leave_edit_details)) {
+                    $status = 1;
+
+                    //update hist
+                    LeaveHistory::updateOrCreate(
+                        ['empid' => $leave_edit_details->empid],
+                        [
+                            'slbalance' => $leave_edit_details->slbalance,
+                            'vlbalance' => $leave_edit_details->vlbalance,
+                            'vlearned' => $leave_edit_details->vlearned,
+                            'slused' => $leave_edit_details->slused,
+                            'vlused' => $leave_edit_details->vlused,
+                            'slearned' => $leave_edit_details->slearned,
+                            'remarks' => 'EDITED AND APPROVED ' . date('YmdHiA') . ' - ' . $leave_edit_details->comments,
+                            'nyear' => date('Y'),
+                        ]
+                    );
+
+                    //update notif
+                    $this->disableNotif($id);
+                } elseif ($value['action'] == 'Disapproved') {
+                    $status = 3;
+
+                    //update notif
+                    $this->disableNotif($id);
+                } elseif (!is_null($next_approver[$approver]) && $value['action'] == 'Approved') {
+                    $approver = $next_approver[$value['approver']];
+
+                    //update notif
+                    Notification::where('transaction_type', '=', 17)
+                        ->where('transaction_id', '=', $id)
+                        ->update(['EmpID' => $approver]);
+                }
+
+                $leave_edit_details->update(['status' => $status, 'forwarded_to' => $approver]);
+            }
+
+            return response()->json(['message' => 'Leave Edit Requests has been ' . $request->action]);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function disableNotif($id)
+    {
+        Notification::where('transaction_type', '=', 17)
+            ->where('transaction_id', '=', $id)
+            ->update(['status' => 1]);
+    }
+
+    private function checkIfDuplicate($data)
+    {
+        $status = false;
+
+        $data = LeaveEditRequests::where('empid', '=', $data->empid)
+            ->where('status', '=', 0)
+            ->first();
+
+        if (!empty($data)) {
+            $status = true;
+        }
+
+        return $status;
     }
 }
