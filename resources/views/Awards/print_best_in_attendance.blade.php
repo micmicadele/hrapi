@@ -136,7 +136,7 @@
                         <td width="75mm" align="left" style="padding:1px 0 1px 0 ; font-size:11px;">
                             {{ $row['Wname'] }}
                         </td>
-                        <td width="35mm" align="right" style="padding:1px 0 1px 0 ; font-size:11px;">
+                        <td width="35mm" align="center" style="padding:1px 0 1px 0 ; font-size:11px;">
                             {{ trim($row['acct_code']) }}
                         </td>
                         <td width="40mm" align="right" style="padding:1px 0 1px 0 ; font-size:11px;">
@@ -193,7 +193,7 @@
                     <td width="75mm" style="height:6mm; text-align:left; color:#222222;" bgcolor='E3E3E3'>
                         <b>NAME OF EMPLOYEE</b>
                     </td>
-                    <td width="35mm" style="height:6mm; text-align:left; color:#222222;" bgcolor='E3E3E3'>
+                    <td width="35mm" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
                         <b>CODE</b>
                     </td>
                     <td width="40mm" style="height:6mm; text-align:right; color:#222222;" bgcolor='E3E3E3'>
