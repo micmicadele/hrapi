@@ -341,10 +341,10 @@ Route::group(
         Route::post('/generate-finalized-leave-report/{type}', [LeaveLedgerCtrl::class, 'getPaidLeave']);
         Route::post('/generate-all-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOfAllEmployees']);
         Route::post('/generate-new-ee-credits', [LeaveLedgerCtrl::class, 'getLeaveCreditsOnDateRange']);
+        Route::post('/edit-leave-credits', [LeaveLedgerCtrl::class, 'editLeaveCredits']);
         Route::post('/fetch-filed-leave', [LeaveLedgerCtrl::class, 'getLeaveDetails']);
         Route::post('/fetch-all', [LeaveLedgerCtrl::class, 'index']);
         Route::post('/approve', [LeaveLedgerCtrl::class, 'approveEditOfLeaveCredits']);
-        Route::patch('/edit-leave-credits', [LeaveLedgerCtrl::class, 'editLeaveCredits']);
     }
 );
 

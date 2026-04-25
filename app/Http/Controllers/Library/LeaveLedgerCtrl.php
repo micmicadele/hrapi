@@ -611,17 +611,21 @@ class LeaveLedgerCtrl extends Controller
     {
         $validator = Validator::make($request->all(), [
             'empid' => 'required',
+            'comments' => 'required',
             'UserID' => 'required',
+        ], [
+            'empid.required' => 'Employee was not found, please try again.',
+            'comments.required' => 'Please indicate remarks!'
         ]);
 
         if ($validator->fails()) {
-            return response()->json(['message' => $validator->errors()->first()], 400);
+            return response()->json(['message' => $validator->errors()->first()], 422);
         }
 
-        $check_if_duplicate = $this->checkIfDuplicate($request->all());
+        $check_if_duplicate = $this->checkIfDuplicate($request);
 
         if ($check_if_duplicate) {
-            return response()->json(['message' => 'There`s an existing edit request'], 422);
+            return response()->json(['message' => 'There`s an existing edit request!'], 422);
         }
 
         $history_data = (object) [
@@ -647,6 +651,7 @@ class LeaveLedgerCtrl extends Controller
             ]);
 
             //
+            return response()->json(['message' => 'Leave Edit request has been sent!'], 200);
         } catch (InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 400);
         }
