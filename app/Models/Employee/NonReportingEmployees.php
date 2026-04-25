@@ -18,11 +18,16 @@ class NonReportingEmployees extends Model
         'periodTo',
         'remarks',
         'requested_by',
+        'type',
         'last_log',
         'days_absent',
         'approved_by',
         'forwarded_to',
         'status',
+    ];
+
+    protected $casts = [
+        'type' => 'integer',
     ];
 
     public $timestamps = true;

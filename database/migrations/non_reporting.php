@@ -18,6 +18,7 @@ return new class extends Migration
                 $table->date('periodFrom');
                 $table->date('periodTo');
                 $table->string('remarks');
+                $table->integer('type')->default(0);  // 0 No Contact yet, Contacted - No Response, Leave in Progress (For Filing) // 4 AWOL Candidate
                 $table->date('last_log');
                 $table->float('days_absent')->default(0);
                 $table->string('requested_by');

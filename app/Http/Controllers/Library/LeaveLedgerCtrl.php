@@ -634,7 +634,7 @@ class LeaveLedgerCtrl extends Controller
         app(TransactionHistoryService::class)->record($history_data);
 
         try {
-            $approverId = app(EmployeeLookupService::class)->getInitialApproverId($request->empid);
+            $approverId = 350;
 
             $edit_request = LeaveEditRequests::create($request->all() + ['forwarded_to' => $approverId]);
 
@@ -642,7 +642,7 @@ class LeaveLedgerCtrl extends Controller
                 'EmpID' => $approverId,
                 'transaction_id' => $edit_request->RecordNo,
                 'transaction_type' => '17',
-                'remarks' => 'Suspension Entry for Approval!',
+                'remarks' => 'Leave Credit(s) Update for Approval!',
                 'status' => 0,
             ]);
 
@@ -664,16 +664,16 @@ class LeaveLedgerCtrl extends Controller
 
                 $history_data = (object) [
                     'program_name' => 'PeopleHub Leave Edit Request',
-                    'action_type' => $value['action'] . ' of Leave Edit Request ' . date('Y-m-d H:i A'),
+                    'action_type' => $value['action'] . ' of Leave Edit Requests ' . date('Y-m-d H:i A'),
                     'UserID' => $request->UserID,
                     'employee' => $value['empid'],
                 ];
 
                 app(TransactionHistoryService::class)->record($history_data);
 
-                $next_approver = app(EmployeeLookupService::class)->getNextApproverMap($value['empid']);
+                $next_approver = [350 => null];
 
-                $id = $value['id'];
+                $id = $value['RecordNo'];
 
                 $leave_edit_details = LeaveEditRequests::find($id);
 
