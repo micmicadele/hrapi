@@ -272,7 +272,7 @@ class NonReportingService
 
     public function getForApproval(string $empid)
     {
-        return NonReportingEmployees::select()
+        return NonReportingEmployees::select("tEmployee.Wname", "tbl_non_reporting_employees.*")
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tbl_non_reporting_employees.empid')
             ->where('status', 0)
             ->where('forwarded_to', $empid)
