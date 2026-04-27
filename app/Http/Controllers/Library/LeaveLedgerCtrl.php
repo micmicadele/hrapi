@@ -598,11 +598,50 @@ class LeaveLedgerCtrl extends Controller
 
     public function getForApproval(string $empid)
     {
-        $data = LeaveEditRequests::select('tLBT_LeaveEditApproval.*', DB::raw("RTRIM(tEmployee.Wname) as Wname"))
+        $currentYear = date('Y');
+
+        $data = LeaveEditRequests::select(
+            'tLBT_LeaveEditApproval.*',
+            DB::raw("RTRIM(tEmployee.Wname) as Wname"),
+            DB::raw('COALESCE(leave_hist.vlearned, 0) as current_vlearned'),
+            DB::raw('COALESCE(leave_hist.slearned, 0) as current_slearned'),
+            DB::raw('COALESCE(leave_hist.vlused, 0) as current_vlused'),
+            DB::raw('COALESCE(leave_hist.slused, 0) as current_slused'),
+            DB::raw('COALESCE(leave_hist.vlbalance, 0) as current_vlbalance'),
+            DB::raw('COALESCE(leave_hist.slbalance, 0) as current_slbalance')
+        )
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tLBT_LeaveEditApproval.empid')
+            ->leftJoin('hr_tbl_leavehist as leave_hist', function ($join) use ($currentYear) {
+                $join->on('leave_hist.empid', '=', 'tLBT_LeaveEditApproval.empid')
+                    ->where('leave_hist.nyear', '=', $currentYear);
+            })
             ->where('tLBT_LeaveEditApproval.status', '=', 0)
-            ->where('tLBT_LeaveEditApproval.forward_to', '=', $empid)
-            ->get();
+            ->where('tLBT_LeaveEditApproval.forwarded_to', '=', $empid)
+            ->get()
+            ->map(function ($item) {
+                $before = [
+                    'vlearned' => (float) $item->current_vlearned,
+                    'slearned' => (float) $item->current_slearned,
+                    'vlused' => (float) $item->current_vlused,
+                    'slused' => (float) $item->current_slused,
+                    'vlbalance' => (float) $item->current_vlbalance,
+                    'slbalance' => (float) $item->current_slbalance,
+                ];
+
+                $after = [
+                    'vlearned' => (float) $item->vlearned,
+                    'slearned' => (float) $item->slearned,
+                    'vlused' => (float) $item->vlused,
+                    'slused' => (float) $item->slused,
+                    'vlbalance' => (float) $item->vlbalance,
+                    'slbalance' => (float) $item->slbalance,
+                ];
+
+                $item->before = $before;
+                $item->after = $after;
+
+                return $item;
+            });
 
         return response()->json($data);
     }
@@ -671,14 +710,14 @@ class LeaveLedgerCtrl extends Controller
                     'program_name' => 'PeopleHub Leave Edit Request',
                     'action_type' => $value['action'] . ' of Leave Edit Requests ' . date('Y-m-d H:i A'),
                     'UserID' => $request->UserID,
-                    'employee' => $value['empid'],
+                    'employee' => $value['EmpID'],
                 ];
 
                 app(TransactionHistoryService::class)->record($history_data);
 
                 $next_approver = [350 => null];
 
-                $id = $value['RecordNo'];
+                $id = $value['id'];
 
                 $leave_edit_details = LeaveEditRequests::find($id);
 

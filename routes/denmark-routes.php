@@ -75,6 +75,7 @@ use App\Http\Controllers\Reports\PayrollAdjustmentsCtrl;
 use App\Http\Controllers\Reports\TimeAdjustmentReportCtrl;
 use App\Http\Controllers\Reports\TimeAdjustmentsCtrl;
 use App\Http\Controllers\Tasks\ELExemptController;
+use App\Http\Controllers\Tasks\LateArrivalCtrl;
 use Illuminate\Support\Facades\Route;
 
 // Get Menu
@@ -325,7 +326,9 @@ Route::group(
         Route::post('/cancel-notice', [NonReportingCtrl::class, 'cancelNotice']);
         Route::post('/fetch-details', [NonReportingCtrl::class, 'fetchDetails']);
         Route::post('/save-details', [NonReportingCtrl::class, 'saveData']);
+        Route::post('/approve', [NonReportingCtrl::class, 'approveNonReporting']);
         Route::post('/extract', [NonReportingCtrl::class, 'getNonReporting']);
+        Route::get('/for-approval/{empid}', [NonReportingCtrl::class, 'getForApproval']);
         Route::get('/dashboard', [NonReportingCtrl::class, 'getProfiled']);
     }
 );
@@ -447,6 +450,7 @@ Route::group(
     }
 );
 
+
 //payslip (posted)
 Route::group(
     ['prefix' => 'reports/payslip'],
@@ -540,6 +544,15 @@ Route::group(
         Route::post('/save', [ManpowerRequestCtrl::class, 'store']);
         Route::patch('/delete/{id}', [ManpowerRequestCtrl::class, 'destroy']);
         Route::patch('/update/{id}', [ManpowerRequestCtrl::class, 'update']);
+    }
+);
+
+
+//late arrival
+Route::group(
+    ['prefix' => 'tasks/late-arrival'],
+    function () {
+        Route::get('/dashboard', [LateArrivalCtrl::class, 'showDashboard']);
     }
 );
 

@@ -21,7 +21,7 @@ return new class extends Migration
                 $table->string('comments');
                 $table->string('requested_by');
                 $table->string('approved_by')->nullable();
-                $table->string('forwarded_to');
+                $table->string('forwarded_to')->nullable();
                 $table->integer('status')->default(0);  // 0 pending, 1 approved, 2 disapproved // 3 cancelled
                 $table->timestamps();
             });

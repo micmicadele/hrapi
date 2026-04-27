@@ -74,12 +74,11 @@ header('Content-Type: text/html; charset=ISO-8859-1');
     <div
         style='color:#222222; text-align:left; position:absolute; width:200mm; height:8mm; left:0mm; top:30mm; margin:7mm; border:solid 0px; font-size:14px;'>
         <p style="text-indent: 12mm;">
-            This is to inform you that based on our attendance records, you have not reported for work starting
-            {{ \Carbon\Carbon::parse(str_replace([':AM', ':PM'], '', $head?->last_log))->format('F d, Y') }} up to the
-            present.
+            This is to inform you that based on our attendance records, you have not reported for work since
+            {{ \Carbon\Carbon::parse(str_replace([':AM', ':PM'], '', $head?->last_log))->format('F d, Y') }}.
 
         <p style="text-indent: 12mm;">
-            In view of this, the following period will be <strong>tagged as ABSENT</strong>:
+            In view of this, periods affected will be <strong>tagged as ABSENT</strong>:
         <p>
 
         <ul style="margin-left: 14px">

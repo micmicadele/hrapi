@@ -7,9 +7,12 @@ use App\Models\Employee\EmployeeSuspensions;
 use App\Models\Employee\NonReportingEmployees;
 use App\Models\Libraries\LeaveHist;
 use App\Models\Libraries\OBApplications;
+use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\TDTRBranch;
 use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\TransactionHistoryService;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -78,7 +81,15 @@ class NonReportingService
 
         $data['forwarded_to'] = $supervisor->Supervisor;
 
-        NonReportingEmployees::updateOrCreate(['uid' => $data->uid], $data->except('uid'));
+        $non_reporting = NonReportingEmployees::updateOrCreate(['uid' => $data->uid], $data->except('uid'));
+
+        Notification::create([
+            'EmpID' => $supervisor->Supervisor,
+            'transaction_id' => $non_reporting->uid,
+            'transaction_type' => '18',
+            'remarks' => 'Non Reporting Employee for Approval!',
+            'status' => 0,
+        ]);
     }
 
     public function cancelMemo($uid)
@@ -257,5 +268,73 @@ class NonReportingService
     private function isRestDay($empid, Carbon $date): bool
     {
         return app(AttendanceCalendarService::class)->isRestDay($empid, $date);
+    }
+
+    public function getForApproval(string $empid)
+    {
+        return NonReportingEmployees::select()
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tbl_non_reporting_employees.empid')
+            ->where('status', 0)
+            ->where('forwarded_to', $empid)
+            ->orderBy('created_at', 'asc')
+            ->get();
+    }
+
+    public function approvalOfNonReporting(Request $request)
+    {
+        foreach ($request->Data as $value) {
+
+            $request->validate([
+                'Data' => 'required',
+                'action' => 'required',
+            ]);
+
+            $history_data = (object) [
+                'program_name' => 'PeopleHub Non Reporting Employees',
+                'action_type' => $value['action'] . ' of Non Reporting Employees ' . date('Y-m-d H:i A'),
+                'UserID' => $request->UserID,
+                'employee' => $value['EmpID'],
+            ];
+
+            app(TransactionHistoryService::class)->record($history_data);
+
+            $next_approver = app(EmployeeLookupService::class)->getNextApproverMap($value['EmpID']);
+
+            $id = $value['id'];
+
+            $non_reporting_details = NonReportingEmployees::find($id);
+
+            $status = 0;
+            $approver = $value['approver'];
+
+            if (is_null($next_approver[$approver]) && $value['action'] == 'Approved' && !empty($non_reporting_details)) {
+                $status = 1;
+                //update notif
+                $this->disableNotif($id);
+            } elseif ($value['action'] == 'Disapproved') {
+                $status = 3;
+
+                //update notif
+                $this->disableNotif($id);
+            } elseif (!is_null($next_approver[$approver]) && $value['action'] == 'Approved') {
+                $approver = $next_approver[$value['approver']];
+
+                //update notif
+                Notification::where('transaction_type', '=', 18)
+                    ->where('transaction_id', '=', $id)
+                    ->update(['EmpID' => $approver]);
+            }
+
+            $non_reporting_details->update(['status' => $status, 'forwarded_to' => $approver]);
+        }
+
+        return 'Non reporting employee(s) has been ' . $request->action;
+    }
+
+    private function disableNotif($id)
+    {
+        Notification::where('transaction_type', '=', 18)
+            ->where('transaction_id', '=', $id)
+            ->update(['status' => 1]);
     }
 }

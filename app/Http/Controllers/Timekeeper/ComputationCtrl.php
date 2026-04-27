@@ -16,6 +16,7 @@ use App\Services\Common\TimekeepingRecordLookupService;
 use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeSuspensions;
+use App\Models\Employee\NonReportingEmployees;
 use App\Models\Employee\TemporaryBranchAssignment;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TDTRBranch;
@@ -350,6 +351,27 @@ class ComputationCtrl extends Controller
                     if (!str_contains($rendered_logs['dtr_info']->Remarks, 'Change Rest Day')) {
                         $rendered_logs['dtr_info']->Remarks = $rendered_logs['dtr_info']->Remarks ? (' | Change Rest Day: to ' . $filed_crd->TimeId2) : ('Change Rest Day: to ' . $filed_crd->TimeId2);
                     }
+                }
+
+                $isConsidered = LateArrivalConsiderationHist::where('EmpId', $employee_details->EmpID)
+                    ->where('trdate', $rendered_logs['dtr_info']->trdate)
+                    ->where('FinalStatus', 1)
+                    ->where('is_deleted', 0)
+                    ->first();
+
+                if (!empty($isConsidered)) {
+                    $rendered_logs['dtr_info']->Remarks = $rendered_logs['dtr_info']->Remarks
+                        ? ($rendered_logs['dtr_info']->Remarks . ' | With Approved Late Arrival Consideration')
+                        : 'With Approved Late Arrival Consideration';
+                } else {
+
+                    $target = 'With Approved Late Arrival Consideration';
+
+                    $rendered_logs['dtr_info']->Remarks = str_replace([
+                        ' | ' . $target,
+                        $target . ' | ',
+                        $target
+                    ], '', $rendered_logs['dtr_info']->Remarks);
                 }
 
                 $isFlexi = $required_logs['schedule']->isFlexi;
@@ -919,6 +941,35 @@ class ComputationCtrl extends Controller
                 $pay_month_and_year = $value;
 
                 $pay_month_and_year->modify('first day of next month');
+
+
+                $isNonReporting = NonReportingEmployees::where('empid', $employee_details->EmpID)
+                    ->whereRaw('? BETWEEN CAST(periodFrom as date) AND CAST(periodTo as date)', [$tr_date])
+                    ->where('status', 1)
+                    ->first();
+
+                $nonReportingTypes = (array) [
+                    0 =>  'No Contact Yet',
+                    1 =>  'Contacted - No Response',
+                    2 =>  'Leave in Progress (For Filing)',
+                    3 =>  'AWOL Candidate',
+                ];
+
+                if (!empty($isNonReporting)) {
+                    if ($absent >= 0.5 && count($slInfo) == 0 && count($vlInfo) == 0 && count($elInfo) == 0 && $bl == 0 && $mcl == 0 && $ml == 0 && $pl == 0) {
+                        $rendered_logs['dtr_info']->Remarks = $rendered_logs['dtr_info']->Remarks
+                            ? ($rendered_logs['dtr_info']->Remarks . ' | Non Reporting - ' . $nonReportingTypes[$isNonReporting->type])
+                            : ('Non Reporting - ' . $nonReportingTypes[$isNonReporting->type]);
+                    } else {
+                        $target = 'Non Reporting - ' . ($nonReportingTypes[$isNonReporting->type] ?? '');
+
+                        $rendered_logs['dtr_info']->Remarks = str_replace([
+                            ' | ' . $target,
+                            $target . ' | ',
+                            $target
+                        ], '', $rendered_logs['dtr_info']->Remarks);
+                    }
+                }
 
                 //added some data to throw to ui
                 $data = (array) [

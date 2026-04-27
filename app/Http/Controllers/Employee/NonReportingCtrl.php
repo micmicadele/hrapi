@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Employee;
 use App\Services\Employee\NonReportingService;
 use App\Http\Controllers\Controller;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -17,6 +18,7 @@ class NonReportingCtrl extends Controller
         'periodTo'  => ['required'],
         'days_gone'  => ['required'],
         'last_log'  => ['required'],
+        'type'  => ['required'],
         'remarks'  => ['required'],
     ];
 
@@ -27,6 +29,7 @@ class NonReportingCtrl extends Controller
         'days_gone.required' => 'Please indicate the number of days the employee has been away.',
         'last_log.required' => 'Please indicate the last day the employee has reported',
         'remarks.required' => 'Please indicate remarks',
+        'type.required' => 'Please indicate filing status',
     ];
 
     public function getNonReporting(Request $request)
@@ -117,6 +120,24 @@ class NonReportingCtrl extends Controller
         } catch (\Exception $e) {
             DB::connection('sqlsrv')->rollBack();
             return response()->json(['message' => $e->getMessage()], $e->getCode());
+        }
+    }
+
+    public function getForApproval($empid)
+    {
+        $data = app(NonReportingService::class)->getForApproval($empid);
+
+        return response()->json($data);
+    }
+
+    public function approveNonReporting(Request $request)
+    {
+        try {
+            $data = app(NonReportingService::class)->approvalOfNonReporting($request);
+
+            return response()->json(['message' => $data]);
+        } catch (QueryException $e) {
+            return response()->json(['message' => $e->getMessage()], 500);
         }
     }
 }
