@@ -1,16 +1,21 @@
 <?php
-function toHoursAndMinutes($totalMinutes, $is_summary)
+function toHoursAndMinutes($totalMinutes)
 {
-    $hours = floor($totalMinutes / 60);
+    // Normalize to avoid float precision issues
+    $totalMinutes = (int) round($totalMinutes);
+
+    $hours = intdiv($totalMinutes, 60);
     $minutes = $totalMinutes % 60;
 
     if ($hours > 0 && $minutes > 0) {
-        return "$hours" . 'h ' . "$minutes" . 'm';
+        return "{$hours}h {$minutes}m";
     } elseif ($hours > 0 && $minutes == 0) {
-        return "$hours" . 'h';
+        return "{$hours}h";
     } elseif ($hours == 0 && $minutes > 0) {
-        return "$minutes" . 'm';
+        return "{$minutes}m";
     }
+
+    return '0m'; // handle 0 case
 }
 ?>
 <!doctype html>

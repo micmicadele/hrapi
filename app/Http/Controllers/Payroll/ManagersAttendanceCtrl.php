@@ -1025,9 +1025,9 @@ class ManagersAttendanceCtrl extends Controller
 
         // added this for excess and lost hours -kerbs
         //add lost hours muna, kasi di na computed ni rendered un so di nasasama sa difference
-        $difference = ($total_array['required_rendered_hours'] + $total_array['lost_hours']) - $total_array['total_rendered_hours'];
+        // $difference = ($total_array['required_rendered_hours'] + $total_array['lost_hours']) - $total_array['total_rendered_hours'];
 
-        $total_array['excess_hours'] = ($difference > 0 ? $difference : 0);
+        // $total_array['excess_hours'] = ($difference > 0 ? $difference : 0);
         // $total_array['lost_hours'] = $total_array['lost_hours'];
     }
 }
