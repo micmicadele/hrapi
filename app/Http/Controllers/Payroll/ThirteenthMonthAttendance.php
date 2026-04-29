@@ -65,6 +65,7 @@ class ThirteenthMonthAttendance extends Controller
                 DB::raw('SUM(paternity_leave) as paternity_leave'),
                 DB::raw('SUM(bereavement_leave) as bereavement_leave'),
                 DB::raw('SUM(emergency_leave) as emergency_leave'),
+                DB::raw('SUM(magna_carta_leave) as magna_carta_leave'),
             )
                 ->where('crediting_year', '=', $request->year)
                 ->where('EmpID', '=', $employee_id)
@@ -82,6 +83,7 @@ class ThirteenthMonthAttendance extends Controller
                 'maternity_leave',
                 'bereavement_leave',
                 'emergency_leave',
+                'magna_carta_leave',
             )
                 ->where('crediting_year', '=', $request->year)
                 ->where('EmpID', '=', $employee_id)
@@ -103,7 +105,8 @@ class ThirteenthMonthAttendance extends Controller
                     (float) $total->paternity_leave +
                     (float) $total->maternity_leave +
                     (float) $total->sick_leave +
-                    (float) $total->vacation_leave,
+                    (float) $total->vacation_leave +
+                    (float) $total->magna_carta_leave,
                 'total_suspensions' => (float) $total->suspensions,
                 'crediting_year' => $request->year,
             ];
@@ -192,6 +195,16 @@ class ThirteenthMonthAttendance extends Controller
                 }
 
                 $final_details->$property_name = $breakdown['bereavement_leave'];
+
+                // Create a dynamic property name
+                $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-mcl';
+
+                // Check if the property exists, and if not, create it
+                if (!property_exists($final_details, $property_name)) {
+                    $final_details->$property_name = new stdClass();
+                }
+
+                $final_details->$property_name = $breakdown['magna_carta_leave'];
             }
 
             if ($division == 'Eternal Gardens - Head Office') {
@@ -248,6 +261,7 @@ class ThirteenthMonthAttendance extends Controller
                 DB::raw('SUM(maternity_leave) as maternity_leave'),
                 DB::raw('SUM(bereavement_leave) as bereavement_leave'),
                 DB::raw('SUM(emergency_leave) as emergency_leave'),
+                DB::raw('SUM(magna_carta_leave) as magna_carta_leave'),
             )
                 ->where('crediting_year', '=', $year)
                 ->where('EmpID', '=', $employee_id)
@@ -263,7 +277,8 @@ class ThirteenthMonthAttendance extends Controller
                 'paternity_leave',
                 'maternity_leave',
                 'bereavement_leave',
-                'emergency_leave'
+                'emergency_leave',
+                'magna_carta_leave',
             )
                 ->where('crediting_year', '=', $year)
                 ->where('EmpID', '=', $employee_id)
@@ -286,7 +301,8 @@ class ThirteenthMonthAttendance extends Controller
                     (float) $total->maternity_leave +
                     (float) $total->paternity_leave +
                     (float) $total->sick_leave +
-                    (float) $total->vacation_leave,
+                    (float) $total->vacation_leave +
+                    (float) $total->magna_carta_leave,
                 'crediting_year' => $year,
                 'breakdown' => $monthly_breakdown,
             ];
@@ -310,7 +326,7 @@ class ThirteenthMonthAttendance extends Controller
                 ->where('EmpID', '=', $EmpID)
                 ->first();
 
-            $monthly_breakdown = AttendanceSummaryThirtheent::select('pay_month', 'pay_year', 'absences', 'suspensions', 'vacation_leave', 'sick_leave', 'paternity_leave', 'maternity_leave', 'bereavement_leave')
+            $monthly_breakdown = AttendanceSummaryThirtheent::select('pay_month', 'pay_year', 'absences', 'suspensions', 'vacation_leave', 'sick_leave', 'paternity_leave', 'maternity_leave', 'bereavement_leave', 'magna_carta_leave', 'solo_parent_leave')
                 ->where('crediting_year', '=', $year)
                 ->where('EmpID', '=', $EmpID)
                 ->orderBy('uid', 'asc')
@@ -422,7 +438,8 @@ class ThirteenthMonthAttendance extends Controller
                             DB::raw("SUM(bl) as sum_bl"),
                             DB::raw("SUM(pl) as sum_pl"),
                             DB::raw("SUM(ml) as sum_ml"),
-                            DB::raw("SUM(wfh) as sum_wfh")
+                            DB::raw("SUM(wfh) as sum_wfh"),
+                            DB::raw("SUM(mcl) as sum_mcl")
                         )
                         ->setBindings([$employee_id, $date_periods->start_period, $date_periods->end_period])
                         ->first();
@@ -444,7 +461,8 @@ class ThirteenthMonthAttendance extends Controller
                                 DB::raw("SUM(bl) as sum_bl"),
                                 DB::raw("SUM(pl) as sum_pl"),
                                 DB::raw("SUM(ml) as sum_ml"),
-                                DB::raw("SUM(wfh) as sum_wfh")
+                                DB::raw("SUM(wfh) as sum_wfh"),
+                                DB::raw("SUM(mcl) as sum_mcl")
                             )
                             ->setBindings([$employee_id, $date_periods->start_period, $date_periods->end_period])
                             ->first();
@@ -499,6 +517,7 @@ class ThirteenthMonthAttendance extends Controller
             'bl',
             'pl',
             'ml',
+            'mcl',
             'ob',
             'wfh',
             'sus',
@@ -529,6 +548,7 @@ class ThirteenthMonthAttendance extends Controller
                 'pl',
                 'ml',
                 'ob',
+                'mcl',
                 'wfh',
                 'sus',
                 'timeid',
@@ -559,6 +579,7 @@ class ThirteenthMonthAttendance extends Controller
                 'vl',
                 'bl',
                 'pl',
+                'mcl',
                 'ml',
                 'ob',
                 'wfh',
@@ -589,6 +610,7 @@ class ThirteenthMonthAttendance extends Controller
                     'bl',
                     'pl',
                     'ml',
+                    'mcl',
                     'ob',
                     'wfh',
                     'sus',
@@ -874,7 +896,7 @@ class ThirteenthMonthAttendance extends Controller
         // }
 
         $discreps = $sum_val->sum_absent + $total_ob + $sum_val->sum_sus + $total_rest_days +
-            $sum_val->sum_vl + $sum_val->sum_el + $sum_val->sum_sl + $sum_val->sum_bl + $total_wfh + $sum_val->sum_ml +
+            $sum_val->sum_vl + $sum_val->sum_el + $sum_val->sum_sl + $sum_val->sum_bl + $total_wfh + $sum_val->sum_ml + $sum_val->sum_mcl +
             $sum_val->sum_pl + $special_holiday + $legal_holiday + $ot_rendered['legal_ot'] + $ot_rendered['special_ot'] +
             $ot_rendered['rd_ot'] + $less_8_discreps;
 
@@ -897,6 +919,7 @@ class ThirteenthMonthAttendance extends Controller
             'maternity_leave' => $sum_val->sum_ml ? $sum_val->sum_ml : 0,
             'bereavement_leave' =>  $sum_val->sum_bl ? $sum_val->sum_bl : 0,
             'emergency_leave' =>  $sum_val->sum_el ? $sum_val->sum_el : 0,
+            'magna_carta_leave' =>  $sum_val->sum_mcl ? $sum_val->sum_mcl : 0,
             'updated_by' => $employee_details->updated_by,
         );
 

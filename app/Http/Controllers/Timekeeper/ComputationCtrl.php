@@ -239,7 +239,7 @@ class ComputationCtrl extends Controller
         }
     }
 
-    public function processDTR(string $employee_id, $month, $year, $UserID)
+    public function processDTR(string $employee_id, $month_or_date_periods, $year = null, $UserID = null)
     {
         set_time_limit(0);
         ini_set('memory_limit', '2G');
@@ -247,13 +247,17 @@ class ComputationCtrl extends Controller
         $applicationLookup = app(TimekeepingApplicationLookupService::class);
         $attendanceCalendar = app(AttendanceCalendarService::class);
         $renderedLogService = app(TimekeepingRenderedLogService::class);
-        $date_periods = app(DateRangeService::class)->monthRange((int) $year, (int) $month);
+        $isDateRangeRequest = is_object($month_or_date_periods)
+            && isset($month_or_date_periods->start_period, $month_or_date_periods->end_period);
+        $date_periods = $isDateRangeRequest
+            ? $month_or_date_periods
+            : app(DateRangeService::class)->monthRange((int) $year, (int) $month_or_date_periods);
 
         // check if there is finalized data
         $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
 
-        if (!empty($is_finalized)) {
-            return $is_finalized;
+        if (!empty($is_finalized) && count($is_finalized?->rows) > 0) {
+            return $isDateRangeRequest ? $is_finalized : response()->json($is_finalized);
         }
 
         //continue
@@ -272,14 +276,16 @@ class ComputationCtrl extends Controller
         ////commented momentarily the date period because it does not work for me
         $final_array = array();
 
-        $history_data = (object) [
-            'program_name' => 'PeopleHub Time Keeper',
-            'action_type' => 'Attempt Extraction of Employee #' . $employee_id,
-            'UserID' => $UserID,
-            'employee' => $employee_id,
-        ];
+        if (!$isDateRangeRequest) {
+            $history_data = (object) [
+                'program_name' => 'PeopleHub Time Keeper',
+                'action_type' => 'Attempt Extraction of Employee #' . $employee_id,
+                'UserID' => $UserID,
+                'employee' => $employee_id,
+            ];
 
-        app(TransactionHistoryService::class)->record($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
+        }
 
         try {
 
@@ -288,6 +294,10 @@ class ComputationCtrl extends Controller
             $recordLookup = app(TimekeepingRecordLookupService::class);
 
             if (empty($employee_details)) {
+                if ($isDateRangeRequest) {
+                    return (object) ['rows' => [], 'is_finalized' => 0];
+                }
+
                 return response()->json(['message' => 'Employee not found.'], 404);
             }
 
@@ -956,7 +966,7 @@ class ComputationCtrl extends Controller
                 ];
 
                 if (!empty($isNonReporting)) {
-                    if ($absent >= 0.5 && count($slInfo) == 0 && count($vlInfo) == 0 && count($elInfo) == 0 && $bl == 0 && $mcl == 0 && $ml == 0 && $pl == 0) {
+                    if ($absent >= 0.5 && count($slInfo) == 0 && count($vlInfo) == 0 && count($elInfo) == 0 && $bereavement_leave == 0 && $magna_carta_leave == 0 && $pm_ternity_leave == 0) {
                         $rendered_logs['dtr_info']->Remarks = $rendered_logs['dtr_info']->Remarks
                             ? ($rendered_logs['dtr_info']->Remarks . ' | Non Reporting - ' . $nonReportingTypes[$isNonReporting->type])
                             : ('Non Reporting - ' . $nonReportingTypes[$isNonReporting->type]);
@@ -999,11 +1009,16 @@ class ComputationCtrl extends Controller
                     "vl" => $this->formatNumbers($vacation_leave),
                     "vlInfo" => $vlInfo,
                     "noVL" => $noVL,
+                    "pml" => $this->formatNumbers($pm_ternity_leave),
+                    "pmlInfo" => $recordLookup->getLeave($employee_details->EmpID, $tr_date, 'ATERNITY'), // Newly Added den
                     "bl" => $this->formatNumbers($bereavement_leave),
                     "blInfo" => $recordLookup->getLeave($employee_details->EmpID, $tr_date, 'BEREAVEMENT'), // Newly Added Jp
                     "pl" => $employee_details->Sex == 'Male' ? $this->formatNumbers($pm_ternity_leave) : 0,
+                    "plInfo" => $recordLookup->getLeave($employee_details->EmpID, $tr_date, 'PATERNITY'), // Newly Added den
                     "ml" => $employee_details->Sex == 'Female' ? $this->formatNumbers($pm_ternity_leave) : 0,
+                    "mlInfo" => $recordLookup->getLeave($employee_details->EmpID, $tr_date, 'MATERNITY'), // Newly Added den
                     "mcl" =>  $employee_details->Sex == 'Female' ? $this->formatNumbers($magna_carta_leave) : 0,
+                    "mclInfo" => $recordLookup->getLeave($employee_details->EmpID, $tr_date, 'MAGNA CARTA'), // Newly Added den
                     "sus" => $this->formatNumbers($suspension),
                     "ob" => $this->formatNumbers($obt),
                     "obInfo" => [$filed_ob], // Newly Added Jp
@@ -1026,27 +1041,37 @@ class ComputationCtrl extends Controller
                     'modified' => $modified,
                 ];
 
-                TDTRBranch::updateOrCreate(
-                    [
-                        'uniqueid' => $rendered_logs['dtr_info']->uniqueid,
-                    ],
-                    $data,
-                );
+                if (!$isDateRangeRequest) {
+                    TDTRBranch::updateOrCreate(
+                        [
+                            'uniqueid' => $rendered_logs['dtr_info']->uniqueid,
+                        ],
+                        $data,
+                    );
+                }
 
                 array_push($final_array, $data);
             }
 
-            $finished_extraction = (object) [
-                'program_name' => 'PeopleHub Time Keeper',
-                'action_type' => 'Successful Extraction of Employee #' . $employee_id,
-                'UserID' => $UserID,
-                'employee' => $employee_id,
-            ];
+            if (!$isDateRangeRequest) {
+                $finished_extraction = (object) [
+                    'program_name' => 'PeopleHub Time Keeper',
+                    'action_type' => 'Successful Extraction of Employee #' . $employee_id,
+                    'UserID' => $UserID,
+                    'employee' => $employee_id,
+                ];
 
-            app(TransactionHistoryService::class)->record($finished_extraction);
+                app(TransactionHistoryService::class)->record($finished_extraction);
 
-            return response()->json(['rows' => $final_array, 'is_finalized' => 0]);
+                return response()->json(['rows' => $final_array, 'is_finalized' => 0]);
+            }
+
+            return (object) ['rows' => $final_array, 'is_finalized' => 0];
         } catch (Exception $e) {
+            if ($isDateRangeRequest) {
+                return (object) ['rows' => [], 'is_finalized' => 0];
+            }
+
             return $e;
         }
     }
@@ -1084,6 +1109,7 @@ class ComputationCtrl extends Controller
             'ob',
             'wfh',
             'sus',
+            'mcl',
             'timeid',
             'hol',
             'pmonth',
@@ -1114,6 +1140,7 @@ class ComputationCtrl extends Controller
                 'ob',
                 'wfh',
                 'sus',
+                'mcl',
                 'timeid',
                 'hol',
                 'pmonth',
@@ -1143,6 +1170,7 @@ class ComputationCtrl extends Controller
             'ob',
             'wfh',
             'sus',
+            'mcl',
             'timeid',
             'hol',
             'pmonth',
@@ -1173,6 +1201,7 @@ class ComputationCtrl extends Controller
                 'ob',
                 'wfh',
                 'sus',
+                'mcl',
                 'timeid',
                 'hol',
                 'pmonth',
@@ -1247,7 +1276,13 @@ class ComputationCtrl extends Controller
                     "bl" => $this->formatNumbers($value['bl']),
                     "blInfo" => $recordLookup->getLeave($value['empid'], $value['trdate'], 'BEREAVEMENT'), // Newly Added Jp
                     "pl" => $this->formatNumbers($value['pl']),
+                    "plInfo" => $recordLookup->getLeave($value['empid'], $value['trdate'], 'PATERNITY'), // Newly Added Jp
+                    "pml" => $this->formatNumbers($value['ml'] + $value['pl']),
+                    "pmlInfo" => $recordLookup->getLeave($value['empid'], $value['trdate'], 'ATERNITY'), // Newly Added Jp
                     "ml" => $this->formatNumbers($value['ml']),
+                    "mlInfo" => $recordLookup->getLeave($value['empid'], $value['trdate'], 'MATERNITY'), // Newly Added Jp
+                    "mcl" => $this->formatNumbers($value['mcl']),
+                    "mclInfo" => $recordLookup->getLeave($value['empid'], $value['trdate'], 'MAGNA CARTA'), // Newly Added Jp=
                     "sus" => $this->formatNumbers($value['sus']),
                     "ob" => $this->formatNumbers($value['ob']),
                     "obInfo" => [$filed_ob],

@@ -107,54 +107,60 @@
                             align='center' bgcolor='E3E3E3'>
                             <b>UT</b>
                         </th>
-                        <th width="14mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        <th width="13mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                             align='center' bgcolor='E3E3E3'>
                             <b>AWOP</b>
                         </th>
-                        <th width="14mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        <th width="13mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                             align='center' bgcolor='E3E3E3'>
                             <b>SUS</b>
                         </th>
-                        <th width="14mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        <th width="13mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                             align='center' bgcolor='E3E3E3'>
                             <b>OB</b>
                         </th>
-                        <th width="14mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        <th width="13mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                             align='center' bgcolor='E3E3E3'>
                             <b>OT</b>
                         </th>
-                        <th width="14mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        <th width="13mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                             align='center' bgcolor='E3E3E3'>
                             <b>CODE</b>
                         </th>
-                        <th width="14mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        <th width="13mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                             align='center' bgcolor='E3E3E3'>
                             <b>ND</b>
                         </th>
-                        <th width="14mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        <th width="13mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                             align='center' bgcolor='E3E3E3'>
                             <b>SL</b>
                         </th>
-                        <th width="14mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        <th width="13mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                             align='center' bgcolor='E3E3E3'>
                             <b>VL</b>
                         </th>
-                        <th width="14mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        <th width="13mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                             align='center' bgcolor='E3E3E3'>
                             <b>BL</b>
                         </th>
-                        <th width="14mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        <th width="13mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                             align='center' bgcolor='E3E3E3'>
                             <b>PML</b>
                         </th>
-                        <th width="14mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                        <th width="13mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            align='center' bgcolor='E3E3E3'>
+                            <b>MCL</b>
+                        </th>
+                        <th width="13mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                             align='center' bgcolor='E3E3E3'>
                             <b>EL</b>
                         </th>
-                        <th width="14mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+
+                        <th width="13mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                             align='center' bgcolor='E3E3E3'>
                             <b>WFH</b>
                         </th>
+
                         <th style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                             bgcolor='E3E3E3'>
                             <b>TID</b>
@@ -168,7 +174,7 @@
             <table class='page_footer' style='width: 100%; font-size:15px; '>
                 <tr style="border-top: solid 1px #A7A7A7;">
                     <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
-                    
+
                     echo date('j-F Y h:i a'); ?></b></td>
                     <td colspan="2" style='text-align: right; width: 50%; font-size:9px;'><strong
                             class="page-number"></strong>
@@ -202,40 +208,43 @@
                         <td width="14mm" align="center" style="padding-top:1mm; font-size:8px; ">
                             {{ (int) $row['ut'] }}
                         </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:8px; ">
+                        <td width="13mm" align="center" style="padding-top:1mm; font-size:8px; ">
                             {{ (int) $row['absent'] }}
                         </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:8px; ">
+                        <td width="13mm" align="center" style="padding-top:1mm; font-size:8px; ">
                             {{ (int) $row['sus'] }}
                         </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:8px; ">
+                        <td width="13mm" align="center" style="padding-top:1mm; font-size:8px; ">
                             {{ (int) $row['ob'] }}
                         </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:8px; ">
+                        <td width="13mm" align="center" style="padding-top:1mm; font-size:8px; ">
                             {{ (int) $row['ot'] }}
                         </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:8px; ">
+                        <td width="13mm" align="center" style="padding-top:1mm; font-size:8px; ">
                             {{ (int) $row['otcode'] }}
                         </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:8px; ">
+                        <td width="13mm" align="center" style="padding-top:1mm; font-size:8px; ">
                             {{ (int) $row['nd'] }}
                         </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:8px; ">
+                        <td width="13mm" align="center" style="padding-top:1mm; font-size:8px; ">
                             {{ (int) $row['sl'] }}
                         </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:8px; ">
+                        <td width="13mm" align="center" style="padding-top:1mm; font-size:8px; ">
                             {{ (int) $row['vl'] }}
                         </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:8px; ">
+                        <td width="13mm" align="center" style="padding-top:1mm; font-size:8px; ">
                             {{ (int) $row['bl'] }}
                         </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:8px; ">
+                        <td width="13mm" align="center" style="padding-top:1mm; font-size:8px; ">
                             {{ (int) $row['pl'] + (int) $row['ml'] }}
                         </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:8px; ">
+                        <td width="13mm" align="center" style="padding-top:1mm; font-size:8px; ">
+                            {{ (int) $row['mcl'] }}
+                        </td>
+                        <td width="13mm" align="center" style="padding-top:1mm; font-size:8px; ">
                             {{ (int) $row['el'] }}
                         </td>
-                        <td width="14mm" align="center" style="padding-top:1mm; font-size:8px; ">
+                        <td width="13mm" align="center" style="padding-top:1mm; font-size:8px; ">
                             {{ (int) $row['wfh'] }}
                         </td>
                         <td align="center" style="padding-top:1mm; font-size:8px; ">

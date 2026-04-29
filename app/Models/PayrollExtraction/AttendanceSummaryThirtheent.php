@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class AttendanceSummaryThirtheent extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+    protected $connection = 'sqlsrv';
 
     protected $table = 'tSummOfThirtheenthMonth';
     protected $primaryKey = 'EmpID';
@@ -29,6 +29,7 @@ protected $connection = 'sqlsrv';
         'paternity_leave',
         'maternity_leave',
         'bereavement_leave',
+        'magna_carta_leave',
         'updated_by',
     ];
 

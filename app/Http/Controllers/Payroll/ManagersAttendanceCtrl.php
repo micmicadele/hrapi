@@ -371,6 +371,7 @@ class ManagersAttendanceCtrl extends Controller
             'bl',
             'pl',
             'ml',
+            'mcl',
             'ob',
             'wfh',
             'sus',
@@ -401,6 +402,7 @@ class ManagersAttendanceCtrl extends Controller
                 'bl',
                 'pl',
                 'ml',
+                'mcl',
                 'ob',
                 'wfh',
                 'sus',
@@ -772,6 +774,7 @@ class ManagersAttendanceCtrl extends Controller
             'pl' => 0,
             'ml' => 0,
             'ob' => 0,
+            'mcl' => 0,
             'wfh' =>  0,
             "hol" => 0,
             "rd" => 0,
@@ -969,7 +972,7 @@ class ManagersAttendanceCtrl extends Controller
             if (
                 $value['sl'] > 0 || $value['vl'] > 0 || $value['hol'] > 0 ||
                 $value['wfh'] == 1 || $value['el'] > 0 ||
-                $value['ml'] > 0 || $value['pl'] > 0 || $value['bl'] > 0
+                $value['ml'] > 0 || $value['pl'] > 0 || $value['bl'] > 0 || $value['mcl'] > 0
             ) {
                 $lost_hours = 0;
             }
@@ -991,6 +994,7 @@ class ManagersAttendanceCtrl extends Controller
             $total_array['pl'] += (float)$value['pl'];
             $total_array['bl'] += (float)$value['bl'];
             $total_array['ob'] += (float)$value['ob'];
+            $total_array['mcl'] += (float)$value['mcl'];
             $total_array['wfh'] += (float)$value['wfh'];
             $total_array['hol'] += (float)$value['hol'];
             $total_array['rd'] += ($required_logs['no_of_logs'] === 0 ? 1 : 0);
@@ -1011,6 +1015,7 @@ class ManagersAttendanceCtrl extends Controller
                 'pl' => $this->formatNumbers((float)$value['pl']),
                 'bl' => $this->formatNumbers((float)$value['bl']),
                 'ob' => $this->formatNumbers((float)$value['ob']),
+                'mcl' => $this->formatNumbers((float)$value['mcl']),
                 'wfh' => $this->formatNumbers((float)$value['wfh']),
                 'timeid' => (float)$value['timeid'],
                 'hol' => (float)$value['hol'],

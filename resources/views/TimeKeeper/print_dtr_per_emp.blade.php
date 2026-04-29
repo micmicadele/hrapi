@@ -139,62 +139,69 @@
 
                             $wfh = trim($row?->wfh);
 
-                            if ($wfh > 0) {
+                            if ((float) $wfh > 0) {
                                 $particulars = $particulars . ' WFH';
                             }
 
                             $late = trim($row?->late);
-                            if ($late > 0) {
+                            if ((float) $late > 0) {
                                 $particulars = $particulars . ' Late:' . $late;
                             }
 
                             $ut = trim($row?->ut);
-                            if ($ut > 0) {
+                            if ((float) $ut > 0) {
                                 $particulars = $particulars . ' UT:' . $ut;
                             }
 
                             $ot = trim($row?->ot);
-                            if ($ot > 0) {
+                            if ((float) $ot > 0) {
                                 $particulars = $particulars . ' OT:' . $ot;
                             }
                             $vl = trim($row?->vl);
-                            if ($vl > 0) {
+                            if ((float) $vl > 0) {
                                 $particulars = $particulars . ' VL:' . $vl;
                             }
                             $sl = trim($row?->sl);
-                            if ($sl > 0) {
+                            if ((float) $sl > 0) {
                                 $particulars = $particulars . ' SL:' . $sl;
                             }
                             $el = trim($row?->el);
-                            if ($el > 0) {
+                            if ((float) $el > 0) {
                                 $particulars = $particulars . ' EL:' . $el;
                             }
+
+                            $mcl = trim($row?->mcl);
+                            if ((float) $mcl > 0) {
+                                $particulars = $particulars . ' MCL:' . $el;
+                            }
+
                             $abs = trim($row?->absent);
-                            if ($abs > 0) {
+                            if ((float) $abs > 0) {
                                 $particulars = $particulars . ' AWOP:' . $abs;
                             }
+
                             $sus = trim($row?->sus);
-                            if ($sus > 0) {
+                            if ((float) $sus > 0) {
                                 $particulars = $particulars . ' Suspended';
                             }
 
                             $ob = trim($row?->ob);
-                            if ($ob > 0) {
+                            if ((float) $ob > 0) {
                                 $particulars = $particulars . ' OB';
                             }
 
                             $rd = trim($row?->is_rest_day);
-                            if ($rd > 0) {
+                            if ((float) $rd > 0) {
                                 $particulars = $particulars . ' REST DAY';
                             }
 
                             $wsus = trim($row?->is_work_sus);
-                            if ($wsus > 0) {
+                            if ((float) $wsus > 0) {
                                 $particulars = $particulars . ' WORK SUSPENSION';
                             }
 
                             $early_dismiss = trim($row?->is_early_dismissal);
-                            if ($early_dismiss > 0) {
+                            if ((float) $early_dismiss > 0) {
                                 $particulars = $particulars . ' EARLY DISMISSAL';
                             }
 
@@ -212,31 +219,31 @@
                         @endphp
                         <tr style="border:1px solid #A7A7A7; font-weight:bolder; {{ $style }}">
 
-                            <td width="30mm" align="left"
+                            <td width="25mm" align="left"
                                 style="padding-top:1mm; padding-left:1mm; font-size:9px; border:1px solid #A7A7A7;">
                                 {{ date('m/d-D', strtotime($row->trdate)) }}
                             </td>
-                            <td width="30mm" align="center"
+                            <td width="25mm" align="center"
                                 style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7">
                                 {{ $row->in1 ? date('m/d - h:i A', strtotime($row->in1)) : '-- : --' }} <br />
                                 {{ $row->in1Loc }}
                             </td>
-                            <td width="30mm" align="center"
+                            <td width="25mm" align="center"
                                 style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
                                 {{ $row->out1 ? date('m/d - h:i A', strtotime($row->out1)) : '-- : --' }}<br />
                                 {{ $row->out1Loc }}
                             </td>
-                            <td width="30mm" align="center"
+                            <td width="25mm" align="center"
                                 style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
                                 {{ $row->in2 ? date('m/d - h:i A', strtotime($row->in2)) : '-- : --' }}<br />
                                 {{ $row->in2Loc }}
                             </td>
-                            <td width="30mm" align="center"
+                            <td width="25mm" align="center"
                                 style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
                                 {{ $row->out2 ? date('m/d - h:i A', strtotime($row->out2)) : '-- : --' }}<br />
                                 {{ $row->out2Loc }}
                             </td>
-                            <td width="50mm" align="left"
+                            <td width="75mm" align="left"
                                 style="padding-top:1mm; padding-left:2mm; font-size:9px; border:1px solid #A7A7A7 ">
                                 {{ $particulars }}
                             </td>
@@ -251,7 +258,8 @@
             <table class='page_footer' style='width: 100%; font-size:15px; '>
                 <tr style="border-top: solid 1px #A7A7A7;">
                     <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
-                    echo date('j-F Y h:i a'); ?> | PeopleHub |
+                    echo date('j-F Y h:i a'); ?> | PeopleHub
+                            |
                             DTR - Per Employee</b></td>
                     <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
                             data-total-pages={{ 1 }}></strong>

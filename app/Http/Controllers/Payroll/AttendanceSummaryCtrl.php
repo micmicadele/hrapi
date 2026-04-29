@@ -567,6 +567,7 @@ class AttendanceSummaryCtrl extends Controller
             'paternity_leave' => 0,
             'maternity_leave' => 0,
             'bereavement_leave' => 0,
+            'magna_carta_leave' => 0,
             'unrendered_SH' => 0,
             'rendered_SH' => 0,
             'unrendered_LH' => 0,

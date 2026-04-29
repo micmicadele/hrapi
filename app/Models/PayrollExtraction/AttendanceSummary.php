@@ -28,6 +28,7 @@ class AttendanceSummary extends Model
         'sick_leave',
         'bereavement_leave',
         'magna_carta_leave',
+        'paternity_leave',
         'unrendered_SH',
         'rendered_SH',
         'unrendered_LH',
@@ -39,7 +40,6 @@ class AttendanceSummary extends Model
         'division',
         'pay_freq',
         'ot_count',
-        'paternity_leave',
     ];
 
     public $timestamps = false;

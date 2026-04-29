@@ -36,6 +36,7 @@ class ManagerAttendanceSummary extends Model
         'hol',
         'rd',
         'awop',
+        'mcl',
     ];
 
     public $timestamps = false;

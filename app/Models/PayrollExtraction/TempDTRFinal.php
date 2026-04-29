@@ -47,7 +47,7 @@ class TempDTRFinal extends Model
         'wsus',
         'slw',
         'status',
-        'mcl'
+        'mcl',
     ];
 
     public $timestamps = false;

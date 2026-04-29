@@ -234,12 +234,15 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                                 align='center' bgcolor='E3E3E3'>
                                 <b>PML</b>
                             </th>
-
+                            <th width="5mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                                align='center' bgcolor='E3E3E3'>
+                                <b>MCL</b>
+                            </th>
                             <th width="5mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                                 align='center' bgcolor='E3E3E3'>
                                 <b>WFH</b>
                             </th>
-                            <th width="10mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            <th width="5mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                                 align='center' bgcolor='E3E3E3'>
                                 <b>TID</b>
                             </th>
@@ -273,6 +276,13 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                                 //SL
                                 $summ_of_data['SL']->minday += (float) $row['sl'];
                                 $summ_of_data['SL']->freq += (float) $row['sl'] >= 0.5 ? 1 : 0;
+                                //MCL
+                                $summ_of_data['MCL']->minday += (float) $row['mcl'];
+                                $summ_of_data['MCL']->freq += (float) $row['mcl'] >= 0.5 ? 1 : 0;
+                                //pml
+                                $summ_of_data['PML']->minday += (float) (float) $row['pl'] + (float) $row['ml'];
+                                $summ_of_data['PML']->freq +=
+                                    (float) (float) $row['pl'] + (float) $row['ml'] >= 0.5 ? 1 : 0;
                                 //OB
                                 $summ_of_data['OB']->minday += (float) $row['ob'];
                                 $summ_of_data['OB']->freq += (float) $row['ob'] >= 0.5 ? 1 : 0;
@@ -384,12 +394,15 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                                     style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
                                     {{ (float) $row['pl'] + (float) $row['ml'] >= 0.5 ? (float) $row['pl'] + (float) $row['ml'] : '-' }}
                                 </td>
-
+                                <td width="5mm" align="center"
+                                    style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
+                                    {{ (float) $row['mcl'] >= 0.5 ? (float) $row['mcl'] : '-' }}
+                                </td>
                                 <td width="5mm" align="center"
                                     style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
                                     {{ (float) $row['wfh'] >= 0.5 ? (float) $row['wfh'] : '-' }}
                                 </td>
-                                <td width="10mm" align="center"
+                                <td width="5mm" align="center"
                                     style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
                                     {{ (int) $row['timeid'] }}
                                 </td>
@@ -490,6 +503,26 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                                         </th>
                                         <th style="width: 20mm; text-align: left; padding: 1mm;">
                                             {{ $summ_of_data['SL']->freq }}
+                                        </th>
+                                    </tr>
+
+                                    <tr>
+                                        <th style="width: 55mm; text-align: left; padding: 1mm;">Sick Leave</th>
+                                        <th style="width: 25MM; text-align: left; padding: 1mm;">
+                                            {{ $summ_of_data['MCL']->minday }}
+                                        </th>
+                                        <th style="width: 20mm; text-align: left; padding: 1mm;">
+                                            {{ $summ_of_data['MCL']->freq }}
+                                        </th>
+                                    </tr>
+
+                                    <tr>
+                                        <th style="width: 55mm; text-align: left; padding: 1mm;">Sick Leave</th>
+                                        <th style="width: 25MM; text-align: left; padding: 1mm;">
+                                            {{ $summ_of_data['PML']->minday }}
+                                        </th>
+                                        <th style="width: 20mm; text-align: left; padding: 1mm;">
+                                            {{ $summ_of_data['PML']->freq }}
                                         </th>
                                     </tr>
 
