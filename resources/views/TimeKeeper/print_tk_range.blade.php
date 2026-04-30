@@ -517,7 +517,7 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                                         </th>
                                     </tr>
                                     <tr>
-                                        <th style="width: 55mm; text-align: left; padding: 1mm;">Sick Leave</th>
+                                        <th style="width: 55mm; text-align: left; padding: 1mm;">Magna Carta Leave</th>
                                         <th style="width: 25MM; text-align: left; padding: 1mm;">
                                             {{ $summ_of_data['MCL']->minday }}
                                         </th>
@@ -527,7 +527,8 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                                     </tr>
 
                                     <tr>
-                                        <th style="width: 55mm; text-align: left; padding: 1mm;">Sick Leave</th>
+                                        <th style="width: 55mm; text-align: left; padding: 1mm;">Paternity/Maternity
+                                            Leave</th>
                                         <th style="width: 25MM; text-align: left; padding: 1mm;">
                                             {{ $summ_of_data['PML']->minday }}
                                         </th>
