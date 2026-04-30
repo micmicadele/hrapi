@@ -88,6 +88,7 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                     'VL' => (object) ['minday' => 0, 'freq' => 0],
                     'EL' => (object) ['minday' => 0, 'freq' => 0],
                     'MCL' => (object) ['minday' => 0, 'freq' => 0],
+                    'PML' => (object) ['minday' => 0, 'freq' => 0],
                     'SL' => (object) ['minday' => 0, 'freq' => 0],
                     'OB' => (object) ['minday' => 0, 'freq' => 0],
                     'OT1' => (object) ['minday' => 0, 'freq' => 0],
