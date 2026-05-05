@@ -82,7 +82,7 @@ class SkeletalScheduleCtrl extends Controller
 
         $holidays = app(LibraryReferenceService::class)->getSkeletalScheduleHolidays($curr_emp_details->Division);
 
-        $employees = app(LibraryReferenceService::class)->getEmployeesOfBranch($curr_emp_details->Division);
+        $employees = app(LibraryReferenceService::class)->getEmployeesOfBranch($branch_details->BrLoc);
 
         return response()->json(['signatories' => $signatories, 'holidays' => $holidays, 'employees' => $employees, 'form_no' => $this->getMaxFormNo(), 'branch_details' => $branch_details]);
     }
