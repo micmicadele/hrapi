@@ -6,6 +6,7 @@ use App\Services\Common\EmployeeLookupService;
 use App\Services\Common\LibraryReferenceService;
 use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
+use App\Models\Libraries\BranchLibrary;
 use App\Models\Libraries\OTHist;
 use App\Models\Tasks\Skeletal\SkeletalApprover;
 use App\Models\Tasks\Skeletal\SkeletalSchedBody;
@@ -71,10 +72,11 @@ class SkeletalScheduleCtrl extends Controller
         return response()->json($schedules);
     }
 
-    public function formData($UserID)
+    public function formData($UserID, $BrCode)
     {
         $curr_emp_details = app(EmployeeLookupService::class)->getEmployeeDetails($UserID);
-        $branch_details = app(LibraryReferenceService::class)->getBranchByDivisionName($curr_emp_details->Division);
+
+        $branch_details = app(LibraryReferenceService::class)->getBranch($BrCode);
 
         $signatories = app(LibraryReferenceService::class)->getSkeletalScheduleSignatories($curr_emp_details->Department, $branch_details);
 
@@ -83,6 +85,28 @@ class SkeletalScheduleCtrl extends Controller
         $employees = app(LibraryReferenceService::class)->getEmployeesOfBranch($curr_emp_details->Division);
 
         return response()->json(['signatories' => $signatories, 'holidays' => $holidays, 'employees' => $employees, 'form_no' => $this->getMaxFormNo(), 'branch_details' => $branch_details]);
+    }
+
+    public function getBranchAccess($UserID)
+    {
+        $curr_emp_details = app(EmployeeLookupService::class)->getEmployeeDetails($UserID);
+
+        if (empty($curr_emp_details)) {
+            return response()->json([]);
+        }
+
+        $query = BranchLibrary::selectRaw("RTRIM(BrLoc) as label, BrCode as value");
+
+        $branchLocation = explode('-', $curr_emp_details?->Division ?? '');
+        $locationKeyword = $branchLocation[1] ?? $branchLocation[0] ?? '';
+
+        $query->where(function ($query) use ($locationKeyword) {
+            $query->where('BrLoc', 'like', '%' . $locationKeyword . '%');
+        });
+
+        $branches = $query->get();
+
+        return response()->json($branches);
     }
 
     public function getMaxFormNo()

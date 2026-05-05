@@ -79,7 +79,7 @@ class DivisionCtrl extends Controller
                 ->first();
 
             return response()->json($data);
-        } catch (\Illuminate\Database\QueryException $ex) {
+        } catch (QueryException $ex) {
             return response()->json(['message' => $ex->getMessage()], 400);
             // Note any method of class PDOException can be called on $ex.
         }

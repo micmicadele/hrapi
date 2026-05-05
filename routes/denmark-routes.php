@@ -780,9 +780,10 @@ Route::group(
 Route::group(
     ['prefix' => 'tasks/skeletal-schedule'],
     function () {
+        Route::get('/get-form-details/{UserID}/{BrCode}', [SkeletalScheduleCtrl::class, 'formData']);
         Route::get('/get-details/{year}/{UserID}', [SkeletalScheduleCtrl::class, 'index']);
-        Route::get('/get-form-details/{UserID}', [SkeletalScheduleCtrl::class, 'formData']);
         Route::get('/print-schedule/{headuid}', [SkeletalScheduleCtrl::class, 'print']);
+        Route::get('/branch-access/{UserID}', [SkeletalScheduleCtrl::class, 'getBranchAccess']);
         Route::post('/save-skeletal-details', [SkeletalScheduleCtrl::class, 'store']);
     }
 );
