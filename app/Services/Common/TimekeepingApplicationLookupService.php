@@ -121,14 +121,16 @@ class TimekeepingApplicationLookupService
             ->orderBy($orderColumn, $direction)
             ->distinct();
 
-        if ($renderedLogs) {
-            $maxRendered = $renderedLogs['min_and_max_logs']['max'];
-            $minRendered = $renderedLogs['min_and_max_logs']['min'];
+        if (!empty($renderedLogs)) {
+            $maxRenderedRaw = $renderedLogs['min_and_max_logs']['max'];
+            $maxRendered = $maxRenderedRaw instanceof DateTime
+                ? $maxRenderedRaw
+                : new DateTime(is_int($maxRenderedRaw) ? '@' . $maxRenderedRaw : $maxRenderedRaw);
             $nextDay = new DateTime($transactionDate);
 
             // 2026-03-04 vs 2026-03-03 case: 12am nagstart mag OT and included ang rendered logs yesterday.
             // && (clone $query)->where('tFrom', '=', $date->format('Y-m-d 00:00:00'))->exists()
-            if ($maxRendered > $date->format('Y-m-d')) {
+            if ($maxRendered->format('Y-m-d') > $date->format('Y-m-d')) {
                 return $query->whereBetween('trdate', [$date->format('Y-m-d'), $nextDay->modify('+1 day')->format('Y-m-d')])
                     ->get();
             }
