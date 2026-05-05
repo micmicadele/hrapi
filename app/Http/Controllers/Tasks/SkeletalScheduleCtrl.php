@@ -95,7 +95,8 @@ class SkeletalScheduleCtrl extends Controller
             return response()->json([]);
         }
 
-        $query = BranchLibrary::selectRaw("RTRIM(BrLoc) as label, BrCode as value");
+        $query = BranchLibrary::selectRaw("RTRIM(BrLoc) as label, BrCode as value")
+            ->whereNotIn('Company', ['CONSTRUCTION', 'GARDEN SPRINGS']);
 
         $branchLocation = explode('-', $curr_emp_details?->Division ?? '');
         $locationKeyword = $branchLocation[1] ?? $branchLocation[0] ?? '';
