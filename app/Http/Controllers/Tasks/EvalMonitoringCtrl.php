@@ -215,6 +215,45 @@ class EvalMonitoringCtrl extends Controller
             ->orderBy('uid', 'asc')
             ->get();
 
+        $professionalSkillRows = EvaluatorBody::query()
+            ->from('tEvaluatorbody as parent')
+            ->select([
+                'parent.uid as parent_uid',
+                'parent.headuid as parent_headuid',
+                'parent.head as parent_head',
+                'parent.code as parent_code',
+                DB::raw("RTRIM(ISNULL(parent.sub, '')) as parent_sub"),
+                DB::raw("RTRIM(ISNULL(parent.attribute, '')) as parent_attribute"),
+                'parent.punctual as parent_punctual',
+                'parent.accuracy as parent_accuracy',
+                'parent.ordinal as parent_ordinal',
+                'parent.evaluatorremarks as parent_evaluatorremarks',
+                'parent.na as parent_na',
+
+                'child.uid as child_uid',
+                'child.headuid as child_headuid',
+                'child.head as child_head',
+                'child.code as child_code',
+                DB::raw("RTRIM(ISNULL(child.sub, '')) as child_sub"),
+                DB::raw("RTRIM(ISNULL(child.attribute, '')) as child_attribute"),
+                'child.punctual as child_punctual',
+                'child.accuracy as child_accuracy',
+                'child.ordinal as child_ordinal',
+                'child.evaluatorremarks as child_evaluatorremarks',
+                'child.na as child_na',
+            ])
+            ->leftJoin('tEvaluatorbody as child', function ($join) {
+                $join->on('child.head', '=', 'parent.uid')
+                    ->where('child.code', '=', 0);
+            })
+            ->where('parent.headuid', '=', $head->HeadID)
+            ->where('parent.code', '=', 1)
+            ->orderBy('parent.ordinal', 'asc')
+            ->orderBy('parent.uid', 'asc')
+            ->orderBy('child.ordinal', 'asc')
+            ->orderBy('child.uid', 'asc')
+            ->get();
+
         $remarks = DB::table('tEvaluatorremarks')
             ->where('headuid', '=', $head->HeadID)
             ->first();
@@ -236,7 +275,7 @@ class EvalMonitoringCtrl extends Controller
                 'company' => $this->clean($head->Company),
             ],
             'logoPath' => $this->resolveLogoPath($head->Company, $head->BranchLogo),
-            'professionalSkills' => $this->buildProfessionalSkills($bodyRows),
+            'professionalSkills' => $this->buildProfessionalSkills($professionalSkillRows),
             'workAttributes' => $this->buildAttributeRows($bodyRows, 2),
             'personalAttributes' => $this->buildAttributeRows($bodyRows, 3),
             'evaluators' => $evaluators,
@@ -264,48 +303,49 @@ class EvalMonitoringCtrl extends Controller
 
     private function buildProfessionalSkills($rows): array
     {
-        $professionalRows = $rows
-            ->filter(fn($row) => (int) ($row->code ?? 0) === 1)
-            ->sortBy([
-                ['ordinal', 'asc'],
-                ['uid', 'asc'],
-            ])
-            ->values();
+        return $rows
+            ->groupBy(fn($row) => (int) ($row->parent_uid ?? 0))
+            ->map(function ($parentRows) {
+                $parent = $parentRows->first();
 
-        $parents = $professionalRows
-            ->filter(fn($row) => (int) ($row->head ?? 0) === 0)
-            ->values();
+                $parentItem = [
+                    'sub' => $this->clean($parent->parent_sub),
+                    'attribute' => $this->clean($parent->parent_attribute),
+                    'punctual' => (int) ($parent->parent_punctual ?? 0),
+                    'accuracy' => (int) ($parent->parent_accuracy ?? 0),
+                    'na' => (int) ($parent->parent_na ?? 0) === 1,
+                    'evaluatorremarks' => $this->clean($parent->parent_evaluatorremarks),
+                    'is_parent' => true,
+                ];
 
-        return $parents->map(function ($parent) use ($professionalRows) {
-            $children = $professionalRows
-                ->filter(
-                    fn($row) => (int) ($row->head ?? 0) === (int) $parent->uid
-                )
-                ->sortBy([
-                    ['ordinal', 'asc'],
-                    ['uid', 'asc'],
-                ])
-                ->values();
+                $children = collect();
 
-            $items = collect([$parent])
-                ->merge($children)
-                ->map(fn($row) => [
-                    'sub' => $this->clean($row->sub),
-                    'attribute' => $this->clean($row->attribute),
-                    'punctual' => (int) ($row->punctual ?? 0),
-                    'accuracy' => (int) ($row->accuracy ?? 0),
-                    'na' => (int) ($row->na ?? 0) === 1,
-                    'evaluatorremarks' => $this->clean($row->evaluatorremarks),
-                    'is_parent' => (int) ($row->head ?? 0) === 0,
-                ])
-                ->all();
+                foreach ($parentRows as $row) {
+                    if (empty($row->child_uid)) {
+                        continue;
+                    }
 
-            return [
-                'title' => $this->clean($parent->attribute),
-                'ordinal' => (int) ($parent->ordinal ?? 0),
-                'items' => $items,
-            ];
-        })->all();
+                    $children->push([
+                        'sub' => $this->clean($row->child_sub),
+                        'attribute' => $this->clean($row->child_attribute),
+                        'punctual' => (int) ($row->child_punctual ?? 0),
+                        'accuracy' => (int) ($row->child_accuracy ?? 0),
+                        'na' => (int) ($row->child_na ?? 0) === 1,
+                        'evaluatorremarks' => $this->clean($row->child_evaluatorremarks),
+                        'is_parent' => false,
+                    ]);
+                }
+
+                return [
+                    'title' => $this->clean($parent->parent_attribute),
+                    'ordinal' => (int) ($parent->parent_ordinal ?? 0),
+                    'parent' => $parentItem,
+                    'children' => $children,
+                    'items' => collect([$parentItem])->merge($children)->all(),
+                ];
+            })
+            ->values()
+            ->all();
     }
     private function buildAttributeRows($rows, int $code): array
     {
