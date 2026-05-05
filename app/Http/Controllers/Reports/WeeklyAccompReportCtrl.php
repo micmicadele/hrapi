@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers\Reports;
 
+use Barryvdh\DomPDF\Facade\Pdf;
+use DateInterval;
+use DatePeriod;
+use DateTime;
 use App\Services\Common\AttendanceCalendarService;
 use App\Services\Common\TimeScheduleService;
 use App\Http\Controllers\Controller;
@@ -11,10 +15,7 @@ use App\Models\Libraries\ApprovedLeave;
 use App\Models\Libraries\ApprovedOB;
 use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\Reports\WeeklyAccomplishmentReport;
-use Barryvdh\DomPDF\Facade\Pdf;
-use DateInterval;
-use DatePeriod;
-use DateTime;
+use App\Services\Common\TransactionHistoryService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -47,17 +48,30 @@ class WeeklyAccompReportCtrl extends Controller
             return response()->json(['message' => 'Accomplishment report for ' . date('F d, Y', strtotime($request->tr_date))  . ' has already been set.'], 400);
         }
 
+        $Employee_Details = EmployeeInformation::select(
+            'Division',
+            'Department',
+        )
+            ->where('EmpID', $request->EmpID)
+            ->first();
+
+        if (empty($Employee_Details)) {
+            return response()->json(['message' => 'Something went wrong, please double check and try again!'], 422);
+        }
+
+        $request['Division'] = trim($Employee_Details->Division);
+        $request['Department'] = trim($Employee_Details->Department);
+
+        $history_data = (object) [
+            'program_name' => 'PeopleHub Work Accomplishment Report Entry',
+            'action_type' => 'Entry of WAR',
+            'UserID' => $request->UserID,
+            'employee' => $request->EmpID,
+        ];
+
+        app(TransactionHistoryService::class)->record($history_data);
+
         try {
-
-            $Employee_Details = EmployeeInformation::select(
-                'Division',
-                'Department',
-            )
-                ->where('EmpID', $request->EmpID)
-                ->first();
-
-            $request['Division'] = trim($Employee_Details->Division);
-            $request['Department'] = trim($Employee_Details->Department);
 
             WeeklyAccomplishmentReport::updateOrCreate(
                 ['id' => $request->id],
@@ -81,7 +95,6 @@ class WeeklyAccompReportCtrl extends Controller
             ]);
         }
     }
-
     public function show($EmpID, $tr_date)
     {
         $war_data = WeeklyAccomplishmentReport::where('empid', $EmpID)
@@ -90,7 +103,6 @@ class WeeklyAccompReportCtrl extends Controller
 
         return response()->json($war_data);
     }
-
     public function checkIfDuplicate(string $tr_date, string $EmpID,  $id = 0)
     {
         $is_existing = WeeklyAccomplishmentReport::select(
@@ -108,21 +120,52 @@ class WeeklyAccompReportCtrl extends Controller
         return false;
     }
 
-    public function printReport($date_from, $date_to, $EmpID, $UserID)
+    public function printReport(Request $request)
     {
+        set_time_limit(0);
+
+        $validator = Validator::make(
+            $request->all(),
+            [
+                'date_from' => ['required'],
+                'date_to' => ['required'],
+                'Employee' => ['required'],
+                'UserID' => ['required']
+            ],
+            [
+                'Employee.required' => 'You are not authorized!',
+                'UserID.required' => 'You are not authorized!',
+                'date_from.required' => 'Please indicate date period!',
+                'date_to.required' => 'Please indicate date period!',
+            ]
+        );
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $history_data = (object) [
+            'program_name' => 'PeopleHub Work Accomplishment Report PER EMP',
+            'action_type' => 'Extract WAR of Emp #' . $request->Employee,
+            'UserID' => $request->UserID,
+            'employee' => $request->Employee,
+        ];
+
+        app(TransactionHistoryService::class)->record($history_data);
+
         $final_array = array();
 
         $Emp_info = EmployeeInformation::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), 'Department', 'Division', 'lbBranch.Company', 'Positn', 'LevelID', 'eRem')
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
-            ->where('EmpID', $EmpID)
+            ->where('EmpID', $request->Employee)
             ->first();
 
         if (empty($Emp_info)) {
             return response()->json(['message' => 'Employee does not exist, please try another.'], 400);
         }
 
-        $start_period = new DateTime($date_from);
-        $end_period = new DateTime($date_to);
+        $start_period = new DateTime($request->date_from);
+        $end_period = new DateTime($request->date_to);
 
         //loopable date range
         $days = new DatePeriod(
@@ -143,7 +186,7 @@ class WeeklyAccompReportCtrl extends Controller
 
             $data = WeeklyAccomplishmentReport::select('accomplishment')
                 ->whereDate('tr_date', $tr_date)
-                ->where('EmpID', $EmpID)
+                ->where('EmpID', $request->Employee)
                 ->orderBy('tr_date')
                 ->first();
 
@@ -151,13 +194,13 @@ class WeeklyAccompReportCtrl extends Controller
                 $row_data->accomplishment = $data->accomplishment;
             }
 
-            $this->checkEmployeeStatus($EmpID, $tr_date, $row_data);
+            $this->checkEmployeeStatus($request->Employee, $tr_date, $row_data);
 
             array_push($final_array, $row_data);
         }
 
-        $Emp_info->date_from = $date_from;
-        $Emp_info->date_to = $date_to;
+        $Emp_info->date_from = $request->date_from;
+        $Emp_info->date_to = $request->date_to;
 
         $pdf = Pdf::loadView(
             'Reports.WAR.print-indiv-war',
@@ -165,9 +208,8 @@ class WeeklyAccompReportCtrl extends Controller
         )
             ->setPaper('letter', 'landscape');
 
-        return $pdf->stream('Accomplishment_Report_Of_.' . $Emp_info->Wname . "_" . $date_from . "_" . $date_to . "_.pdf"); // ->download
+        return $pdf->stream('Accomplishment_Report_Of_.' . $Emp_info->Wname . "_" . $request->date_from . "_" . $request->date_to . "_.pdf"); // ->download
     }
-
     public function checkEmployeeStatus($EmpID, $tr_date, &$row_data)
     {
         $employeeContext = $this->getEmployeeScheduleContext($EmpID);
@@ -232,21 +274,20 @@ class WeeklyAccompReportCtrl extends Controller
         }
     }
 
-    public function getWorkSuspension($tr_date, $division)
+    private function getWorkSuspension($tr_date, $division)
     {
         $data = app(AttendanceCalendarService::class)->getWorkSuspension($tr_date, $division);
 
         return (array) ['details' => $data, 'is_suspended' => !empty($data)];
     }
 
-    public function getHoliday(string $tr_date, $division)
+    private function getHoliday(string $tr_date, $division)
     {
         $holiday = app(AttendanceCalendarService::class)->getHoliday($tr_date, $division);
 
         return (array) ['details' => $holiday, 'is_holiday' => !empty($holiday)];
     }
-
-    public function getRequiredLogs(string $tr_date, string $EmpID, $defaultTimeId = null)
+    private function getRequiredLogs(string $tr_date, string $EmpID, $defaultTimeId = null)
     {
         $dtr_info = TDTRBranch::select('timeid')
             ->whereDate('trdate', $tr_date)
@@ -293,14 +334,47 @@ class WeeklyAccompReportCtrl extends Controller
             ->first();
     }
 
-    public function printDepartmentReport($date_from, $date_to, $department, $division, $UserID)
+    public function printDepartmentReport(Request $request)
     {
+        set_time_limit(0);
+
+        $validator = Validator::make(
+            $request->all(),
+            [
+                'date_from' => ['required'],
+                'date_to' => ['required'],
+                'Department' => ['required'],
+                'Branches' => ['required'],
+                'UserID' => ['required']
+            ],
+            [
+                'Department.required' => 'Please indicate department!',
+                'Branches.required' => 'Please indicate division!',
+                'UserID.required' => 'You are not authorized!',
+                'date_from.required' => 'Please indicate date period!',
+                'date_to.required' => 'Please indicate date period!',
+            ]
+        );
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $history_data = (object) [
+            'program_name' => 'PeopleHub Work Accomplishment Report PER DEPT',
+            'action_type' => 'Extract WAR of DEPT: ' . $request->Department . ' - ' . $request->Branches,
+            'UserID' => $request->UserID,
+            'employee' => $request->EmpID,
+        ];
+
+        app(TransactionHistoryService::class)->record($history_data);
+
         $final_array = array();
 
         $Emp_info = EmployeeInformation::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), 'EmpID', 'Department', 'Division', 'lbBranch.Company', 'Positn', 'LevelID', 'eRem')
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
-            ->where('Division', $division)
-            ->where('Department', $department)
+            ->where('Division', $request->Branches)
+            ->where('Department', $request->Department)
             ->whereIn('LevelID', [3, 4])
             ->where('eRem', '=', 'Active')
             ->orderBy('Wname')
@@ -310,8 +384,8 @@ class WeeklyAccompReportCtrl extends Controller
             return response()->json(['message' => 'No employees for this department, please try another.'], 400);
         }
 
-        $start_period = new DateTime($date_from);
-        $end_period = new DateTime($date_to);
+        $start_period = new DateTime($request->date_from);
+        $end_period = new DateTime($request->date_to);
 
         //loopable date range
         $days = new DatePeriod(
@@ -322,8 +396,8 @@ class WeeklyAccompReportCtrl extends Controller
 
         foreach ($Emp_info as $ee_data) {
 
-            $ee_data->date_from = $date_from;
-            $ee_data->date_to = $date_to;
+            $ee_data->date_from = $request->date_from;
+            $ee_data->date_to = $request->date_to;
 
             $body = array();
 
@@ -357,8 +431,7 @@ class WeeklyAccompReportCtrl extends Controller
             array_push($final_array, $ee_data);
         }
 
-
         $pdf = Pdf::loadView('Reports.WAR.print-department-war', ['header' => $final_array])->setPaper('letter', 'landscape');
-        return $pdf->stream('Accomplishment_Report_Of_.' . $division . " | " . $department . "_" . $date_from . "_" . $date_to . "_.pdf"); // ->download
+        return $pdf->stream('Accomplishment_Report_Of_.' . $request->Branches . " | " . $request->Department . "_" . $request->date_from . "_" . $request->date_to . "_.pdf"); // ->download
     }
 }
