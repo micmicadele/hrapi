@@ -15,7 +15,6 @@ use App\Models\PayrollExtraction\AdjustmentRequest;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\SMAdjustment;
 use App\Models\PayrollExtraction\tEmployee;
-use App\Services\Common\EmployeeLookupService;
 use App\Services\Common\TransactionHistoryService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -64,6 +63,7 @@ class LeaveLedgerCtrl extends Controller
             DB::raw("SUM(COALESCE($table.slused, 0)) as Used_SL"),
             DB::raw("SUM(COALESCE($table.vlbalance, 0)) as Remaining_VL"),
             DB::raw("SUM(COALESCE($table.slbalance, 0)) as Remaining_SL"),
+            DB::raw("RTRIM($table.remarks) as remarks")
         )
             ->leftJoin($table, function ($join) use ($table, $request) {
                 $join->on($table . '.empid', '=', 'tEmployee.EmpID')
@@ -74,7 +74,7 @@ class LeaveLedgerCtrl extends Controller
             $query->where('tEmployee.Division', '=', $request->division);
         }
 
-        $data = $query->groupBy('tEmployee.EmpID', 'tEmployee.wname', 'tEmployee.division', 'tEmployee.department', 'tEmployee.PayFreq')
+        $data = $query->groupBy('tEmployee.EmpID', 'tEmployee.wname', 'tEmployee.division', 'tEmployee.department', 'tEmployee.PayFreq', $table . '.remarks')
             ->orderBy('tEmployee.wname', 'asc')
             ->get();
 
