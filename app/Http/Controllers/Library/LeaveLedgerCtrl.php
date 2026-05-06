@@ -74,7 +74,8 @@ class LeaveLedgerCtrl extends Controller
             $query->where('tEmployee.Division', '=', $request->division);
         }
 
-        $data = $query->groupBy('tEmployee.EmpID', 'tEmployee.wname', 'tEmployee.division', 'tEmployee.department', 'tEmployee.PayFreq', $table . '.remarks')
+        $data = $query->where('tEmployee.EmpID', '<', 4000)
+            ->groupBy('tEmployee.EmpID', 'tEmployee.wname', 'tEmployee.division', 'tEmployee.department', 'tEmployee.PayFreq', $table . '.remarks')
             ->orderBy('tEmployee.wname', 'asc')
             ->get();
 
