@@ -252,6 +252,30 @@
             line-height: 1.2;
         }
 
+        .professional-skills-table th {
+            padding: 3px 3px;
+        }
+
+        .professional-skills-table td {
+            padding: 2px 3px;
+        }
+
+        .professional-skills-table .score-cell {
+            padding-right: 1px;
+            padding-left: 1px;
+            line-height: 1;
+            vertical-align: middle;
+        }
+
+        .professional-skills-table .skill-text {
+            padding-left: 4px;
+        }
+
+        .professional-skills-table .skill-indent {
+            display: inline-block;
+            width: 12px;
+        }
+
         .w-no {
             width: 8%;
         }
@@ -496,18 +520,26 @@
             </thead>
             <tbody>
                 @forelse ($professionalSkills as $section)
-                @foreach ($section['items'] as $item)
+                @php
+                $parent = $section['parent'];
+                $children = $section['children'];
+                $professionalColspan = 12;
+                @endphp
+
+                @if($children->count() > 0)
+                <tr class="professional-section-row">
+                    <td colspan="{{ $professionalColspan }}" class="professional-section-title">
+                        {{ $section['ordinal'] ?? '' }}. {{ $parent['attribute'] }}
+                    </td>
+                </tr>
+
+                @foreach ($children as $item)
                 <tr class="professional-item-row">
                     <td class="center score-cell">
-                        {{ $loop->first ? ($section['ordinal'] ?? '') : '' }}
+                        {{ $loop->iteration }}
                     </td>
 
-                    <td class="skill-text">
-                        @if(!$item['is_parent'])
-                        <span style="display: inline-block; width: 12px;"></span>
-                        @endif
-                        {{ $item['attribute'] }}
-                    </td>
+                    <td class="skill-text"><span class="skill-indent"></span>{{ $item['attribute'] }}</td>
 
                     <td class="center score-cell">{!! $mark($item['punctual'] == 1) !!}</td>
                     <td class="center score-cell">{!! $mark($item['punctual'] == 2) !!}</td>
@@ -523,6 +555,28 @@
                     <td class="text-block remarks-cell">{{ $item['evaluatorremarks'] ?? '' }}</td>
                 </tr>
                 @endforeach
+                @else
+                <tr class="professional-item-row">
+                    <td class="center score-cell">
+                        {{ $section['ordinal'] ?? '' }}
+                    </td>
+
+                    <td class="skill-text">{{ $parent['attribute'] }}</td>
+
+                    <td class="center score-cell">{!! $mark($parent['punctual'] == 1) !!}</td>
+                    <td class="center score-cell">{!! $mark($parent['punctual'] == 2) !!}</td>
+                    <td class="center score-cell">{!! $mark($parent['punctual'] == 3) !!}</td>
+                    <td class="center score-cell">{!! $mark($parent['punctual'] == 4) !!}</td>
+
+                    <td class="center score-cell">{!! $mark($parent['accuracy'] == 1) !!}</td>
+                    <td class="center score-cell">{!! $mark($parent['accuracy'] == 2) !!}</td>
+                    <td class="center score-cell">{!! $mark($parent['accuracy'] == 3) !!}</td>
+                    <td class="center score-cell">{!! $mark($parent['accuracy'] == 4) !!}</td>
+
+                    <td class="center score-cell">{!! $mark($parent['na']) !!}</td>
+                    <td class="text-block remarks-cell">{{ $parent['evaluatorremarks'] ?? '' }}</td>
+                </tr>
+                @endif
                 @empty
                 <tr>
                     <td colspan="12" class="center empty-row">No professional skills found.</td>

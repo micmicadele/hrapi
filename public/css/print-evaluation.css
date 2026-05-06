@@ -193,7 +193,14 @@ footer {
     vertical-align: middle;
 }
 
-.score-cell,
+.score-cell {
+    font-family: DejaVu Sans, sans-serif;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+    line-height: 1;
+}
+
 .checkbox-box {
     font-family: DejaVu Sans, sans-serif;
     font-size: 12px;
@@ -241,6 +248,30 @@ footer {
 .professional-skills-table .skill-text,
 .professional-skills-table .remarks-cell {
     line-height: 1.2;
+}
+
+.professional-skills-table th {
+    padding: 3px 3px;
+}
+
+.professional-skills-table td {
+    padding: 2px 3px;
+}
+
+.professional-skills-table .score-cell {
+    padding-right: 1px;
+    padding-left: 1px;
+    line-height: 1;
+    vertical-align: middle;
+}
+
+.professional-skills-table .skill-text {
+    padding-left: 4px;
+}
+
+.professional-skills-table .skill-indent {
+    display: inline-block;
+    width: 12px;
 }
 
 .w-no {
