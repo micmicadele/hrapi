@@ -752,10 +752,21 @@ Route::group(
 Route::group(
     ['prefix' => 'tasks/evaluation-monitoring'],
     function () {
+        Route::get('/employee-history/{empid}', [EvalMonitoringCtrl::class, 'getEvaluationHistory']);
         Route::get('/{year}', [EvalMonitoringCtrl::class, 'index']);
         Route::post('/delete-evaluation', [EvalMonitoringCtrl::class, 'deleteEvaluation']);
         Route::get('/print-evaluation-form/{head_id}', [EvalMonitoringCtrl::class, 'printEvaluationForm']);
         Route::get('/print-job-description/{position_id}', [PositionCtrl::class, 'printJobDescription']);
+    }
+);
+
+// evaluation recopy
+Route::group(
+    ['prefix' => 'evaluation'],
+    function () {
+        Route::get('/employees', [EvalMonitoringCtrl::class, 'getRecopyEmployees']);
+        Route::post('/create-single', [EvalMonitoringCtrl::class, 'createSingle']);
+        Route::post('/recopy-single', [EvalMonitoringCtrl::class, 'recopySingle']);
     }
 );
 

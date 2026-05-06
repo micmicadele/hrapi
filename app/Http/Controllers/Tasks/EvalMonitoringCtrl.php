@@ -7,6 +7,7 @@ use App\Models\Employee\EvaluatorBody;
 use App\Models\Employee\EvaluatorHead;
 use App\Models\Employee\EmployeeInformation;
 use App\Services\Common\EmployeeLookupService;
+use App\Services\Tasks\EvaluatorCopyService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -97,6 +98,266 @@ class EvalMonitoringCtrl extends Controller
         });
 
         return response()->json($data);
+    }
+
+    public function getEvaluationHistory($empid)
+    {
+        $evaluations = EvaluatorHead::query()
+            ->from('tEvaluatorhead as eh')
+            ->select([
+                'eh.HeadID',
+                'eh.EmpID',
+                DB::raw("RTRIM(eh.Position) as Position"),
+                DB::raw("RTRIM(eh.Type) as Type"),
+                'eh.Startperiod',
+                'eh.Endperiod',
+                'eh.Firstevaluate',
+                'eh.Secondevaluate',
+                'eh.Thirdevaluate',
+                'eh.Posted',
+                'eh.postdate',
+                'eh.forwardto',
+                DB::raw("RTRIM(ISNULL(te.Wname, '')) as Wname"),
+                DB::raw("RTRIM(ISNULL(te.Positn, eh.Position)) as CurrentPosition"),
+                DB::raw("RTRIM(ISNULL(te.Department, '')) as Department"),
+                DB::raw("RTRIM(ISNULL(te.Division, '')) as Branch"),
+                DB::raw("RTRIM(ISNULL(firstEvaluator.Wname, '')) as FirstEvaluator"),
+                DB::raw("RTRIM(ISNULL(secondEvaluator.Wname, '')) as SecondEvaluator"),
+                DB::raw("RTRIM(ISNULL(thirdEvaluator.Wname, '')) as ThirdEvaluator"),
+                DB::raw("RTRIM(ISNULL(forwardEvaluator.Wname, '')) as Evaluator"),
+                DB::raw("
+                    CASE
+                        WHEN ISNULL(te.erem, '') = 'Inactive' AND ISNULL(eh.ApprLevel, 0) <> 3 THEN 'CANCELLED'
+                        WHEN eh.Final = 1 THEN 'DONE'
+                        ELSE 'PENDING'
+                    END AS Status
+                "),
+            ])
+            ->leftJoin('tEmployee as te', 'te.EmpID', '=', 'eh.EmpID')
+            ->leftJoin('tEmployee as firstEvaluator', 'firstEvaluator.EmpID', '=', 'eh.Firstevaluate')
+            ->leftJoin('tEmployee as secondEvaluator', 'secondEvaluator.EmpID', '=', 'eh.Secondevaluate')
+            ->leftJoin('tEmployee as thirdEvaluator', 'thirdEvaluator.EmpID', '=', 'eh.Thirdevaluate')
+            ->leftJoin('tEmployee as forwardEvaluator', 'forwardEvaluator.EmpID', '=', 'eh.forwardto')
+            ->where('eh.EmpID', $empid)
+            ->orderByDesc('eh.postdate')
+            ->orderByDesc('eh.Startperiod')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $evaluations,
+        ]);
+    }
+
+    public function recopySingle(Request $request, EvaluatorCopyService $copyService)
+    {
+        $validated = $request->validate([
+            'empid' => ['required', 'integer'],
+            'prevtype' => ['required', 'string'],
+            'prevto' => ['required', 'string'],
+            'prevfrom' => ['required', 'string'],
+            'etype' => ['required', 'string'],
+            'to' => ['required', 'string'],
+            'from' => ['required', 'string'],
+            'post' => ['required', 'date'],
+            'effectivity' => ['required', 'date'],
+            'first' => ['required', 'integer'],
+            'second' => ['required', 'integer'],
+            'third' => ['required', 'integer'],
+        ]);
+
+        try {
+            $copyService->copySingle($validated);
+
+            return response()->json(['success' => true]);
+        } catch (\Throwable $error) {
+            return response()->json([
+                'success' => false,
+                'message' => $error->getMessage(),
+            ], 422);
+        }
+    }
+
+    public function createSingle(Request $request, EvaluatorCopyService $copyService)
+    {
+        $validated = $request->validate([
+            'empid' => ['required', 'integer'],
+            'etype' => ['required', 'string'],
+            'to' => ['required', 'string'],
+            'from' => ['required', 'string'],
+            'post' => ['required', 'date'],
+            'effectivity' => ['required', 'date'],
+            'first' => ['required', 'integer'],
+            'second' => ['required', 'integer'],
+            'third' => ['required', 'integer'],
+        ]);
+
+        try {
+            $copyService->createSingle($validated);
+
+            return response()->json(['success' => true]);
+        } catch (\Throwable $error) {
+            return response()->json([
+                'success' => false,
+                'message' => $error->getMessage(),
+            ], 422);
+        }
+    }
+
+    public function getRecopyEmployees(Request $request)
+    {
+        $validated = $request->validate([
+            'branch' => ['required', 'string'],
+            'department' => ['required', 'string'],
+            'prevtype' => ['nullable', 'string'],
+            'prevto' => ['nullable', 'string'],
+            'prevfrom' => ['nullable', 'string'],
+        ]);
+
+        $branch = trim($validated['branch']);
+        $department = trim($validated['department']);
+        $hasSourceFilters = !empty($validated['prevtype']) && !empty($validated['prevto']) && !empty($validated['prevfrom']);
+        $startPeriod = $hasSourceFilters ? trim($validated['prevfrom']) : null;
+        $endPeriod = $hasSourceFilters ? trim($validated['prevto']) : null;
+        $evaluationType = $hasSourceFilters ? trim($validated['prevtype']) : null;
+
+        $employees = EmployeeInformation::query()
+            ->from('tEmployee as e')
+            ->select([
+                'e.EmpID',
+                DB::raw("RTRIM(e.Wname) as Wname"),
+                DB::raw("RTRIM(e.Positn) as Position"),
+                DB::raw("RTRIM(e.Division) as Branch"),
+                DB::raw("RTRIM(e.Department) as Department"),
+                DB::raw("CAST(NULL AS varchar(50)) as SourceEvaluationType"),
+                DB::raw("CAST(NULL AS varchar(20)) as SourceStartPeriod"),
+                DB::raw("CAST(NULL AS varchar(20)) as SourceEndPeriod"),
+            ])
+            ->whereRaw('LTRIM(RTRIM(e.Division)) = ?', [$branch])
+            ->whereRaw('LTRIM(RTRIM(e.Department)) = ?', [$department])
+            ->whereRaw("LOWER(LTRIM(RTRIM(ISNULL(e.erem, '')))) = 'active'")
+            ->whereExists(function ($query) use ($hasSourceFilters, $evaluationType, $startPeriod, $endPeriod) {
+                $query->select(DB::raw(1))
+                    ->from('tEvaluatorhead as eh')
+                    ->whereColumn('eh.EmpID', 'e.EmpID');
+
+                if ($hasSourceFilters) {
+                    $query
+                        ->whereRaw(
+                            "LOWER(REPLACE(LTRIM(RTRIM(eh.Type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))",
+                            [$evaluationType]
+                        )
+                        ->where(function ($periodQuery) use ($startPeriod, $endPeriod) {
+                            $periodQuery
+                                ->where(function ($query) use ($startPeriod, $endPeriod) {
+                                    $query
+                                        ->whereRaw('RTRIM(eh.StartPeriod) = ?', [$startPeriod])
+                                        ->whereRaw('RTRIM(eh.EndPeriod) = ?', [$endPeriod]);
+                                })
+                                ->orWhere(function ($query) use ($startPeriod, $endPeriod) {
+                                    $query
+                                        ->whereRaw('RTRIM(eh.StartPeriod) = ?', [$endPeriod])
+                                        ->whereRaw('RTRIM(eh.EndPeriod) = ?', [$startPeriod]);
+                                });
+                        });
+                }
+            });
+
+        $employees = $employees
+            ->groupBy([
+                'e.EmpID',
+                'e.Wname',
+                'e.Positn',
+                'e.Division',
+                'e.Department',
+            ])
+            ->orderByRaw('RTRIM(e.Wname) ASC')
+            ->get();
+
+        $diagnostics = [
+            'active_employee_count_for_branch_department' => EmployeeInformation::query()
+                ->from('tEmployee as e')
+                ->whereRaw('LTRIM(RTRIM(e.Division)) = ?', [$branch])
+                ->whereRaw('LTRIM(RTRIM(e.Department)) = ?', [$department])
+                ->whereRaw("LOWER(LTRIM(RTRIM(ISNULL(e.erem, '')))) = 'active'")
+                ->count(),
+            'source_evaluation_count' => $hasSourceFilters
+                ? EvaluatorHead::query()
+                    ->from('tEvaluatorhead as eh')
+                    ->whereRaw(
+                        "LOWER(REPLACE(LTRIM(RTRIM(eh.Type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))",
+                        [$evaluationType]
+                    )
+                    ->where(function ($periodQuery) use ($startPeriod, $endPeriod) {
+                        $periodQuery
+                            ->where(function ($query) use ($startPeriod, $endPeriod) {
+                                $query
+                                    ->whereRaw('RTRIM(eh.StartPeriod) = ?', [$startPeriod])
+                                    ->whereRaw('RTRIM(eh.EndPeriod) = ?', [$endPeriod]);
+                            })
+                            ->orWhere(function ($query) use ($startPeriod, $endPeriod) {
+                                $query
+                                    ->whereRaw('RTRIM(eh.StartPeriod) = ?', [$endPeriod])
+                                    ->whereRaw('RTRIM(eh.EndPeriod) = ?', [$startPeriod]);
+                            });
+                    })
+                    ->count()
+                : null,
+            'employees_with_evaluator_head_count' => EmployeeInformation::query()
+                ->from('tEmployee as e')
+                ->whereRaw('LTRIM(RTRIM(e.Division)) = ?', [$branch])
+                ->whereRaw('LTRIM(RTRIM(e.Department)) = ?', [$department])
+                ->whereRaw("LOWER(LTRIM(RTRIM(ISNULL(e.erem, '')))) = 'active'")
+                ->whereExists(function ($query) {
+                    $query->select(DB::raw(1))
+                        ->from('tEvaluatorhead as eh')
+                        ->whereColumn('eh.EmpID', 'e.EmpID');
+                })
+                ->count(),
+            'employees_with_selected_source_evaluation_count' => $hasSourceFilters
+                ? EmployeeInformation::query()
+                    ->from('tEmployee as e')
+                    ->whereRaw('LTRIM(RTRIM(e.Division)) = ?', [$branch])
+                    ->whereRaw('LTRIM(RTRIM(e.Department)) = ?', [$department])
+                    ->whereRaw("LOWER(LTRIM(RTRIM(ISNULL(e.erem, '')))) = 'active'")
+                    ->whereExists(function ($query) use ($evaluationType, $startPeriod, $endPeriod) {
+                        $query->select(DB::raw(1))
+                            ->from('tEvaluatorhead as eh')
+                            ->whereColumn('eh.EmpID', 'e.EmpID')
+                            ->whereRaw(
+                                "LOWER(REPLACE(LTRIM(RTRIM(eh.Type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))",
+                                [$evaluationType]
+                            )
+                            ->where(function ($periodQuery) use ($startPeriod, $endPeriod) {
+                                $periodQuery
+                                    ->where(function ($query) use ($startPeriod, $endPeriod) {
+                                        $query
+                                            ->whereRaw('RTRIM(eh.StartPeriod) = ?', [$startPeriod])
+                                            ->whereRaw('RTRIM(eh.EndPeriod) = ?', [$endPeriod]);
+                                    })
+                                    ->orWhere(function ($query) use ($startPeriod, $endPeriod) {
+                                        $query
+                                            ->whereRaw('RTRIM(eh.StartPeriod) = ?', [$endPeriod])
+                                            ->whereRaw('RTRIM(eh.EndPeriod) = ?', [$startPeriod]);
+                                    });
+                            });
+                    })
+                    ->count()
+                : null,
+            'matched_employee_count' => $employees->count(),
+        ];
+
+        return response()->json([
+            'data' => $employees,
+            'filters' => [
+                'branch' => $branch,
+                'department' => $department,
+                'prevtype' => $validated['prevtype'] ?? null,
+                'prevto' => $validated['prevto'] ?? null,
+                'prevfrom' => $validated['prevfrom'] ?? null,
+            ],
+            'diagnostics' => $diagnostics,
+        ]);
     }
 
     protected $rules = [
