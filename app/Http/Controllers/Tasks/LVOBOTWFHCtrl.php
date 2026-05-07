@@ -111,7 +111,6 @@ class LVOBOTWFHCtrl extends Controller
 
     public function delete(Request $request)
     {
-
         $history_data = (object) [
             'program_name' => 'PeopleHub LVOBOTWFH Monitoring',
             'action_type' => 'Removal of Record ' . $request->RecordNo . ' - ' . $request->type,
@@ -1246,7 +1245,7 @@ class LVOBOTWFHCtrl extends Controller
                 'WFH' => WFHApplications::class,
                 'LTCONSIDERATION' => LateArrivalConsiderationHist::class,
             ],
-            'approval' => (array)    [
+            'approval' => (array) [
                 'LV' => LeaveApproval::class,
                 'OBT' => OBApproval::class,
                 'OT' => OTApproval::class,
@@ -1319,5 +1318,13 @@ class LVOBOTWFHCtrl extends Controller
         } catch (QueryException $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
+    }
+
+    private function checkDocuments()
+    {
+        //Paternity 7 days
+        //Maternity 105 days
+        //Magna Carta 90 days
+
     }
 }

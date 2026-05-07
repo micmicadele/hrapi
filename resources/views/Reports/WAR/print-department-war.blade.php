@@ -103,6 +103,26 @@
             ];
             // initialize
             date_default_timezone_set('Asia/Hong_Kong');
+
+            function formatDescriptionForBlade($description)
+            {
+                $replacements = [
+                    'â€•' => "'",
+                    'â€“' => '-',
+                    'â€œ' => "'",
+                    'â€™' => "'",
+                    "\r\n" => '<br/>',
+                    "\n" => '<br/>',
+                    "\r" => '<br/>',
+                ];
+
+                // Replace peso symbol with P
+                $description = str_replace('₱', 'P', $description);
+                // make font-size consistent
+                $description = preg_replace('/font-size:\s*[\d.]+/', 'font-size: 13', $description);
+
+                return str_replace(array_keys($replacements), array_values($replacements), trim($description));
+            }
         @endphp
 
         <div class="footer">
@@ -230,7 +250,9 @@
                                 style="padding:5px; text-align:justify; font-size:11px; font-weight:bold;">
                                 :</td>
                             <td width='75%' height='15' style="padding:5px; text-align:justify; font-size:11px;">
-                                {{ $details->accomplishment != '' ? $details->accomplishment : 'NO REPORT' }}
+
+                                {!! $details->accomplishment != '' ? formatDescriptionForBlade($details->accomplishment) : 'NO REPORT' !!}
+
                             </td>
                         </tr>
                     @endforeach
