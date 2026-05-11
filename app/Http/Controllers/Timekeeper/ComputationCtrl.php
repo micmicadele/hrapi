@@ -257,7 +257,7 @@ class ComputationCtrl extends Controller
         $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
 
         if (!empty($is_finalized) && count($is_finalized->getData()?->rows) > 0) {
-            return $isDateRangeRequest ? $is_finalized : response()->json($is_finalized);
+            return $isDateRangeRequest ? $is_finalized : response()->json($is_finalized->getData());
         }
 
         //continue
