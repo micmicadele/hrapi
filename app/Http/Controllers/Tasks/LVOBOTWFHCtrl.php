@@ -1008,7 +1008,7 @@ class LVOBOTWFHCtrl extends Controller
 
             $application = $histModel::create($request->all() + [
                 'DateFiled' => $dateFiled,
-                'forwardto' => $approver->Supervisor, // Assuming the user is the first approver
+                'forwardto' => $approver->Supervisor,
             ]);
 
             //if OBT or OBL add ForLunch Column
@@ -1018,7 +1018,7 @@ class LVOBOTWFHCtrl extends Controller
                 'DateForwarded' => date('Y-m-d'),
                 'cStatus' => 'PENDING', // Default status
                 'ApprLevel' => 1, // First level approver
-                'ApproverID' => $approver->Supervisor, // Assuming the user is the first approver
+                'ApproverID' => $approver->Supervisor,
             ];
 
             if (in_array($request->type, ['OBT', 'OBL'])) {
