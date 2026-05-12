@@ -41,9 +41,6 @@ class DailyLogsRecordCtrl extends Controller
         $head->end_period = $date_periods->end_period;
 
         $data = $this->processDTR($EmpID, $date_periods);
-        if ($data instanceof Response) {
-            return $data;
-        }
 
         $pdf = Pdf::loadView('TimeKeeper.print_dtr_per_emp', ['head' => $head, 'data' => $data])->setPaper('legal', 'portrait');
         return $pdf->stream('daily-time-record-per-emp-.' . $EmpID . ".pdf"); // ->download
@@ -89,9 +86,7 @@ class DailyLogsRecordCtrl extends Controller
             $head->end_period = $date_periods->end_period;
 
             $data = $this->processDTR($emp->EmpID, $date_periods);
-            if ($data instanceof Response) {
-                return $data;
-            }
+
 
             array_push($main_array, ['head' => $head, 'data' => $data]);
         }
