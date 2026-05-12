@@ -8,10 +8,11 @@ use Illuminate\Database\Eloquent\Model;
 class TimeSchedLibrary extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+    protected $connection = 'sqlsrv';
 
     protected $table = 'lbTimeSched';
     protected $primaryKey = 'timeid';
+    public $incrementing = false;
     protected $fillable = [
         'timeid',
         'descript',
