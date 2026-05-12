@@ -255,7 +255,6 @@ class LVOBOTWFHCtrl extends Controller
             app(TransactionHistoryService::class)->record($history_data);
 
             DB::connection('sqlsrv')->commit();
-
             return response()->json(['message' => 'Filed application has been removed.'], 200);
         } catch (QueryException $e) {
             DB::connection('sqlsrv')->rollBack();
