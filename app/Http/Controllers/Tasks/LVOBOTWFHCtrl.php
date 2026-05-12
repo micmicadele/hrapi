@@ -913,33 +913,33 @@ class LVOBOTWFHCtrl extends Controller
 
         if ($request->type === 'CRD') {
             //check if date 1 is officialy rd $employee->TimeID
-            $check_rendered_log = TDTRBranch::select('timeid')
-                ->where('empid', '=', $employee->EmpID)
-                ->where('trdate', '=', date('Y-m-d', strtotime($request->Date1)))
-                ->first();
+            // $check_rendered_log = TDTRBranch::select('timeid')
+            //     ->where('empid', '=', $employee->EmpID)
+            //     ->where('trdate', '=', date('Y-m-d', strtotime($request->Date1)))
+            //     ->first();
 
-            $work_suspension = app(AttendanceCalendarService::class)->getWorkSuspension($request->Date1, $employee->Division);
+            // $work_suspension = app(AttendanceCalendarService::class)->getWorkSuspension($request->Date1, $employee->Division);
 
-            $getRequiredLogs = $attendanceContext->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0], $work_suspension);
+            // $getRequiredLogs = $attendanceContext->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0], $work_suspension);
 
-            if ($getRequiredLogs['is_required']) {
+            // if ($getRequiredLogs['is_required']) {
 
-                //check if holiday
-                $is_holiday = Holiday::whereDate('CalDate', date('Y-m-d', strtotime($request->Date1)))
-                    ->get();
+            //     //check if holiday
+            //     $is_holiday = Holiday::whereDate('CalDate', date('Y-m-d', strtotime($request->Date1)))
+            //         ->get();
 
-                $hol = 0;
+            //     $hol = 0;
 
-                foreach ($is_holiday as $data) {
-                    if (trim($data->Branch) == trim($employee->Division) || $data->Branch == null) {
-                        $hol += 1;
-                    }
-                }
+            //     foreach ($is_holiday as $data) {
+            //         if (trim($data->Branch) == trim($employee->Division) || $data->Branch == null) {
+            //             $hol += 1;
+            //         }
+            //     }
 
-                if ($hol == 0) {
-                    return response()->json(['message' => 'Selected scheduled rest day is not valid, this date is registered as regular working day, please check and try again'], 400);
-                }
-            }
+            //     if ($hol == 0) {
+            //         return response()->json(['message' => 'Selected scheduled rest day is not valid, this date is registered as regular working day, please check and try again'], 400);
+            //     }
+            // }
 
             //check if leave
             $has_leave = LeaveHist::where('EmpId', '=', $request->EmpId)
