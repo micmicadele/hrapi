@@ -42,6 +42,7 @@ class DailyLogsRecordCtrl extends Controller
 
         $data = $this->processDTR($EmpID, $date_periods);
 
+
         $pdf = Pdf::loadView('TimeKeeper.print_dtr_per_emp', ['head' => $head, 'data' => $data])->setPaper('legal', 'portrait');
         return $pdf->stream('daily-time-record-per-emp-.' . $EmpID . ".pdf"); // ->download
     }
