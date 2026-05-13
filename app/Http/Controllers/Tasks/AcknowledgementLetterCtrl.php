@@ -30,7 +30,7 @@ class AcknowledgementLetterCtrl extends Controller
     public function printAL(Request $request)
     {
         $empid =  $request->empid;
-        $interview_status =  $request->interview_status;
+        $interview_status =  $request->interview_type;
         $interview_date =  $request->interview_date;
         $meeting_id =  $request->meeting_id ?? 'none';
         $meeting_passcode =  $request->meeting_passcode ?? 'none';

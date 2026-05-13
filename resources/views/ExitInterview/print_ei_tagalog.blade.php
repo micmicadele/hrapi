@@ -140,7 +140,7 @@
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
 
                 Huling paalala, kayo po ay iniimbitahan sa isang
-                {{ empty($head->interview_status) || $head->interview_status != 1
+                {{ empty($head->interview_status) || $head->interview_status == 0
                     ? 'face-to-face exit interview kasama si Ms. ' .
                         ucwords(strtolower('MARIA SOLEDAD LUNA - REYES')) .
                         ', Acting Employee Engagement Officer'
