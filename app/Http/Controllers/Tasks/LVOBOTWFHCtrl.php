@@ -1256,7 +1256,6 @@ class LVOBOTWFHCtrl extends Controller
         $status = false;
 
         $columns = (array) [
-            'OBT' => 'DepDate',
             'UT' => 'UtDate',
             'CRD' => 'Date1',
             'OBL' => 'OBDate',
@@ -1287,22 +1286,20 @@ class LVOBOTWFHCtrl extends Controller
         if ($data->type == 'LV') {
             $query->whereBetween(DB::raw('CAST(StartDate as date)'), [date('Y-m-d', strtotime($data->StartDate)), date('Y-m-d', strtotime($data->EndDate))])
                 ->whereBetween(DB::raw('CAST(EndDate as date)'), [date('Y-m-d', strtotime($data->StartDate)), date('Y-m-d', strtotime($data->EndDate))]);
-        }
-
-        if ($data->type == 'OT') {
+        } else if ($data->type == 'OT') {
             $query->whereBetween(DB::raw('CAST(StartTime as datetime)'), [date('Y-m-d H:i:s', strtotime($data->StartTime)), date('Y-m-d H:i:s', strtotime($data->EndTime))])
                 ->whereBetween(DB::raw('CAST(EndTime as datetime)'), [date('Y-m-d H:i:s', strtotime($data->StartTime)), date('Y-m-d H:i:s', strtotime($data->EndTime))])
                 ->where('FinalStatus', '<=', 1);
-        }
-
-        if (isset($columns[$data->type])) {
+        } else if ($data->type == 'WFH') {
+            $query->whereBetween(DB::raw('CAST(StartTime as date)'), [date('Y-m-d', strtotime($data->StartTime)), date('Y-m-d', strtotime($data->EndTime))])
+                ->whereBetween(DB::raw('CAST(EndTime as date)'), [date('Y-m-d', strtotime($data->StartTime)), date('Y-m-d', strtotime($data->EndTime))]);
+        } else if ($data->type == 'OBT') {
+            $query->where(DB::raw('CAST(DepDate as datetime)'), '=', date('Y-m-d H:i:s', strtotime($data->{$columns[$data->type]})));
+        } else if (isset($columns[$data->type])) {
             $query->whereDate($columns[$data->type], '=', date('Y-m-d', strtotime($data->{$columns[$data->type]})));
         }
 
-        if ($data->type == 'WFH') {
-            $query->whereBetween(DB::raw('CAST(StartTime as date)'), [date('Y-m-d', strtotime($data->StartTime)), date('Y-m-d', strtotime($data->EndTime))])
-                ->whereBetween(DB::raw('CAST(EndTime as date)'), [date('Y-m-d', strtotime($data->StartTime)), date('Y-m-d', strtotime($data->EndTime))]);
-        }
+
 
         $data = $query->where(DB::raw('CAST(COALESCE(is_deleted,0) as int)'), '!=', 1)
             ->first();
