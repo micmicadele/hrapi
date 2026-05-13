@@ -1294,7 +1294,7 @@ class LVOBOTWFHCtrl extends Controller
             $query->whereBetween(DB::raw('CAST(StartTime as date)'), [date('Y-m-d', strtotime($data->StartTime)), date('Y-m-d', strtotime($data->EndTime))])
                 ->whereBetween(DB::raw('CAST(EndTime as date)'), [date('Y-m-d', strtotime($data->StartTime)), date('Y-m-d', strtotime($data->EndTime))]);
         } else if ($data->type == 'OBT') {
-            $query->where(DB::raw('CAST(DepDate as datetime)'), '=', date('Y-m-d H:i:s', strtotime($data->{$columns[$data->type]})));
+            $query->where(DB::raw('CAST(DepDate as datetime)'), '=', date('Y-m-d H:i:s', strtotime($data->DepDate)));
         } else if (isset($columns[$data->type])) {
             $query->whereDate($columns[$data->type], '=', date('Y-m-d', strtotime($data->{$columns[$data->type]})));
         }
