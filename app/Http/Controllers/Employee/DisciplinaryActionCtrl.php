@@ -598,7 +598,7 @@ class DisciplinaryActionCtrl extends Controller
             'UT' => " = CAST(UtDate as date)",
         ];
 
-        $query = EmployeeInformation::selectRaw(
+        $ee_query = EmployeeInformation::selectRaw(
             "RTRIM(tEmployee.Lname) + ', ' + RTRIM(tEmployee.Fname) as Wname,
             tEmployee.EmpID,
             RTRIM(tEmployee.Division) as Division,
@@ -606,10 +606,10 @@ class DisciplinaryActionCtrl extends Controller
         );
 
         if ($details->pay_freq) {
-            $query->where('PayFreq', '=', $details->pay_freq);
+            $ee_query->where('PayFreq', '=', $details->pay_freq);
         }
 
-        $employees = $query->where('eRem', '=', 'Active')
+        $employees = $ee_query->where('eRem', '=', 'Active')
             ->whereIn('LevelID', [3, 4])
             ->orderBy('tEmployee.Division')
             ->orderBy('tEmployee.Wname')
