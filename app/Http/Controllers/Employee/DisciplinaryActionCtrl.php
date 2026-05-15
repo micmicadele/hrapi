@@ -629,15 +629,20 @@ class DisciplinaryActionCtrl extends Controller
             $start_date = $start_date->format('Y-m-d');
             $end_period = $end_period->format('Y-m-d');
 
-            $non_filing = DB::connection('sqlsrv')
+            $main_query = DB::connection('sqlsrv')
                 ->table($details?->table)
                 ->select($details?->table . ".trdate")
                 ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', $details?->table . '.empid')
                 ->whereBetween($details?->table . '.trdate', [$start_date, $end_period])
                 ->where(DB::raw('CAST(' . $col[$details->type] . ' as float)'), '>', 0)
                 ->where('tEmployee.eRem', '=', 'Active')
-                ->whereIn('tEmployee.LevelID', [3, 4])
-                ->where('tEmployee.PayFreq', '=', $details?->pay_freq)
+                ->whereIn('tEmployee.LevelID', [3, 4]);
+
+            if ($details?->pay_freq) {
+                $main_query->where('tEmployee.PayFreq', '=', $details?->pay_freq);
+            }
+
+            $non_filing = $main_query->where('tEmployee.PayFreq', '=', $details?->pay_freq)
                 ->groupBy('tEmployee.EmpID', 'tEmployee.Lname', 'tEmployee.Fname', 'trdate')
                 ->orderBy('tEmployee.Lname', 'asc')
                 ->get();
