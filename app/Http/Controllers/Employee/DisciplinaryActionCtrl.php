@@ -594,7 +594,7 @@ class DisciplinaryActionCtrl extends Controller
         ];
 
         $query = (array) [
-            'LV' => " between StartDate and EndDate",
+            'LV' => " between CAST(StartDate as date) and CAST(EndDate as date)",
             'UT' => " = CAST(UtDate as date)",
         ];
 
@@ -619,15 +619,12 @@ class DisciplinaryActionCtrl extends Controller
             $hireDate = Carbon::parse(str_replace([':AM', ':PM'], '', $emp->date_hired))->startOfDay();
             $startPeriod = Carbon::parse(str_replace([':AM', ':PM'], '', $details->start_period))->startOfDay();
             $endPeriod = Carbon::parse(str_replace([':AM', ':PM'], '', $details->end_period))->startOfDay();
-            $today = Carbon::today();
 
             $start_date = $hireDate->greaterThan($startPeriod)
                 ? $hireDate
                 : $startPeriod;
 
-            $end_period = $today->greaterThan($endPeriod)
-                ? $today
-                : $endPeriod;
+            $end_period = $endPeriod;
 
             $start_date = $start_date->format('Y-m-d');
             $end_period = $end_period->format('Y-m-d');
@@ -659,6 +656,7 @@ class DisciplinaryActionCtrl extends Controller
                     ->select("EmpId")
                     ->where('EmpId', '=', $emp->EmpID)
                     ->whereRaw("'" . $date . "'" . $query[$details->type])
+                    ->where('is_deleted', 0)
                     ->get();
 
                 if (count($filing) > 0) {
@@ -708,15 +706,12 @@ class DisciplinaryActionCtrl extends Controller
             $hireDate = Carbon::parse(str_replace([':AM', ':PM'], '', $emp->date_hired))->startOfDay();
             $startPeriod = Carbon::parse(str_replace([':AM', ':PM'], '', $details->start_period))->startOfDay();
             $endPeriod = Carbon::parse(str_replace([':AM', ':PM'], '', $details->end_period))->startOfDay();
-            $today = Carbon::today();
 
             $start_date = $hireDate->greaterThan($startPeriod)
                 ? $hireDate
                 : $startPeriod;
 
-            $end_period = $today->greaterThan($endPeriod)
-                ? $today
-                : $endPeriod;
+            $end_period = $endPeriod;
 
             $start_date = $start_date->format('Y-m-d');
             $end_period = $end_period->format('Y-m-d');
