@@ -282,7 +282,7 @@ class PayslipCtrl extends Controller
         }
 
         $additional_details = AttendanceSummary::select(
-            DB::raw('(tSummOfAttendance.days_work + tSummOfAttendance.unrendered_LH + tSummOfAttendance.rendered_LH + tSummOfAttendance.official_business + tSummOfAttendance.work_from_home + tSummOfAttendance.vacation_leave + tSummOfAttendance.sick_leave + tSummOfAttendance.bereavement_leave + tSummOfAttendance.emergency_leave) as work_to_pay'),
+            DB::raw('(tSummOfAttendance.days_work + tSummOfAttendance.unrendered_LH + tSummOfAttendance.rendered_LH + tSummOfAttendance.official_business + tSummOfAttendance.work_from_home) as work_to_pay'),
             'tSummOfAttendance.vacation_leave',
             'tSummOfAttendance.emergency_leave',
             'tSummOfAttendance.sick_leave',
@@ -466,7 +466,7 @@ class PayslipCtrl extends Controller
             }
 
             $additional_details = AttendanceSummary::select(
-                DB::raw('(tSummOfAttendance.days_work + tSummOfAttendance.unrendered_LH + tSummOfAttendance.rendered_LH + tSummOfAttendance.official_business + tSummOfAttendance.work_from_home + tSummOfAttendance.vacation_leave + tSummOfAttendance.sick_leave + tSummOfAttendance.bereavement_leave + tSummOfAttendance.emergency_leave) as work_to_pay'),
+                DB::raw('(tSummOfAttendance.days_work + tSummOfAttendance.unrendered_LH + tSummOfAttendance.rendered_LH + tSummOfAttendance.official_business + tSummOfAttendance.work_from_home) as work_to_pay'),
                 'tSummOfAttendance.vacation_leave',
                 'tSummOfAttendance.emergency_leave',
                 'tSummOfAttendance.sick_leave',
@@ -805,7 +805,7 @@ class PayslipCtrl extends Controller
         }
 
         $additional_details = AttendanceSummary::select(
-            DB::raw('(tSummOfAttendance.days_work + tSummOfAttendance.unrendered_LH + tSummOfAttendance.rendered_LH + tSummOfAttendance.official_business + tSummOfAttendance.work_from_home + tSummOfAttendance.vacation_leave + tSummOfAttendance.sick_leave + tSummOfAttendance.bereavement_leave + tSummOfAttendance.emergency_leave) as work_to_pay'),
+            DB::raw('(tSummOfAttendance.days_work + tSummOfAttendance.unrendered_LH + tSummOfAttendance.rendered_LH + tSummOfAttendance.official_business + tSummOfAttendance.work_from_home) as work_to_pay'),
             'tSummOfAttendance.vacation_leave',
             'tSummOfAttendance.emergency_leave',
             'tSummOfAttendance.sick_leave',
