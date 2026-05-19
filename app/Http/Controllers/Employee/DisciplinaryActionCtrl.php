@@ -634,16 +634,16 @@ class DisciplinaryActionCtrl extends Controller
                 ->select($details?->table . ".trdate")
                 ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', $details?->table . '.empid')
                 ->whereBetween($details?->table . '.trdate', [$start_date, $end_period])
-                ->where(DB::raw('CAST(' . $col[$details->type] . ' as float)'), '>', 0)
+                ->where(DB::raw('CAST(' . $col[$details->type] . ' as float)'), '>=', 0.5)
                 ->where('tEmployee.eRem', '=', 'Active')
+                ->where('tEmployee.EmpID', $emp->EmpID)
                 ->whereIn('tEmployee.LevelID', [3, 4]);
 
             if ($details?->pay_freq) {
                 $main_query->where('tEmployee.PayFreq', '=', $details?->pay_freq);
             }
 
-            $non_filing = $main_query->where('tEmployee.PayFreq', '=', $details?->pay_freq)
-                ->groupBy('tEmployee.EmpID', 'tEmployee.Lname', 'tEmployee.Fname', 'trdate')
+            $non_filing = $main_query->groupBy('tEmployee.EmpID', 'tEmployee.Lname', 'tEmployee.Fname', 'trdate')
                 ->orderBy('tEmployee.Lname', 'asc')
                 ->get();
 
@@ -660,13 +660,16 @@ class DisciplinaryActionCtrl extends Controller
                     ->table($tables[$details->type])
                     ->select("EmpId")
                     ->where('EmpId', '=', $emp->EmpID)
-                    ->whereRaw("'" . $date . "'" . $query[$details->type])
+                    ->whereRaw("CAST('" . $date . "' as date)" . $query[$details->type])
                     ->where('is_deleted', 0)
                     ->get();
 
-                if (count($filing) > 0) {
+                if (count($filing) == 0) {
                     $no_filings++;
-                    $particulars .= $date . '/';
+                    $dates[] = $date;
+
+                    // after loop
+                    $particulars = implode(' / ', $dates);
                 }
             }
 
@@ -760,6 +763,7 @@ class DisciplinaryActionCtrl extends Controller
                 ->first();
 
             if (($absents->total + $sl->total + $vl->total + $el->total) > 4) {
+
                 $with_violations[] = [
                     'EmpID' => $emp->EmpID,
                     'Wname' => $emp->Wname,
