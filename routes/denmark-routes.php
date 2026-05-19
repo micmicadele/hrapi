@@ -1026,8 +1026,10 @@ Route::group(
         Route::get('/time-schedules', [LibraryCtrl::class, 'getTimeSched']);
         //executives
         Route::get('/executives', [LibraryCtrl::class, 'getExecutives']);
+        Route::get('/evaluators', [LibraryCtrl::class, 'getEvaluators']);
         //managers and up
         Route::get('/managers', [LibraryCtrl::class, 'getManagersAndUp']);
+        Route::get('/final-evaluators', [LibraryCtrl::class, 'getFinalEvaluators']);
         //supervisors
         Route::get('/supervisors', [LibraryCtrl::class, 'getSupervisoryEmployees']);
         Route::post('/staff', [LibraryCtrl::class, 'getStaff']);

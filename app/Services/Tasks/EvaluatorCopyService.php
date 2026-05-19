@@ -2,6 +2,7 @@
 
 namespace App\Services\Tasks;
 
+use RuntimeException;
 use Illuminate\Support\Facades\DB;
 
 class EvaluatorCopyService
@@ -57,21 +58,34 @@ class EvaluatorCopyService
                 ->where('empid', $data['empid'])
                 ->where('startperiod', $data['prevfrom'])
                 ->where('endperiod', $data['prevto'])
-                ->where('type', $data['prevtype'])
+                ->whereRaw(
+                    "LOWER(REPLACE(LTRIM(RTRIM(type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))",
+                    [$data['prevtype']]
+                )
                 ->first();
 
             if (!$previous) {
-                return;
+                throw new RuntimeException('Source evaluation record was not found.');
             }
 
-            $forwardTo = $this->resolveForwardTo($data);
-            $approvalLevel = $this->resolveApprovalLevel($data);
+            $employee = DB::connection('sqlsrv')
+                ->table('tEmployee')
+                ->where('EmpID', $data['empid'])
+                ->first();
+
+            if (!$employee) {
+                throw new RuntimeException('Employee record was not found.');
+            }
+
+            $evaluators = $this->resolveEvaluatorAssignments($data, $previous);
+            $forwardTo = $this->resolveForwardTo($evaluators);
+            $approvalLevel = $this->resolveApprovalLevel($evaluators);
 
             $headId = DB::connection('sqlsrv')
                 ->table('tEvaluatorhead')
                 ->insertGetId([
                     'EmpID' => $data['empid'],
-                    'Position' => $previous->Position,
+                    'Position' => $employee->Positn ?? null,
                     'Type' => $data['etype'],
                     'Startperiod' => $data['to'],
                     'Endperiod' => $data['from'],
@@ -79,16 +93,16 @@ class EvaluatorCopyService
                     'WorkAttrib' => 0,
                     'PerAttrib' => 0,
                     'TotalRate' => 0,
-                    'Firstevaluate' => $data['first'],
-                    'Secondevaluate' => $data['second'],
-                    'Thirdevaluate' => $data['third'],
+                    'Firstevaluate' => $evaluators['first'],
+                    'Secondevaluate' => $evaluators['second'],
+                    'Thirdevaluate' => $evaluators['third'],
                     'Final' => 0,
                     'ApprLevel' => $approvalLevel,
                     'Posted' => 0,
                     'postdate' => $data['post'],
                     'Forwardto' => $forwardTo,
                     'monthyear' => $data['to'],
-                    'brcode' => $previous->brcode ?? null,
+                    'brcode' => $employee->Division ?? null,
                     'lastupdate' => now(),
                     'effectivity' => $data['effectivity'],
                 ], 'HeadID');
@@ -114,14 +128,35 @@ class EvaluatorCopyService
     private function resolveApprovalLevel(array $data): int
     {
         if ((int) $data['first'] !== 0) {
-            return 1;
+            return 0;
         }
 
         if ((int) $data['second'] !== 0) {
-            return 2;
+            return 1;
         }
 
-        return 3;
+        return 2;
+    }
+
+    private function resolveEvaluatorAssignments(array $data, object $previous): array
+    {
+        if (
+            (int) $data['first'] === 0 &&
+            (int) $data['second'] === 0 &&
+            (int) $data['third'] === 0
+        ) {
+            return [
+                'first' => (int) ($previous->Firstevaluate ?? 0),
+                'second' => (int) ($previous->Secondevaluate ?? 0),
+                'third' => (int) ($previous->Thirdevaluate ?? 0),
+            ];
+        }
+
+        return [
+            'first' => (int) $data['first'],
+            'second' => (int) $data['second'],
+            'third' => (int) $data['third'],
+        ];
     }
 
     private function copyBodyRows(array $data, int $headId): void
@@ -153,18 +188,19 @@ class EvaluatorCopyService
                 attribute,
                 '',
                 ?,
-                punctual,
-                accuracy,
+                0,
+                0,
                 ?,
                 ?,
                 ordinal,
                 '',
-                na,
+                0,
                 ?
             FROM tEvaluatorbody
             WHERE empid = ?
               AND startperiod = ?
               AND endperiod = ?
+              AND LOWER(REPLACE(LTRIM(RTRIM(type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))
             ",
             [
                 $data['etype'],
@@ -174,6 +210,7 @@ class EvaluatorCopyService
                 $data['empid'],
                 $data['prevfrom'],
                 $data['prevto'],
+                $data['prevtype'],
             ]
         );
     }

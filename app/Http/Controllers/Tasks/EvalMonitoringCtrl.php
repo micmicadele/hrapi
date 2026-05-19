@@ -247,19 +247,8 @@ class EvalMonitoringCtrl extends Controller
                             "LOWER(REPLACE(LTRIM(RTRIM(eh.Type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))",
                             [$evaluationType]
                         )
-                        ->where(function ($periodQuery) use ($startPeriod, $endPeriod) {
-                            $periodQuery
-                                ->where(function ($query) use ($startPeriod, $endPeriod) {
-                                    $query
-                                        ->whereRaw('RTRIM(eh.StartPeriod) = ?', [$startPeriod])
-                                        ->whereRaw('RTRIM(eh.EndPeriod) = ?', [$endPeriod]);
-                                })
-                                ->orWhere(function ($query) use ($startPeriod, $endPeriod) {
-                                    $query
-                                        ->whereRaw('RTRIM(eh.StartPeriod) = ?', [$endPeriod])
-                                        ->whereRaw('RTRIM(eh.EndPeriod) = ?', [$startPeriod]);
-                                });
-                        });
+                        ->whereRaw('RTRIM(eh.StartPeriod) = ?', [$startPeriod])
+                        ->whereRaw('RTRIM(eh.EndPeriod) = ?', [$endPeriod]);
                 }
             });
 
@@ -288,19 +277,8 @@ class EvalMonitoringCtrl extends Controller
                         "LOWER(REPLACE(LTRIM(RTRIM(eh.Type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))",
                         [$evaluationType]
                     )
-                    ->where(function ($periodQuery) use ($startPeriod, $endPeriod) {
-                        $periodQuery
-                            ->where(function ($query) use ($startPeriod, $endPeriod) {
-                                $query
-                                    ->whereRaw('RTRIM(eh.StartPeriod) = ?', [$startPeriod])
-                                    ->whereRaw('RTRIM(eh.EndPeriod) = ?', [$endPeriod]);
-                            })
-                            ->orWhere(function ($query) use ($startPeriod, $endPeriod) {
-                                $query
-                                    ->whereRaw('RTRIM(eh.StartPeriod) = ?', [$endPeriod])
-                                    ->whereRaw('RTRIM(eh.EndPeriod) = ?', [$startPeriod]);
-                            });
-                    })
+                    ->whereRaw('RTRIM(eh.StartPeriod) = ?', [$startPeriod])
+                    ->whereRaw('RTRIM(eh.EndPeriod) = ?', [$endPeriod])
                     ->count()
                 : null,
             'employees_with_evaluator_head_count' => EmployeeInformation::query()
@@ -328,19 +306,8 @@ class EvalMonitoringCtrl extends Controller
                                 "LOWER(REPLACE(LTRIM(RTRIM(eh.Type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))",
                                 [$evaluationType]
                             )
-                            ->where(function ($periodQuery) use ($startPeriod, $endPeriod) {
-                                $periodQuery
-                                    ->where(function ($query) use ($startPeriod, $endPeriod) {
-                                        $query
-                                            ->whereRaw('RTRIM(eh.StartPeriod) = ?', [$startPeriod])
-                                            ->whereRaw('RTRIM(eh.EndPeriod) = ?', [$endPeriod]);
-                                    })
-                                    ->orWhere(function ($query) use ($startPeriod, $endPeriod) {
-                                        $query
-                                            ->whereRaw('RTRIM(eh.StartPeriod) = ?', [$endPeriod])
-                                            ->whereRaw('RTRIM(eh.EndPeriod) = ?', [$startPeriod]);
-                                    });
-                            });
+                            ->whereRaw('RTRIM(eh.StartPeriod) = ?', [$startPeriod])
+                            ->whereRaw('RTRIM(eh.EndPeriod) = ?', [$endPeriod]);
                     })
                     ->count()
                 : null,
