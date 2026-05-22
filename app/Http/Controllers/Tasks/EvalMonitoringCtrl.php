@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Employee\EvaluatorBody;
 use App\Models\Employee\EvaluatorHead;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Libraries\JobDescription;
 use App\Services\Common\EmployeeLookupService;
 use App\Services\Tasks\EvaluatorCopyService;
 use Illuminate\Http\Request;
@@ -149,6 +150,87 @@ class EvalMonitoringCtrl extends Controller
         ]);
     }
 
+    public function getJobDescriptionHierarchy($empid)
+    {
+        $employee = EmployeeInformation::query()
+            ->from('tEmployee as e')
+            ->select([
+                'e.EmpID',
+                DB::raw("RTRIM(ISNULL(e.Wname, '')) as Wname"),
+                DB::raw("RTRIM(ISNULL(e.Positn, '')) as Positn"),
+                'p.PosID',
+            ])
+            ->leftJoin(
+                'lbPositn as p',
+                DB::raw('LTRIM(RTRIM(p.Positn))'),
+                '=',
+                DB::raw('LTRIM(RTRIM(e.Positn))')
+            )
+            ->where('e.EmpID', '=', $empid)
+            ->first();
+
+        if (!$employee) {
+            return response()->json(['message' => 'Employee record was not found.'], 404);
+        }
+
+        if (blank($employee->PosID)) {
+            return response()->json([
+                'data' => [],
+                'should_encode_job_description' => true,
+                'message' => 'No profiled position was found for this employee.',
+            ]);
+        }
+
+        $hasExistingEvaluationForPosition = EvaluatorHead::query()
+            ->where('EmpID', '=', $empid)
+            ->whereRaw('LTRIM(RTRIM(Position)) = ?', [$employee->Positn])
+            ->exists();
+
+        if ($hasExistingEvaluationForPosition) {
+            return response()->json([
+                'message' => 'This employee already has an evaluation for the same position. Please use Recopy Evaluation instead.',
+                'has_existing_evaluation' => true,
+            ], 409);
+        }
+
+        $rows = JobDescription::query()
+            ->select([
+                'id',
+                'head',
+                'type',
+                'order',
+                DB::raw("RTRIM(ISNULL([desc], '')) as [desc]"),
+            ])
+            ->where('position_id', '=', $employee->PosID)
+            ->orderByRaw('CASE WHEN head = 0 THEN [order] ELSE (SELECT [order] FROM lb_jobDescription parent WHERE parent.id = lb_jobDescription.head) END ASC')
+            ->orderBy('type', 'asc')
+            ->orderBy('order', 'asc')
+            ->orderBy('id', 'asc')
+            ->get();
+
+        if ($rows->isNotEmpty()) {
+            return response()->json([
+                'source' => 'position',
+                'data' => $this->buildJobDescriptionTree($rows),
+            ]);
+        }
+
+        $fallbackRows = $this->getLatestEvaluationJobDescriptionRows($employee->Positn);
+
+        if ($fallbackRows->isNotEmpty()) {
+            return response()->json([
+                'source' => 'latest_evaluation',
+                'data' => $this->buildEvaluatorBodyJobDescriptionTree($fallbackRows),
+            ]);
+        }
+
+        return response()->json([
+            'data' => [],
+            'should_encode_job_description' => true,
+            'message' => 'No job description found for this position.',
+        ]);
+    }
+
     public function recopySingle(Request $request, EvaluatorCopyService $copyService)
     {
         $validated = $request->validate([
@@ -272,14 +354,14 @@ class EvalMonitoringCtrl extends Controller
                 ->count(),
             'source_evaluation_count' => $hasSourceFilters
                 ? EvaluatorHead::query()
-                    ->from('tEvaluatorhead as eh')
-                    ->whereRaw(
-                        "LOWER(REPLACE(LTRIM(RTRIM(eh.Type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))",
-                        [$evaluationType]
-                    )
-                    ->whereRaw('RTRIM(eh.StartPeriod) = ?', [$startPeriod])
-                    ->whereRaw('RTRIM(eh.EndPeriod) = ?', [$endPeriod])
-                    ->count()
+                ->from('tEvaluatorhead as eh')
+                ->whereRaw(
+                    "LOWER(REPLACE(LTRIM(RTRIM(eh.Type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))",
+                    [$evaluationType]
+                )
+                ->whereRaw('RTRIM(eh.StartPeriod) = ?', [$startPeriod])
+                ->whereRaw('RTRIM(eh.EndPeriod) = ?', [$endPeriod])
+                ->count()
                 : null,
             'employees_with_evaluator_head_count' => EmployeeInformation::query()
                 ->from('tEmployee as e')
@@ -294,22 +376,22 @@ class EvalMonitoringCtrl extends Controller
                 ->count(),
             'employees_with_selected_source_evaluation_count' => $hasSourceFilters
                 ? EmployeeInformation::query()
-                    ->from('tEmployee as e')
-                    ->whereRaw('LTRIM(RTRIM(e.Division)) = ?', [$branch])
-                    ->whereRaw('LTRIM(RTRIM(e.Department)) = ?', [$department])
-                    ->whereRaw("LOWER(LTRIM(RTRIM(ISNULL(e.erem, '')))) = 'active'")
-                    ->whereExists(function ($query) use ($evaluationType, $startPeriod, $endPeriod) {
-                        $query->select(DB::raw(1))
-                            ->from('tEvaluatorhead as eh')
-                            ->whereColumn('eh.EmpID', 'e.EmpID')
-                            ->whereRaw(
-                                "LOWER(REPLACE(LTRIM(RTRIM(eh.Type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))",
-                                [$evaluationType]
-                            )
-                            ->whereRaw('RTRIM(eh.StartPeriod) = ?', [$startPeriod])
-                            ->whereRaw('RTRIM(eh.EndPeriod) = ?', [$endPeriod]);
-                    })
-                    ->count()
+                ->from('tEmployee as e')
+                ->whereRaw('LTRIM(RTRIM(e.Division)) = ?', [$branch])
+                ->whereRaw('LTRIM(RTRIM(e.Department)) = ?', [$department])
+                ->whereRaw("LOWER(LTRIM(RTRIM(ISNULL(e.erem, '')))) = 'active'")
+                ->whereExists(function ($query) use ($evaluationType, $startPeriod, $endPeriod) {
+                    $query->select(DB::raw(1))
+                        ->from('tEvaluatorhead as eh')
+                        ->whereColumn('eh.EmpID', 'e.EmpID')
+                        ->whereRaw(
+                            "LOWER(REPLACE(LTRIM(RTRIM(eh.Type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))",
+                            [$evaluationType]
+                        )
+                        ->whereRaw('RTRIM(eh.StartPeriod) = ?', [$startPeriod])
+                        ->whereRaw('RTRIM(eh.EndPeriod) = ?', [$endPeriod]);
+                })
+                ->count()
                 : null,
             'matched_employee_count' => $employees->count(),
         ];
@@ -382,6 +464,122 @@ class EvalMonitoringCtrl extends Controller
         return $pdf->stream($payload['filename']);
     }
 
+    public function showEvaluationForm($head_id)
+    {
+        $payload = $this->buildPrintPayload($head_id);
+
+        if (isset($payload['status'])) {
+            return response()->json(['message' => $payload['message']], $payload['status']);
+        }
+
+        unset($payload['logoPath'], $payload['filename'], $payload['runDate']);
+
+        return response()->json($payload);
+    }
+
+    public function saveEvaluationForm(Request $request, $head_id)
+    {
+        $validated = $request->validate([
+            'professionalSkills' => ['array'],
+            'professionalSkills.*.uid' => ['required', 'integer'],
+            'professionalSkills.*.punctual' => ['nullable', 'integer', 'between:0,4'],
+            'professionalSkills.*.accuracy' => ['nullable', 'integer', 'between:0,4'],
+            'professionalSkills.*.na' => ['nullable', 'boolean'],
+            'workAttributes' => ['array'],
+            'workAttributes.*.uid' => ['required', 'integer'],
+            'workAttributes.*.accuracy' => ['required', 'integer', 'between:1,4'],
+            'personalAttributes' => ['array'],
+            'personalAttributes.*.uid' => ['required', 'integer'],
+            'personalAttributes.*.accuracy' => ['required', 'integer', 'between:1,4'],
+            'evaluationRemarks.strengths' => ['required', 'string'],
+            'evaluationRemarks.weaknesses' => ['required', 'string'],
+            'evaluationRemarks.recommendations' => ['required', 'string'],
+            'evaluator_slot' => ['required', 'integer', 'between:0,2'],
+            'employeeRemarks.comments' => ['required', 'string'],
+            'employeeRemarks.suggestion' => ['required', 'string'],
+            'employeeRemarks.transfer' => ['required', 'in:YES,NO'],
+            'password' => ['required', 'string'],
+        ]);
+
+        $head = EvaluatorHead::query()->where('HeadID', $head_id)->first();
+
+        if (!$head) {
+            return response()->json(['message' => 'Evaluation record not found.'], 404);
+        }
+
+        $employee = EmployeeInformation::query()
+            ->select('EmpID', DB::raw("RTRIM(ISNULL(PinCde, '')) as PinCde"))
+            ->where('EmpID', $head->EmpID)
+            ->first();
+
+        if (!$employee || trim((string) $employee->PinCde) !== trim((string) $validated['password'])) {
+            return response()->json(['message' => 'Employee password is incorrect.'], 422);
+        }
+
+        DB::connection('sqlsrv')->transaction(function () use ($validated, $head) {
+            $remarkFields = $this->evaluatorRemarkFields((int) $validated['evaluator_slot']);
+
+            foreach ($validated['professionalSkills'] ?? [] as $row) {
+                $notApplicable = !empty($row['na']);
+
+                EvaluatorBody::query()
+                    ->where('headuid', $head->HeadID)
+                    ->where('uid', $row['uid'])
+                    ->update([
+                        'punctual' => $notApplicable ? 0 : (int) ($row['punctual'] ?? 0),
+                        'accuracy' => $notApplicable ? 0 : (int) ($row['accuracy'] ?? 0),
+                        'na' => $notApplicable ? 1 : 0,
+                    ]);
+            }
+
+            foreach ($validated['workAttributes'] ?? [] as $row) {
+                EvaluatorBody::query()
+                    ->where('headuid', $head->HeadID)
+                    ->where('uid', $row['uid'])
+                    ->where('code', 2)
+                    ->update(['accuracy' => (int) $row['accuracy']]);
+            }
+
+            foreach ($validated['personalAttributes'] ?? [] as $row) {
+                EvaluatorBody::query()
+                    ->where('headuid', $head->HeadID)
+                    ->where('uid', $row['uid'])
+                    ->where('code', 3)
+                    ->update(['accuracy' => (int) $row['accuracy']]);
+            }
+
+            DB::connection('sqlsrv')
+                ->table('tEvaluatorremarks')
+                ->updateOrInsert(
+                    [
+                        'headuid' => $head->HeadID,
+                    ],
+                    [
+                        'empid' => $head->EmpID,
+                        'type' => $head->Type,
+                        'startperiod' => $head->Startperiod,
+                        'endperiod' => $head->Endperiod,
+                        $remarkFields['strengths'] => $validated['evaluationRemarks']['strengths'],
+                        $remarkFields['weaknesses'] => $validated['evaluationRemarks']['weaknesses'],
+                        $remarkFields['recommendations'] => $validated['evaluationRemarks']['recommendations'],
+                        'comments' => $validated['employeeRemarks']['comments'],
+                        'suggestion' => $validated['employeeRemarks']['suggestion'],
+                        'transfer' => $validated['employeeRemarks']['transfer'],
+                    ]
+                );
+
+            $head->update([
+                'ProfAttrib' => $this->sumBodyScores($head->HeadID, 1),
+                'WorkAttrib' => $this->sumBodyScores($head->HeadID, 2),
+                'PerAttrib' => $this->sumBodyScores($head->HeadID, 3),
+                'Final' => 1,
+                'lastupdate' => now(),
+            ]);
+        });
+
+        return response()->json(['message' => 'Evaluation saved successfully.']);
+    }
+
     private function buildPrintPayload(int|string $headId): array
     {
         $head = EvaluatorHead::query()
@@ -394,6 +592,7 @@ class EvalMonitoringCtrl extends Controller
                 'eh.ProfAttrib',
                 'eh.WorkAttrib',
                 'eh.PerAttrib',
+                'eh.Final',
                 'eh.Firstevaluate',
                 'eh.Firstevaluatedate',
                 'eh.Secondevaluate',
@@ -499,8 +698,16 @@ class EvalMonitoringCtrl extends Controller
                 'position' => $this->clean($head->Position),
                 'period_covered' => $this->formatPeriodCovered($head->StartPeriod, $head->EndPeriod),
                 'evaluation_type' => $this->clean($head->EvaluationType),
-                'years_in_service' => $this->formatYearsInService($head->dHired, $head->YearsinService),
+                'years_in_service' => $this->formatYearsInCurrentPosition(
+                    $head->dHired,
+                    $head->YearsinService,
+                    $head->EndPeriod
+                ),
                 'company' => $this->clean($head->Company),
+                'is_posted' => (int) ($head->Final ?? 0) === 1,
+                'status' => (int) ($head->Final ?? 0),
+                'approval_level' => (int) ($head->ApprLevel ?? 0),
+                'forward_to' => (int) ($head->Forwardto ?? 0),
             ],
             'logoPath' => $this->resolveLogoPath($head->Company, $head->BranchLogo),
             'professionalSkills' => $this->buildProfessionalSkills($professionalSkillRows),
@@ -537,8 +744,9 @@ class EvalMonitoringCtrl extends Controller
                 $parent = $parentRows->first();
 
                 $parentItem = [
-                    'sub' => $this->clean($parent->parent_sub),
-                    'attribute' => $this->clean($parent->parent_attribute),
+                        'sub' => $this->clean($parent->parent_sub),
+                        'uid' => (int) $parent->parent_uid,
+                        'attribute' => $this->clean($parent->parent_attribute),
                     'punctual' => (int) ($parent->parent_punctual ?? 0),
                     'accuracy' => (int) ($parent->parent_accuracy ?? 0),
                     'na' => (int) ($parent->parent_na ?? 0) === 1,
@@ -555,6 +763,7 @@ class EvalMonitoringCtrl extends Controller
 
                     $children->push([
                         'sub' => $this->clean($row->child_sub),
+                        'uid' => (int) $row->child_uid,
                         'attribute' => $this->clean($row->child_attribute),
                         'punctual' => (int) ($row->child_punctual ?? 0),
                         'accuracy' => (int) ($row->child_accuracy ?? 0),
@@ -585,6 +794,8 @@ class EvalMonitoringCtrl extends Controller
             ])
             ->values()
             ->map(fn($row) => [
+                'uid' => (int) $row->uid,
+                'ordinal' => (int) ($row->ordinal ?? 0),
                 'sub' => $this->clean($row->sub),
                 'attribute' => $this->clean($row->attribute),
                 'accuracy' => (int) ($row->accuracy ?? 0),
@@ -592,11 +803,27 @@ class EvalMonitoringCtrl extends Controller
             ->all();
     }
 
+    private function sumBodyScores(int $headId, int $code): int
+    {
+        $query = EvaluatorBody::query()
+            ->where('headuid', $headId);
+
+        if ($code === 1) {
+            $query->whereIn('code', [0, 1]);
+        } else {
+            $query->where('code', $code);
+        }
+
+        return (int) $query
+            ->sum('accuracy');
+    }
+
     private function buildEvaluators(object $head, ?object $remarks): array
     {
         $slots = [
             [
                 'label' => 'First Evaluator',
+                'slot' => 0,
                 'employee_id' => $head->Firstevaluate,
                 'date' => $head->Firstevaluatedate,
                 'name_field' => 'firstevaluator',
@@ -606,6 +833,7 @@ class EvalMonitoringCtrl extends Controller
             ],
             [
                 'label' => 'Second Evaluator',
+                'slot' => 1,
                 'employee_id' => $head->Secondevaluate,
                 'date' => $head->Secondevaluatedate,
                 'name_field' => 'secondevaluator',
@@ -615,6 +843,7 @@ class EvalMonitoringCtrl extends Controller
             ],
             [
                 'label' => 'Third Evaluator',
+                'slot' => 2,
                 'employee_id' => $head->Thirdevaluate,
                 'date' => $head->Thirdevaluatedate,
                 'name_field' => 'thirdevaluator',
@@ -657,6 +886,8 @@ class EvalMonitoringCtrl extends Controller
 
             return [
                 'label' => $slot['label'],
+                'slot' => $slot['slot'],
+                'employee_id' => $employeeId,
                 'name' => $name,
                 'position' => $position,
                 'date' => $date,
@@ -667,6 +898,27 @@ class EvalMonitoringCtrl extends Controller
                 'show_signature' => filled($name) || filled($position) || filled($date),
             ];
         })->all();
+    }
+
+    private function evaluatorRemarkFields(int $slot): array
+    {
+        return match ($slot) {
+            1 => [
+                'strengths' => 'strengths',
+                'weaknesses' => 'weaknesses',
+                'recommendations' => 'recommendation',
+            ],
+            2 => [
+                'strengths' => 'mstrength',
+                'weaknesses' => 'mweaknesses',
+                'recommendations' => 'mrecommendation',
+            ],
+            default => [
+                'strengths' => 'strengths1',
+                'weaknesses' => 'weaknesses1',
+                'recommendations' => 'recommendation1',
+            ],
+        };
     }
 
     private function buildSummaryRatings(object $head): array
@@ -784,17 +1036,23 @@ class EvalMonitoringCtrl extends Controller
         }
     }
 
-    private function formatYearsInService($dateHired, $storedYears): string
+    private function formatYearsInCurrentPosition($dateHired, $storedYears, $endPeriod = null): string
     {
         try {
             if (filled($dateHired)) {
-                $years = Carbon::parse($dateHired)->diffInYears(now());
+                $start = Carbon::parse($dateHired)->startOfDay();
+                $end = filled($endPeriod)
+                    ? Carbon::createFromFormat('Y-m', trim((string) $endPeriod))->endOfMonth()
+                    : now();
 
-                if ($years <= 0) {
-                    return 'LESS THAN 1 YEAR';
+                if ($end->lt($start)) {
+                    return '0 MONTHS';
                 }
 
-                return $years . ' ' . ($years === 1 ? 'YEAR' : 'YEARS');
+                $years = $start->diffInYears($end);
+                $months = $start->copy()->addYears($years)->diffInMonths($end);
+
+                return $this->formatYearMonthDuration($years, $months);
             }
         } catch (\Throwable $error) {
             //
@@ -802,10 +1060,25 @@ class EvalMonitoringCtrl extends Controller
 
         if (filled($storedYears) && is_numeric($storedYears)) {
             $years = (int) $storedYears;
-            return $years . ' ' . ($years === 1 ? 'YEAR' : 'YEARS');
+            return $this->formatYearMonthDuration($years, 0);
         }
 
         return '';
+    }
+
+    private function formatYearMonthDuration(int $years, int $months): string
+    {
+        $parts = [];
+
+        if ($years > 0) {
+            $parts[] = $years . ' ' . ($years === 1 ? 'YEAR' : 'YEARS');
+        }
+
+        if ($months > 0 || $parts === []) {
+            $parts[] = $months . ' ' . ($months === 1 ? 'MONTH' : 'MONTHS');
+        }
+
+        return implode(' AND ', $parts);
     }
 
     private function formatSignatureDate($value): string
@@ -824,6 +1097,123 @@ class EvalMonitoringCtrl extends Controller
     private function clean($value): string
     {
         return trim((string) ($value ?? ''));
+    }
+
+    private function buildJobDescriptionTree($rows): array
+    {
+        $parents = $rows
+            ->filter(fn($row) => (int) $row->type === 1 || (int) $row->head === 0)
+            ->sortBy([
+                ['order', 'asc'],
+                ['id', 'asc'],
+            ])
+            ->values();
+
+        $children = $rows
+            ->filter(fn($row) => (int) $row->type === 2 && (int) $row->head !== 0)
+            ->groupBy(fn($row) => (int) $row->head);
+
+        return $parents
+            ->map(function ($parent) use ($children) {
+                $parentChildren = $children
+                    ->get((int) $parent->id, collect())
+                    ->sortBy([
+                        ['order', 'asc'],
+                        ['id', 'asc'],
+                    ])
+                    ->values()
+                    ->map(fn($child) => [
+                        'id' => (int) $child->id,
+                        'head' => (int) $child->head,
+                        'type' => (int) $child->type,
+                        'order' => (int) $child->order,
+                        'desc' => $this->clean($child->desc),
+                    ])
+                    ->all();
+
+                return [
+                    'id' => (int) $parent->id,
+                    'head' => (int) $parent->head,
+                    'type' => (int) $parent->type,
+                    'order' => (int) $parent->order,
+                    'desc' => $this->clean($parent->desc),
+                    'children' => $parentChildren,
+                ];
+            })
+            ->all();
+    }
+
+    private function getLatestEvaluationJobDescriptionRows(string $position)
+    {
+        $latestEvaluation = EvaluatorHead::query()
+            ->select('HeadID')
+            ->whereRaw('LTRIM(RTRIM(Position)) = ?', [$position])
+            ->orderByDesc('HeadID')
+            ->first();
+
+        if (!$latestEvaluation) {
+            return collect();
+        }
+
+        return EvaluatorBody::query()
+            ->select([
+                'uid',
+                'head',
+                'code',
+                'ordinal',
+                DB::raw("RTRIM(ISNULL(attribute, '')) as attribute"),
+            ])
+            ->where('headuid', '=', $latestEvaluation->HeadID)
+            ->whereNotIn('code', [2, 3])
+            ->orderByRaw('CASE WHEN head = 0 THEN ordinal ELSE (SELECT ordinal FROM tEvaluatorbody parent WHERE parent.uid = tEvaluatorbody.head) END ASC')
+            ->orderBy('code', 'desc')
+            ->orderBy('ordinal', 'asc')
+            ->orderBy('uid', 'asc')
+            ->get();
+    }
+
+    private function buildEvaluatorBodyJobDescriptionTree($rows): array
+    {
+        $parents = $rows
+            ->filter(fn($row) => (int) $row->code === 1 || (int) $row->head === 0)
+            ->sortBy([
+                ['ordinal', 'asc'],
+                ['uid', 'asc'],
+            ])
+            ->values();
+
+        $children = $rows
+            ->filter(fn($row) => (int) $row->code !== 1 && (int) $row->head !== 0)
+            ->groupBy(fn($row) => (int) $row->head);
+
+        return $parents
+            ->map(function ($parent, $parentIndex) use ($children) {
+                $parentChildren = $children
+                    ->get((int) $parent->uid, collect())
+                    ->sortBy([
+                        ['ordinal', 'asc'],
+                        ['uid', 'asc'],
+                    ])
+                    ->values()
+                    ->map(fn($child, $childIndex) => [
+                        'id' => (int) $child->uid,
+                        'head' => (int) $parent->uid,
+                        'type' => 2,
+                        'order' => (int) ($child->ordinal ?: $childIndex + 1),
+                        'desc' => $this->clean($child->attribute),
+                    ])
+                    ->all();
+
+                return [
+                    'id' => (int) $parent->uid,
+                    'head' => 0,
+                    'type' => 1,
+                    'order' => (int) ($parent->ordinal ?: $parentIndex + 1),
+                    'desc' => $this->clean($parent->attribute),
+                    'children' => $parentChildren,
+                ];
+            })
+            ->all();
     }
 
     private function errorPayload(string $message, int $status): array

@@ -7,6 +7,38 @@ use Illuminate\Support\Facades\DB;
 
 class EvaluatorCopyService
 {
+    private const DEFAULT_ATTRIBUTE_GROUPS = [
+        [
+            'code' => 2,
+            'attributes' => [
+                'Ability to assume the position of co-department employee in their absence.',
+                'Ability to maintain harmony & harness team effort in the department.',
+                'Judgement: Ability to make a decision or form an opinion objectively.',
+                'Ability to handle time management and to work under pressure.',
+                'Resourcefulness and reliability as a worker.',
+                'Efficiency in extending assistance to co-employees.',
+                'Readiness and willingness to perform other duties as need arises or as required by superiors.',
+                'Clarity in communicating ideas both in oral and written.',
+                'Punctuality and regularity in reporting for work.',
+            ],
+        ],
+        [
+            'code' => 3,
+            'attributes' => [
+                'Trustworthy:  Can keep confidential information/matters to self.',
+                'Integrity:  Honest, morally upright.',
+                'Cooperation:  Ability to work harmoniously with others towards the achievement of goals.',
+                'Willingly and easily fits into the group.',
+                'Exemplifies desirable values and attitude.  Patient and tolerant of others` shortcomings.',
+                'Dignified and refined in her manner of dressing as well as bearing.',
+                'Shows respect to Superiors and authority.',
+                'Renders extra service to the company beyond that of normal duties.',
+                'Display good customer relations.',
+                'Efficiency in getting different views, opinions, concerns from others.  Encourages free and open communication (suggestions, comments, criticisms).',
+            ],
+        ],
+    ];
+
     public function createSingle(array $data): void
     {
         DB::connection('sqlsrv')->transaction(function () use ($data) {
@@ -16,15 +48,31 @@ class EvaluatorCopyService
                 ->first();
 
             if (!$employee) {
-                return;
+                throw new RuntimeException('Employee record was not found.');
+            }
+
+            $position = trim((string) ($employee->Positn ?? ''));
+
+            if ($position === '') {
+                throw new RuntimeException('Employee position was not found.');
+            }
+
+            $hasExistingEvaluationForPosition = DB::connection('sqlsrv')
+                ->table('tEvaluatorhead')
+                ->where('EmpID', $data['empid'])
+                ->whereRaw('LTRIM(RTRIM(Position)) = ?', [$position])
+                ->exists();
+
+            if ($hasExistingEvaluationForPosition) {
+                throw new RuntimeException('This employee already has an evaluation for the same position. Please use Recopy Evaluation instead.');
             }
 
             $forwardTo = $this->resolveForwardTo($data);
             $approvalLevel = $this->resolveApprovalLevel($data);
 
-            DB::connection('sqlsrv')
+            $headId = DB::connection('sqlsrv')
                 ->table('tEvaluatorhead')
-                ->insert([
+                ->insertGetId([
                     'EmpID' => $data['empid'],
                     'Position' => $employee->Positn ?? null,
                     'Type' => $data['etype'],
@@ -46,7 +94,10 @@ class EvaluatorCopyService
                     'brcode' => $employee->branchacct ?? null,
                     'lastupdate' => now(),
                     'effectivity' => $data['effectivity'],
-                ]);
+                ], 'HeadID');
+
+            $this->insertJobDescriptionBodyRows($data, $employee, $headId);
+            $this->insertDefaultAttributeRows($data, $headId);
         });
     }
 
@@ -184,7 +235,10 @@ class EvaluatorCopyService
                 empid,
                 head,
                 code,
-                sub,
+                CASE
+                    WHEN NULLIF(LTRIM(RTRIM(CAST(sub AS varchar(50)))), '') IS NULL THEN '0'
+                    ELSE sub
+                END,
                 attribute,
                 '',
                 ?,
@@ -192,7 +246,11 @@ class EvaluatorCopyService
                 0,
                 ?,
                 ?,
-                ordinal,
+                CASE
+                    WHEN code IN (2, 3) AND ISNULL(ordinal, 0) = 0
+                        THEN ROW_NUMBER() OVER (PARTITION BY code ORDER BY uid)
+                    ELSE ordinal
+                END,
                 '',
                 0,
                 ?
@@ -232,5 +290,239 @@ class EvaluatorCopyService
                 ->where('ordinal', $parent->ordinal)
                 ->update(['head' => $parent->uid]);
         }
+    }
+
+    private function insertJobDescriptionBodyRows(array $data, object $employee, int $headId): void
+    {
+        $position = trim((string) ($employee->Positn ?? ''));
+
+        if ($position === '') {
+            throw new RuntimeException('Employee position was not found.');
+        }
+
+        $positionProfile = DB::connection('sqlsrv')
+            ->table('lbPositn')
+            ->select('PosID')
+            ->whereRaw('LTRIM(RTRIM(Positn)) = ?', [$position])
+            ->first();
+
+        if (!$positionProfile) {
+            throw new RuntimeException('No profiled position was found for this employee.');
+        }
+
+        $parents = DB::connection('sqlsrv')
+            ->table('lb_jobDescription')
+            ->select('id', 'head', 'type', 'order', 'desc')
+            ->where('position_id', $positionProfile->PosID)
+            ->where(function ($query) {
+                $query->where('type', 1)
+                    ->orWhere('head', 0);
+            })
+            ->orderBy('order')
+            ->orderBy('id')
+            ->get();
+
+        if ($parents->isEmpty()) {
+            $this->seedJobDescriptionFromLatestEvaluation(
+                (int) $positionProfile->PosID,
+                $position,
+                $headId
+            );
+
+            $parents = DB::connection('sqlsrv')
+                ->table('lb_jobDescription')
+                ->select('id', 'head', 'type', 'order', 'desc')
+                ->where('position_id', $positionProfile->PosID)
+                ->where(function ($query) {
+                    $query->where('type', 1)
+                        ->orWhere('head', 0);
+                })
+                ->orderBy('order')
+                ->orderBy('id')
+                ->get();
+        }
+
+        if ($parents->isEmpty()) {
+            throw new RuntimeException('No job description found for this employee position.');
+        }
+
+        foreach ($parents as $parent) {
+            $parentBodyId = DB::connection('sqlsrv')
+                ->table('tEvaluatorbody')
+                ->insertGetId([
+                    'empid' => $data['empid'],
+                    'head' => 0,
+                    'code' => 1,
+                    'sub' => 0,
+                    'attribute' => trim((string) ($parent->desc ?? '')),
+                    'remarks' => '',
+                    'type' => $data['etype'],
+                    'punctual' => 0,
+                    'accuracy' => 0,
+                    'startperiod' => $data['to'],
+                    'endperiod' => $data['from'],
+                    'ordinal' => (int) ($parent->order ?? 0),
+                    'evaluatorremarks' => '',
+                    'na' => 0,
+                    'headuid' => $headId,
+                ], 'uid');
+
+            $children = DB::connection('sqlsrv')
+                ->table('lb_jobDescription')
+                ->select('id', 'head', 'type', 'order', 'desc')
+                ->where('position_id', $positionProfile->PosID)
+                ->where('type', 2)
+                ->where('head', $parent->id)
+                ->orderBy('order')
+                ->orderBy('id')
+                ->get();
+
+            foreach ($children as $child) {
+                DB::connection('sqlsrv')
+                    ->table('tEvaluatorbody')
+                    ->insert([
+                        'empid' => $data['empid'],
+                        'head' => $parentBodyId,
+                        'code' => 0,
+                        'sub' => 0,
+                        'attribute' => trim((string) ($child->desc ?? '')),
+                        'remarks' => '',
+                        'type' => $data['etype'],
+                        'punctual' => 0,
+                        'accuracy' => 0,
+                        'startperiod' => $data['to'],
+                        'endperiod' => $data['from'],
+                        'ordinal' => (int) ($child->order ?? 0),
+                        'evaluatorremarks' => '',
+                        'na' => 0,
+                        'headuid' => $headId,
+                    ]);
+            }
+        }
+    }
+
+    private function seedJobDescriptionFromLatestEvaluation(
+        int $positionId,
+        string $position,
+        int $excludeHeadId
+    ): void
+    {
+        $latestEvaluation = DB::connection('sqlsrv')
+            ->table('tEvaluatorhead')
+            ->select('HeadID')
+            ->whereRaw('LTRIM(RTRIM(Position)) = ?', [$position])
+            ->where('HeadID', '<>', $excludeHeadId)
+            ->orderByDesc('HeadID')
+            ->first();
+
+        if (!$latestEvaluation) {
+            return;
+        }
+
+        $rows = DB::connection('sqlsrv')
+            ->table('tEvaluatorbody')
+            ->select('uid', 'head', 'code', 'ordinal', 'attribute')
+            ->where('headuid', $latestEvaluation->HeadID)
+            ->whereNotIn('code', [2, 3])
+            ->orderByRaw('CASE WHEN head = 0 THEN ordinal ELSE (SELECT ordinal FROM tEvaluatorbody parent WHERE parent.uid = tEvaluatorbody.head) END ASC')
+            ->orderByDesc('code')
+            ->orderBy('ordinal')
+            ->orderBy('uid')
+            ->get();
+
+        if ($rows->isEmpty()) {
+            return;
+        }
+
+        $parents = $rows
+            ->filter(fn($row) => (int) $row->code === 1 || (int) $row->head === 0)
+            ->sortBy([
+                ['ordinal', 'asc'],
+                ['uid', 'asc'],
+            ])
+            ->values();
+
+        $children = $rows
+            ->filter(fn($row) => (int) $row->code !== 1 && (int) $row->head !== 0)
+            ->groupBy(fn($row) => (int) $row->head);
+
+        foreach ($parents as $parentIndex => $parent) {
+            $description = trim((string) ($parent->attribute ?? ''));
+
+            if ($description === '') {
+                continue;
+            }
+
+            $parentJobDescriptionId = DB::connection('sqlsrv')
+                ->table('lb_jobDescription')
+                ->insertGetId([
+                    'position_id' => $positionId,
+                    'head' => 0,
+                    'type' => 1,
+                    'order' => (int) ($parent->ordinal ?: $parentIndex + 1),
+                    'desc' => $description,
+                    'remarks' => 'Loaded from latest evaluation',
+                    'added_by' => 'System Generated ' . now()->format('Y-m-d H:i'),
+                ], 'id');
+
+            $parentChildren = $children
+                ->get((int) $parent->uid, collect())
+                ->sortBy([
+                    ['ordinal', 'asc'],
+                    ['uid', 'asc'],
+                ])
+                ->values();
+
+            foreach ($parentChildren as $childIndex => $child) {
+                $childDescription = trim((string) ($child->attribute ?? ''));
+
+                if ($childDescription === '') {
+                    continue;
+                }
+
+                DB::connection('sqlsrv')
+                    ->table('lb_jobDescription')
+                    ->insert([
+                        'position_id' => $positionId,
+                        'head' => $parentJobDescriptionId,
+                        'type' => 2,
+                        'order' => (int) ($child->ordinal ?: $childIndex + 1),
+                        'desc' => $childDescription,
+                        'remarks' => 'Loaded from latest evaluation',
+                        'added_by' => 'System Generated ' . now()->format('Y-m-d H:i'),
+                    ]);
+            }
+        }
+    }
+
+    private function insertDefaultAttributeRows(array $data, int $headId): void
+    {
+        $rows = [];
+
+        foreach (self::DEFAULT_ATTRIBUTE_GROUPS as $group) {
+            foreach ($group['attributes'] as $index => $attribute) {
+                $rows[] = [
+                    'empid' => $data['empid'],
+                    'head' => (string) $data['empid'] . (string) $group['code'],
+                    'code' => $group['code'],
+                    'sub' => 0,
+                    'attribute' => $attribute,
+                    'remarks' => '',
+                    'type' => $data['etype'],
+                    'punctual' => 0,
+                    'accuracy' => 0,
+                    'startperiod' => $data['to'],
+                    'endperiod' => $data['from'],
+                    'ordinal' => $index + 1,
+                    'evaluatorremarks' => ' ',
+                    'na' => 0,
+                    'headuid' => $headId,
+                ];
+            }
+        }
+
+        DB::connection('sqlsrv')
+            ->table('tEvaluatorbody')
+            ->insert($rows);
     }
 }
