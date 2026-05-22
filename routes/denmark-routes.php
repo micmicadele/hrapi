@@ -754,6 +754,7 @@ Route::group(
     function () {
         Route::get('/employee-history/{empid}', [EvalMonitoringCtrl::class, 'getEvaluationHistory']);
         Route::get('/form/{head_id}', [EvalMonitoringCtrl::class, 'showEvaluationForm']);
+        Route::post('/form/{head_id}/autosave', [EvalMonitoringCtrl::class, 'autosaveEvaluationForm']);
         Route::post('/form/{head_id}', [EvalMonitoringCtrl::class, 'saveEvaluationForm']);
         Route::post('/delete-evaluation', [EvalMonitoringCtrl::class, 'deleteEvaluation']);
         Route::get('/print-evaluation-form/{head_id}', [EvalMonitoringCtrl::class, 'printEvaluationForm']);

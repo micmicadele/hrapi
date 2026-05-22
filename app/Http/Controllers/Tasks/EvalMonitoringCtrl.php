@@ -479,27 +479,7 @@ class EvalMonitoringCtrl extends Controller
 
     public function saveEvaluationForm(Request $request, $head_id)
     {
-        $validated = $request->validate([
-            'professionalSkills' => ['array'],
-            'professionalSkills.*.uid' => ['required', 'integer'],
-            'professionalSkills.*.punctual' => ['nullable', 'integer', 'between:0,4'],
-            'professionalSkills.*.accuracy' => ['nullable', 'integer', 'between:0,4'],
-            'professionalSkills.*.na' => ['nullable', 'boolean'],
-            'workAttributes' => ['array'],
-            'workAttributes.*.uid' => ['required', 'integer'],
-            'workAttributes.*.accuracy' => ['required', 'integer', 'between:1,4'],
-            'personalAttributes' => ['array'],
-            'personalAttributes.*.uid' => ['required', 'integer'],
-            'personalAttributes.*.accuracy' => ['required', 'integer', 'between:1,4'],
-            'evaluationRemarks.strengths' => ['required', 'string'],
-            'evaluationRemarks.weaknesses' => ['required', 'string'],
-            'evaluationRemarks.recommendations' => ['required', 'string'],
-            'evaluator_slot' => ['required', 'integer', 'between:0,2'],
-            'employeeRemarks.comments' => ['required', 'string'],
-            'employeeRemarks.suggestion' => ['required', 'string'],
-            'employeeRemarks.transfer' => ['required', 'in:YES,NO'],
-            'password' => ['required', 'string'],
-        ]);
+        $validated = $this->validateEvaluationFormState($request, true);
 
         $head = EvaluatorHead::query()->where('HeadID', $head_id)->first();
 
@@ -516,8 +496,78 @@ class EvalMonitoringCtrl extends Controller
             return response()->json(['message' => 'Employee password is incorrect.'], 422);
         }
 
-        DB::connection('sqlsrv')->transaction(function () use ($validated, $head) {
+        if ($this->isFinalEvaluatorSlot($head, (int) $validated['evaluator_slot'])) {
+            $employeeRemarks = $validated['employeeRemarks'] ?? [];
+
+            if (
+                blank($employeeRemarks['comments'] ?? null)
+                || blank($employeeRemarks['suggestion'] ?? null)
+                || blank($employeeRemarks['transfer'] ?? null)
+            ) {
+                return response()->json(['message' => 'Please complete Employee Remarks.'], 422);
+            }
+        }
+
+        $this->persistEvaluationFormState($validated, $head, true);
+
+        return response()->json(['message' => 'Evaluation saved successfully.']);
+    }
+
+    public function autosaveEvaluationForm(Request $request, $head_id)
+    {
+        $validated = $this->validateEvaluationFormState($request, false);
+
+        $head = EvaluatorHead::query()->where('HeadID', $head_id)->first();
+
+        if (!$head) {
+            return response()->json(['message' => 'Evaluation record not found.'], 404);
+        }
+
+        if ((int) ($head->Final ?? 0) === 1) {
+            return response()->json(['message' => 'Evaluation is already posted.'], 409);
+        }
+
+        $this->persistEvaluationFormState($validated, $head, false);
+
+        return response()->json(['message' => 'Changes saved.']);
+    }
+
+    private function validateEvaluationFormState(Request $request, bool $requireComplete): array
+    {
+        $required = $requireComplete ? 'required' : 'nullable';
+        $ratingRange = $requireComplete ? 'between:1,4' : 'between:0,4';
+
+        return $request->validate([
+            'professionalSkills' => ['array'],
+            'professionalSkills.*.uid' => ['required', 'integer'],
+            'professionalSkills.*.punctual' => ['nullable', 'integer', 'between:0,4'],
+            'professionalSkills.*.accuracy' => ['nullable', 'integer', 'between:0,4'],
+            'professionalSkills.*.na' => ['nullable', 'boolean'],
+            'workAttributes' => ['array'],
+            'workAttributes.*.uid' => ['required', 'integer'],
+            'workAttributes.*.punctual' => ['nullable', 'integer', 'between:0,4'],
+            'workAttributes.*.accuracy' => [$required, 'integer', $ratingRange],
+            'personalAttributes' => ['array'],
+            'personalAttributes.*.uid' => ['required', 'integer'],
+            'personalAttributes.*.punctual' => ['nullable', 'integer', 'between:0,4'],
+            'personalAttributes.*.accuracy' => [$required, 'integer', $ratingRange],
+            'evaluationRemarks.strengths' => [$required, 'string'],
+            'evaluationRemarks.weaknesses' => [$required, 'string'],
+            'evaluationRemarks.recommendations' => [$required, 'string'],
+            'evaluator_slot' => ['required', 'integer', 'between:0,2'],
+            'employeeRemarks.comments' => ['nullable', 'string'],
+            'employeeRemarks.suggestion' => ['nullable', 'string'],
+            'employeeRemarks.transfer' => ['nullable', 'in:YES,NO'],
+            'employeeRemarks.status' => ['nullable', 'string'],
+            'password' => [$requireComplete ? 'required' : 'nullable', 'string'],
+        ]);
+    }
+
+    private function persistEvaluationFormState(array $validated, EvaluatorHead $head, bool $postFinal): void
+    {
+        DB::connection('sqlsrv')->transaction(function () use ($validated, $head, $postFinal) {
             $remarkFields = $this->evaluatorRemarkFields((int) $validated['evaluator_slot']);
+            $isFinalEvaluator = $this->isFinalEvaluatorSlot($head, (int) $validated['evaluator_slot']);
 
             foreach ($validated['professionalSkills'] ?? [] as $row) {
                 $notApplicable = !empty($row['na']);
@@ -537,7 +587,10 @@ class EvalMonitoringCtrl extends Controller
                     ->where('headuid', $head->HeadID)
                     ->where('uid', $row['uid'])
                     ->where('code', 2)
-                    ->update(['accuracy' => (int) $row['accuracy']]);
+                    ->update([
+                        'punctual' => (int) ($row['punctual'] ?? 0),
+                        'accuracy' => (int) ($row['accuracy'] ?? 0),
+                    ]);
             }
 
             foreach ($validated['personalAttributes'] ?? [] as $row) {
@@ -545,7 +598,30 @@ class EvalMonitoringCtrl extends Controller
                     ->where('headuid', $head->HeadID)
                     ->where('uid', $row['uid'])
                     ->where('code', 3)
-                    ->update(['accuracy' => (int) $row['accuracy']]);
+                    ->update([
+                        'punctual' => (int) ($row['punctual'] ?? 0),
+                        'accuracy' => (int) ($row['accuracy'] ?? 0),
+                    ]);
+            }
+
+            $remarkUpdates = [
+                'empid' => $head->EmpID,
+                'type' => $head->Type,
+                'startperiod' => $head->Startperiod,
+                'endperiod' => $head->Endperiod,
+                $remarkFields['strengths'] => $validated['evaluationRemarks']['strengths'] ?? '',
+                $remarkFields['weaknesses'] => $validated['evaluationRemarks']['weaknesses'] ?? '',
+                $remarkFields['recommendations'] => $validated['evaluationRemarks']['recommendations'] ?? '',
+                $remarkFields['evaluator'] => $this->evaluatorEmployeeId($head, (int) $validated['evaluator_slot']),
+            ];
+
+            if ($isFinalEvaluator) {
+                $remarkUpdates = array_merge($remarkUpdates, [
+                    'comments' => $validated['employeeRemarks']['comments'] ?? '',
+                    'suggestion' => $validated['employeeRemarks']['suggestion'] ?? '',
+                    'transfer' => $validated['employeeRemarks']['transfer'] ?? '',
+                    'status' => $validated['employeeRemarks']['status'] ?? '',
+                ]);
             }
 
             DB::connection('sqlsrv')
@@ -554,30 +630,49 @@ class EvalMonitoringCtrl extends Controller
                     [
                         'headuid' => $head->HeadID,
                     ],
-                    [
-                        'empid' => $head->EmpID,
-                        'type' => $head->Type,
-                        'startperiod' => $head->Startperiod,
-                        'endperiod' => $head->Endperiod,
-                        $remarkFields['strengths'] => $validated['evaluationRemarks']['strengths'],
-                        $remarkFields['weaknesses'] => $validated['evaluationRemarks']['weaknesses'],
-                        $remarkFields['recommendations'] => $validated['evaluationRemarks']['recommendations'],
-                        'comments' => $validated['employeeRemarks']['comments'],
-                        'suggestion' => $validated['employeeRemarks']['suggestion'],
-                        'transfer' => $validated['employeeRemarks']['transfer'],
-                    ]
+                    $remarkUpdates
                 );
 
-            $head->update([
+            $updates = [
                 'ProfAttrib' => $this->sumBodyScores($head->HeadID, 1),
                 'WorkAttrib' => $this->sumBodyScores($head->HeadID, 2),
                 'PerAttrib' => $this->sumBodyScores($head->HeadID, 3),
-                'Final' => 1,
                 'lastupdate' => now(),
-            ]);
-        });
+            ];
 
-        return response()->json(['message' => 'Evaluation saved successfully.']);
+            if ($postFinal) {
+                $updates['Final'] = 1;
+            }
+
+            $head->update($updates);
+        });
+    }
+
+    private function evaluatorEmployeeId(EvaluatorHead $head, int $slot): int
+    {
+        return match ($slot) {
+            1 => (int) ($head->Secondevaluate ?? 0),
+            2 => (int) ($head->Thirdevaluate ?? 0),
+            default => (int) ($head->Firstevaluate ?? 0),
+        };
+    }
+
+    private function finalEvaluatorSlot(EvaluatorHead $head): int
+    {
+        if ((int) ($head->Thirdevaluate ?? 0) > 0) {
+            return 2;
+        }
+
+        if ((int) ($head->Secondevaluate ?? 0) > 0) {
+            return 1;
+        }
+
+        return 0;
+    }
+
+    private function isFinalEvaluatorSlot(EvaluatorHead $head, int $slot): bool
+    {
+        return $slot === $this->finalEvaluatorSlot($head);
     }
 
     private function buildPrintPayload(int|string $headId): array
@@ -798,6 +893,7 @@ class EvalMonitoringCtrl extends Controller
                 'ordinal' => (int) ($row->ordinal ?? 0),
                 'sub' => $this->clean($row->sub),
                 'attribute' => $this->clean($row->attribute),
+                'punctual' => (int) ($row->punctual ?? 0),
                 'accuracy' => (int) ($row->accuracy ?? 0),
             ])
             ->all();
@@ -907,16 +1003,19 @@ class EvalMonitoringCtrl extends Controller
                 'strengths' => 'strengths',
                 'weaknesses' => 'weaknesses',
                 'recommendations' => 'recommendation',
+                'evaluator' => 'secondevaluator',
             ],
             2 => [
                 'strengths' => 'mstrength',
                 'weaknesses' => 'mweaknesses',
                 'recommendations' => 'mrecommendation',
+                'evaluator' => 'thirdevaluator',
             ],
             default => [
                 'strengths' => 'strengths1',
                 'weaknesses' => 'weaknesses1',
                 'recommendations' => 'recommendation1',
+                'evaluator' => 'firstevaluator',
             ],
         };
     }
