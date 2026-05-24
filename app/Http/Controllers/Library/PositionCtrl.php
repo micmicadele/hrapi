@@ -220,7 +220,15 @@ class PositionCtrl extends Controller
 
     public function printJobDescriptionPost(Request $request)
     {
-        return $this->streamJobDescriptionPdf($request->input('position_id', $request->input('id')));
+        return $this->streamJobDescriptionPdf(
+            $request->input('position_id', $request->input('id')),
+            [
+                'name' => $request->input('name'),
+                'branch' => $request->input('branch'),
+                'department' => $request->input('department'),
+            ],
+            'EmployeeEvaluation.employee_job_description_print'
+        );
     }
 
     public function loadJD(Request $request)
@@ -446,7 +454,11 @@ class PositionCtrl extends Controller
         }
     }
 
-    private function streamJobDescriptionPdf(string|int|null $positionId)
+    private function streamJobDescriptionPdf(
+        string|int|null $positionId,
+        array $employee = [],
+        string $view = 'EmployeeEvaluation.job_description_print'
+    )
     {
         $profileData = app(PositionProfileService::class)->getProfileData($positionId);
 
@@ -454,9 +466,10 @@ class PositionCtrl extends Controller
             return response()->json(['message' => 'Position not found.'], 400);
         }
 
-        $pdf = Pdf::loadView('EmployeeEvaluation.job_description_print', [
+        $pdf = Pdf::loadView($view, [
             'head' => $profileData['position'],
             'jd' => $profileData['job_description'],
+            'employee' => $employee,
         ])->setPaper('letter', 'portrait');
 
         return $pdf->stream($profileData['filename']);

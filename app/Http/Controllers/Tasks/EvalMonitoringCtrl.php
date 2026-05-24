@@ -135,13 +135,18 @@ class EvalMonitoringCtrl extends Controller
         ]);
     }
 
-    public function getEvaluationHistory($empid)
+    public function getEvaluationHistory(Request $request, $empid)
     {
+        $excludeHeadId = $request->query('exclude_headid');
+
         $evaluations = EvaluatorHead::query()
             ->from('tEvaluatorhead as eh')
             ->select([
                 'eh.HeadID',
                 'eh.EmpID',
+                'eh.Final',
+                'eh.ProfAttrib',
+                'eh.ApprLevel',
                 DB::raw("RTRIM(eh.Position) as Position"),
                 DB::raw("RTRIM(eh.Type) as Type"),
                 'eh.Startperiod',
@@ -152,6 +157,7 @@ class EvalMonitoringCtrl extends Controller
                 'eh.Posted',
                 'eh.postdate',
                 'eh.forwardto',
+                'te.erem',
                 DB::raw("RTRIM(ISNULL(te.Wname, '')) as Wname"),
                 DB::raw("RTRIM(ISNULL(te.Positn, eh.Position)) as CurrentPosition"),
                 DB::raw("RTRIM(ISNULL(te.Department, '')) as Department"),
@@ -163,6 +169,7 @@ class EvalMonitoringCtrl extends Controller
                 DB::raw("
                     CASE
                         WHEN ISNULL(te.erem, '') = 'Inactive' AND ISNULL(eh.ApprLevel, 0) <> 3 THEN 'CANCELLED'
+                        WHEN eh.Final = 1 AND ISNULL(eh.ProfAttrib, 0) = 0 THEN 'UNRATED'
                         WHEN eh.Final = 1 THEN 'DONE'
                         ELSE 'PENDING'
                     END AS Status
@@ -174,6 +181,9 @@ class EvalMonitoringCtrl extends Controller
             ->leftJoin('tEmployee as thirdEvaluator', 'thirdEvaluator.EmpID', '=', 'eh.Thirdevaluate')
             ->leftJoin('tEmployee as forwardEvaluator', 'forwardEvaluator.EmpID', '=', 'eh.forwardto')
             ->where('eh.EmpID', $empid)
+            ->when($excludeHeadId, function ($query) use ($excludeHeadId) {
+                $query->where('eh.HeadID', '!=', $excludeHeadId);
+            })
             ->orderByDesc('eh.postdate')
             ->orderByDesc('eh.Startperiod')
             ->get();
@@ -532,7 +542,7 @@ class EvalMonitoringCtrl extends Controller
 
         $evaluatorSlot = $this->resolveEvaluatorSlot($head, (int) $validated['evaluator_slot']);
 
-        if ($this->isFinalEvaluatorSlot($head, $evaluatorSlot)) {
+        if ($this->isThirdEvaluatorSlot($evaluatorSlot)) {
             if (blank($validated['password'] ?? null)) {
                 return response()->json(['message' => 'Please enter the employee password.'], 422);
             }
@@ -558,8 +568,14 @@ class EvalMonitoringCtrl extends Controller
         }
 
         $this->persistEvaluationFormState($validated, $head, true);
+        $head->refresh();
 
-        return response()->json(['message' => 'Evaluation saved successfully.']);
+        return response()->json([
+            'message' => 'Evaluation saved successfully.',
+            'approval_level' => (int) ($head->ApprLevel ?? 0),
+            'forward_to' => (int) ($head->Forwardto ?? 0),
+            'final' => (int) ($head->Final ?? 0),
+        ]);
     }
 
     public function autosaveEvaluationForm(Request $request, $head_id)
@@ -633,7 +649,7 @@ class EvalMonitoringCtrl extends Controller
         DB::connection('sqlsrv')->transaction(function () use ($validated, $head, $postFinal) {
             $evaluatorSlot = $this->resolveEvaluatorSlot($head, (int) $validated['evaluator_slot']);
             $remarkFields = $this->evaluatorRemarkFields($evaluatorSlot);
-            $isFinalEvaluator = $this->isFinalEvaluatorSlot($head, $evaluatorSlot);
+            $isThirdEvaluator = $this->isThirdEvaluatorSlot($evaluatorSlot);
 
             foreach ($validated['professionalSkills'] ?? [] as $row) {
                 $notApplicable = !empty($row['na']);
@@ -681,7 +697,7 @@ class EvalMonitoringCtrl extends Controller
                 $remarkFields['evaluator'] => $this->evaluatorEmployeeId($head, $evaluatorSlot),
             ];
 
-            if ($isFinalEvaluator) {
+            if ($isThirdEvaluator) {
                 $remarkUpdates = array_merge($remarkUpdates, [
                     'comments' => $validated['employeeRemarks']['comments'] ?? '',
                     'suggestion' => $validated['employeeRemarks']['suggestion'] ?? '',
@@ -707,10 +723,13 @@ class EvalMonitoringCtrl extends Controller
                 )
                 : [];
 
+            $scores = $this->calculateEvaluationScores($head->HeadID);
+
             $updates = array_merge([
-                'ProfAttrib' => $this->sumBodyScores($head->HeadID, 1),
-                'WorkAttrib' => $this->sumBodyScores($head->HeadID, 2),
-                'PerAttrib' => $this->sumBodyScores($head->HeadID, 3),
+                'ProfAttrib' => $scores['professional'],
+                'WorkAttrib' => $scores['work'],
+                'PerAttrib' => $scores['personal'],
+                'TotalRate' => $scores['total'],
                 'lastupdate' => now(),
             ], $workflowUpdates);
 
@@ -722,15 +741,15 @@ class EvalMonitoringCtrl extends Controller
     {
         $forwardTo = (int) ($head->Forwardto ?? 0);
 
-        if ((int) ($head->ApprLevel ?? -1) === 0 && $forwardTo > 0 && $forwardTo === (int) ($head->Firstevaluate ?? 0)) {
+        if ((int) ($head->ApprLevel ?? -1) === 3 && $forwardTo > 0 && $forwardTo === (int) ($head->Firstevaluate ?? 0)) {
             return 0;
         }
 
-        if ((int) ($head->ApprLevel ?? -1) === 1 && $forwardTo > 0 && $forwardTo === (int) ($head->Secondevaluate ?? 0)) {
+        if ((int) ($head->ApprLevel ?? -1) === 2 && $forwardTo > 0 && $forwardTo === (int) ($head->Secondevaluate ?? 0)) {
             return 1;
         }
 
-        if ((int) ($head->ApprLevel ?? -1) === 2 && $forwardTo > 0 && $forwardTo === (int) ($head->Thirdevaluate ?? 0)) {
+        if ((int) ($head->ApprLevel ?? -1) === 1 && $forwardTo > 0 && $forwardTo === (int) ($head->Thirdevaluate ?? 0)) {
             return 2;
         }
 
@@ -757,7 +776,7 @@ class EvalMonitoringCtrl extends Controller
             return array_merge($signatureUpdates, [
                 'Final' => 1,
                 'Forwardto' => 0,
-                'ApprLevel' => 2,
+                'ApprLevel' => 1,
             ]);
         }
 
@@ -804,11 +823,11 @@ class EvalMonitoringCtrl extends Controller
     private function approvalStateFromEvaluatorSlot(?int $slot): array
     {
         return match ($slot) {
-            0 => ['ApprLevel' => 0],
-            1 => ['ApprLevel' => 1],
-            2 => ['ApprLevel' => 2],
+            0 => ['ApprLevel' => 3],
+            1 => ['ApprLevel' => 2],
+            2 => ['ApprLevel' => 1],
             default => [
-                'ApprLevel' => 2,
+                'ApprLevel' => 1,
                 'Final' => 0,
             ],
         };
@@ -841,6 +860,11 @@ class EvalMonitoringCtrl extends Controller
         return $slot === $this->finalEvaluatorSlot($head);
     }
 
+    private function isThirdEvaluatorSlot(int $slot): bool
+    {
+        return $slot === 2;
+    }
+
     private function buildPrintPayload(int|string $headId): array
     {
         $head = EvaluatorHead::query()
@@ -854,6 +878,8 @@ class EvalMonitoringCtrl extends Controller
                 'eh.WorkAttrib',
                 'eh.PerAttrib',
                 'eh.Final',
+                'eh.ApprLevel',
+                'eh.Forwardto',
                 'eh.Firstevaluate',
                 'eh.Firstevaluatedate',
                 'eh.Secondevaluate',
@@ -1065,19 +1091,90 @@ class EvalMonitoringCtrl extends Controller
             ->all();
     }
 
-    private function sumBodyScores(int $headId, int $code): int
+    private function ratingWeight(int|string|null $rating): float
     {
-        $query = EvaluatorBody::query()
-            ->where('headuid', $headId);
+        return match ((int) $rating) {
+            1 => 6.5,
+            2 => 7.5,
+            3 => 8.5,
+            4 => 10.0,
+            default => 0.0,
+        };
+    }
 
-        if ($code === 1) {
-            $query->whereIn('code', [0, 1]);
-        } else {
-            $query->where('code', $code);
+    private function roundScore(float|int $value): float
+    {
+        return round((float) $value, 2);
+    }
+
+    private function wholeScore(float|int $value): int
+    {
+        return (int) round((float) $value);
+    }
+
+    private function calculateProfessionalScore(int $headId): float
+    {
+        $rows = EvaluatorBody::query()
+            ->where('headuid', $headId)
+            ->where(function ($query) {
+                $query->where('code', 0)
+                    ->orWhere(function ($parentQuery) {
+                        $parentQuery->where('code', 1)
+                            ->whereNotExists(function ($childQuery) {
+                                $childQuery->select(DB::raw(1))
+                                    ->from('tEvaluatorbody as child')
+                                    ->whereColumn('child.headuid', 'tEvaluatorbody.headuid')
+                                    ->whereColumn('child.head', 'tEvaluatorbody.uid')
+                                    ->where('child.code', 0);
+                            });
+                    });
+            })
+            ->where(function ($query) {
+                $query->whereNull('na')
+                    ->orWhere('na', '!=', 1);
+            })
+            ->get(['punctual', 'accuracy']);
+
+        $scoreBase = $rows->count() * 2 * 10;
+
+        if ($scoreBase === 0) {
+            return 0.0;
         }
 
-        return (int) $query
-            ->sum('accuracy');
+        $totalCode = $rows->sum(
+            fn($row) => $this->ratingWeight($row->punctual) + $this->ratingWeight($row->accuracy)
+        );
+
+        return $this->roundScore((($totalCode * 0.6) / $scoreBase) * 100);
+    }
+
+    private function calculateAttributeScore(int $headId, int $code): float
+    {
+        $rows = EvaluatorBody::query()
+            ->where('headuid', $headId)
+            ->where('code', $code)
+            ->get(['accuracy']);
+
+        $totalCode = $rows->sum(fn($row) => $this->ratingWeight($row->accuracy));
+
+        return $this->roundScore((($totalCode * 0.2) / 90) * 100);
+    }
+
+    private function calculateEvaluationScores(int $headId): array
+    {
+        $professional = $this->calculateProfessionalScore($headId);
+        $work = $this->calculateAttributeScore($headId, 2);
+        $personal = $this->calculateAttributeScore($headId, 3);
+
+        return [
+            'professional' => $this->wholeScore($professional),
+            'work' => $this->wholeScore($work),
+            'personal' => $this->wholeScore($personal),
+            'total' => min(
+                $this->wholeScore($professional + $work + $personal),
+                100
+            ),
+        ];
     }
 
     private function buildEvaluators(object $head, ?object $remarks): array
@@ -1188,10 +1285,11 @@ class EvalMonitoringCtrl extends Controller
 
     private function buildSummaryRatings(object $head): array
     {
-        $professional = (int) ($head->ProfAttrib ?? 0);
-        $work = (int) ($head->WorkAttrib ?? 0);
-        $personal = (int) ($head->PerAttrib ?? 0);
-        $total = $professional + $work + $personal;
+        $scores = $this->calculateEvaluationScores((int) $head->HeadID);
+        $professional = $scores['professional'];
+        $work = $scores['work'];
+        $personal = $scores['personal'];
+        $total = $scores['total'];
 
         $adjectival = 'BELOW AVERAGE';
 

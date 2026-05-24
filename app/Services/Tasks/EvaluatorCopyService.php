@@ -188,14 +188,14 @@ class EvaluatorCopyService
     private function resolveApprovalLevel(array $data, int $forwardTo): int
     {
         if ($forwardTo > 0 && $forwardTo === (int) $data['first']) {
-            return 0;
+            return 3;
         }
 
         if ($forwardTo > 0 && $forwardTo === (int) $data['second']) {
-            return 1;
+            return 2;
         }
 
-        return 2;
+        return 1;
     }
 
     private function resolveEvaluatorAssignments(array $data, object $previous): array
