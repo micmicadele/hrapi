@@ -68,7 +68,7 @@ class EvaluatorCopyService
             }
 
             $forwardTo = $this->resolveForwardTo($data);
-            $approvalLevel = $this->resolveApprovalLevel($data);
+            $approvalLevel = $this->resolveApprovalLevel($data, $forwardTo);
 
             $headId = DB::connection('sqlsrv')
                 ->table('tEvaluatorhead')
@@ -87,7 +87,7 @@ class EvaluatorCopyService
                     'Thirdevaluate' => $data['third'],
                     'Final' => 0,
                     'ApprLevel' => $approvalLevel,
-                    'Posted' => 0,
+                    'Posted' => $this->initialPostedStatus($data),
                     'postdate' => $data['post'],
                     'Forwardto' => $forwardTo,
                     'monthyear' => $data['to'],
@@ -130,7 +130,7 @@ class EvaluatorCopyService
 
             $evaluators = $this->resolveEvaluatorAssignments($data, $previous);
             $forwardTo = $this->resolveForwardTo($evaluators);
-            $approvalLevel = $this->resolveApprovalLevel($evaluators);
+            $approvalLevel = $this->resolveApprovalLevel($evaluators, $forwardTo);
 
             $headId = DB::connection('sqlsrv')
                 ->table('tEvaluatorhead')
@@ -149,7 +149,7 @@ class EvaluatorCopyService
                     'Thirdevaluate' => $evaluators['third'],
                     'Final' => 0,
                     'ApprLevel' => $approvalLevel,
-                    'Posted' => 0,
+                    'Posted' => $this->initialPostedStatus($data),
                     'postdate' => $data['post'],
                     'Forwardto' => $forwardTo,
                     'monthyear' => $data['to'],
@@ -161,6 +161,15 @@ class EvaluatorCopyService
             $this->copyBodyRows($data, $headId);
             $this->fixBodyHierarchy($headId);
         });
+    }
+
+    private function initialPostedStatus(array $data): int
+    {
+        if (empty($data['post'])) {
+            return 0;
+        }
+
+        return \Carbon\Carbon::parse($data['post'])->isSameDay(now()) ? 1 : 0;
     }
 
     private function resolveForwardTo(array $data): int
@@ -176,13 +185,13 @@ class EvaluatorCopyService
         return (int) $data['third'];
     }
 
-    private function resolveApprovalLevel(array $data): int
+    private function resolveApprovalLevel(array $data, int $forwardTo): int
     {
-        if ((int) $data['first'] !== 0) {
+        if ($forwardTo > 0 && $forwardTo === (int) $data['first']) {
             return 0;
         }
 
-        if ((int) $data['second'] !== 0) {
+        if ($forwardTo > 0 && $forwardTo === (int) $data['second']) {
             return 1;
         }
 

@@ -39,6 +39,9 @@ class EvalMonitoringCtrl extends Controller
                 'eh.EndPeriod',
                 'eh.ApprLevel',
                 'eh.ProfAttrib',
+                'eh.Final',
+                'eh.Posted',
+                'eh.PostDate',
 
                 DB::raw('COALESCE(eh.Forwardto, 0) as Forwardto'),
                 DB::raw('RTRIM(eh.Type) as Type'),
@@ -99,6 +102,37 @@ class EvalMonitoringCtrl extends Controller
         });
 
         return response()->json($data);
+    }
+
+    public function postDueEvaluations(Request $request)
+    {
+        $validated = $request->validate([
+            'year' => ['nullable', 'integer'],
+            'today' => ['nullable', 'date'],
+        ]);
+
+        $today = Carbon::parse($validated['today'] ?? now())->toDateString();
+
+        $query = EvaluatorHead::query()
+            ->whereRaw('ISNULL(Final, 0) = 0')
+            ->whereRaw('ISNULL(Posted, 0) = 0')
+            ->whereRaw('CAST(PostDate AS date) <= ?', [$today]);
+
+        if (!empty($validated['year'])) {
+            $query->whereYear('PostDate', (int) $validated['year']);
+        }
+
+        $headIds = (clone $query)->pluck('HeadID')->values();
+        $updated = $query->update([
+            'Posted' => 1,
+            'lastupdate' => now(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'updated' => $updated,
+            'head_ids' => $headIds,
+        ]);
     }
 
     public function getEvaluationHistory($empid)
@@ -245,7 +279,7 @@ class EvalMonitoringCtrl extends Controller
             'effectivity' => ['required', 'date'],
             'first' => ['required', 'integer'],
             'second' => ['required', 'integer'],
-            'third' => ['required', 'integer'],
+            'third' => ['required', 'integer', 'min:1'],
         ]);
 
         try {
@@ -271,7 +305,7 @@ class EvalMonitoringCtrl extends Controller
             'effectivity' => ['required', 'date'],
             'first' => ['required', 'integer'],
             'second' => ['required', 'integer'],
-            'third' => ['required', 'integer'],
+            'third' => ['required', 'integer', 'min:1'],
         ]);
 
         try {
@@ -435,17 +469,26 @@ class EvalMonitoringCtrl extends Controller
         DB::connection("sqlsrv")->beginTransaction();
 
         try {
+            $headId = $data->HeadID;
+
+            $remarks = DB::connection('sqlsrv')
+                ->table('tEvaluatorremarks')
+                ->where('headuid', $headId);
+
+            if ($remarks->exists()) {
+                $remarks->delete();
+            }
+
+            EvaluatorBody::where('headuid', '=', $headId)->delete();
 
             $data->delete();
-
-            $body = EvaluatorBody::where('headuid', '=', $request->HeadID);
-
-            $body->delete();
 
             DB::connection("sqlsrv")->commit();
 
             return response()->json(['message' => "Evaluation deleted successfully."], 200);
         } catch (\Exception $error) {
+            DB::connection("sqlsrv")->rollBack();
+
             return response()->json(['message' => $error->getMessage()], 400);
         }
     }
@@ -487,16 +530,22 @@ class EvalMonitoringCtrl extends Controller
             return response()->json(['message' => 'Evaluation record not found.'], 404);
         }
 
-        $employee = EmployeeInformation::query()
-            ->select('EmpID', DB::raw("RTRIM(ISNULL(PinCde, '')) as PinCde"))
-            ->where('EmpID', $head->EmpID)
-            ->first();
+        $evaluatorSlot = $this->resolveEvaluatorSlot($head, (int) $validated['evaluator_slot']);
 
-        if (!$employee || trim((string) $employee->PinCde) !== trim((string) $validated['password'])) {
-            return response()->json(['message' => 'Employee password is incorrect.'], 422);
-        }
+        if ($this->isFinalEvaluatorSlot($head, $evaluatorSlot)) {
+            if (blank($validated['password'] ?? null)) {
+                return response()->json(['message' => 'Please enter the employee password.'], 422);
+            }
 
-        if ($this->isFinalEvaluatorSlot($head, (int) $validated['evaluator_slot'])) {
+            $employee = EmployeeInformation::query()
+                ->select('EmpID', DB::raw("RTRIM(ISNULL(PinCde, '')) as PinCde"))
+                ->where('EmpID', $head->EmpID)
+                ->first();
+
+            if (!$employee || trim((string) $employee->PinCde) !== trim((string) $validated['password'])) {
+                return response()->json(['message' => 'Employee password is incorrect.'], 422);
+            }
+
             $employeeRemarks = $validated['employeeRemarks'] ?? [];
 
             if (
@@ -536,6 +585,7 @@ class EvalMonitoringCtrl extends Controller
     {
         $required = $requireComplete ? 'required' : 'nullable';
         $ratingRange = $requireComplete ? 'between:1,4' : 'between:0,4';
+        $remarksRule = $this->significantCharacterRule($requireComplete);
 
         return $request->validate([
             'professionalSkills' => ['array'],
@@ -551,23 +601,39 @@ class EvalMonitoringCtrl extends Controller
             'personalAttributes.*.uid' => ['required', 'integer'],
             'personalAttributes.*.punctual' => ['nullable', 'integer', 'between:0,4'],
             'personalAttributes.*.accuracy' => [$required, 'integer', $ratingRange],
-            'evaluationRemarks.strengths' => [$required, 'string'],
-            'evaluationRemarks.weaknesses' => [$required, 'string'],
-            'evaluationRemarks.recommendations' => [$required, 'string'],
+            'evaluationRemarks.strengths' => [$required, 'string', $remarksRule],
+            'evaluationRemarks.weaknesses' => [$required, 'string', $remarksRule],
+            'evaluationRemarks.recommendations' => [$required, 'string', $remarksRule],
             'evaluator_slot' => ['required', 'integer', 'between:0,2'],
-            'employeeRemarks.comments' => ['nullable', 'string'],
-            'employeeRemarks.suggestion' => ['nullable', 'string'],
+            'employeeRemarks.comments' => ['nullable', 'string', $remarksRule],
+            'employeeRemarks.suggestion' => ['nullable', 'string', $remarksRule],
             'employeeRemarks.transfer' => ['nullable', 'in:YES,NO'],
             'employeeRemarks.status' => ['nullable', 'string'],
-            'password' => [$requireComplete ? 'required' : 'nullable', 'string'],
+            'password' => ['nullable', 'string'],
         ]);
+    }
+
+    private function significantCharacterRule(bool $required): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($required) {
+            if (!$required && blank($value)) {
+                return;
+            }
+
+            $count = preg_match_all('/[\pL\pN]/u', (string) $value);
+
+            if ($count < 10) {
+                $fail('The ' . str_replace('.', ' ', $attribute) . ' must have at least 10 letters or numbers.');
+            }
+        };
     }
 
     private function persistEvaluationFormState(array $validated, EvaluatorHead $head, bool $postFinal): void
     {
         DB::connection('sqlsrv')->transaction(function () use ($validated, $head, $postFinal) {
-            $remarkFields = $this->evaluatorRemarkFields((int) $validated['evaluator_slot']);
-            $isFinalEvaluator = $this->isFinalEvaluatorSlot($head, (int) $validated['evaluator_slot']);
+            $evaluatorSlot = $this->resolveEvaluatorSlot($head, (int) $validated['evaluator_slot']);
+            $remarkFields = $this->evaluatorRemarkFields($evaluatorSlot);
+            $isFinalEvaluator = $this->isFinalEvaluatorSlot($head, $evaluatorSlot);
 
             foreach ($validated['professionalSkills'] ?? [] as $row) {
                 $notApplicable = !empty($row['na']);
@@ -612,7 +678,7 @@ class EvalMonitoringCtrl extends Controller
                 $remarkFields['strengths'] => $validated['evaluationRemarks']['strengths'] ?? '',
                 $remarkFields['weaknesses'] => $validated['evaluationRemarks']['weaknesses'] ?? '',
                 $remarkFields['recommendations'] => $validated['evaluationRemarks']['recommendations'] ?? '',
-                $remarkFields['evaluator'] => $this->evaluatorEmployeeId($head, (int) $validated['evaluator_slot']),
+                $remarkFields['evaluator'] => $this->evaluatorEmployeeId($head, $evaluatorSlot),
             ];
 
             if ($isFinalEvaluator) {
@@ -633,19 +699,119 @@ class EvalMonitoringCtrl extends Controller
                     $remarkUpdates
                 );
 
-            $updates = [
+            $workflowUpdates = $postFinal
+                ? $this->evaluationWorkflowUpdates(
+                    $head,
+                    $evaluatorSlot,
+                    true
+                )
+                : [];
+
+            $updates = array_merge([
                 'ProfAttrib' => $this->sumBodyScores($head->HeadID, 1),
                 'WorkAttrib' => $this->sumBodyScores($head->HeadID, 2),
                 'PerAttrib' => $this->sumBodyScores($head->HeadID, 3),
                 'lastupdate' => now(),
-            ];
-
-            if ($postFinal) {
-                $updates['Final'] = 1;
-            }
+            ], $workflowUpdates);
 
             $head->update($updates);
         });
+    }
+
+    private function resolveEvaluatorSlot(EvaluatorHead $head, int $fallbackSlot): int
+    {
+        $forwardTo = (int) ($head->Forwardto ?? 0);
+
+        if ((int) ($head->ApprLevel ?? -1) === 0 && $forwardTo > 0 && $forwardTo === (int) ($head->Firstevaluate ?? 0)) {
+            return 0;
+        }
+
+        if ((int) ($head->ApprLevel ?? -1) === 1 && $forwardTo > 0 && $forwardTo === (int) ($head->Secondevaluate ?? 0)) {
+            return 1;
+        }
+
+        if ((int) ($head->ApprLevel ?? -1) === 2 && $forwardTo > 0 && $forwardTo === (int) ($head->Thirdevaluate ?? 0)) {
+            return 2;
+        }
+
+        if ($forwardTo > 0 && $forwardTo === (int) ($head->Firstevaluate ?? 0)) {
+            return 0;
+        }
+
+        if ($forwardTo > 0 && $forwardTo === (int) ($head->Secondevaluate ?? 0)) {
+            return 1;
+        }
+
+        if ($forwardTo > 0 && $forwardTo === (int) ($head->Thirdevaluate ?? 0)) {
+            return 2;
+        }
+
+        return $fallbackSlot;
+    }
+
+    private function evaluationWorkflowUpdates(EvaluatorHead $head, int $slot, bool $postFinal): array
+    {
+        $signatureUpdates = $this->evaluationDateUpdate($slot);
+
+        if ($postFinal && $this->isFinalEvaluatorSlot($head, $slot)) {
+            return array_merge($signatureUpdates, [
+                'Final' => 1,
+                'Forwardto' => 0,
+                'ApprLevel' => 2,
+            ]);
+        }
+
+        $nextSlot = $this->nextEvaluatorSlot($head, $slot);
+        $forwardTo = $nextSlot === null ? 0 : $this->evaluatorEmployeeId($head, $nextSlot);
+
+        return array_merge(
+            $signatureUpdates,
+            [
+                'Forwardto' => $forwardTo,
+            ],
+            $this->approvalStateFromEvaluatorSlot($nextSlot)
+        );
+    }
+
+    private function evaluationDateUpdate(int $slot): array
+    {
+        $today = now()->toDateString();
+
+        return match ($slot) {
+            1 => ['Secondevaluatedate' => $today],
+            2 => ['Thirdevaluatedate' => $today],
+            default => ['Firstevaluatedate' => $today],
+        };
+    }
+
+    private function nextEvaluatorSlot(EvaluatorHead $head, int $slot): ?int
+    {
+        $evaluatorIds = [
+            (int) ($head->Firstevaluate ?? 0),
+            (int) ($head->Secondevaluate ?? 0),
+            (int) ($head->Thirdevaluate ?? 0),
+        ];
+
+        foreach ($evaluatorIds as $index => $evaluatorId) {
+            if ($index > $slot && $evaluatorId > 0) {
+                return $index;
+            }
+        }
+
+        return null;
+    }
+
+    private function approvalStateFromEvaluatorSlot(?int $slot): array
+    {
+        return match ($slot) {
+            0 => ['ApprLevel' => 0],
+            1 => ['ApprLevel' => 1],
+            2 => ['ApprLevel' => 2],
+            default => [
+                'ApprLevel' => 2,
+                'Final' => 0,
+            ],
+        };
     }
 
     private function evaluatorEmployeeId(EvaluatorHead $head, int $slot): int
@@ -1323,3 +1489,4 @@ class EvalMonitoringCtrl extends Controller
         ];
     }
 }
+
