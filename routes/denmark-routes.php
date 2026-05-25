@@ -752,10 +752,26 @@ Route::group(
 Route::group(
     ['prefix' => 'tasks/evaluation-monitoring'],
     function () {
-        Route::get('/{year}', [EvalMonitoringCtrl::class, 'index']);
+        Route::get('/employee-history/{empid}', [EvalMonitoringCtrl::class, 'getEvaluationHistory']);
+        Route::get('/form/{head_id}', [EvalMonitoringCtrl::class, 'showEvaluationForm']);
+        Route::post('/form/{head_id}/autosave', [EvalMonitoringCtrl::class, 'autosaveEvaluationForm']);
+        Route::post('/form/{head_id}', [EvalMonitoringCtrl::class, 'saveEvaluationForm']);
         Route::post('/delete-evaluation', [EvalMonitoringCtrl::class, 'deleteEvaluation']);
         Route::get('/print-evaluation-form/{head_id}', [EvalMonitoringCtrl::class, 'printEvaluationForm']);
+        Route::get('/post-due-evaluations', [EvalMonitoringCtrl::class, 'postDueEvaluations']);
         Route::get('/print-job-description/{position_id}', [PositionCtrl::class, 'printJobDescription']);
+        Route::get('/{year}', [EvalMonitoringCtrl::class, 'index']);
+    }
+);
+
+// evaluation recopy
+Route::group(
+    ['prefix' => 'evaluation'],
+    function () {
+        Route::get('/employees', [EvalMonitoringCtrl::class, 'getRecopyEmployees']);
+        Route::get('/job-description/{empid}', [EvalMonitoringCtrl::class, 'getJobDescriptionHierarchy']);
+        Route::post('/create-single', [EvalMonitoringCtrl::class, 'createSingle']);
+        Route::post('/recopy-single', [EvalMonitoringCtrl::class, 'recopySingle']);
     }
 );
 
@@ -1015,8 +1031,10 @@ Route::group(
         Route::get('/time-schedules', [LibraryCtrl::class, 'getTimeSched']);
         //executives
         Route::get('/executives', [LibraryCtrl::class, 'getExecutives']);
+        Route::get('/evaluators', [LibraryCtrl::class, 'getEvaluators']);
         //managers and up
         Route::get('/managers', [LibraryCtrl::class, 'getManagersAndUp']);
+        Route::get('/final-evaluators', [LibraryCtrl::class, 'getFinalEvaluators']);
         //supervisors
         Route::get('/supervisors', [LibraryCtrl::class, 'getSupervisoryEmployees']);
         Route::post('/staff', [LibraryCtrl::class, 'getStaff']);

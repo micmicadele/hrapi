@@ -293,6 +293,30 @@ class LibraryCtrl extends Controller
         }
     }
 
+    public function getEvaluators()
+    {
+        $evaluators = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+            ->where('eRem', '=', 'Active')
+            ->orderBy('wname')
+            ->get();
+
+        return response()->json($evaluators);
+    }
+
+    public function getFinalEvaluators()
+    {
+        $evaluators = tEmployee::select(DB::raw('RTRIM(wname) as wname'), 'EmpID')
+            ->where(function ($query) {
+                $query->where('eRem', '=', 'Active')
+                    ->whereBetween('LevelID', [1, 3]);
+            })
+            ->orWhereIn('EmpID', [386, 554])
+            ->orderBy('wname')
+            ->get();
+
+        return response()->json($evaluators);
+    }
+
     public function getStaff(Request $request)
     {
         $level_id = $request->LevelID;
