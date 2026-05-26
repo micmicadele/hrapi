@@ -1,127 +1,226 @@
-<!doctype html>
-
+<!DOCTYPE html>
 <html lang="en">
-<meta charset="UTF-8">
-<title>{{ $head->Positn }}</title>
-
 
 <head>
-    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css">
+    <meta charset="utf-8">
+    <title>{{ $head->Positn }}</title>
 
     <style>
-        /** Define the margins of your page **/
         @page {
-            margin: 70px 25px;
+            margin: 16mm 11mm 18mm;
         }
 
         body {
-            font-family: Arial, sans-serif;
+            margin: 0;
+            color: #000;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 12px;
+            line-height: 1.35;
+        }
+
+        * {
+            font-family: Arial, Helvetica, sans-serif;
         }
 
         footer {
             position: fixed;
-            bottom: -70px;
-            left: 0px;
-            right: 0px;
-            height: 50px;
+            right: 0;
+            bottom: -12mm;
+            left: 0;
+            height: 10mm;
+            color: #000;
+            font-size: 8px;
         }
 
         .page-number:before {
-            content: "Page: " counter(page);
+            content: "Page " counter(page);
         }
 
-        hr {
-            border: none;
-            height: 3px;
-            background-color: gray;
+        .document-header {
+            margin-bottom: 10px;
+        }
+
+        .document-title {
+            margin: 0 0 10px;
+            border-bottom: 1px solid #d9d9d9;
+            padding-bottom: 8px;
+            color: #000;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: .1px;
+            text-align: left;
+        }
+
+        .info-card,
+        .info-table,
+        .duties-table,
+        .footer-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .info-table {
+            table-layout: fixed;
+        }
+
+        .info-card {
+            border: 1px solid #d9d9d9;
+            border-collapse: separate;
+            border-spacing: 0;
+            border-radius: 6px;
+            background: #fff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+        }
+
+        .info-card-cell {
+            padding: 8px 10px;
+        }
+
+        .info-table td {
+            width: 50%;
+            display: table-cell;
+            padding: 5px 12px 7px 0;
+            vertical-align: top;
+        }
+
+        .info-table .right-cell {
+            padding-right: 0;
+            padding-left: 14px;
+        }
+
+        .info-table .empty-cell {
+            padding-right: 0;
+            padding-left: 14px;
+        }
+
+        .meta-label {
+            margin-bottom: 2px;
+            color: #000;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: .5px;
+            text-transform: uppercase;
+        }
+
+        .meta-value {
+            color: #000;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+
+        .position-value {
+            white-space: normal;
+            word-break: normal;
+        }
+
+        .section-title {
+            margin: 14px 0 8px;
+            border-top: 1px solid #000;
+            border-bottom: 1px solid #000;
+            padding: 6px 0;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .9px;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        .duties-table td {
+            padding: 4px 0;
+            vertical-align: top;
+        }
+
+        .duty-number {
+            width: 7%;
+            color: #000;
+            font-weight: 700;
+        }
+
+        .duty-description {
+            width: 93%;
+            color: #000;
+            font-weight: 700;
+        }
+
+        .sub-number {
+            width: 7%;
+            color: #000;
+            font-size: 11px;
+            text-align: right;
+        }
+
+        .sub-description {
+            width: 93%;
+            color: #000;
+            font-size: 11px;
+            padding-left: 6px;
+        }
+
+        .empty-row {
+            padding: 18px 0;
+            color: #000;
+            font-style: italic;
+            text-align: center;
+        }
+
+        .footer-table {
+            border-top: 1px solid #d1d5db;
+        }
+
+        .footer-table td {
+            padding-top: 4px;
+            vertical-align: top;
+        }
+
+        .footer-left {
+            width: 88%;
+            text-align: left;
+        }
+
+        .footer-right {
+            width: 12%;
+            text-align: right;
+        }
+
+        .page-break {
+            page-break-after: always;
         }
     </style>
 </head>
 
 <body>
-
     @php
         $row_count = 0;
-
+        $generatedAt = now()->format('j-F Y h:i a');
     @endphp
 
-    <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
+    <page backtop="35mm" backbottom="5mm" backleft="1mm" backright="1mm">
+        <header class="document-header">
+            <table class="q-card info-card">
+                <tr>
+                    <td class="info-card-cell">
+                        <div class="document-title">{{ ($employee['name'] ?? null) ?: 'Not Defined' }}</div>
 
-        <header>
-            <table width=100% top='-20mm' style="margin-top: -20mm;">
-                {{-- POS AND ID --}}
-                <tr>
-                    <td width="100%" colspan="2" style="padding:0px;">
-                        <hr />
-                    </td>
-                </tr>
-                <tr>
-                    <td width="100%" align="center" colspan="2" style="padding:0px;">
-                        <h2 style="font-size: 18px; font-weight: bold;">JOB DESCRIPTION</h2>
-                    </td>
-                </tr>
-                <tr>
-                    <td width="100%" colspan="2" style="padding:0px;">
-                        <hr />
-                    </td>
-                </tr>
-
-                <tr>
-                    <td colspan="2">
-                        <table width="100%">
+                        <table class="info-table">
                             <tr>
-                                <td width="13%">
-                                    NAME
+                                <td>
+                                    <div class="meta-label">Department</div>
+                                    <div class="meta-value">{{ ($employee['department'] ?? null) ?: 'Not Defined' }}</div>
                                 </td>
-                                <td width="2%">
-                                    :
-                                </td>
-                                <td width="85%">
-                                    {{ ($employee['name'] ?? null) ?: 'Not Defined' }}
+                                <td class="right-cell">
+                                    <div class="meta-label">Branch</div>
+                                    <div class="meta-value">{{ ($employee['branch'] ?? null) ?: 'Not Defined' }}</div>
                                 </td>
                             </tr>
                             <tr>
-                                <td width="13%">
-                                    BRANCH
+                                <td>
+                                    <div class="meta-label">Position</div>
+                                    <div class="meta-value position-value">{{ $head->Positn }}</div>
                                 </td>
-                                <td width="2%">
-                                    :
-                                </td>
-                                <td width="85%">
-                                    {{ ($employee['branch'] ?? null) ?: 'Not Defined' }}
-                                </td>
-                            </tr>
-                            <tr>
-                                <td width="13%">
-                                    DEPARTMENT
-                                </td>
-                                <td width="2%">
-                                    :
-                                </td>
-                                <td width="85%">
-                                    {{ ($employee['department'] ?? null) ?: 'Not Defined' }}
-                                </td>
-                            </tr>
-                            <tr>
-                                <td width="13%">
-                                    POSITION
-                                </td>
-                                <td width="2%">
-                                    :
-                                </td>
-                                <td width="85%">
-                                    {{ $head->Positn }}
-                                </td>
-                            </tr>
-                            <tr>
-                                <td width="13%">
-                                    JOB CLASS
-                                </td>
-                                <td width="2%">
-                                    :
-                                </td>
-                                <td width="85%">
-                                    {{ $head->job_classification ? $head->job_classification : 'Not Defined' }}
+                                <td class="right-cell">
+                                    <div class="meta-label">Job Class</div>
+                                    <div class="meta-value">{{ $head->job_classification ?: 'Not Defined' }}</div>
                                 </td>
                             </tr>
                         </table>
@@ -130,67 +229,39 @@
             </table>
         </header>
 
-        <div width=100% style="margin-top: 20mm;">
-            <table width=100% top='-20mm' style="margin-top: -20mm;">
-                {{-- POS AND ID --}}
-                <tr>
-                    <td width="100%" colspan="2" style="padding:0px;">
-                        <hr />
-                    </td>
-                </tr>
-                <tr>
-                    <td width="100%" align="center" colspan="2" style="padding:0px; font-size:12px;">
-                        DUTIES AND RESPONSIBILITY
-                    </td>
-                </tr>
-                <tr>
-                    <td width="100%" colspan="2" style="padding:0px;">
-                        <hr />
-                    </td>
-                </tr>
-            </table>
+        <div class="job-description-section">
+            <div class="section-title">Duties and Responsibility</div>
 
-
-            <table width=100% style="margin-top: -5px;">
+            <table class="duties-table">
                 @php
                     $curr_row = 1;
                 @endphp
 
                 @if (count($jd) == 0)
                     <tr>
-                        <td width="100%" align="center" style="padding:0px; font-size:13px;">
-                            No Job Description Found
-                        </td>
+                        <td class="empty-row" colspan="2">No Job Description Found</td>
                     </tr>
                 @endif
 
                 @foreach ($jd as $detail)
-                    <tr style=" font-size:12px;">
-                        <td width="5%" style="padding:0px;">
-                            {{ $curr_row }}.
-                        </td>
-                        <td width="95%" style="padding:0px; font-weight:bold; font-style:italic;">
-                            {{ $detail->desc }}
-                        </td>
+                    <tr>
+                        <td class="duty-number">{{ $curr_row }}.</td>
+                        <td class="duty-description">{{ $detail->desc }}</td>
                     </tr>
-                    {{-- SUB --}}
+
                     @php
                         $sub_row = 'A';
                     @endphp
+
                     @foreach ($detail->subDescription as $sub)
-                        <tr style=" font-size:11px;">
-                            <td width="5%" align="right">
-                                {{ $sub_row }}. &nbsp;
-                            </td>
-                            <td width="95%">
-                                {{ $sub->desc }}
-                            </td>
+                        <tr>
+                            <td class="sub-number">{{ $sub_row }}.</td>
+                            <td class="sub-description">{{ $sub->desc }}</td>
                         </tr>
+
                         @php
                             $sub_row++;
-
                             strlen($sub->desc) > 142 ? ($row_count += 2) : $row_count++;
-
                         @endphp
 
                         @if ($row_count >= 33)
@@ -200,12 +271,12 @@
                             @endphp
                         @endif
                     @endforeach
+
                     @php
                         $curr_row++;
-
                         strlen($detail->desc) > 142 ? ($row_count += 2) : $row_count++;
-
                     @endphp
+
                     @if ($row_count >= 33)
                         @include('EmployeeEvaluation.components.jd-break')
                         @php
@@ -213,26 +284,22 @@
                         @endphp
                     @endif
                 @endforeach
-
             </table>
         </div>
 
         <footer>
-            <table class='page_footer' style='width: 100%; font-size:15px; '>
-                <tr style="border-top: solid 1px #A7A7A7;">
-                    <td style='text-align: left; width: 90%; font-size:9px;'><b>Run date:<?php
-                    echo date('j-F Y h:i a'); ?> |
-                            PeopleHub
-                            |
-                            JOB DESCRIPTION FOR {{ $head->Positn }}</b></td>
-                    <td style='text-align: right; width: 10%; font-size:9px;'><strong class="page-number"></strong>
+            <table class="footer-table">
+                <tr>
+                    <td class="footer-left">
+                        Run date: {{ $generatedAt }} | PeopleHub | Job Description for {{ $head->Positn }}
+                    </td>
+                    <td class="footer-right">
+                        <strong class="page-number"></strong>
                     </td>
                 </tr>
             </table>
         </footer>
-
     </page>
-
 </body>
 
 </html>
