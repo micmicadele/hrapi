@@ -8,6 +8,7 @@ use App\Models\Employee\EvaluatorHead;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\JobDescription;
 use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\TransactionHistoryService;
 use App\Services\Tasks\EvaluatorCopyService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,8 @@ use Carbon\Carbon;
 
 class EvalMonitoringCtrl extends Controller
 {
+    private const HISTORY_PROGRAM_NAME = 'PeopleHub Performance Evaluation';
+
     public function index($year)
     {
         // $data = EvaluatorHead::selectRaw(
@@ -135,6 +138,55 @@ class EvalMonitoringCtrl extends Controller
         ]);
     }
 
+
+    public function postEvaluation(Request $request)
+    {
+        $validated = $request->validate([
+            'HeadID' => ['required', 'integer'],
+            'postdate' => ['required', 'date'],
+            'UserID' => ['required'],
+        ]);
+
+        $head = $this->getEvaluationHeadForHistory($validated['HeadID']);
+
+        if (!$head) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Evaluation record was not found.',
+            ], 404);
+        }
+
+        $updated = EvaluatorHead::query()
+            ->where('HeadID', $validated['HeadID'])
+            ->whereRaw('ISNULL(Posted, 0) = 0')
+            ->whereRaw("(postdate IS NULL OR LTRIM(RTRIM(CAST(postdate AS varchar(30)))) = '')")
+            ->update([
+                'postdate' => $validated['postdate'],
+                'Posted' => 1,
+                'lastupdate' => now(),
+            ]);
+
+        if (!$updated) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Evaluation already has a Post Date or is already posted.',
+            ], 422);
+        }
+
+        $this->recordHistory(
+            $validated['UserID'],
+            $head->EmpID,
+            'Posting of Evaluation of Employee # ' . $head->EmpID
+                . ' with ID ' . $head->HeadID
+                . ', period cover [' . $this->formatHistoryPeriod($head) . ']'
+                . ' and evaluation type [' . $this->clean($head->Type) . ']'
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Evaluation posted successfully.',
+        ]);
+    }
     public function getEvaluationHistory(Request $request, $empid)
     {
         $excludeHeadId = $request->query('exclude_headid');
@@ -157,11 +209,13 @@ class EvalMonitoringCtrl extends Controller
                 'eh.Posted',
                 'eh.postdate',
                 'eh.forwardto',
+                'lp.PosID',
                 'te.erem',
                 DB::raw("RTRIM(ISNULL(te.Wname, '')) as Wname"),
                 DB::raw("RTRIM(ISNULL(te.Positn, eh.Position)) as CurrentPosition"),
                 DB::raw("RTRIM(ISNULL(te.Department, '')) as Department"),
                 DB::raw("RTRIM(ISNULL(te.Division, '')) as Branch"),
+                DB::raw("RTRIM(ISNULL(lb.Company, '')) as Company"),
                 DB::raw("RTRIM(ISNULL(firstEvaluator.Wname, '')) as FirstEvaluator"),
                 DB::raw("RTRIM(ISNULL(secondEvaluator.Wname, '')) as SecondEvaluator"),
                 DB::raw("RTRIM(ISNULL(thirdEvaluator.Wname, '')) as ThirdEvaluator"),
@@ -176,6 +230,13 @@ class EvalMonitoringCtrl extends Controller
                 "),
             ])
             ->leftJoin('tEmployee as te', 'te.EmpID', '=', 'eh.EmpID')
+            ->leftJoin(
+                'lbPositn as lp',
+                DB::raw('LTRIM(RTRIM(lp.Positn))'),
+                '=',
+                DB::raw('LTRIM(RTRIM(ISNULL(te.Positn, eh.Position)))')
+            )
+            ->leftJoin('lbBranch as lb', 'lb.BrLoc', '=', 'te.Division')
             ->leftJoin('tEmployee as firstEvaluator', 'firstEvaluator.EmpID', '=', 'eh.Firstevaluate')
             ->leftJoin('tEmployee as secondEvaluator', 'secondEvaluator.EmpID', '=', 'eh.Secondevaluate')
             ->leftJoin('tEmployee as thirdEvaluator', 'thirdEvaluator.EmpID', '=', 'eh.Thirdevaluate')
@@ -285,15 +346,23 @@ class EvalMonitoringCtrl extends Controller
             'etype' => ['required', 'string'],
             'to' => ['required', 'string'],
             'from' => ['required', 'string'],
-            'post' => ['required', 'date'],
+            'post' => ['nullable', 'date'],
             'effectivity' => ['required', 'date'],
             'first' => ['required', 'integer'],
             'second' => ['required', 'integer'],
             'third' => ['required', 'integer', 'min:1'],
+            'UserID' => ['required'],
         ]);
 
         try {
-            $copyService->copySingle($validated);
+            $headId = $copyService->copySingle($validated);
+            $head = $this->getEvaluationHeadForHistory($headId);
+
+            $this->recordHistory(
+                $validated['UserID'],
+                $validated['empid'],
+                $this->formatEvaluationHistoryAction('Recopy Evaluation', $head, $validated)
+            );
 
             return response()->json(['success' => true]);
         } catch (\Throwable $error) {
@@ -311,15 +380,23 @@ class EvalMonitoringCtrl extends Controller
             'etype' => ['required', 'string'],
             'to' => ['required', 'string'],
             'from' => ['required', 'string'],
-            'post' => ['required', 'date'],
+            'post' => ['nullable', 'date'],
             'effectivity' => ['required', 'date'],
             'first' => ['required', 'integer'],
             'second' => ['required', 'integer'],
             'third' => ['required', 'integer', 'min:1'],
+            'UserID' => ['required'],
         ]);
 
         try {
-            $copyService->createSingle($validated);
+            $headId = $copyService->createSingle($validated);
+            $head = $this->getEvaluationHeadForHistory($headId);
+
+            $this->recordHistory(
+                $validated['UserID'],
+                $validated['empid'],
+                $this->formatEvaluationHistoryAction('New Evaluation', $head, $validated)
+            );
 
             return response()->json(['success' => true]);
         } catch (\Throwable $error) {
@@ -454,11 +531,13 @@ class EvalMonitoringCtrl extends Controller
     }
 
     protected $rules = [
-        'HeadID' => ['required']
+        'HeadID' => ['required'],
+        'UserID' => ['required'],
     ];
 
     protected $messages = [
         'HeadID.required' => 'Please choose valid evaluation ID!',
+        'UserID.required' => 'No logged-in user found.',
 
     ];
 
@@ -480,6 +559,7 @@ class EvalMonitoringCtrl extends Controller
 
         try {
             $headId = $data->HeadID;
+            $historyData = $this->getEvaluationHeadForHistory($headId);
 
             $remarks = DB::connection('sqlsrv')
                 ->table('tEvaluatorremarks')
@@ -493,6 +573,17 @@ class EvalMonitoringCtrl extends Controller
 
             $data->delete();
 
+            if ($historyData) {
+                $this->recordHistory(
+                    $request->UserID,
+                    $historyData->EmpID,
+                    'Delete Evaluation of Employee # ' . $historyData->EmpID
+                        . ' with ID ' . $historyData->HeadID
+                        . ', period cover [' . $this->formatHistoryPeriod($historyData) . ']'
+                        . ' and evaluation type [' . $this->clean($historyData->Type) . ']'
+                );
+            }
+
             DB::connection("sqlsrv")->commit();
 
             return response()->json(['message' => "Evaluation deleted successfully."], 200);
@@ -503,12 +594,20 @@ class EvalMonitoringCtrl extends Controller
         }
     }
 
-    public function printEvaluationForm($head_id)
+    public function printEvaluationForm(Request $request, $head_id)
     {
         $payload = $this->buildPrintPayload($head_id);
 
         if (isset($payload['status'])) {
             return response()->json(['message' => $payload['message']], $payload['status']);
+        }
+
+        if ($request->filled('UserID')) {
+            $this->recordHistory(
+                $request->UserID,
+                $payload['head']['employee_id'] ?? null,
+                'Print Evaluation Form with record # ' . $head_id
+            );
         }
 
         $pdf = Pdf::loadView('EmployeeEvaluation.print_evaluation_form', $payload)
@@ -865,6 +964,50 @@ class EvalMonitoringCtrl extends Controller
         return $slot === 2;
     }
 
+    private function recordHistory($userId, $employeeId, string $actionType): void
+    {
+        app(TransactionHistoryService::class)->record((object) [
+            'program_name' => self::HISTORY_PROGRAM_NAME,
+            'action_type' => $actionType,
+            'UserID' => $userId,
+            'employee' => $employeeId,
+        ]);
+    }
+
+    private function getEvaluationHeadForHistory(int|string $headId): ?object
+    {
+        return EvaluatorHead::query()
+            ->select([
+                'HeadID',
+                'EmpID',
+                'StartPeriod',
+                'EndPeriod',
+                DB::raw('RTRIM(Type) as Type'),
+            ])
+            ->where('HeadID', $headId)
+            ->first();
+    }
+
+    private function formatHistoryPeriod(object $head): string
+    {
+        return $this->clean($head->StartPeriod) . ' to ' . $this->clean($head->EndPeriod);
+    }
+
+    private function formatEvaluationHistoryAction(string $action, ?object $head, array $fallback): string
+    {
+        $employeeId = $head?->EmpID ?? $fallback['empid'];
+        $headId = $head?->HeadID ?? '';
+        $periodCover = $head
+            ? $this->formatHistoryPeriod($head)
+            : $this->clean($fallback['to'] ?? '') . ' to ' . $this->clean($fallback['from'] ?? '');
+        $evaluationType = $this->clean($head?->Type ?? $fallback['etype'] ?? '');
+
+        return $action . ' for Employee # ' . $employeeId
+            . ' with ID ' . $headId
+            . ', period cover [' . $periodCover . ']'
+            . ' and evaluation type [' . $evaluationType . ']';
+    }
+
     private function buildPrintPayload(int|string $headId): array
     {
         $head = EvaluatorHead::query()
@@ -979,6 +1122,7 @@ class EvalMonitoringCtrl extends Controller
         return [
             'head' => [
                 'id' => (int) $head->HeadID,
+                'employee_id' => (int) $head->EmpID,
                 'employee_name' => $this->clean($head->EmployeeName),
                 'branch' => $this->clean($head->Branch ?: $head->Division),
                 'department' => $this->clean($head->Department),

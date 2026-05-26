@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Library;
 
 use App\Services\Common\ExcelImportService;
+use App\Services\Common\TransactionHistoryService;
 use App\Services\Library\PositionProfileService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
@@ -18,6 +19,8 @@ use Illuminate\Support\Facades\Validator;
 
 class PositionCtrl extends Controller
 {
+    private const EVALUATION_HISTORY_PROGRAM_NAME = 'PeopleHub Performance Evaluation';
+
     /**
      * Display a listing of the resource.
      */
@@ -220,13 +223,27 @@ class PositionCtrl extends Controller
 
     public function printJobDescriptionPost(Request $request)
     {
+        $employee = [
+            'id' => $request->input('empid', $request->input('employee_id')),
+            'name' => $request->input('name'),
+            'branch' => $request->input('branch'),
+            'department' => $request->input('department'),
+        ];
+
+        $employee['company'] = $this->resolveEmployeeCompany($employee);
+
+        if ($request->filled('UserID')) {
+            app(TransactionHistoryService::class)->record((object) [
+                'program_name' => self::EVALUATION_HISTORY_PROGRAM_NAME,
+                'action_type' => 'Print Job Description of Employee # ' . $employee['id'],
+                'UserID' => $request->UserID,
+                'employee' => $employee['id'],
+            ]);
+        }
+
         return $this->streamJobDescriptionPdf(
             $request->input('position_id', $request->input('id')),
-            [
-                'name' => $request->input('name'),
-                'branch' => $request->input('branch'),
-                'department' => $request->input('department'),
-            ],
+            $employee,
             'EmployeeEvaluation.employee_job_description_print'
         );
     }
@@ -473,5 +490,23 @@ class PositionCtrl extends Controller
         ])->setPaper('letter', 'portrait');
 
         return $pdf->stream($profileData['filename']);
+    }
+
+    private function resolveEmployeeCompany(array $employee): string
+    {
+        $query = EmployeeInformation::query()
+            ->from('tEmployee')
+            ->select(DB::raw("RTRIM(ISNULL(lbBranch.Company, '')) as Company"))
+            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division');
+
+        if (filled($employee['id'] ?? null)) {
+            $query->where('tEmployee.EmpID', '=', $employee['id']);
+        } elseif (filled($employee['branch'] ?? null)) {
+            $query->whereRaw('LTRIM(RTRIM(tEmployee.Division)) = ?', [trim($employee['branch'])]);
+        } else {
+            return '';
+        }
+
+        return trim((string) ($query->first()?->Company ?? ''));
     }
 }

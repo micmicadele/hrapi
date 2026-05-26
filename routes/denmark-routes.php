@@ -759,6 +759,7 @@ Route::group(
         Route::post('/delete-evaluation', [EvalMonitoringCtrl::class, 'deleteEvaluation']);
         Route::get('/print-evaluation-form/{head_id}', [EvalMonitoringCtrl::class, 'printEvaluationForm']);
         Route::get('/post-due-evaluations', [EvalMonitoringCtrl::class, 'postDueEvaluations']);
+        Route::post('/post-evaluation', [EvalMonitoringCtrl::class, 'postEvaluation']);
         Route::get('/print-job-description/{position_id}', [PositionCtrl::class, 'printJobDescription']);
         Route::get('/{year}', [EvalMonitoringCtrl::class, 'index']);
     }

@@ -39,9 +39,9 @@ class EvaluatorCopyService
         ],
     ];
 
-    public function createSingle(array $data): void
+    public function createSingle(array $data): int
     {
-        DB::connection('sqlsrv')->transaction(function () use ($data) {
+        return DB::connection('sqlsrv')->transaction(function () use ($data) {
             $employee = DB::connection('sqlsrv')
                 ->table('tEmployee')
                 ->where('EmpID', $data['empid'])
@@ -98,12 +98,14 @@ class EvaluatorCopyService
 
             $this->insertJobDescriptionBodyRows($data, $employee, $headId);
             $this->insertDefaultAttributeRows($data, $headId);
+
+            return (int) $headId;
         });
     }
 
-    public function copySingle(array $data): void
+    public function copySingle(array $data): int
     {
-        DB::connection('sqlsrv')->transaction(function () use ($data) {
+        return DB::connection('sqlsrv')->transaction(function () use ($data) {
             $previous = DB::connection('sqlsrv')
                 ->table('tEvaluatorhead')
                 ->where('empid', $data['empid'])
@@ -160,6 +162,8 @@ class EvaluatorCopyService
 
             $this->copyBodyRows($data, $headId);
             $this->fixBodyHierarchy($headId);
+
+            return (int) $headId;
         });
     }
 
