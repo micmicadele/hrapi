@@ -98,6 +98,13 @@ Route::group(
     }
 );
 
+Route::group(
+    ['prefix' => 'dashboard'],
+    function () {
+        Route::get('/my-performance-comparison', [AnalyticsCtrl::class, 'myPerformanceComparison']);
+    }
+);
+
 //COE
 Route::group(
     ['prefix' => 'employee/coe-application'],
