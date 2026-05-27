@@ -616,8 +616,29 @@ class EvalMonitoringCtrl extends Controller
         return $pdf->stream($payload['filename']);
     }
 
-    public function showEvaluationForm($head_id)
+    public function showEvaluationForm($head_id, $empid = null)
     {
+        if (!is_null($empid)) {
+            $head = EvaluatorHead::query()
+                ->select('HeadID', 'Forwardto', 'Posted', 'postdate')
+                ->where('HeadID', $head_id)
+                ->first();
+
+            if (!$head) {
+                return response()->json(['message' => 'Evaluation record not found.'], 404);
+            }
+
+            $hasValidPostDate = filled(trim((string) ($head->postdate ?? '')));
+
+            if (
+                (int) $empid !== (int) ($head->Forwardto ?? 0) ||
+                (int) ($head->Posted ?? 0) !== 1 ||
+                !$hasValidPostDate
+            ) {
+                return response()->json(['message' => 'Unauthorized evaluation access.'], 403);
+            }
+        }
+
         $payload = $this->buildPrintPayload($head_id);
 
         if (isset($payload['status'])) {
@@ -700,7 +721,7 @@ class EvalMonitoringCtrl extends Controller
     {
         $required = $requireComplete ? 'required' : 'nullable';
         $ratingRange = $requireComplete ? 'between:1,4' : 'between:0,4';
-        $remarksRule = $this->significantCharacterRule($requireComplete);
+        $remarksRule = $this->minimumWordRule($requireComplete);
 
         return $request->validate([
             'professionalSkills' => ['array'],
@@ -708,6 +729,8 @@ class EvalMonitoringCtrl extends Controller
             'professionalSkills.*.punctual' => ['nullable', 'integer', 'between:0,4'],
             'professionalSkills.*.accuracy' => ['nullable', 'integer', 'between:0,4'],
             'professionalSkills.*.na' => ['nullable', 'boolean'],
+            'professionalSkills.*.remarks' => ['nullable', 'string'],
+            'professionalSkills.*.evaluatorremarks' => ['nullable', 'string'],
             'workAttributes' => ['array'],
             'workAttributes.*.uid' => ['required', 'integer'],
             'workAttributes.*.punctual' => ['nullable', 'integer', 'between:0,4'],
@@ -728,17 +751,20 @@ class EvalMonitoringCtrl extends Controller
         ]);
     }
 
-    private function significantCharacterRule(bool $required): \Closure
+    private function minimumWordRule(bool $required): \Closure
     {
         return function (string $attribute, mixed $value, \Closure $fail) use ($required) {
             if (!$required && blank($value)) {
                 return;
             }
 
-            $count = preg_match_all('/[\pL\pN]/u', (string) $value);
+            $words = preg_split('/\s+/u', trim((string) $value), -1, PREG_SPLIT_NO_EMPTY);
+            $count = collect($words)
+                ->filter(fn($word) => preg_match('/[\pL\pN]/u', $word))
+                ->count();
 
-            if ($count < 10) {
-                $fail('The ' . str_replace('.', ' ', $attribute) . ' must have at least 10 letters or numbers.');
+            if ($count < 2) {
+                $fail('The ' . str_replace('.', ' ', $attribute) . ' must have at least 2 words.');
             }
         };
     }
@@ -753,14 +779,20 @@ class EvalMonitoringCtrl extends Controller
             foreach ($validated['professionalSkills'] ?? [] as $row) {
                 $notApplicable = !empty($row['na']);
 
+                $bodyUpdate = [
+                    'punctual' => $notApplicable ? 0 : (int) ($row['punctual'] ?? 0),
+                    'accuracy' => $notApplicable ? 0 : (int) ($row['accuracy'] ?? 0),
+                    'na' => $notApplicable ? 1 : 0,
+                ];
+
+                if (array_key_exists('evaluatorremarks', $row) || array_key_exists('remarks', $row)) {
+                    $bodyUpdate['evaluatorremarks'] = (string) ($row['evaluatorremarks'] ?? $row['remarks'] ?? '');
+                }
+
                 EvaluatorBody::query()
                     ->where('headuid', $head->HeadID)
                     ->where('uid', $row['uid'])
-                    ->update([
-                        'punctual' => $notApplicable ? 0 : (int) ($row['punctual'] ?? 0),
-                        'accuracy' => $notApplicable ? 0 : (int) ($row['accuracy'] ?? 0),
-                        'na' => $notApplicable ? 1 : 0,
-                    ]);
+                    ->update($bodyUpdate);
             }
 
             foreach ($validated['workAttributes'] ?? [] as $row) {
@@ -1731,4 +1763,5 @@ class EvalMonitoringCtrl extends Controller
         ];
     }
 }
+
 

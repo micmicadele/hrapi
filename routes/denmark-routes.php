@@ -760,6 +760,7 @@ Route::group(
     ['prefix' => 'tasks/evaluation-monitoring'],
     function () {
         Route::get('/employee-history/{empid}', [EvalMonitoringCtrl::class, 'getEvaluationHistory']);
+        Route::get('/form/{head_id}/{empid}', [EvalMonitoringCtrl::class, 'showEvaluationForm']);
         Route::get('/form/{head_id}', [EvalMonitoringCtrl::class, 'showEvaluationForm']);
         Route::post('/form/{head_id}/autosave', [EvalMonitoringCtrl::class, 'autosaveEvaluationForm']);
         Route::post('/form/{head_id}', [EvalMonitoringCtrl::class, 'saveEvaluationForm']);
