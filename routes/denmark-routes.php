@@ -765,6 +765,7 @@ Route::group(
         Route::post('/form/{head_id}/autosave', [EvalMonitoringCtrl::class, 'autosaveEvaluationForm']);
         Route::post('/form/{head_id}', [EvalMonitoringCtrl::class, 'saveEvaluationForm']);
         Route::post('/delete-evaluation', [EvalMonitoringCtrl::class, 'deleteEvaluation']);
+        Route::post('/extract-excel', [EvalMonitoringCtrl::class, 'extractExcel']);
         Route::get('/print-evaluation-form/{head_id}', [EvalMonitoringCtrl::class, 'printEvaluationForm']);
         Route::get('/post-due-evaluations', [EvalMonitoringCtrl::class, 'postDueEvaluations']);
         Route::post('/post-evaluation', [EvalMonitoringCtrl::class, 'postEvaluation']);

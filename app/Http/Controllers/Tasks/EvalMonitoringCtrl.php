@@ -7,6 +7,7 @@ use App\Models\Employee\EvaluatorBody;
 use App\Models\Employee\EvaluatorHead;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\JobDescription;
+use App\Models\Other\Menu;
 use App\Services\Common\EmployeeLookupService;
 use App\Services\Common\TransactionHistoryService;
 use App\Services\Tasks\EvaluatorCopyService;
@@ -176,6 +177,138 @@ class EvalMonitoringCtrl extends Controller
             'message' => 'Evaluation posted successfully.',
         ]);
     }
+
+    public function extractExcel(Request $request)
+    {
+        $validated = $request->validate([
+            'period_from' => ['required', 'string'],
+            'period_to' => ['required', 'string'],
+            'branch' => ['nullable', 'string'],
+            'evaluation_type' => ['nullable', 'string'],
+            'UserID' => ['required'],
+        ]);
+
+        $accessLevel = Menu::where('emp_id', $validated['UserID'])
+            ->value('access_level');
+
+        if ((int) $accessLevel !== 1) {
+            return response()->json([
+                'message' => 'Extraction is for HR access only.',
+            ], 403);
+        }
+
+        $params = [
+            $validated['period_from'],
+            $validated['period_to'],
+        ];
+
+        $branchCondition = '';
+
+        if (!empty($validated['branch'])) {
+            $branchCondition = "\n    AND tEmployee.Division = ?";
+            $params[] = $validated['branch'];
+        }
+
+        $typeCondition = '';
+
+        if (!empty($validated['evaluation_type'])) {
+            $typeCondition = "\n    AND LOWER(REPLACE(LTRIM(RTRIM(tEvaluatorhead.Type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))";
+            $params[] = $validated['evaluation_type'];
+        }
+
+        $query = "
+SELECT 
+    REPLACE(tEmployee.Wname, ',', ' - ') AS Wname,
+
+    tEvaluatorhead.Position,
+    tEmployee.Department,
+    tEmployee.Division,
+    tEvaluatorhead.Type,
+    tEvaluatorhead.Startperiod,
+    tEvaluatorhead.Endperiod,
+
+    LTRIM(RTRIM(
+        ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.weaknesses1 AS VARCHAR(MAX)), ',', ' - '), ''), '') +
+        CASE 
+            WHEN ISNULL(NULLIF(CAST(tEvaluatorremarks.weaknesses1 AS VARCHAR(MAX)), ''), '') <> ''
+                 AND ISNULL(NULLIF(CAST(tEvaluatorremarks.weaknesses AS VARCHAR(MAX)), ''), '') <> ''
+            THEN ' - ' ELSE '' 
+        END +
+        ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.weaknesses AS VARCHAR(MAX)), ',', ' - '), ''), '') +
+        CASE 
+            WHEN (
+                    ISNULL(NULLIF(CAST(tEvaluatorremarks.weaknesses1 AS VARCHAR(MAX)), ''), '') <> ''
+                    OR ISNULL(NULLIF(CAST(tEvaluatorremarks.weaknesses AS VARCHAR(MAX)), ''), '') <> ''
+                 )
+                 AND ISNULL(NULLIF(CAST(tEvaluatorremarks.mweaknesses AS VARCHAR(MAX)), ''), '') <> ''
+            THEN ' - ' ELSE '' 
+        END +
+        ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.mweaknesses AS VARCHAR(MAX)), ',', ' - '), ''), '')
+    )) AS Weaknesses,
+
+    LTRIM(RTRIM(
+        ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.strengths1 AS VARCHAR(MAX)), ',', ' - '), ''), '') +
+        CASE 
+            WHEN ISNULL(NULLIF(CAST(tEvaluatorremarks.strengths1 AS VARCHAR(MAX)), ''), '') <> ''
+                 AND ISNULL(NULLIF(CAST(tEvaluatorremarks.strengths AS VARCHAR(MAX)), ''), '') <> ''
+            THEN ' - ' ELSE '' 
+        END +
+        ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.strengths AS VARCHAR(MAX)), ',', ' - '), ''), '') +
+        CASE 
+            WHEN (
+                    ISNULL(NULLIF(CAST(tEvaluatorremarks.strengths1 AS VARCHAR(MAX)), ''), '') <> ''
+                    OR ISNULL(NULLIF(CAST(tEvaluatorremarks.strengths AS VARCHAR(MAX)), ''), '') <> ''
+                 )
+                 AND ISNULL(NULLIF(CAST(tEvaluatorremarks.mstrength AS VARCHAR(MAX)), ''), '') <> ''
+            THEN ' - ' ELSE '' 
+        END +
+        ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.mstrength AS VARCHAR(MAX)), ',', ' - '), ''), '')
+    )) AS Strengths,
+
+    LTRIM(RTRIM(
+        ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.recommendation1 AS VARCHAR(MAX)), ',', ' - '), ''), '') +
+        CASE 
+            WHEN ISNULL(NULLIF(CAST(tEvaluatorremarks.recommendation1 AS VARCHAR(MAX)), ''), '') <> ''
+                 AND ISNULL(NULLIF(CAST(tEvaluatorremarks.recommendation AS VARCHAR(MAX)), ''), '') <> ''
+            THEN ' - ' ELSE '' 
+        END +
+        ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.recommendation AS VARCHAR(MAX)), ',', ' - '), ''), '') +
+        CASE 
+            WHEN (
+                    ISNULL(NULLIF(CAST(tEvaluatorremarks.recommendation1 AS VARCHAR(MAX)), ''), '') <> ''
+                    OR ISNULL(NULLIF(CAST(tEvaluatorremarks.recommendation AS VARCHAR(MAX)), ''), '') <> ''
+                 )
+                 AND ISNULL(NULLIF(CAST(tEvaluatorremarks.mrecommendation AS VARCHAR(MAX)), ''), '') <> ''
+            THEN ' - ' ELSE '' 
+        END +
+        ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.mrecommendation AS VARCHAR(MAX)), ',', ' - '), ''), '')
+    )) AS Recommendations,
+tEvaluatorhead.ProfAttrib,
+tEvaluatorhead.WorkAttrib,
+tEvaluatorhead.PerAttrib,
+    tEvaluatorhead.TotalRate
+
+FROM tEvaluatorhead
+INNER JOIN tEvaluatorremarks 
+    ON tEvaluatorhead.HeadID = tEvaluatorremarks.headuid
+INNER JOIN tEmployee 
+    ON tEvaluatorhead.EmpID = tEmployee.EmpID
+
+WHERE 
+    tEvaluatorhead.StartPeriod=? AND tEvaluatorhead.Endperiod = ?
+    AND tEmployee.eRem = 'active'
+    AND tEvaluatorhead.Final = 1{$branchCondition}{$typeCondition}
+
+ORDER BY tEmployee.Division,  tEmployee.Department, tEvaluatorhead.Type,  tEmployee.Lname";
+
+        $data = DB::select($query, $params);
+
+        return response()->json([
+            'message' => 'Employee evaluation data extracted successfully.',
+            'data' => $data,
+        ]);
+    }
+
     public function getEvaluationHistory(Request $request, $empid)
     {
         $excludeHeadId = $request->query('exclude_headid');
