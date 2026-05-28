@@ -309,6 +309,144 @@ ORDER BY tEmployee.Division,  tEmployee.Department, tEvaluatorhead.Type,  tEmplo
         ]);
     }
 
+    public function extractPdf(Request $request)
+    {
+        $validated = $request->validate([
+            'period_from' => ['required', 'string'],
+            'period_to' => ['required', 'string'],
+            'branch' => ['nullable', 'string'],
+            'evaluation_type' => ['nullable', 'string'],
+            'UserID' => ['required'],
+        ]);
+
+        $accessLevel = Menu::where('emp_id', $validated['UserID'])
+            ->value('access_level');
+
+        if ((int) $accessLevel !== 1) {
+            return response()->json([
+                'message' => 'Printing is for HR access only.',
+            ], 403);
+        }
+
+        $params = [
+            $validated['period_from'],
+            $validated['period_to'],
+        ];
+
+        $branchCondition = '';
+
+        if (!empty($validated['branch'])) {
+            $branchCondition = "\n    AND tEmployee.Division = ?";
+            $params[] = $validated['branch'];
+        }
+
+        $typeCondition = '';
+
+        if (!empty($validated['evaluation_type'])) {
+            $typeCondition = "\n    AND LOWER(REPLACE(LTRIM(RTRIM(tEvaluatorhead.Type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))";
+            $params[] = $validated['evaluation_type'];
+        }
+
+        $rows = DB::select("
+SELECT
+    tEvaluatorhead.HeadID,
+    tEvaluatorhead.EmpID,
+    tEvaluatorhead.TotalRate,
+    tEvaluatorhead.StartPeriod,
+    tEvaluatorhead.EndPeriod,
+    RTRIM(tEvaluatorhead.Position) AS Position,
+    RTRIM(tEvaluatorhead.Type) AS Type,
+    RTRIM(tEmployee.Wname) AS Wname,
+    RTRIM(tEmployee.Division) AS Division,
+    RTRIM(tEmployee.Department) AS Department,
+    tEmployee.dHired,
+    tEmployee.YearsinService,
+    RTRIM(ISNULL(lbBranch.Company, '')) AS Company,
+    RTRIM(ISNULL(lbBranch.logo_img, '')) AS BranchLogo,
+    CAST(tEvaluatorremarks.recommendation1 AS VARCHAR(MAX)) AS recommendation1,
+    CAST(tEvaluatorremarks.recommendation AS VARCHAR(MAX)) AS recommendation,
+    CAST(tEvaluatorremarks.mrecommendation AS VARCHAR(MAX)) AS mrecommendation,
+    CAST(tEvaluatorremarks.comments AS VARCHAR(MAX)) AS comments
+FROM tEvaluatorhead
+INNER JOIN tEmployee
+    ON tEmployee.EmpID = tEvaluatorhead.EmpID
+INNER JOIN tEvaluatorremarks
+    ON tEvaluatorhead.EmpID = tEvaluatorremarks.EmpID
+    AND tEvaluatorhead.StartPeriod = tEvaluatorremarks.StartPeriod
+LEFT JOIN lbBranch
+    ON lbBranch.BrLoc = tEmployee.Division
+WHERE
+    tEvaluatorhead.StartPeriod = ?
+    AND tEvaluatorhead.EndPeriod = ?
+    AND tEmployee.eRem = 'active'
+    AND tEvaluatorhead.Final = 1{$branchCondition}{$typeCondition}
+ORDER BY tEmployee.Wname", $params);
+
+        $totalRatings = 0;
+        $ratedCount = 0;
+        $reportRows = [];
+
+        foreach ($rows as $row) {
+            $totalRate = (float) ($row->TotalRate ?? 0);
+            $roundedTotalRate = round($totalRate);
+            $rating = $this->buildExtractPdfRating($roundedTotalRate);
+            $totalRatings += $roundedTotalRate;
+            $ratedCount++;
+
+            $reportRows[] = [
+                'name' => $this->clean($row->Wname),
+                'position' => $this->clean($row->Position),
+                'years_in_position' => $this->formatYearsInCurrentPosition($row->dHired, $row->YearsinService, $row->EndPeriod),
+                'total_rate' => $roundedTotalRate,
+                'rating' => $rating,
+                'recommendation1' => $this->clean($row->recommendation1),
+                'recommendation' => $this->clean($row->recommendation),
+                'mrecommendation' => $this->clean($row->mrecommendation),
+                'comments' => $this->clean($row->comments),
+            ];
+        }
+
+        $grandTotal = $ratedCount > 0 ? round($totalRatings / $ratedCount) : 0;
+        $grandRating = $this->buildExtractPdfRating($grandTotal);
+        $branch = $this->clean($validated['branch'] ?? '') ?: ($this->clean($rows[0]->Division ?? '') ?: 'All Branches');
+        $company = $this->clean($rows[0]->Company ?? '');
+        $logoPath = $this->resolveLogoPath($company, $rows[0]->BranchLogo ?? null);
+        $period = $this->formatPeriodCovered($validated['period_from'], $validated['period_to']);
+        $runDate = now()->format('j-F Y h:i a');
+        $preparedBy = DB::table('tEmployee')
+            ->select([
+                DB::raw("
+                    LTRIM(RTRIM(
+                        RTRIM(ISNULL(Fname, '')) + ' ' +
+                        CASE
+                            WHEN RTRIM(ISNULL(Mname, '')) = '' THEN ''
+                            ELSE RTRIM(Mname) + ' '
+                        END +
+                        RTRIM(ISNULL(Lname, ''))
+                    )) as FullName
+                "),
+                DB::raw("RTRIM(ISNULL(Positn, '')) as Position"),
+            ])
+            ->where('EmpID', $validated['UserID'])
+            ->first();
+        $preparedName = $this->clean($preparedBy?->FullName);
+        $preparedPosition = $this->clean($preparedBy?->Position);
+
+        return Pdf::loadView('EmployeeEvaluation.partials.evaluation_monitoring_results_summary', [
+            'branch' => $branch,
+            'grandRating' => $grandRating,
+            'grandTotal' => $grandTotal,
+            'logoPath' => $logoPath,
+            'period' => $period,
+            'preparedName' => $preparedName,
+            'preparedPosition' => $preparedPosition,
+            'reportRows' => $reportRows,
+            'runDate' => $runDate,
+        ])
+            ->setPaper('a4', 'landscape')
+            ->stream('employee-evaluation-report.pdf');
+    }
+
     public function getEvaluationHistory(Request $request, $empid)
     {
         $excludeHeadId = $request->query('exclude_headid');
@@ -732,7 +870,7 @@ ORDER BY tEmployee.Division,  tEmployee.Department, tEvaluatorhead.Type,  tEmplo
             );
         }
 
-        $pdf = Pdf::loadView('EmployeeEvaluation.print_evaluation_form', $payload)
+        $pdf = Pdf::loadView('EmployeeEvaluation.partials.print_evaluation_form', $payload)
             ->setPaper('letter', 'portrait');
 
         return $pdf->stream($payload['filename']);
@@ -1605,6 +1743,28 @@ ORDER BY tEmployee.Division,  tEmployee.Department, tEvaluatorhead.Type,  tEmplo
             'personal' => $personal,
             'total' => $total,
             'adjectival' => $adjectival,
+        ];
+    }
+
+    private function buildExtractPdfRating(float|int $totalRate): array
+    {
+        $rate = round($totalRate);
+        $style = 'color:black;';
+
+        if ($rate >= 85) {
+            $adjectival = 'VERY SATISFACTORY';
+        } elseif ($rate >= 75) {
+            $adjectival = 'SATISFACTORY';
+        } elseif ($rate >= 60) {
+            $adjectival = 'FAIR';
+        } else {
+            $adjectival = 'BELOW AVERAGE';
+            $style = 'color:red;';
+        }
+
+        return [
+            'adjectival' => $adjectival,
+            'style' => $style,
         ];
     }
 
