@@ -7,7 +7,7 @@
 
     <style>
         @page {
-            margin: 16mm 11mm 18mm;
+            margin: 8mm 11mm 14mm;
         }
 
         body {
@@ -25,7 +25,7 @@
         footer {
             position: fixed;
             right: 0;
-            bottom: -12mm;
+            bottom: -15mm;
             left: 0;
             height: 10mm;
             color: #000;
@@ -38,6 +38,19 @@
 
         .document-header {
             margin-bottom: 10px;
+        }
+
+        .brand-row {
+            min-height: 66px;
+            margin-bottom: 4px;
+            text-align: center;
+        }
+
+        .company-logo {
+            display: block;
+            max-height: 64px;
+            width: auto;
+            margin: 0 auto;
         }
 
         .document-title {
@@ -193,10 +206,30 @@
     @php
         $row_count = 0;
         $generatedAt = now()->format('j-F Y h:i a');
+        $company = trim($employee['company'] ?? '');
+        $logo = 'eg_logo.png';
+
+        if ($company == 'VENTURES') {
+            $logo = 'batven.png';
+        } elseif ($company == 'CREMATORY') {
+            $logo = 'ecc_logo.png';
+        } elseif ($company == 'MORTUARY') {
+            $logo = 'chapels.png';
+        } elseif ($company == 'KIA') {
+            $logo = 'primelegacy.png';
+        } elseif ($company == 'GARDEN PAWS') {
+            $logo = 'pawcrem.png';
+        }
+
+        $logoPath = public_path($logo);
     @endphp
 
     <page backtop="35mm" backbottom="5mm" backleft="1mm" backright="1mm">
         <header class="document-header">
+            <div class="brand-row">
+                <img src="{{ $logoPath }}" alt="Company Logo" class="company-logo" style="height: 64px;">
+            </div>
+
             <table class="q-card info-card">
                 <tr>
                     <td class="info-card-cell">

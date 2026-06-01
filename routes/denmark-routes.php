@@ -98,6 +98,13 @@ Route::group(
     }
 );
 
+Route::group(
+    ['prefix' => 'dashboard'],
+    function () {
+        Route::get('/my-performance-comparison', [AnalyticsCtrl::class, 'myPerformanceComparison']);
+    }
+);
+
 //COE
 Route::group(
     ['prefix' => 'employee/coe-application'],
@@ -753,12 +760,15 @@ Route::group(
     ['prefix' => 'tasks/evaluation-monitoring'],
     function () {
         Route::get('/employee-history/{empid}', [EvalMonitoringCtrl::class, 'getEvaluationHistory']);
+        Route::get('/form/{head_id}/{empid}', [EvalMonitoringCtrl::class, 'showEvaluationForm']);
         Route::get('/form/{head_id}', [EvalMonitoringCtrl::class, 'showEvaluationForm']);
         Route::post('/form/{head_id}/autosave', [EvalMonitoringCtrl::class, 'autosaveEvaluationForm']);
         Route::post('/form/{head_id}', [EvalMonitoringCtrl::class, 'saveEvaluationForm']);
         Route::post('/delete-evaluation', [EvalMonitoringCtrl::class, 'deleteEvaluation']);
+        Route::post('/extract-excel', [EvalMonitoringCtrl::class, 'extractExcel']);
         Route::get('/print-evaluation-form/{head_id}', [EvalMonitoringCtrl::class, 'printEvaluationForm']);
         Route::get('/post-due-evaluations', [EvalMonitoringCtrl::class, 'postDueEvaluations']);
+        Route::post('/post-evaluation', [EvalMonitoringCtrl::class, 'postEvaluation']);
         Route::get('/print-job-description/{position_id}', [PositionCtrl::class, 'printJobDescription']);
         Route::get('/{year}', [EvalMonitoringCtrl::class, 'index']);
     }

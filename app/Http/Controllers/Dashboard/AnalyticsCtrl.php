@@ -13,6 +13,27 @@ class AnalyticsCtrl extends Controller
         return response()->json(app(DashboardService::class)->getEEInfoDashboard($request->EmpID));
     }
 
+    public function myPerformanceComparison(Request $request)
+    {
+        if ($request->hasAny(['empid', 'EmpID', 'employee_id', 'EmployeeID'])) {
+            return response()->json([
+                'message' => 'Employee selection is not allowed for this dashboard chart.',
+            ], 422);
+        }
+
+        $employeeId = $this->authenticatedEmployeeId($request);
+
+        if (blank($employeeId)) {
+            return response()->json([
+                'message' => 'Unable to determine logged-in employee.',
+            ], 401);
+        }
+
+        return response()->json(
+            app(DashboardService::class)->getMyPerformanceComparison($employeeId)
+        );
+    }
+
     public function fetchHRAnalytics($year)
     {
         return response()->json(app(DashboardService::class)->getHrAnalytics($year));
@@ -30,4 +51,19 @@ class AnalyticsCtrl extends Controller
     }
 
     public function getScheduledLeave($year) {}
+
+    private function authenticatedEmployeeId(Request $request): ?string
+    {
+        $user = $request->user();
+
+        if ($user?->EmpID) {
+            return (string) $user->EmpID;
+        }
+
+        if ($user?->empid) {
+            return (string) $user->empid;
+        }
+
+        return $request->header('X-Employee-ID');
+    }
 }

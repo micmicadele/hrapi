@@ -7,7 +7,7 @@
 
     <style>
         @page {
-            margin: 7mm 6mm 17mm;
+            margin: 7mm 6mm 14mm;
         }
 
         body {
@@ -21,7 +21,7 @@
         footer {
             position: fixed;
             right: 0;
-            bottom: -14mm;
+            bottom: -17mm;
             left: 0;
             height: 12mm;
         }
@@ -47,13 +47,13 @@
         }
 
         .brand-row {
-            min-height: 50px;
+            min-height: 66px;
             text-align: center;
         }
 
         .company-logo {
             display: block;
-            max-height: 48px;
+            max-height: 64px;
             width: auto;
             margin: 0 auto;
         }
@@ -308,20 +308,20 @@
         }
 
         .option-row {
-            padding-top: 2px;
+            padding-top: 6px;
         }
 
         .option-item {
             display: inline-block;
             min-width: 150px;
-            margin: 0 12px 4px 0;
+            margin: 0 18px 7px 0;
         }
 
         .option-check {
             display: inline-block;
             width: 14px;
             height: 14px;
-            margin-right: 6px;
+            margin-right: 8px;
             line-height: 13px;
             border: 1px solid #000;
             text-align: center;
@@ -450,7 +450,7 @@
     <section class="page">
         <div class="header">
             <div class="brand-row">
-                <img src="{{ $logoPath }}" alt="Company Logo" class="company-logo" style="height: 50px;">
+                <img src="{{ $logoPath }}" alt="Company Logo" class="company-logo" style="height: 64px;">
             </div>
             <div class="rule"></div>
             <div class="title">PERFORMANCE REVIEW</div>

@@ -7,7 +7,9 @@ use App\Models\Employee\EvaluatorBody;
 use App\Models\Employee\EvaluatorHead;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\JobDescription;
+use App\Models\Other\Menu;
 use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\TransactionHistoryService;
 use App\Services\Tasks\EvaluatorCopyService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,19 +19,10 @@ use Carbon\Carbon;
 
 class EvalMonitoringCtrl extends Controller
 {
+    private const HISTORY_PROGRAM_NAME = 'PeopleHub Performance Evaluation';
+
     public function index($year)
     {
-        // $data = EvaluatorHead::selectRaw(
-        //     "tEvaluatorhead.*, COALESCE(tEvaluatorhead.Forwardto,0) as Forwardto, CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname, tEmployee.Division, RTRIM(tEmployee.Positn) as Positn, RTRIM(tEmployee.Department) as Department , RTRIM(tEmployee.PayFreq) as PayFreq , RTRIM(tEvaluatorhead.Type) as Type , DATENAME(MONTH, CAST(RTRIM(tEvaluatorhead.StartPeriod) + '-01' AS DATE)) + ' ' + LEFT(RTRIM(tEvaluatorhead.StartPeriod), 4) + ' - ' + DATENAME(MONTH, CAST(RTRIM(tEvaluatorhead.EndPeriod) + '-01' AS DATE)) + ' ' + LEFT(RTRIM(tEvaluatorhead.EndPeriod), 4) AS EvaluationPeriod,  RTRIM(tEvaluatorhead.Final) as status , tEmployee.EmpID , tEmployee.erem , tEvaluatorhead.ApprLevel , tEvaluatorhead.ProfAttrib"
-        // )
-        //     ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tEvaluatorhead.EmpID')
-        //     ->whereRaw('LEFT(tEvaluatorhead.Startperiod,4) = ?', [$year])
-        //     ->orderBy('tEvaluatorhead.Startperiod', 'desc')
-        //     ->orderBy('tEmployee.Division', 'asc')
-        //     ->orderBy('tEmployee.Department', 'asc')
-        //     ->orderBy('tEmployee.Wname', 'asc')
-        //     ->get();
-
         $data = EvaluatorHead::query()
             ->from('tEvaluatorhead as eh')
             ->select([
@@ -135,6 +128,187 @@ class EvalMonitoringCtrl extends Controller
         ]);
     }
 
+
+    public function postEvaluation(Request $request)
+    {
+        $validated = $request->validate([
+            'HeadID' => ['required', 'integer'],
+            'postdate' => ['required', 'date'],
+            'UserID' => ['required'],
+        ]);
+
+        $head = $this->getEvaluationHeadForHistory($validated['HeadID']);
+
+        if (!$head) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Evaluation record was not found.',
+            ], 404);
+        }
+
+        $updated = EvaluatorHead::query()
+            ->where('HeadID', $validated['HeadID'])
+            ->whereRaw('ISNULL(Posted, 0) = 0')
+            ->whereRaw("(postdate IS NULL OR LTRIM(RTRIM(CAST(postdate AS varchar(30)))) = '')")
+            ->update([
+                'postdate' => $validated['postdate'],
+                'Posted' => 1,
+                'lastupdate' => now(),
+            ]);
+
+        if (!$updated) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Evaluation already has a Post Date or is already posted.',
+            ], 422);
+        }
+
+        $this->recordHistory(
+            $validated['UserID'],
+            $head->EmpID,
+            'Posting of Evaluation of Employee # ' . $head->EmpID
+                . ' with ID ' . $head->HeadID
+                . ', period cover [' . $this->formatHistoryPeriod($head) . ']'
+                . ' and evaluation type [' . $this->clean($head->Type) . ']'
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Evaluation posted successfully.',
+        ]);
+    }
+
+    public function extractExcel(Request $request)
+    {
+        $validated = $request->validate([
+            'period_from' => ['required', 'string'],
+            'period_to' => ['required', 'string'],
+            'branch' => ['nullable', 'string'],
+            'evaluation_type' => ['nullable', 'string'],
+            'UserID' => ['required'],
+        ]);
+
+        $accessLevel = Menu::where('emp_id', $validated['UserID'])
+            ->value('access_level');
+
+        if ((int) $accessLevel !== 1) {
+            return response()->json([
+                'message' => 'Extraction is for HR access only.',
+            ], 403);
+        }
+
+        $params = [
+            $validated['period_from'],
+            $validated['period_to'],
+        ];
+
+        $branchCondition = '';
+
+        if (!empty($validated['branch'])) {
+            $branchCondition = "\n    AND tEmployee.Division = ?";
+            $params[] = $validated['branch'];
+        }
+
+        $typeCondition = '';
+
+        if (!empty($validated['evaluation_type'])) {
+            $typeCondition = "\n    AND LOWER(REPLACE(LTRIM(RTRIM(tEvaluatorhead.Type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))";
+            $params[] = $validated['evaluation_type'];
+        }
+
+        $query = "
+SELECT 
+    REPLACE(tEmployee.Wname, ',', ' - ') AS Wname,
+
+    tEvaluatorhead.Position,
+    tEmployee.Department,
+    tEmployee.Division,
+    tEvaluatorhead.Type,
+    tEvaluatorhead.Startperiod,
+    tEvaluatorhead.Endperiod,
+
+    LTRIM(RTRIM(
+        ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.weaknesses1 AS VARCHAR(MAX)), ',', ' - '), ''), '') +
+        CASE 
+            WHEN ISNULL(NULLIF(CAST(tEvaluatorremarks.weaknesses1 AS VARCHAR(MAX)), ''), '') <> ''
+                 AND ISNULL(NULLIF(CAST(tEvaluatorremarks.weaknesses AS VARCHAR(MAX)), ''), '') <> ''
+            THEN ' - ' ELSE '' 
+        END +
+        ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.weaknesses AS VARCHAR(MAX)), ',', ' - '), ''), '') +
+        CASE 
+            WHEN (
+                    ISNULL(NULLIF(CAST(tEvaluatorremarks.weaknesses1 AS VARCHAR(MAX)), ''), '') <> ''
+                    OR ISNULL(NULLIF(CAST(tEvaluatorremarks.weaknesses AS VARCHAR(MAX)), ''), '') <> ''
+                 )
+                 AND ISNULL(NULLIF(CAST(tEvaluatorremarks.mweaknesses AS VARCHAR(MAX)), ''), '') <> ''
+            THEN ' - ' ELSE '' 
+        END +
+        ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.mweaknesses AS VARCHAR(MAX)), ',', ' - '), ''), '')
+    )) AS Weaknesses,
+
+    LTRIM(RTRIM(
+        ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.strengths1 AS VARCHAR(MAX)), ',', ' - '), ''), '') +
+        CASE 
+            WHEN ISNULL(NULLIF(CAST(tEvaluatorremarks.strengths1 AS VARCHAR(MAX)), ''), '') <> ''
+                 AND ISNULL(NULLIF(CAST(tEvaluatorremarks.strengths AS VARCHAR(MAX)), ''), '') <> ''
+            THEN ' - ' ELSE '' 
+        END +
+        ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.strengths AS VARCHAR(MAX)), ',', ' - '), ''), '') +
+        CASE 
+            WHEN (
+                    ISNULL(NULLIF(CAST(tEvaluatorremarks.strengths1 AS VARCHAR(MAX)), ''), '') <> ''
+                    OR ISNULL(NULLIF(CAST(tEvaluatorremarks.strengths AS VARCHAR(MAX)), ''), '') <> ''
+                 )
+                 AND ISNULL(NULLIF(CAST(tEvaluatorremarks.mstrength AS VARCHAR(MAX)), ''), '') <> ''
+            THEN ' - ' ELSE '' 
+        END +
+        ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.mstrength AS VARCHAR(MAX)), ',', ' - '), ''), '')
+    )) AS Strengths,
+
+    LTRIM(RTRIM(
+        ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.recommendation1 AS VARCHAR(MAX)), ',', ' - '), ''), '') +
+        CASE 
+            WHEN ISNULL(NULLIF(CAST(tEvaluatorremarks.recommendation1 AS VARCHAR(MAX)), ''), '') <> ''
+                 AND ISNULL(NULLIF(CAST(tEvaluatorremarks.recommendation AS VARCHAR(MAX)), ''), '') <> ''
+            THEN ' - ' ELSE '' 
+        END +
+        ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.recommendation AS VARCHAR(MAX)), ',', ' - '), ''), '') +
+        CASE 
+            WHEN (
+                    ISNULL(NULLIF(CAST(tEvaluatorremarks.recommendation1 AS VARCHAR(MAX)), ''), '') <> ''
+                    OR ISNULL(NULLIF(CAST(tEvaluatorremarks.recommendation AS VARCHAR(MAX)), ''), '') <> ''
+                 )
+                 AND ISNULL(NULLIF(CAST(tEvaluatorremarks.mrecommendation AS VARCHAR(MAX)), ''), '') <> ''
+            THEN ' - ' ELSE '' 
+        END +
+        ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.mrecommendation AS VARCHAR(MAX)), ',', ' - '), ''), '')
+    )) AS Recommendations,
+tEvaluatorhead.ProfAttrib,
+tEvaluatorhead.WorkAttrib,
+tEvaluatorhead.PerAttrib,
+    tEvaluatorhead.TotalRate
+
+FROM tEvaluatorhead
+INNER JOIN tEvaluatorremarks 
+    ON tEvaluatorhead.HeadID = tEvaluatorremarks.headuid
+INNER JOIN tEmployee 
+    ON tEvaluatorhead.EmpID = tEmployee.EmpID
+
+WHERE 
+    tEvaluatorhead.StartPeriod=? AND tEvaluatorhead.Endperiod = ?
+    AND tEmployee.eRem = 'active'
+    AND tEvaluatorhead.Final = 1{$branchCondition}{$typeCondition}
+
+ORDER BY tEmployee.Division,  tEmployee.Department, tEvaluatorhead.Type,  tEmployee.Lname";
+
+        $data = DB::select($query, $params);
+
+        return response()->json([
+            'message' => 'Employee evaluation data extracted successfully.',
+            'data' => $data,
+        ]);
+    }
+
     public function getEvaluationHistory(Request $request, $empid)
     {
         $excludeHeadId = $request->query('exclude_headid');
@@ -157,11 +331,13 @@ class EvalMonitoringCtrl extends Controller
                 'eh.Posted',
                 'eh.postdate',
                 'eh.forwardto',
+                'lp.PosID',
                 'te.erem',
                 DB::raw("RTRIM(ISNULL(te.Wname, '')) as Wname"),
                 DB::raw("RTRIM(ISNULL(te.Positn, eh.Position)) as CurrentPosition"),
                 DB::raw("RTRIM(ISNULL(te.Department, '')) as Department"),
                 DB::raw("RTRIM(ISNULL(te.Division, '')) as Branch"),
+                DB::raw("RTRIM(ISNULL(lb.Company, '')) as Company"),
                 DB::raw("RTRIM(ISNULL(firstEvaluator.Wname, '')) as FirstEvaluator"),
                 DB::raw("RTRIM(ISNULL(secondEvaluator.Wname, '')) as SecondEvaluator"),
                 DB::raw("RTRIM(ISNULL(thirdEvaluator.Wname, '')) as ThirdEvaluator"),
@@ -176,6 +352,13 @@ class EvalMonitoringCtrl extends Controller
                 "),
             ])
             ->leftJoin('tEmployee as te', 'te.EmpID', '=', 'eh.EmpID')
+            ->leftJoin(
+                'lbPositn as lp',
+                DB::raw('LTRIM(RTRIM(lp.Positn))'),
+                '=',
+                DB::raw('LTRIM(RTRIM(ISNULL(te.Positn, eh.Position)))')
+            )
+            ->leftJoin('lbBranch as lb', 'lb.BrLoc', '=', 'te.Division')
             ->leftJoin('tEmployee as firstEvaluator', 'firstEvaluator.EmpID', '=', 'eh.Firstevaluate')
             ->leftJoin('tEmployee as secondEvaluator', 'secondEvaluator.EmpID', '=', 'eh.Secondevaluate')
             ->leftJoin('tEmployee as thirdEvaluator', 'thirdEvaluator.EmpID', '=', 'eh.Thirdevaluate')
@@ -285,15 +468,23 @@ class EvalMonitoringCtrl extends Controller
             'etype' => ['required', 'string'],
             'to' => ['required', 'string'],
             'from' => ['required', 'string'],
-            'post' => ['required', 'date'],
+            'post' => ['nullable', 'date'],
             'effectivity' => ['required', 'date'],
             'first' => ['required', 'integer'],
             'second' => ['required', 'integer'],
             'third' => ['required', 'integer', 'min:1'],
+            'UserID' => ['required'],
         ]);
 
         try {
-            $copyService->copySingle($validated);
+            $headId = $copyService->copySingle($validated);
+            $head = $this->getEvaluationHeadForHistory($headId);
+
+            $this->recordHistory(
+                $validated['UserID'],
+                $validated['empid'],
+                $this->formatEvaluationHistoryAction('Recopy Evaluation', $head, $validated)
+            );
 
             return response()->json(['success' => true]);
         } catch (\Throwable $error) {
@@ -311,15 +502,23 @@ class EvalMonitoringCtrl extends Controller
             'etype' => ['required', 'string'],
             'to' => ['required', 'string'],
             'from' => ['required', 'string'],
-            'post' => ['required', 'date'],
+            'post' => ['nullable', 'date'],
             'effectivity' => ['required', 'date'],
             'first' => ['required', 'integer'],
             'second' => ['required', 'integer'],
             'third' => ['required', 'integer', 'min:1'],
+            'UserID' => ['required'],
         ]);
 
         try {
-            $copyService->createSingle($validated);
+            $headId = $copyService->createSingle($validated);
+            $head = $this->getEvaluationHeadForHistory($headId);
+
+            $this->recordHistory(
+                $validated['UserID'],
+                $validated['empid'],
+                $this->formatEvaluationHistoryAction('New Evaluation', $head, $validated)
+            );
 
             return response()->json(['success' => true]);
         } catch (\Throwable $error) {
@@ -454,11 +653,13 @@ class EvalMonitoringCtrl extends Controller
     }
 
     protected $rules = [
-        'HeadID' => ['required']
+        'HeadID' => ['required'],
+        'UserID' => ['required'],
     ];
 
     protected $messages = [
         'HeadID.required' => 'Please choose valid evaluation ID!',
+        'UserID.required' => 'No logged-in user found.',
 
     ];
 
@@ -480,6 +681,7 @@ class EvalMonitoringCtrl extends Controller
 
         try {
             $headId = $data->HeadID;
+            $historyData = $this->getEvaluationHeadForHistory($headId);
 
             $remarks = DB::connection('sqlsrv')
                 ->table('tEvaluatorremarks')
@@ -493,6 +695,17 @@ class EvalMonitoringCtrl extends Controller
 
             $data->delete();
 
+            if ($historyData) {
+                $this->recordHistory(
+                    $request->UserID,
+                    $historyData->EmpID,
+                    'Delete Evaluation of Employee # ' . $historyData->EmpID
+                        . ' with ID ' . $historyData->HeadID
+                        . ', period cover [' . $this->formatHistoryPeriod($historyData) . ']'
+                        . ' and evaluation type [' . $this->clean($historyData->Type) . ']'
+                );
+            }
+
             DB::connection("sqlsrv")->commit();
 
             return response()->json(['message' => "Evaluation deleted successfully."], 200);
@@ -503,12 +716,20 @@ class EvalMonitoringCtrl extends Controller
         }
     }
 
-    public function printEvaluationForm($head_id)
+    public function printEvaluationForm(Request $request, $head_id)
     {
         $payload = $this->buildPrintPayload($head_id);
 
         if (isset($payload['status'])) {
             return response()->json(['message' => $payload['message']], $payload['status']);
+        }
+
+        if ($request->filled('UserID')) {
+            $this->recordHistory(
+                $request->UserID,
+                $payload['head']['employee_id'] ?? null,
+                'Print Evaluation Form with record # ' . $head_id
+            );
         }
 
         $pdf = Pdf::loadView('EmployeeEvaluation.print_evaluation_form', $payload)
@@ -517,8 +738,29 @@ class EvalMonitoringCtrl extends Controller
         return $pdf->stream($payload['filename']);
     }
 
-    public function showEvaluationForm($head_id)
+    public function showEvaluationForm($head_id, $empid = null)
     {
+        if (!is_null($empid)) {
+            $head = EvaluatorHead::query()
+                ->select('HeadID', 'Forwardto', 'Posted', 'postdate')
+                ->where('HeadID', $head_id)
+                ->first();
+
+            if (!$head) {
+                return response()->json(['message' => 'Evaluation record not found.'], 404);
+            }
+
+            $hasValidPostDate = filled(trim((string) ($head->postdate ?? '')));
+
+            if (
+                (int) $empid !== (int) ($head->Forwardto ?? 0) ||
+                (int) ($head->Posted ?? 0) !== 1 ||
+                !$hasValidPostDate
+            ) {
+                return response()->json(['message' => 'Unauthorized evaluation access.'], 403);
+            }
+        }
+
         $payload = $this->buildPrintPayload($head_id);
 
         if (isset($payload['status'])) {
@@ -601,7 +843,7 @@ class EvalMonitoringCtrl extends Controller
     {
         $required = $requireComplete ? 'required' : 'nullable';
         $ratingRange = $requireComplete ? 'between:1,4' : 'between:0,4';
-        $remarksRule = $this->significantCharacterRule($requireComplete);
+        $remarksRule = $this->minimumWordRule($requireComplete);
 
         return $request->validate([
             'professionalSkills' => ['array'],
@@ -609,6 +851,8 @@ class EvalMonitoringCtrl extends Controller
             'professionalSkills.*.punctual' => ['nullable', 'integer', 'between:0,4'],
             'professionalSkills.*.accuracy' => ['nullable', 'integer', 'between:0,4'],
             'professionalSkills.*.na' => ['nullable', 'boolean'],
+            'professionalSkills.*.remarks' => ['nullable', 'string'],
+            'professionalSkills.*.evaluatorremarks' => ['nullable', 'string'],
             'workAttributes' => ['array'],
             'workAttributes.*.uid' => ['required', 'integer'],
             'workAttributes.*.punctual' => ['nullable', 'integer', 'between:0,4'],
@@ -629,17 +873,20 @@ class EvalMonitoringCtrl extends Controller
         ]);
     }
 
-    private function significantCharacterRule(bool $required): \Closure
+    private function minimumWordRule(bool $required): \Closure
     {
         return function (string $attribute, mixed $value, \Closure $fail) use ($required) {
             if (!$required && blank($value)) {
                 return;
             }
 
-            $count = preg_match_all('/[\pL\pN]/u', (string) $value);
+            $words = preg_split('/\s+/u', trim((string) $value), -1, PREG_SPLIT_NO_EMPTY);
+            $count = collect($words)
+                ->filter(fn($word) => preg_match('/[\pL\pN]/u', $word))
+                ->count();
 
-            if ($count < 10) {
-                $fail('The ' . str_replace('.', ' ', $attribute) . ' must have at least 10 letters or numbers.');
+            if ($count < 2) {
+                $fail('The ' . str_replace('.', ' ', $attribute) . ' must have at least 2 words.');
             }
         };
     }
@@ -654,14 +901,20 @@ class EvalMonitoringCtrl extends Controller
             foreach ($validated['professionalSkills'] ?? [] as $row) {
                 $notApplicable = !empty($row['na']);
 
+                $bodyUpdate = [
+                    'punctual' => $notApplicable ? 0 : (int) ($row['punctual'] ?? 0),
+                    'accuracy' => $notApplicable ? 0 : (int) ($row['accuracy'] ?? 0),
+                    'na' => $notApplicable ? 1 : 0,
+                ];
+
+                if (array_key_exists('evaluatorremarks', $row) || array_key_exists('remarks', $row)) {
+                    $bodyUpdate['evaluatorremarks'] = (string) ($row['evaluatorremarks'] ?? $row['remarks'] ?? '');
+                }
+
                 EvaluatorBody::query()
                     ->where('headuid', $head->HeadID)
                     ->where('uid', $row['uid'])
-                    ->update([
-                        'punctual' => $notApplicable ? 0 : (int) ($row['punctual'] ?? 0),
-                        'accuracy' => $notApplicable ? 0 : (int) ($row['accuracy'] ?? 0),
-                        'na' => $notApplicable ? 1 : 0,
-                    ]);
+                    ->update($bodyUpdate);
             }
 
             foreach ($validated['workAttributes'] ?? [] as $row) {
@@ -865,6 +1118,50 @@ class EvalMonitoringCtrl extends Controller
         return $slot === 2;
     }
 
+    private function recordHistory($userId, $employeeId, string $actionType): void
+    {
+        app(TransactionHistoryService::class)->record((object) [
+            'program_name' => self::HISTORY_PROGRAM_NAME,
+            'action_type' => $actionType,
+            'UserID' => $userId,
+            'employee' => $employeeId,
+        ]);
+    }
+
+    private function getEvaluationHeadForHistory(int|string $headId): ?object
+    {
+        return EvaluatorHead::query()
+            ->select([
+                'HeadID',
+                'EmpID',
+                'StartPeriod',
+                'EndPeriod',
+                DB::raw('RTRIM(Type) as Type'),
+            ])
+            ->where('HeadID', $headId)
+            ->first();
+    }
+
+    private function formatHistoryPeriod(object $head): string
+    {
+        return $this->clean($head->StartPeriod) . ' to ' . $this->clean($head->EndPeriod);
+    }
+
+    private function formatEvaluationHistoryAction(string $action, ?object $head, array $fallback): string
+    {
+        $employeeId = $head?->EmpID ?? $fallback['empid'];
+        $headId = $head?->HeadID ?? '';
+        $periodCover = $head
+            ? $this->formatHistoryPeriod($head)
+            : $this->clean($fallback['to'] ?? '') . ' to ' . $this->clean($fallback['from'] ?? '');
+        $evaluationType = $this->clean($head?->Type ?? $fallback['etype'] ?? '');
+
+        return $action . ' for Employee # ' . $employeeId
+            . ' with ID ' . $headId
+            . ', period cover [' . $periodCover . ']'
+            . ' and evaluation type [' . $evaluationType . ']';
+    }
+
     private function buildPrintPayload(int|string $headId): array
     {
         $head = EvaluatorHead::query()
@@ -979,6 +1276,7 @@ class EvalMonitoringCtrl extends Controller
         return [
             'head' => [
                 'id' => (int) $head->HeadID,
+                'employee_id' => (int) $head->EmpID,
                 'employee_name' => $this->clean($head->EmployeeName),
                 'branch' => $this->clean($head->Branch ?: $head->Division),
                 'department' => $this->clean($head->Department),
@@ -1031,9 +1329,9 @@ class EvalMonitoringCtrl extends Controller
                 $parent = $parentRows->first();
 
                 $parentItem = [
-                        'sub' => $this->clean($parent->parent_sub),
-                        'uid' => (int) $parent->parent_uid,
-                        'attribute' => $this->clean($parent->parent_attribute),
+                    'sub' => $this->clean($parent->parent_sub),
+                    'uid' => (int) $parent->parent_uid,
+                    'attribute' => $this->clean($parent->parent_attribute),
                     'punctual' => (int) ($parent->parent_punctual ?? 0),
                     'accuracy' => (int) ($parent->parent_accuracy ?? 0),
                     'na' => (int) ($parent->parent_na ?? 0) === 1,
@@ -1587,4 +1885,3 @@ class EvalMonitoringCtrl extends Controller
         ];
     }
 }
-
