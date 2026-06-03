@@ -42,13 +42,13 @@ class EmployeeDocumentPrintService
         }
 
         $salary = ZXBSAmt::where('EmpID', $coe->empId)->first();
-        $hrmd = app(EmployeeLookupService::class)->getEmployeeDetails(350);
+        $hrmd = app(EmployeeLookupService::class)->getEmployeeDetails($coe->empId == 350 ? 5 : 350);
         $canSeeSalary = $this->canViewEmployeeSalary($staffInfo->LevelID, $employee->LevelID);
 
         $employee->salary = $canSeeSalary ? ($salary?->BSAmt ?: 0) : 0;
         $employee->prefixName = $this->resolvePrefixName($employee->CStatus, $employee->sex);
         $employee->hrmd_pos = $hrmd?->Positn ?: '';
-        $employee->hrmd = $hrmd?->FullName ?: '';
+        $employee->hrmd = ($coe->empId == 350 ? 'MR. ' : 'MS. ') . $hrmd?->FullName;
 
         return [
             'coe' => $coe,

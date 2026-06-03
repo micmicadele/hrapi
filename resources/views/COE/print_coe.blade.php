@@ -273,7 +273,7 @@
             </p>
         </div>
         <div class="signatory">
-            <p class="text-bold text-uppercase">MS. {{ trim($employee['hrmd']) }}</p>
+            <p class="text-bold text-uppercase">{{ trim($employee['hrmd']) }}</p>
             <p style="margin-top:-15px; margin-right:55px;">{{ trim($employee['hrmd_pos']) }}</p>
         </div>
     </div>
