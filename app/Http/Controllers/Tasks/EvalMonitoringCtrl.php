@@ -943,7 +943,13 @@ ORDER BY tEmployee.Wname", $params);
                 || blank($employeeRemarks['suggestion'] ?? null)
                 || blank($employeeRemarks['transfer'] ?? null)
             ) {
-                return response()->json(['message' => 'Please complete Employee Remarks.'], 422);
+                foreach (['comments', 'suggestion', 'transfer'] as $field) {
+                    if (blank($employeeRemarks[$field] ?? null)) {
+                        return response()->json([
+                            'message' => $this->evaluationFormValidationLabel("employeeRemarks.{$field}") . ' is required.',
+                        ], 422);
+                    }
+                }
             }
         }
 
@@ -983,32 +989,44 @@ ORDER BY tEmployee.Wname", $params);
         $ratingRange = $requireComplete ? 'between:1,4' : 'between:0,4';
         $remarksRule = $this->minimumWordRule($requireComplete);
 
-        return $request->validate([
-            'professionalSkills' => ['array'],
-            'professionalSkills.*.uid' => ['required', 'integer'],
-            'professionalSkills.*.punctual' => ['nullable', 'integer', 'between:0,4'],
-            'professionalSkills.*.accuracy' => ['nullable', 'integer', 'between:0,4'],
-            'professionalSkills.*.na' => ['nullable', 'boolean'],
-            'professionalSkills.*.remarks' => ['nullable', 'string'],
-            'professionalSkills.*.evaluatorremarks' => ['nullable', 'string'],
-            'workAttributes' => ['array'],
-            'workAttributes.*.uid' => ['required', 'integer'],
-            'workAttributes.*.punctual' => ['nullable', 'integer', 'between:0,4'],
-            'workAttributes.*.accuracy' => [$required, 'integer', $ratingRange],
-            'personalAttributes' => ['array'],
-            'personalAttributes.*.uid' => ['required', 'integer'],
-            'personalAttributes.*.punctual' => ['nullable', 'integer', 'between:0,4'],
-            'personalAttributes.*.accuracy' => [$required, 'integer', $ratingRange],
-            'evaluationRemarks.strengths' => [$required, 'string', $remarksRule],
-            'evaluationRemarks.weaknesses' => [$required, 'string', $remarksRule],
-            'evaluationRemarks.recommendations' => [$required, 'string', $remarksRule],
-            'evaluator_slot' => ['required', 'integer', 'between:0,2'],
-            'employeeRemarks.comments' => ['nullable', 'string', $remarksRule],
-            'employeeRemarks.suggestion' => ['nullable', 'string', $remarksRule],
-            'employeeRemarks.transfer' => ['nullable', 'in:YES,NO'],
-            'employeeRemarks.status' => ['nullable', 'string'],
-            'password' => ['nullable', 'string'],
-        ]);
+        return $request->validate(
+            [
+                'professionalSkills' => ['array'],
+                'professionalSkills.*.uid' => ['required', 'integer'],
+                'professionalSkills.*.punctual' => ['nullable', 'integer', 'between:0,4'],
+                'professionalSkills.*.accuracy' => ['nullable', 'integer', 'between:0,4'],
+                'professionalSkills.*.na' => ['nullable', 'boolean'],
+                'professionalSkills.*.remarks' => ['nullable', 'string'],
+                'professionalSkills.*.evaluatorremarks' => ['nullable', 'string'],
+                'workAttributes' => ['array'],
+                'workAttributes.*.uid' => ['required', 'integer'],
+                'workAttributes.*.punctual' => ['nullable', 'integer', 'between:0,4'],
+                'workAttributes.*.accuracy' => [$required, 'integer', $ratingRange],
+                'personalAttributes' => ['array'],
+                'personalAttributes.*.uid' => ['required', 'integer'],
+                'personalAttributes.*.punctual' => ['nullable', 'integer', 'between:0,4'],
+                'personalAttributes.*.accuracy' => [$required, 'integer', $ratingRange],
+                'evaluationRemarks.strengths' => [$required, 'string', $remarksRule],
+                'evaluationRemarks.weaknesses' => [$required, 'string', $remarksRule],
+                'evaluationRemarks.recommendations' => [$required, 'string', $remarksRule],
+                'evaluator_slot' => ['required', 'integer', 'between:0,2'],
+                'employeeRemarks.comments' => ['nullable', 'string', $remarksRule],
+                'employeeRemarks.suggestion' => ['nullable', 'string', $remarksRule],
+                'employeeRemarks.transfer' => ['nullable', 'in:YES,NO'],
+                'employeeRemarks.status' => ['nullable', 'string'],
+                'password' => ['nullable', 'string'],
+            ],
+            [
+                'evaluationRemarks.strengths.required' => ':attribute is required.',
+                'evaluationRemarks.weaknesses.required' => ':attribute is required.',
+                'evaluationRemarks.recommendations.required' => ':attribute is required.',
+                'employeeRemarks.comments.required' => ':attribute is required.',
+                'employeeRemarks.suggestion.required' => ':attribute is required.',
+                'employeeRemarks.transfer.required' => ':attribute is required.',
+                'employeeRemarks.status.required' => ':attribute is required.',
+            ],
+            $this->evaluationFormValidationAttributes()
+        );
     }
 
     private function minimumWordRule(bool $required): \Closure
@@ -1024,9 +1042,29 @@ ORDER BY tEmployee.Wname", $params);
                 ->count();
 
             if ($count < 2) {
-                $fail('The ' . str_replace('.', ' ', $attribute) . ' must have at least 2 words.');
+                $fail($this->evaluationFormValidationLabel($attribute) . ' must have at least 2 words.');
             }
         };
+    }
+
+    private function evaluationFormValidationAttributes(): array
+    {
+        return [
+            'professionalSkills.*.remarks' => 'Professional Skills Remarks',
+            'professionalSkills.*.evaluatorremarks' => 'Professional Skills Evaluator Remarks',
+            'evaluationRemarks.strengths' => "Among subject's strengths, I appreciate the most his/her",
+            'evaluationRemarks.weaknesses' => "Among subject's weaknesses, the most limiting or least appreciated is his/her",
+            'evaluationRemarks.recommendations' => 'Recommendations',
+            'employeeRemarks.comments' => 'Comments of the employee',
+            'employeeRemarks.suggestion' => 'Other areas/department that you would want to explore at work',
+            'employeeRemarks.transfer' => 'Are you willing to relocate or transfer to another branch',
+            'employeeRemarks.status' => 'Employment Status Recommendation',
+        ];
+    }
+
+    private function evaluationFormValidationLabel(string $attribute): string
+    {
+        return $this->evaluationFormValidationAttributes()[$attribute] ?? str_replace(['.', '_'], ' ', $attribute);
     }
 
     private function persistEvaluationFormState(array $validated, EvaluatorHead $head, bool $postFinal): void
