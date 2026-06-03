@@ -290,6 +290,11 @@ class LeaveLedgerCtrl extends Controller
         return response()->json($data);
     }
 
+    private function formatDate(string $date, string $format)
+    {
+        return date($format, strtotime(str_replace([':AM', ':PM'], '', $date)));
+    }
+
     public function getLeaveCreditsOfAllEmployees(Request $request)
     {
         set_time_limit(0);
@@ -332,7 +337,7 @@ class LeaveLedgerCtrl extends Controller
             ];
 
             $first_val = 1.25 * $data->total_months;
-            $second_val = ($data->days_hired_minus_total / 31) * 1.25;
+            $second_val = (((int) $this->formatDate($ee->date_hired, 't'))  -  (int) $this->formatDate($ee->date_hired, 'd')) / (int) $this->formatDate($ee->date_hired, 't') * 1.25;
 
             $year =  app(DateDifferenceService::class)->between($ee->date_hired, $date_periods->start_period);
 

@@ -217,7 +217,7 @@ class EvalMonitoringCtrl extends Controller
         }
 
         $query = "
-SELECT 
+SELECT
     REPLACE(tEmployee.Wname, ',', ' - ') AS Wname,
 
     tEvaluatorhead.Position,
@@ -229,57 +229,57 @@ SELECT
 
     LTRIM(RTRIM(
         ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.weaknesses1 AS VARCHAR(MAX)), ',', ' - '), ''), '') +
-        CASE 
+        CASE
             WHEN ISNULL(NULLIF(CAST(tEvaluatorremarks.weaknesses1 AS VARCHAR(MAX)), ''), '') <> ''
                  AND ISNULL(NULLIF(CAST(tEvaluatorremarks.weaknesses AS VARCHAR(MAX)), ''), '') <> ''
-            THEN ' - ' ELSE '' 
+            THEN ' - ' ELSE ''
         END +
         ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.weaknesses AS VARCHAR(MAX)), ',', ' - '), ''), '') +
-        CASE 
+        CASE
             WHEN (
                     ISNULL(NULLIF(CAST(tEvaluatorremarks.weaknesses1 AS VARCHAR(MAX)), ''), '') <> ''
                     OR ISNULL(NULLIF(CAST(tEvaluatorremarks.weaknesses AS VARCHAR(MAX)), ''), '') <> ''
                  )
                  AND ISNULL(NULLIF(CAST(tEvaluatorremarks.mweaknesses AS VARCHAR(MAX)), ''), '') <> ''
-            THEN ' - ' ELSE '' 
+            THEN ' - ' ELSE ''
         END +
         ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.mweaknesses AS VARCHAR(MAX)), ',', ' - '), ''), '')
     )) AS Weaknesses,
 
     LTRIM(RTRIM(
         ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.strengths1 AS VARCHAR(MAX)), ',', ' - '), ''), '') +
-        CASE 
+        CASE
             WHEN ISNULL(NULLIF(CAST(tEvaluatorremarks.strengths1 AS VARCHAR(MAX)), ''), '') <> ''
                  AND ISNULL(NULLIF(CAST(tEvaluatorremarks.strengths AS VARCHAR(MAX)), ''), '') <> ''
-            THEN ' - ' ELSE '' 
+            THEN ' - ' ELSE ''
         END +
         ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.strengths AS VARCHAR(MAX)), ',', ' - '), ''), '') +
-        CASE 
+        CASE
             WHEN (
                     ISNULL(NULLIF(CAST(tEvaluatorremarks.strengths1 AS VARCHAR(MAX)), ''), '') <> ''
                     OR ISNULL(NULLIF(CAST(tEvaluatorremarks.strengths AS VARCHAR(MAX)), ''), '') <> ''
                  )
                  AND ISNULL(NULLIF(CAST(tEvaluatorremarks.mstrength AS VARCHAR(MAX)), ''), '') <> ''
-            THEN ' - ' ELSE '' 
+            THEN ' - ' ELSE ''
         END +
         ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.mstrength AS VARCHAR(MAX)), ',', ' - '), ''), '')
     )) AS Strengths,
 
     LTRIM(RTRIM(
         ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.recommendation1 AS VARCHAR(MAX)), ',', ' - '), ''), '') +
-        CASE 
+        CASE
             WHEN ISNULL(NULLIF(CAST(tEvaluatorremarks.recommendation1 AS VARCHAR(MAX)), ''), '') <> ''
                  AND ISNULL(NULLIF(CAST(tEvaluatorremarks.recommendation AS VARCHAR(MAX)), ''), '') <> ''
-            THEN ' - ' ELSE '' 
+            THEN ' - ' ELSE ''
         END +
         ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.recommendation AS VARCHAR(MAX)), ',', ' - '), ''), '') +
-        CASE 
+        CASE
             WHEN (
                     ISNULL(NULLIF(CAST(tEvaluatorremarks.recommendation1 AS VARCHAR(MAX)), ''), '') <> ''
                     OR ISNULL(NULLIF(CAST(tEvaluatorremarks.recommendation AS VARCHAR(MAX)), ''), '') <> ''
                  )
                  AND ISNULL(NULLIF(CAST(tEvaluatorremarks.mrecommendation AS VARCHAR(MAX)), ''), '') <> ''
-            THEN ' - ' ELSE '' 
+            THEN ' - ' ELSE ''
         END +
         ISNULL(NULLIF(REPLACE(CAST(tEvaluatorremarks.mrecommendation AS VARCHAR(MAX)), ',', ' - '), ''), '')
     )) AS Recommendations,
@@ -289,12 +289,12 @@ tEvaluatorhead.PerAttrib,
     tEvaluatorhead.TotalRate
 
 FROM tEvaluatorhead
-INNER JOIN tEvaluatorremarks 
+INNER JOIN tEvaluatorremarks
     ON tEvaluatorhead.HeadID = tEvaluatorremarks.headuid
-INNER JOIN tEmployee 
+INNER JOIN tEmployee
     ON tEvaluatorhead.EmpID = tEmployee.EmpID
 
-WHERE 
+WHERE
     tEvaluatorhead.StartPeriod=? AND tEvaluatorhead.Endperiod = ?
     AND tEmployee.eRem = 'active'
     AND tEvaluatorhead.Final = 1{$branchCondition}{$typeCondition}
