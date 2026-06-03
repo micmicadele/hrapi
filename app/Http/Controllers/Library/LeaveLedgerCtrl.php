@@ -409,8 +409,11 @@ class LeaveLedgerCtrl extends Controller
                 'days_hired_minus_total' => app(DateRangeService::class)->daysUntilHireMonthEnd($ee->date_hired),
             ];
 
+            // $first_val = 1.25 * $data->total_months;
+            // $second_val = ($data->days_hired_minus_total / 31) * 1.25;
+
             $first_val = 1.25 * $data->total_months;
-            $second_val = ($data->days_hired_minus_total / 31) * 1.25;
+            $second_val = (((int) $this->formatDate($ee->date_hired, 't'))  -  (int) $this->formatDate($ee->date_hired, 'd') + 1) / (int) $this->formatDate($ee->date_hired, 't') * 1.25;
 
             $computed_leave = round($first_val + $second_val, 2);
 
