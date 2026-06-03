@@ -213,7 +213,7 @@
 
     <div class="header">
         @if ($logoPath && file_exists($logoPath))
-            <img src="{{ $logoPath }}" class="logo" />
+        <img src="{{ $logoPath }}" class="logo" />
         @endif
         <h1>Performance Evaluation Results Summary</h1>
     </div>
@@ -242,23 +242,23 @@
         </thead>
         <tbody>
             @forelse ($reportRows as $row)
-                <tr>
-                    <td>{{ $row['name'] }}</td>
-                    <td>{{ $row['position'] }}</td>
-                    <td>{{ $row['years_in_position'] }}</td>
-                    <td class="number">{{ $row['total_rate'] }}</td>
-                    <td style="{{ $row['rating']['style'] }}">{{ $row['rating']['adjectival'] }}</td>
-                    <td>
-                        <div><strong>First Evaluator:</strong> {{ $row['recommendation1'] }}</div>
-                        <div><strong>Second Evaluator:</strong> {{ $row['recommendation'] }}</div>
-                        <div><strong>Final Evaluator:</strong> {{ $row['mrecommendation'] }}</div>
-                    </td>
-                    <td>{{ $row['comments'] }}</td>
-                </tr>
+            <tr>
+                <td>{{ $row['name'] }}</td>
+                <td>{{ $row['position'] }}</td>
+                <td>{{ $row['years_in_position'] }}</td>
+                <td class="number">{{ $row['total_rate'] }}</td>
+                <td style="{{ $row['rating']['style'] }}">{{ $row['rating']['adjectival'] }}</td>
+                <td>
+                    <div><strong>First Evaluator:</strong> {{ $row['recommendation1'] }}</div>
+                    <div><strong>Second Evaluator:</strong> {{ $row['recommendation'] }}</div>
+                    <div><strong>Final Evaluator:</strong> {{ $row['mrecommendation'] }}</div>
+                </td>
+                <td>{{ $row['comments'] }}</td>
+            </tr>
             @empty
-                <tr>
-                    <td colspan="7" class="empty">No records found.</td>
-                </tr>
+            <tr>
+                <td colspan="7" class="empty">No records found.</td>
+            </tr>
             @endforelse
 
             <tr class="grand-total">
@@ -284,12 +284,12 @@
                         <div class="signatory-position">{{ $preparedPosition }}</div>
                     </td>
                     <td>
-                        <div class="signatory-name">EVAN ROJALES-MOJICA</div>
+                        <div class="signatory-name">EVAN R. MOJICA</div>
                         <div class="signatory-position">AVP - HRMD</div>
                     </td>
                     <td>
-                        <div class="signatory-name">NUMERIANO B. RODRIN</div>
-                        <div class="signatory-position">PRESIDENT & COO</div>
+                        <div class="signatory-name">{{ $approvedName }}</div>
+                        <div class="signatory-position">{{ $approvedPosition }}</div>
                     </td>
                 </tr>
             </table>

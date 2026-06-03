@@ -111,7 +111,7 @@ class EmployeeLookupService
             'LevelID',
         )
             ->where('EmpID', $employeeId)
-            ->first() ?? (object) [
+            ->first() ?? new EmployeeInformation([
                 'EmpID' => '',
                 'Wname' => '',
                 'FullName' => '',
@@ -120,7 +120,7 @@ class EmployeeLookupService
                 'Division' => '',
                 'Department' => '',
                 'LevelID' => 4,
-            ];
+            ]);
     }
 
     public function getTimekeepingEmployeeDetails(string|int|null $employeeId): ?object
