@@ -410,6 +410,7 @@ ORDER BY tEmployee.Wname", $params);
         $grandRating = $this->buildExtractPdfRating($grandTotal);
         $branch = $this->clean($validated['branch'] ?? '') ?: ($this->clean($rows[0]->Division ?? '') ?: 'All Branches');
         $company = $this->clean($rows[0]->Company ?? '');
+        $approvedBy = app(EmployeeLookupService::class)->getCompanyApprover($company);
         $logoPath = $this->resolveLogoPath($company, $rows[0]->BranchLogo ?? null);
         $period = $this->formatPeriodCovered($validated['period_from'], $validated['period_to']);
         $runDate = now()->format('j-F Y h:i a');
@@ -431,8 +432,12 @@ ORDER BY tEmployee.Wname", $params);
             ->first();
         $preparedName = $this->clean($preparedBy?->FullName);
         $preparedPosition = $this->clean($preparedBy?->Position);
+        $approvedName = $this->clean($approvedBy['Wname'] ?? '');
+        $approvedPosition = $this->clean($approvedBy['Positn'] ?? '');
 
         return Pdf::loadView('EmployeeEvaluation.partials.evaluation_monitoring_results_summary', [
+            'approvedName' => $approvedName,
+            'approvedPosition' => $approvedPosition,
             'branch' => $branch,
             'grandRating' => $grandRating,
             'grandTotal' => $grandTotal,
