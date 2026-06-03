@@ -337,7 +337,7 @@ class LeaveLedgerCtrl extends Controller
             ];
 
             $first_val = 1.25 * $data->total_months;
-            $second_val = (((int) $this->formatDate($ee->date_hired, 't'))  -  (int) $this->formatDate($ee->date_hired, 'd')) / (int) $this->formatDate($ee->date_hired, 't') * 1.25;
+            $second_val = (((int) $this->formatDate($ee->date_hired, 't'))  -  (int) $this->formatDate($ee->date_hired, 'd') + 1) / (int) $this->formatDate($ee->date_hired, 't') * 1.25;
 
             $year =  app(DateDifferenceService::class)->between($ee->date_hired, $date_periods->start_period);
 
