@@ -32,7 +32,7 @@ class TimekeepingRecordLookupService
 
         TDTRBranch::where('empid', '=', $employeeId)
             ->whereDate('trdate', '=', $date->format('Y-m-d'))
-            ->update(['timeid' => $crdHistory->TimeId1]);
+            ->update(['timeid' => $crdHistory->TimeId2]);
 
         TDTRBranch::where('empid', '=', $employeeId)
             ->whereDate('trdate', '=', $newRestDay->format('Y-m-d'))

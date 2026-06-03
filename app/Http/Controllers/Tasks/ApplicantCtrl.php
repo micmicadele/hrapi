@@ -117,6 +117,10 @@ class ApplicantCtrl extends Controller
                 }
             }
 
+            if ($mrf->active == 0) {
+                $mrf->update(['active' => 1]);
+            }
+
             $applicant = ApplicantMonitoring::create($request->all() + ['modifiedDate' => date('Y-m-d')]);
 
             if ($request->preEmpDate && $request->preEmpDateTo) {

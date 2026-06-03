@@ -594,11 +594,11 @@ class DisciplinaryActionCtrl extends Controller
         ];
 
         $query = (array) [
-            'LV' => " between StartDate and EndDate",
+            'LV' => " between CAST(StartDate as date) and CAST(EndDate as date)",
             'UT' => " = CAST(UtDate as date)",
         ];
 
-        $query = EmployeeInformation::selectRaw(
+        $ee_query = EmployeeInformation::selectRaw(
             "RTRIM(tEmployee.Lname) + ', ' + RTRIM(tEmployee.Fname) as Wname,
             tEmployee.EmpID,
             RTRIM(tEmployee.Division) as Division,
@@ -606,10 +606,10 @@ class DisciplinaryActionCtrl extends Controller
         );
 
         if ($details->pay_freq) {
-            $query->where('PayFreq', '=', $details->pay_freq);
+            $ee_query->where('PayFreq', '=', $details->pay_freq);
         }
 
-        $employees = $query->where('eRem', '=', 'Active')
+        $employees = $ee_query->where('eRem', '=', 'Active')
             ->whereIn('LevelID', [3, 4])
             ->orderBy('tEmployee.Division')
             ->orderBy('tEmployee.Wname')
@@ -619,29 +619,33 @@ class DisciplinaryActionCtrl extends Controller
             $hireDate = Carbon::parse(str_replace([':AM', ':PM'], '', $emp->date_hired))->startOfDay();
             $startPeriod = Carbon::parse(str_replace([':AM', ':PM'], '', $details->start_period))->startOfDay();
             $endPeriod = Carbon::parse(str_replace([':AM', ':PM'], '', $details->end_period))->startOfDay();
-            $today = Carbon::today();
+
+            //check if resigned or awol
 
             $start_date = $hireDate->greaterThan($startPeriod)
                 ? $hireDate
                 : $startPeriod;
 
-            $end_period = $today->greaterThan($endPeriod)
-                ? $today
-                : $endPeriod;
+            $end_period = $endPeriod;
 
             $start_date = $start_date->format('Y-m-d');
             $end_period = $end_period->format('Y-m-d');
 
-            $non_filing = DB::connection('sqlsrv')
+            $main_query = DB::connection('sqlsrv')
                 ->table($details?->table)
                 ->select($details?->table . ".trdate")
                 ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', $details?->table . '.empid')
                 ->whereBetween($details?->table . '.trdate', [$start_date, $end_period])
-                ->where(DB::raw('CAST(' . $col[$details->type] . ' as float)'), '>', 0)
+                ->where(DB::raw('CAST(' . $col[$details->type] . ' as float)'), '>=', 0.5)
                 ->where('tEmployee.eRem', '=', 'Active')
-                ->whereIn('tEmployee.LevelID', [3, 4])
-                ->where('tEmployee.PayFreq', '=', $details?->pay_freq)
-                ->groupBy('tEmployee.EmpID', 'tEmployee.Lname', 'tEmployee.Fname', 'trdate')
+                ->where('tEmployee.EmpID', $emp->EmpID)
+                ->whereIn('tEmployee.LevelID', [3, 4]);
+
+            if ($details?->pay_freq) {
+                $main_query->where('tEmployee.PayFreq', '=', $details?->pay_freq);
+            }
+
+            $non_filing = $main_query->groupBy('tEmployee.EmpID', 'tEmployee.Lname', 'tEmployee.Fname', 'trdate')
                 ->orderBy('tEmployee.Lname', 'asc')
                 ->get();
 
@@ -651,6 +655,8 @@ class DisciplinaryActionCtrl extends Controller
 
             $no_filings = 0;
             $particulars = '';
+            $dates = [];
+
             foreach ($non_filing as $row) {
                 $date = date('Y-m-d', strtotime($row->trdate));
 
@@ -658,16 +664,19 @@ class DisciplinaryActionCtrl extends Controller
                     ->table($tables[$details->type])
                     ->select("EmpId")
                     ->where('EmpId', '=', $emp->EmpID)
-                    ->whereRaw("'" . $date . "'" . $query[$details->type])
+                    ->whereRaw("CAST('" . $date . "' as date)" . $query[$details->type])
+                    ->where('is_deleted', 0)
                     ->get();
 
-                if (count($filing) > 0) {
+                if (count($filing) == 0) {
                     $no_filings++;
-                    $particulars .= $date . '/';
+                    $dates[] = $date;
                 }
             }
 
             if ($no_filings > 0) {
+                $particulars = implode(' / ', $dates);
+
                 $with_violations[] = [
                     'EmpID' => $emp->EmpID,
                     'Wname' => $emp->Wname,
@@ -708,15 +717,12 @@ class DisciplinaryActionCtrl extends Controller
             $hireDate = Carbon::parse(str_replace([':AM', ':PM'], '', $emp->date_hired))->startOfDay();
             $startPeriod = Carbon::parse(str_replace([':AM', ':PM'], '', $details->start_period))->startOfDay();
             $endPeriod = Carbon::parse(str_replace([':AM', ':PM'], '', $details->end_period))->startOfDay();
-            $today = Carbon::today();
 
             $start_date = $hireDate->greaterThan($startPeriod)
                 ? $hireDate
                 : $startPeriod;
 
-            $end_period = $today->greaterThan($endPeriod)
-                ? $today
-                : $endPeriod;
+            $end_period = $endPeriod;
 
             $start_date = $start_date->format('Y-m-d');
             $end_period = $end_period->format('Y-m-d');
@@ -726,13 +732,13 @@ class DisciplinaryActionCtrl extends Controller
                 ->selectRaw("STUFF((SELECT CONCAT(CAST(trdate as date), '/') FROM " . $details?->table . " WHERE CAST(absent as float) > 0 and empid = " . $emp->EmpID . " and trdate between '" . $start_date . "' AND '" . $end_period . "' FOR XML PATH('')), 1,0, '') AS details, SUM(cast(absent as float)) as total")
                 ->whereBetween('trdate', [$start_date, $end_period])
                 ->where('EmpID', '=', $emp->EmpID)
-                ->where(DB::raw('CAST(absent as float)'), '>', 0.4)
+                ->where(DB::raw('CAST(absent as float)'), '>=', 0.5)
                 ->first();
 
             $sl = LVMgt::selectRaw("STUFF((SELECT CONCAT(CAST(dFrom as date),' - ',CAST(dTo as date) , '/') FROM tLvMgt WHERE CAST(NumDays as float) > 0 and LvType = 'SICK LEAVE' and EmpID = " . $emp->EmpID . " and dFrom between '" . $start_date . "' AND '" . $end_period . "' FOR XML PATH('')), 1,0, '') AS details, SUM(cast(NumDays as float)) as total")
                 ->whereBetween('dFrom', [$start_date, $end_period])
                 ->where('EmpID', '=', $emp->EmpID)
-                ->where(DB::raw('CAST(NumDays as float)'), '>', 0.4)
+                ->where(DB::raw('CAST(NumDays as float)'), '>=', 0.5)
                 ->where('LvType', '=', 'SICK LEAVE')
                 ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
                 ->first();
@@ -740,7 +746,7 @@ class DisciplinaryActionCtrl extends Controller
             $vl = LVMgt::selectRaw("STUFF((SELECT CONCAT(CAST(dFrom as date),'/') FROM tLvMgt WHERE CAST(NumDays as float) > 0 and LvType = 'VACATION LEAVE' and EmpID = " . $emp->EmpID . " and dFrom between '" . $start_date . "' AND '" . $end_period . "' FOR XML PATH('')), 1,0, '') AS details, SUM(cast(NumDays as float)) as total")
                 ->whereBetween('dFrom', [$start_date, $end_period])
                 ->where('EmpID', '=', $emp->EmpID)
-                ->where(DB::raw('CAST(NumDays as float)'), '>', 0.4)
+                ->where(DB::raw('CAST(NumDays as float)'), '>=', 0.5)
                 ->where('LvType', '=', 'VACATION LEAVE')
                 ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
                 ->where(function ($query) {
@@ -754,12 +760,13 @@ class DisciplinaryActionCtrl extends Controller
             $el = LVMgt::selectRaw("STUFF((SELECT CONCAT(CAST(dFrom as date), '/') FROM tLvMgt WHERE CAST(NumDays as float) > 0 and LvType = 'EMERGENCY LEAVE' and EmpID = " . $emp->EmpID . " and dFrom between '" . $start_date . "' AND '" . $end_period . "' FOR XML PATH('')), 1,0, '') AS details, SUM(cast(NumDays as float)) as total")
                 ->whereBetween('dFrom', [$start_date, $end_period])
                 ->where('EmpID', '=', $emp->EmpID)
-                ->where(DB::raw('CAST(NumDays as float)'), '>', 0.4)
+                ->where(DB::raw('CAST(NumDays as float)'), '>=', 0.5)
                 ->where('LvType', '=', 'EMERGENCY LEAVE')
                 ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
                 ->first();
 
             if (($absents->total + $sl->total + $vl->total + $el->total) > 4) {
+
                 $with_violations[] = [
                     'EmpID' => $emp->EmpID,
                     'Wname' => $emp->Wname,

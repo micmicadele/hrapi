@@ -240,8 +240,8 @@ class ProRateComputationCtrl extends Controller
             return response()->json(['message' => 'You are not authorized, please try logging in again.'], 403);
         }
 
-        //if level id of current user is less than or equal to employee level id lower is the higher rank
-        if ($currentUser?->LevelID > $eeDetails->LevelID) {
+        //if level id of current user is less than or equal to employee level id lower is the higher rank ($currentUser?->LevelID == $eeDetails->LevelID) ||
+        if (($eeDetails->LevelID == 1 && $request->UserID != 350)) {
             $eeDetails->OldSalary = 0; //hide salary info
         }
 

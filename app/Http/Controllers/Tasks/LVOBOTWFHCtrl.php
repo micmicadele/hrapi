@@ -13,6 +13,7 @@ use App\Models\Libraries\ApprovedOB;
 use App\Models\Libraries\ApprovedOBL;
 use App\Models\Libraries\ApprovedOvertime;
 use App\Models\Libraries\ApprovedWFH;
+use App\Models\Libraries\Holiday;
 use App\Models\Libraries\LateArrivalConsiderationApproval;
 use App\Models\Libraries\LateArrivalConsiderationHist;
 use App\Models\Libraries\LeaveHist;
@@ -34,6 +35,8 @@ use App\Models\Reports\OTApproval;
 use App\Models\Reports\UTApproval;
 use App\Models\Reports\WFHApproval;
 use App\Models\Tasks\ELExempt;
+use App\Models\Tasks\Scheduling\StaffScheduling;
+use App\Models\Tasks\Scheduling\StaffSchedulingBody;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
 use Illuminate\Database\QueryException;
@@ -111,7 +114,6 @@ class LVOBOTWFHCtrl extends Controller
 
     public function delete(Request $request)
     {
-
         $history_data = (object) [
             'program_name' => 'PeopleHub LVOBOTWFH Monitoring',
             'action_type' => 'Removal of Record ' . $request->RecordNo . ' - ' . $request->type,
@@ -181,7 +183,7 @@ class LVOBOTWFHCtrl extends Controller
         $histModel = $tables[$request->type]->hist;
 
         try {
-            DB::beginTransaction();
+            DB::connection('sqlsrv')->beginTransaction();
 
             $hist_data = $histModel::find($request->RecordNo);
 
@@ -253,11 +255,10 @@ class LVOBOTWFHCtrl extends Controller
 
             app(TransactionHistoryService::class)->record($history_data);
 
-            DB::commit();
-
+            DB::connection('sqlsrv')->commit();
             return response()->json(['message' => 'Filed application has been removed.'], 200);
         } catch (QueryException $e) {
-            DB::rollBack();
+            DB::connection('sqlsrv')->rollBack();
             return response()->json(['error' => $e->getMessage()], 400);
         }
     }
@@ -912,18 +913,33 @@ class LVOBOTWFHCtrl extends Controller
 
         if ($request->type === 'CRD') {
             //check if date 1 is officialy rd $employee->TimeID
-            $check_rendered_log = TDTRBranch::select('timeid')
-                ->where('empid', '=', $employee->EmpID)
-                ->where('trdate', '=', date('Y-m-d', strtotime($request->Date1)))
-                ->first();
+            // $check_rendered_log = TDTRBranch::select('timeid')
+            //     ->where('empid', '=', $employee->EmpID)
+            //     ->where('trdate', '=', date('Y-m-d', strtotime($request->Date1)))
+            //     ->first();
 
-            $work_suspension = app(AttendanceCalendarService::class)->getWorkSuspension($request->Date1, $employee->Division);
+            // $work_suspension = app(AttendanceCalendarService::class)->getWorkSuspension($request->Date1, $employee->Division);
 
-            $getRequiredLogs = $attendanceContext->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0], $work_suspension);
+            // $getRequiredLogs = $attendanceContext->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0], $work_suspension);
 
-            if ($getRequiredLogs['is_required']) {
-                return response()->json(['message' => 'Selected scheduled rest day is not valid, this date is registered as regular working day, please check and try again'], 400);
-            }
+            // if ($getRequiredLogs['is_required']) {
+
+            //     //check if holiday
+            //     $is_holiday = Holiday::whereDate('CalDate', date('Y-m-d', strtotime($request->Date1)))
+            //         ->get();
+
+            //     $hol = 0;
+
+            //     foreach ($is_holiday as $data) {
+            //         if (trim($data->Branch) == trim($employee->Division) || $data->Branch == null) {
+            //             $hol += 1;
+            //         }
+            //     }
+
+            //     if ($hol == 0) {
+            //         return response()->json(['message' => 'Selected scheduled rest day is not valid, this date is registered as regular working day, please check and try again'], 400);
+            //     }
+            // }
 
             //check if leave
             $has_leave = LeaveHist::where('EmpId', '=', $request->EmpId)
@@ -938,16 +954,15 @@ class LVOBOTWFHCtrl extends Controller
         }
 
         //check if sl ml bl mcl has attachment
-
         return response()->json(['message' => 'Confirm action and save?'], 200);
     }
 
     public function saveFiledApplication(Request $request)
     {
-        $attendanceContext = app(TimekeepingAttendanceContextService::class);
         $employee = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($request->EmpId);
 
-        DB::beginTransaction('sqlsrv');
+        DB::connection('sqlsrv')->beginTransaction();
+
         try {
             $tables = (array) [
                 'hist' => (array) [
@@ -999,54 +1014,7 @@ class LVOBOTWFHCtrl extends Controller
             }
 
             if ($request->type == 'CRD') {
-                //add timeid
-                $check_rendered_log = TDTRBranch::select('timeid')
-                    ->where('empid', '=', $employee->EmpID)
-                    ->where('trdate', '=', date('Y-m-d', strtotime($request->Date1)))
-                    ->first();
-
-                $work_suspension = app(AttendanceCalendarService::class)->getWorkSuspension($request->Date1, $employee->Division);
-
-                $getRequiredLogs = $attendanceContext->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0], $work_suspension);
-
-                $request['TimeId1'] = $getRequiredLogs['schedule']->timeid;
-
-                //check day 2 timeid
-                $newRD = new DateTime($request->Date2);
-
-                $newRDDayName = $newRD->format('D');
-
-                $column = '';
-
-                switch ($newRDDayName) {
-                    case 'Mon':
-                        $column = "timein1";
-                        break;
-                    case 'Tue':
-                        $column = "timeintue1";
-                        break;
-                    case 'Wed':
-                        $column = "timeinwed1";
-                        break;
-                    case 'Thu':
-                        $column = "timeinthu1";
-                        break;
-                    case 'Fri':
-                        $column = "timeinfri1";
-                        break;
-                    case 'Sat':
-                        $column = "timeinsat1";
-                        break;
-                    case 'Sun':
-                        $column = "timeinsun1";
-                        break;
-                }
-
-                $getTimeID = TimeSchedLibrary::select('timeid')
-                    ->whereNull($column)
-                    ->first();
-
-                $request['TimeId2'] = $getTimeID?->timeid;
+                $this->evaluateCRD($employee, $request);
             }
 
             if ($request->type == 'WFH') {
@@ -1055,7 +1023,7 @@ class LVOBOTWFHCtrl extends Controller
 
             $application = $histModel::create($request->all() + [
                 'DateFiled' => $dateFiled,
-                'forwardto' => $approver->Supervisor, // Assuming the user is the first approver
+                'forwardto' => $approver->Supervisor,
             ]);
 
             //if OBT or OBL add ForLunch Column
@@ -1065,7 +1033,7 @@ class LVOBOTWFHCtrl extends Controller
                 'DateForwarded' => date('Y-m-d'),
                 'cStatus' => 'PENDING', // Default status
                 'ApprLevel' => 1, // First level approver
-                'ApproverID' => $approver->Supervisor, // Assuming the user is the first approver
+                'ApproverID' => $approver->Supervisor,
             ];
 
             if (in_array($request->type, ['OBT', 'OBL'])) {
@@ -1083,12 +1051,204 @@ class LVOBOTWFHCtrl extends Controller
 
             app(TransactionHistoryService::class)->record($history_data);
 
-            DB::commit('sqlsrv');
+            DB::connection('sqlsrv')->commit();
             return response()->json(['message' => 'Filed application has been saved successfully.', 'RecordNo' => $application->RecordNo], 200);
         } catch (\Exception $e) {
-            DB::rollBack('sqlsrv');
+            DB::connection('sqlsrv')->rollBack();
             return response()->json(['error' => $e->getMessage()], 400);
         }
+    }
+
+    private function evaluateCRD($employee, &$request)
+    {
+        $original_sched = $employee->TimeID;
+
+        //add timeid
+        $schedule = TDTRBranch::select('timeid')
+            ->where('empid', '=', $employee->EmpID)
+            ->where('trdate', '=', date('Y-m-d', strtotime($request->Date1)))
+            ->first();
+
+        if (!empty($schedule)) {
+            $original_sched = $schedule->timeid;
+        }
+
+        $request['TimeId1'] = $original_sched;
+
+        $baseSchedule = TimeSchedLibrary::find($original_sched);
+
+        if (empty($baseSchedule)) {
+            $request['TimeId2'] = $original_sched;
+            return;
+        }
+
+        $dayMapping = [
+            'Mon' => ['suffix' => '', 'label' => 'Monday'],
+            'Tue' => ['suffix' => 'tue', 'label' => 'Tuesday'],
+            'Wed' => ['suffix' => 'wed', 'label' => 'Wednesday'],
+            'Thu' => ['suffix' => 'thu', 'label' => 'Thursday'],
+            'Fri' => ['suffix' => 'fri', 'label' => 'Friday'],
+            'Sat' => ['suffix' => 'sat', 'label' => 'Saturday'],
+            'Sun' => ['suffix' => 'sun', 'label' => 'Sunday'],
+        ];
+
+        $originalRestDay = (new DateTime($request->Date1))->format('D');
+        $newRestDay = (new DateTime($request->Date2))->format('D');
+
+        if (!isset($dayMapping[$originalRestDay]) || !isset($dayMapping[$newRestDay])) {
+            $request['TimeId2'] = $original_sched;
+            return;
+        }
+
+        $newSchedule = [
+            'NextDayLogOut' => $baseSchedule->NextDayLogOut == '1' ? 1 : 0,
+        ];
+
+        $uniqueTimes = [];
+        $restDayLabels = [];
+        $workingDayTemplate = null;
+
+        foreach ($dayMapping as $dayMeta) {
+            $daySuffix = $dayMeta['suffix'];
+            $timeColumns = [
+                'timein' . $daySuffix . '1',
+                'timeout' . $daySuffix . '1',
+                'timein' . $daySuffix . '2',
+                'timeout' . $daySuffix . '2',
+            ];
+
+            $hasWorkingTime = false;
+
+            foreach ($timeColumns as $column) {
+                if (!blank($baseSchedule->{$column})) {
+                    $hasWorkingTime = true;
+                    break;
+                }
+            }
+
+            if ($hasWorkingTime) {
+                $workingDayTemplate = [];
+
+                foreach ($timeColumns as $column) {
+                    $workingDayTemplate[$column] = $baseSchedule->{$column};
+                }
+
+                break;
+            }
+        }
+
+        foreach ($dayMapping as $dayCode => $dayMeta) {
+            $daySuffix = $dayMeta['suffix'];
+            $timeColumns = [
+                'timein' . $daySuffix . '1',
+                'timeout' . $daySuffix . '1',
+                'timein' . $daySuffix . '2',
+                'timeout' . $daySuffix . '2',
+            ];
+
+            if ($dayCode === $newRestDay) {
+                $restDayLabels[] = $dayMeta['label'];
+
+                foreach ($timeColumns as $column) {
+                    $newSchedule[$column] = null;
+                }
+
+                continue;
+            }
+
+            foreach ($timeColumns as $column) {
+                $newSchedule[$column] = $baseSchedule->{$column};
+            }
+
+            if ($dayCode === $originalRestDay && $dayCode !== $newRestDay && !empty($workingDayTemplate)) {
+                foreach ($timeColumns as $index => $column) {
+                    $templateColumn = array_keys($workingDayTemplate)[$index];
+                    $newSchedule[$column] = $workingDayTemplate[$templateColumn];
+                }
+            }
+
+            $isRestDay = collect($timeColumns)
+                ->every(fn($column) => blank($newSchedule[$column]));
+
+            if ($isRestDay) {
+                $restDayLabels[] = $dayMeta['label'];
+                continue;
+            }
+
+            $segment = [];
+
+            if (!blank($newSchedule[$timeColumns[0]]) && !blank($newSchedule[$timeColumns[1]])) {
+                $segment[] = date('g:i A', strtotime($newSchedule[$timeColumns[0]])) .
+                    ' - ' .
+                    date('g:i A', strtotime($newSchedule[$timeColumns[1]]));
+            }
+
+            if (!blank($newSchedule[$timeColumns[2]]) && !blank($newSchedule[$timeColumns[3]])) {
+                $segment[] = date('g:i A', strtotime($newSchedule[$timeColumns[2]])) .
+                    ' - ' .
+                    date('g:i A', strtotime($newSchedule[$timeColumns[3]]));
+            }
+
+            $segment = implode(' / ', $segment);
+
+            if ($segment !== '' && !in_array($segment, $uniqueTimes)) {
+                $uniqueTimes[] = $segment;
+            }
+        }
+
+        $description = implode(', ', $uniqueTimes);
+
+        if (!empty($restDayLabels)) {
+            $description .= ($description !== '' ? ' RD: ' : 'RD: ') . implode(', ', $restDayLabels);
+        }
+
+        if ($baseSchedule->NextDayLogOut == '1') {
+            $description .= ' (Next Day Out)';
+        }
+
+        // Check if the schedule already exists
+        $isAlreadyProfiled = TimeSchedLibrary::where(function ($query) use ($newSchedule) {
+            foreach ($newSchedule as $column => $value) {
+                if (is_null($value)) {
+                    // Handle NULL values for all columns
+                    $query->whereNull($column);
+                } elseif (str_contains($column, 'timein') || str_contains($column, 'timeout')) {
+                    // Ensure the column value is not null and is a valid time format
+                    if ($value !== null) {
+                        // Use TRY_CAST to prevent errors in case of invalid time format
+                        $query->whereRaw("TRY_CAST($column AS time) = TRY_CAST(? AS time)", [$value]);
+                    }
+                } else {
+                    // Handle non-time columns
+                    $query->where($column, $value);
+                }
+            }
+        })
+            ->where('time_status', '=', 0)
+            ->first();
+
+        $resolvedTimeId = $isAlreadyProfiled?->timeid;
+
+        //Insert the schedule if it does not exist
+        if (empty($isAlreadyProfiled)) {
+            $timeid = TimeSchedLibrary::max('timeid');
+            $timeid_new = (int) $timeid + 1;
+
+            $isAlreadyProfiled = TimeSchedLibrary::create(array_merge($newSchedule, [
+                "timeid" => $timeid_new,
+                "descript" => $description,
+                "ndl_out" => "0",
+                "ndl_in" => "0",
+                "nd_out" => "0",
+                "remarks" => null,
+                "isFlexi" => "0",
+                "time_status" => "0",
+            ]));
+
+            $resolvedTimeId = $timeid_new;
+        }
+
+        $request['TimeId2'] = $resolvedTimeId ?? $original_sched;
     }
 
     private function checkIfDuplicate($data)
@@ -1096,7 +1256,6 @@ class LVOBOTWFHCtrl extends Controller
         $status = false;
 
         $columns = (array) [
-            'OBT' => 'DepDate',
             'UT' => 'UtDate',
             'CRD' => 'Date1',
             'OBL' => 'OBDate',
@@ -1127,22 +1286,20 @@ class LVOBOTWFHCtrl extends Controller
         if ($data->type == 'LV') {
             $query->whereBetween(DB::raw('CAST(StartDate as date)'), [date('Y-m-d', strtotime($data->StartDate)), date('Y-m-d', strtotime($data->EndDate))])
                 ->whereBetween(DB::raw('CAST(EndDate as date)'), [date('Y-m-d', strtotime($data->StartDate)), date('Y-m-d', strtotime($data->EndDate))]);
-        }
-
-        if ($data->type == 'OT') {
+        } else if ($data->type == 'OT') {
             $query->whereBetween(DB::raw('CAST(StartTime as datetime)'), [date('Y-m-d H:i:s', strtotime($data->StartTime)), date('Y-m-d H:i:s', strtotime($data->EndTime))])
                 ->whereBetween(DB::raw('CAST(EndTime as datetime)'), [date('Y-m-d H:i:s', strtotime($data->StartTime)), date('Y-m-d H:i:s', strtotime($data->EndTime))])
                 ->where('FinalStatus', '<=', 1);
-        }
-
-        if (isset($columns[$data->type])) {
+        } else if ($data->type == 'WFH') {
+            $query->whereBetween(DB::raw('CAST(StartTime as date)'), [date('Y-m-d', strtotime($data->StartTime)), date('Y-m-d', strtotime($data->EndTime))])
+                ->whereBetween(DB::raw('CAST(EndTime as date)'), [date('Y-m-d', strtotime($data->StartTime)), date('Y-m-d', strtotime($data->EndTime))]);
+        } else if ($data->type == 'OBT') {
+            $query->where(DB::raw('CAST(DepDate as datetime)'), '=', date('Y-m-d H:i:s', strtotime($data->DepDate)));
+        } else if (isset($columns[$data->type])) {
             $query->whereDate($columns[$data->type], '=', date('Y-m-d', strtotime($data->{$columns[$data->type]})));
         }
 
-        if ($data->type == 'WFH') {
-            $query->whereBetween(DB::raw('CAST(StartTime as date)'), [date('Y-m-d', strtotime($data->StartTime)), date('Y-m-d', strtotime($data->EndTime))])
-                ->whereBetween(DB::raw('CAST(EndTime as date)'), [date('Y-m-d', strtotime($data->StartTime)), date('Y-m-d', strtotime($data->EndTime))]);
-        }
+
 
         $data = $query->where(DB::raw('CAST(COALESCE(is_deleted,0) as int)'), '!=', 1)
             ->first();
@@ -1246,7 +1403,7 @@ class LVOBOTWFHCtrl extends Controller
                 'WFH' => WFHApplications::class,
                 'LTCONSIDERATION' => LateArrivalConsiderationHist::class,
             ],
-            'approval' => (array)    [
+            'approval' => (array) [
                 'LV' => LeaveApproval::class,
                 'OBT' => OBApproval::class,
                 'OT' => OTApproval::class,
@@ -1319,5 +1476,13 @@ class LVOBOTWFHCtrl extends Controller
         } catch (QueryException $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
+    }
+
+    private function checkDocuments()
+    {
+        //Paternity 7 days
+        //Maternity 105 days
+        //Magna Carta 90 days
+
     }
 }
