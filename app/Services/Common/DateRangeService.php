@@ -12,7 +12,9 @@ class DateRangeService
         $endOfHireMonth = date('Y-m-t', strtotime($dateHired));
 
         $start = new DateTime($dateHired);
+        $start->setTime(0, 0, 0); // Sets time to 00:00:00
         $end = new DateTime($endOfHireMonth);
+        $end->setTime(0, 0, 0);   // Sets time to 00:00:00
         $interval = $start->diff($end);
 
         return (int) $interval->format('%d');
@@ -21,7 +23,11 @@ class DateRangeService
     public function monthsBetween(string $dateHired, string $endPeriod): int
     {
         $start = new DateTime($dateHired);
+        $start->setTime(0, 0, 0); // Sets time to 00:00:00
+
         $end = new DateTime($endPeriod);
+        $end->setTime(0, 0, 0);   // Sets time to 00:00:00
+
         $interval = $start->diff($end);
 
         return (int) $interval->format('%m');
