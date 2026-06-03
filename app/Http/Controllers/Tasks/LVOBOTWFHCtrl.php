@@ -1346,8 +1346,8 @@ class LVOBOTWFHCtrl extends Controller
         try {
             $signatories = (array) [
                 'prepared_by' => app(EmployeeLookupService::class)->getEmployeeDetails($UserID),
-                'noted_by' => app(EmployeeLookupService::class)->getEmployeeDetails($ob_data->Notedby),
-                'approved_by' => app(EmployeeLookupService::class)->getEmployeeDetails($ob_data->Approvedby),
+                'noted_by' => app(EmployeeLookupService::class)->getEmployeeDetails($ob_data->Notedby ?? 0),
+                'approved_by' => app(EmployeeLookupService::class)->getEmployeeDetails($ob_data->Approvedby ?? 0),
             ];
 
             $pdf = Pdf::loadView('Reports.LVOBOTWFH.print-obt', ['employee_details' => $employee_details, 'details' => $ob_data, 'signatories' => $signatories])->setPaper('letter', 'portrait');
