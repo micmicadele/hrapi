@@ -989,6 +989,12 @@ class LVOBOTWFHCtrl extends Controller
 
             $dateFiled = date('Y-m-d H:i:s');
 
+            if ($request->type == 'OBT') {
+                if ((float) $request?->EstNoDays <= 0) {
+                    return response()->json(['message' => 'No of days must be greater than 0.'], 422);
+                }
+            }
+
             //get approver
             $approver = app(EmployeeLookupService::class)->getEmployeeApproverDetails($request->EmpId);
 
