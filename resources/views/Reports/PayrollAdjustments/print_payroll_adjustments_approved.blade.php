@@ -120,19 +120,19 @@
             <table border="1" cellspacing='0' cellpadding='0' style='border:1px solid #7e7e7e; font-size: 12px;'
                 width="100%">
                 <tr style="border: 1px solid #7e7e7e">
-                    <td width="25%" colspan="1" style="height:5mm; text-align:center; color:#222222;"
+                    <td width="25%" colspan="1" style="height:3.5mm; text-align:center; color:#222222;"
                         bgcolor='E3E3E3'>
                         <b>PREPARED BY</b>
                     </td>
-                    <td width="25%" colspan="1" style="height:5mm; text-align:center; color:#222222;"
+                    <td width="25%" colspan="1" style="height:3.5mm; text-align:center; color:#222222;"
                         bgcolor='E3E3E3'>
                         <b>CHECKED BY</b>
                     </td>
-                    <td width="25%" colspan="1" style="height:5mm; text-align:center; color:#222222;"
+                    <td width="25%" colspan="1" style="height:3.5mm; text-align:center; color:#222222;"
                         bgcolor='E3E3E3'>
                         <b>NOTED BY</b>
                     </td>
-                    <td width="25%" colspan="1" style="height:5mm; text-align:center; color:#222222;"
+                    <td width="25%" colspan="1" style="height:3.5mm; text-align:center; color:#222222;"
                         bgcolor='E3E3E3'>
                         <b>APPROVED BY</b>
                     </td>
@@ -140,28 +140,28 @@
 
                 <tr style="border: 1px solid #7e7e7e">
                     <td width="25%" colspan="1"
-                        style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                        style="border: 1px solid #7e7e7e; height:15mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->preparedBy->EmpName }}</b> <br />
                         <p style="font-size:8px!important;margin-bottom:0;">
                             {{ $signatories->preparedBy->Position }}
                         </p>
                     </td>
                     <td width="25%" colspan="1"
-                        style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                        style="border: 1px solid #7e7e7e; height:15mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->checkedBy->EmpName }}</b> <br />
                         <p style="font-size:8px!important;margin-bottom:0;">
                             {{ $signatories->checkedBy->Position }}
                         </p>
                     </td>
                     <td width="25%" colspan="1"
-                        style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                        style="border: 1px solid #7e7e7e; height:15mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->notedBy->EmpName }}</b> <br />
                         <p style="font-size:8px!important;margin-bottom:0;">
                             {{ $signatories->notedBy->Position }}
                         </p>
                     </td>
                     <td width="25%" colspan="1"
-                        style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                        style="border: 1px solid #7e7e7e; height:15mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->approvedBy->EmpName }}</b> <br />
                         <p style="font-size:8px!important;margin-bottom:0;">
                             {{ $signatories->approvedBy->Position }}</p>
