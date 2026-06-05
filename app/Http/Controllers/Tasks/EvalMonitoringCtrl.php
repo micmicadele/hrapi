@@ -309,6 +309,149 @@ ORDER BY tEmployee.Division,  tEmployee.Department, tEvaluatorhead.Type,  tEmplo
         ]);
     }
 
+    public function extractPdf(Request $request)
+    {
+        $validated = $request->validate([
+            'period_from' => ['required', 'string'],
+            'period_to' => ['required', 'string'],
+            'branch' => ['nullable', 'string'],
+            'evaluation_type' => ['nullable', 'string'],
+            'UserID' => ['required'],
+        ]);
+
+        $accessLevel = Menu::where('emp_id', $validated['UserID'])
+            ->value('access_level');
+
+        if ((int) $accessLevel !== 1) {
+            return response()->json([
+                'message' => 'Printing is for HR access only.',
+            ], 403);
+        }
+
+        $params = [
+            $validated['period_from'],
+            $validated['period_to'],
+        ];
+
+        $branchCondition = '';
+
+        if (!empty($validated['branch'])) {
+            $branchCondition = "\n    AND tEmployee.Division = ?";
+            $params[] = $validated['branch'];
+        }
+
+        $typeCondition = '';
+
+        if (!empty($validated['evaluation_type'])) {
+            $typeCondition = "\n    AND LOWER(REPLACE(LTRIM(RTRIM(tEvaluatorhead.Type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))";
+            $params[] = $validated['evaluation_type'];
+        }
+
+        $rows = DB::select("
+SELECT
+    tEvaluatorhead.HeadID,
+    tEvaluatorhead.EmpID,
+    tEvaluatorhead.TotalRate,
+    tEvaluatorhead.StartPeriod,
+    tEvaluatorhead.EndPeriod,
+    RTRIM(tEvaluatorhead.Position) AS Position,
+    RTRIM(tEvaluatorhead.Type) AS Type,
+    RTRIM(tEmployee.Wname) AS Wname,
+    RTRIM(tEmployee.Division) AS Division,
+    RTRIM(tEmployee.Department) AS Department,
+    tEmployee.dHired,
+    tEmployee.YearsinService,
+    RTRIM(ISNULL(lbBranch.Company, '')) AS Company,
+    RTRIM(ISNULL(lbBranch.logo_img, '')) AS BranchLogo,
+    CAST(tEvaluatorremarks.recommendation1 AS VARCHAR(MAX)) AS recommendation1,
+    CAST(tEvaluatorremarks.recommendation AS VARCHAR(MAX)) AS recommendation,
+    CAST(tEvaluatorremarks.mrecommendation AS VARCHAR(MAX)) AS mrecommendation,
+    CAST(tEvaluatorremarks.comments AS VARCHAR(MAX)) AS comments
+FROM tEvaluatorhead
+INNER JOIN tEmployee
+    ON tEmployee.EmpID = tEvaluatorhead.EmpID
+INNER JOIN tEvaluatorremarks
+    ON tEvaluatorhead.EmpID = tEvaluatorremarks.EmpID
+    AND tEvaluatorhead.StartPeriod = tEvaluatorremarks.StartPeriod
+LEFT JOIN lbBranch
+    ON lbBranch.BrLoc = tEmployee.Division
+WHERE
+    tEvaluatorhead.StartPeriod = ?
+    AND tEvaluatorhead.EndPeriod = ?
+    AND tEmployee.eRem = 'active'
+    AND tEvaluatorhead.Final = 1{$branchCondition}{$typeCondition}
+ORDER BY tEmployee.Wname", $params);
+
+        $totalRatings = 0;
+        $ratedCount = 0;
+        $reportRows = [];
+
+        foreach ($rows as $row) {
+            $totalRate = (float) ($row->TotalRate ?? 0);
+            $roundedTotalRate = round($totalRate);
+            $rating = $this->buildExtractPdfRating($roundedTotalRate);
+            $totalRatings += $roundedTotalRate;
+            $ratedCount++;
+
+            $reportRows[] = [
+                'name' => $this->clean($row->Wname),
+                'position' => $this->clean($row->Position),
+                'years_in_position' => $this->formatYearsInCurrentPosition($row->dHired, $row->YearsinService, $row->EndPeriod),
+                'total_rate' => $roundedTotalRate,
+                'rating' => $rating,
+                'recommendation1' => $this->clean($row->recommendation1),
+                'recommendation' => $this->clean($row->recommendation),
+                'mrecommendation' => $this->clean($row->mrecommendation),
+                'comments' => $this->clean($row->comments),
+            ];
+        }
+
+        $grandTotal = $ratedCount > 0 ? round($totalRatings / $ratedCount) : 0;
+        $grandRating = $this->buildExtractPdfRating($grandTotal);
+        $branch = $this->clean($validated['branch'] ?? '') ?: ($this->clean($rows[0]->Division ?? '') ?: 'All Branches');
+        $company = $this->clean($rows[0]->Company ?? '');
+        $approvedBy = app(EmployeeLookupService::class)->getCompanyApprover($company);
+        $logoPath = $this->resolveLogoPath($company, $rows[0]->BranchLogo ?? null);
+        $period = $this->formatPeriodCovered($validated['period_from'], $validated['period_to']);
+        $runDate = now()->format('j-F Y h:i a');
+        $preparedBy = DB::table('tEmployee')
+            ->select([
+                DB::raw("
+                    LTRIM(RTRIM(
+                        RTRIM(ISNULL(Fname, '')) + ' ' +
+                        CASE
+                            WHEN RTRIM(ISNULL(Mname, '')) = '' THEN ''
+                            ELSE RTRIM(Mname) + ' '
+                        END +
+                        RTRIM(ISNULL(Lname, ''))
+                    )) as FullName
+                "),
+                DB::raw("RTRIM(ISNULL(Positn, '')) as Position"),
+            ])
+            ->where('EmpID', $validated['UserID'])
+            ->first();
+        $preparedName = $this->clean($preparedBy?->FullName);
+        $preparedPosition = $this->clean($preparedBy?->Position);
+        $approvedName = $this->clean($approvedBy['Wname'] ?? '');
+        $approvedPosition = $this->clean($approvedBy['Positn'] ?? '');
+
+        return Pdf::loadView('EmployeeEvaluation.partials.evaluation_monitoring_results_summary', [
+            'approvedName' => $approvedName,
+            'approvedPosition' => $approvedPosition,
+            'branch' => $branch,
+            'grandRating' => $grandRating,
+            'grandTotal' => $grandTotal,
+            'logoPath' => $logoPath,
+            'period' => $period,
+            'preparedName' => $preparedName,
+            'preparedPosition' => $preparedPosition,
+            'reportRows' => $reportRows,
+            'runDate' => $runDate,
+        ])
+            ->setPaper('a4', 'landscape')
+            ->stream('employee-evaluation-report.pdf');
+    }
+
     public function getEvaluationHistory(Request $request, $empid)
     {
         $excludeHeadId = $request->query('exclude_headid');
@@ -732,7 +875,7 @@ ORDER BY tEmployee.Division,  tEmployee.Department, tEvaluatorhead.Type,  tEmplo
             );
         }
 
-        $pdf = Pdf::loadView('EmployeeEvaluation.print_evaluation_form', $payload)
+        $pdf = Pdf::loadView('EmployeeEvaluation.partials.print_evaluation_form', $payload)
             ->setPaper('letter', 'portrait');
 
         return $pdf->stream($payload['filename']);
@@ -805,7 +948,13 @@ ORDER BY tEmployee.Division,  tEmployee.Department, tEvaluatorhead.Type,  tEmplo
                 || blank($employeeRemarks['suggestion'] ?? null)
                 || blank($employeeRemarks['transfer'] ?? null)
             ) {
-                return response()->json(['message' => 'Please complete Employee Remarks.'], 422);
+                foreach (['comments', 'suggestion', 'transfer'] as $field) {
+                    if (blank($employeeRemarks[$field] ?? null)) {
+                        return response()->json([
+                            'message' => $this->evaluationFormValidationLabel("employeeRemarks.{$field}") . ' is required.',
+                        ], 422);
+                    }
+                }
             }
         }
 
@@ -845,32 +994,44 @@ ORDER BY tEmployee.Division,  tEmployee.Department, tEvaluatorhead.Type,  tEmplo
         $ratingRange = $requireComplete ? 'between:1,4' : 'between:0,4';
         $remarksRule = $this->minimumWordRule($requireComplete);
 
-        return $request->validate([
-            'professionalSkills' => ['array'],
-            'professionalSkills.*.uid' => ['required', 'integer'],
-            'professionalSkills.*.punctual' => ['nullable', 'integer', 'between:0,4'],
-            'professionalSkills.*.accuracy' => ['nullable', 'integer', 'between:0,4'],
-            'professionalSkills.*.na' => ['nullable', 'boolean'],
-            'professionalSkills.*.remarks' => ['nullable', 'string'],
-            'professionalSkills.*.evaluatorremarks' => ['nullable', 'string'],
-            'workAttributes' => ['array'],
-            'workAttributes.*.uid' => ['required', 'integer'],
-            'workAttributes.*.punctual' => ['nullable', 'integer', 'between:0,4'],
-            'workAttributes.*.accuracy' => [$required, 'integer', $ratingRange],
-            'personalAttributes' => ['array'],
-            'personalAttributes.*.uid' => ['required', 'integer'],
-            'personalAttributes.*.punctual' => ['nullable', 'integer', 'between:0,4'],
-            'personalAttributes.*.accuracy' => [$required, 'integer', $ratingRange],
-            'evaluationRemarks.strengths' => [$required, 'string', $remarksRule],
-            'evaluationRemarks.weaknesses' => [$required, 'string', $remarksRule],
-            'evaluationRemarks.recommendations' => [$required, 'string', $remarksRule],
-            'evaluator_slot' => ['required', 'integer', 'between:0,2'],
-            'employeeRemarks.comments' => ['nullable', 'string', $remarksRule],
-            'employeeRemarks.suggestion' => ['nullable', 'string', $remarksRule],
-            'employeeRemarks.transfer' => ['nullable', 'in:YES,NO'],
-            'employeeRemarks.status' => ['nullable', 'string'],
-            'password' => ['nullable', 'string'],
-        ]);
+        return $request->validate(
+            [
+                'professionalSkills' => ['array'],
+                'professionalSkills.*.uid' => ['required', 'integer'],
+                'professionalSkills.*.punctual' => ['nullable', 'integer', 'between:0,4'],
+                'professionalSkills.*.accuracy' => ['nullable', 'integer', 'between:0,4'],
+                'professionalSkills.*.na' => ['nullable', 'boolean'],
+                'professionalSkills.*.remarks' => ['nullable', 'string'],
+                'professionalSkills.*.evaluatorremarks' => ['nullable', 'string'],
+                'workAttributes' => ['array'],
+                'workAttributes.*.uid' => ['required', 'integer'],
+                'workAttributes.*.punctual' => ['nullable', 'integer', 'between:0,4'],
+                'workAttributes.*.accuracy' => [$required, 'integer', $ratingRange],
+                'personalAttributes' => ['array'],
+                'personalAttributes.*.uid' => ['required', 'integer'],
+                'personalAttributes.*.punctual' => ['nullable', 'integer', 'between:0,4'],
+                'personalAttributes.*.accuracy' => [$required, 'integer', $ratingRange],
+                'evaluationRemarks.strengths' => [$required, 'string', $remarksRule],
+                'evaluationRemarks.weaknesses' => [$required, 'string', $remarksRule],
+                'evaluationRemarks.recommendations' => [$required, 'string', $remarksRule],
+                'evaluator_slot' => ['required', 'integer', 'between:0,2'],
+                'employeeRemarks.comments' => ['nullable', 'string', $remarksRule],
+                'employeeRemarks.suggestion' => ['nullable', 'string', $remarksRule],
+                'employeeRemarks.transfer' => ['nullable', 'in:YES,NO'],
+                'employeeRemarks.status' => ['nullable', 'string'],
+                'password' => ['nullable', 'string'],
+            ],
+            [
+                'evaluationRemarks.strengths.required' => ':attribute is required.',
+                'evaluationRemarks.weaknesses.required' => ':attribute is required.',
+                'evaluationRemarks.recommendations.required' => ':attribute is required.',
+                'employeeRemarks.comments.required' => ':attribute is required.',
+                'employeeRemarks.suggestion.required' => ':attribute is required.',
+                'employeeRemarks.transfer.required' => ':attribute is required.',
+                'employeeRemarks.status.required' => ':attribute is required.',
+            ],
+            $this->evaluationFormValidationAttributes()
+        );
     }
 
     private function minimumWordRule(bool $required): \Closure
@@ -886,9 +1047,29 @@ ORDER BY tEmployee.Division,  tEmployee.Department, tEvaluatorhead.Type,  tEmplo
                 ->count();
 
             if ($count < 2) {
-                $fail('The ' . str_replace('.', ' ', $attribute) . ' must have at least 2 words.');
+                $fail($this->evaluationFormValidationLabel($attribute) . ' must have at least 2 words.');
             }
         };
+    }
+
+    private function evaluationFormValidationAttributes(): array
+    {
+        return [
+            'professionalSkills.*.remarks' => 'Professional Skills Remarks',
+            'professionalSkills.*.evaluatorremarks' => 'Professional Skills Evaluator Remarks',
+            'evaluationRemarks.strengths' => "Among subject's strengths, I appreciate the most his/her",
+            'evaluationRemarks.weaknesses' => "Among subject's weaknesses, the most limiting or least appreciated is his/her",
+            'evaluationRemarks.recommendations' => 'Recommendations',
+            'employeeRemarks.comments' => 'Comments of the employee',
+            'employeeRemarks.suggestion' => 'Other areas/department that you would want to explore at work',
+            'employeeRemarks.transfer' => 'Are you willing to relocate or transfer to another branch',
+            'employeeRemarks.status' => 'Employment Status Recommendation',
+        ];
+    }
+
+    private function evaluationFormValidationLabel(string $attribute): string
+    {
+        return $this->evaluationFormValidationAttributes()[$attribute] ?? str_replace(['.', '_'], ' ', $attribute);
     }
 
     private function persistEvaluationFormState(array $validated, EvaluatorHead $head, bool $postFinal): void
@@ -1605,6 +1786,28 @@ ORDER BY tEmployee.Division,  tEmployee.Department, tEvaluatorhead.Type,  tEmplo
             'personal' => $personal,
             'total' => $total,
             'adjectival' => $adjectival,
+        ];
+    }
+
+    private function buildExtractPdfRating(float|int $totalRate): array
+    {
+        $rate = round($totalRate);
+        $style = 'color:black;';
+
+        if ($rate >= 85) {
+            $adjectival = 'VERY SATISFACTORY';
+        } elseif ($rate >= 75) {
+            $adjectival = 'SATISFACTORY';
+        } elseif ($rate >= 60) {
+            $adjectival = 'FAIR';
+        } else {
+            $adjectival = 'BELOW AVERAGE';
+            $style = 'color:red;';
+        }
+
+        return [
+            'adjectival' => $adjectival,
+            'style' => $style,
         ];
     }
 
