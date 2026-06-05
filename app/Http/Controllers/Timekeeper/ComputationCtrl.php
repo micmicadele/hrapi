@@ -2914,7 +2914,7 @@ class ComputationCtrl extends Controller
                                         // early ob
                                         if ($ob_time1 < $minRenderedLogs && $ob_time2 < $maxRenderedLogs) {
                                             if ($ob_time1 < $minRenderedLogs) {
-                                                $date1 = $ob_time1;
+                                                $date1 = $ot_date1;
                                             }
                                             $date2 = $maxRenderedLogs;
                                         }
