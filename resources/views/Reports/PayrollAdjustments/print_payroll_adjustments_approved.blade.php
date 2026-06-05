@@ -10,7 +10,7 @@
     <style>
         /** Define the margins of your page **/
         @page {
-            margin: 25px 25px;
+            margin: 10px 10px;
         }
 
         footer {
