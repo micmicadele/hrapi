@@ -544,7 +544,7 @@ class UtilityCtrl extends Controller
                     }
 
                     if ($requestEdit->NewTimeID == $request->TimeID) {
-                        return response()->json(['message' => 'Cannot update Time ID. The requested Time ID is the same as the approved Time ID.'], 400);
+                        // return response()->json(['message' => 'Cannot update Time ID. The requested Time ID is the same as the approved Time ID.'], 400);
                     }
                 }
 
