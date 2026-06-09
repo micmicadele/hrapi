@@ -391,9 +391,7 @@
                         style="width: 33%; border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $head->approveby }}</b> <br />
                         <p style="font-size:8px!important;">
-                            {{ $head->approveby == 'CABANGON, D. EDGARD A.'
-                                ? 'Chairman and CEO, Eternal Group and Ventures'
-                                : 'Chairman and CEO, KIA' }}
+                            {{ $head->approveby == 'CABANGON, DANNICA NICOLE A.' ? 'OPERATIONS EXECUTIVE' : 'Chairman and CEO, KIA' }}
                         </p>
                     </td>
                 </tr>
