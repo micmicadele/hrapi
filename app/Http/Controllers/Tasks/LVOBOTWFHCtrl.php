@@ -997,6 +997,7 @@ class LVOBOTWFHCtrl extends Controller
 
             //get approver
             $approver = app(EmployeeLookupService::class)->getEmployeeApproverDetails($request->EmpId);
+            $approverId = app(EmployeeLookupService::class)->getInitialApproverId($request->EmpId);
 
             if ($request->type == 'LTCONSIDERATION') {
                 $approver = (object) [
@@ -1029,7 +1030,7 @@ class LVOBOTWFHCtrl extends Controller
 
             $application = $histModel::create($request->all() + [
                 'DateFiled' => $dateFiled,
-                'forwardto' => $approver->Supervisor,
+                'forwardto' => $approverId ?? 350
             ]);
 
             //if OBT or OBL add ForLunch Column
@@ -1039,7 +1040,7 @@ class LVOBOTWFHCtrl extends Controller
                 'DateForwarded' => date('Y-m-d'),
                 'cStatus' => 'PENDING', // Default status
                 'ApprLevel' => 1, // First level approver
-                'ApproverID' => $approver->Supervisor,
+                'ApproverID' => $approverId ?? 350
             ];
 
             if (in_array($request->type, ['OBT', 'OBL'])) {
