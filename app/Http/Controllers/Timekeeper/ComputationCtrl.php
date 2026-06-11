@@ -23,6 +23,7 @@ use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\Libraries\EarlyDismissal;
 use App\Models\Libraries\LateArrivalConsiderationHist;
+use App\Models\PayrollExtraction\TKRemarks;
 use App\Services\Common\TimeScheduleService;
 use Carbon\Carbon;
 use DateInterval;
@@ -188,7 +189,7 @@ class ComputationCtrl extends Controller
                         "hol" => (float) $value['hol'],
                         "pmonth" => $value['pmonth'],
                         "pyear" => $value['pyear'],
-                        "Remarks" => trim($recordLookup->getTKRemarks($value['empid'], $value['trdate'])?->remarks),
+                        "Remarks" => trim($recordLookup->getTKRemarks($value['empid'], $value['trdate'])?->remarks ?? $value['Remarks']),
                     ];
 
                     $check_if_existing = TempDTRFinal::select('empid')
@@ -254,11 +255,11 @@ class ComputationCtrl extends Controller
             : app(DateRangeService::class)->monthRange((int) $year, (int) $month_or_date_periods);
 
         // check if there is finalized data
-        // $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
+        $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
 
-        // if (!empty($is_finalized) && count($is_finalized->getData()?->rows) > 0) {
-        //     return $isDateRangeRequest ? $is_finalized->getData() : response()->json($is_finalized->getData());
-        // }
+        if (!empty($is_finalized) && count($is_finalized->getData()?->rows) > 0) {
+            return $isDateRangeRequest ? $is_finalized->getData() : response()->json($is_finalized->getData());
+        }
 
         //continue
         $start_period = new DateTime($date_periods->start_period);
@@ -1042,6 +1043,17 @@ class ComputationCtrl extends Controller
                 ];
 
                 if (!$isDateRangeRequest) {
+                    $remarks_query = TKRemarks::where('empid', '=', $employee_id)
+                        ->whereDate('trdate', '=', date('Y-m-d', strtotime($tr_date)));
+
+                    $remarks = (clone $remarks_query)->first();
+
+                    if (!empty($remarks)) {
+                        (clone $remarks_query)->update(['remarks' => $rendered_logs['dtr_info']?->Remarks, 'dateModified' => date('Y-m-d H:i:s')]);
+                    } else {
+                        TKRemarks::create(['empid' => $employee_id, 'trdate' => $tr_date, 'remarks' => $rendered_logs['dtr_info']?->Remarks]);
+                    }
+
                     TDTRBranch::updateOrCreate(
                         [
                             'uniqueid' => $rendered_logs['dtr_info']->uniqueid,
@@ -1292,7 +1304,7 @@ class ComputationCtrl extends Controller
                     "hol" => (float) $value['hol'],
                     "pmonth" => $value['pmonth'],
                     "pyear" => $value['pyear'],
-                    "Remarks" => trim($recordLookup->getTKRemarks($value['empid'], $value['trdate'])?->remarks),
+                    "Remarks" => trim($recordLookup->getTKRemarks($value['empid'], $value['trdate'])?->remarks ?? $value['Remarks']),
                     // changed work sus reading to dtr, changed december 02, 2025
                     'worksus' => (float) $value['worksus'],
                     'is_rest_day' => (
