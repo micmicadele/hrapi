@@ -966,7 +966,7 @@ class ComputationCtrl extends Controller
                 ];
 
                 if (!empty($isNonReporting)) {
-                    if ($absent >= 0.5 && count($slInfo) == 0 && count($vlInfo) == 0 && count($elInfo) == 0 && $bereavement_leave == 0 && $magna_carta_leave == 0 && $pm_ternity_leave == 0) {
+                    if (count($slInfo) == 0 && count($vlInfo) == 0 && count($elInfo) == 0 && $bereavement_leave == 0 && $magna_carta_leave == 0 && $pm_ternity_leave == 0) {
                         $rendered_logs['dtr_info']->Remarks = $rendered_logs['dtr_info']->Remarks
                             ? ($rendered_logs['dtr_info']->Remarks . ' | Non Reporting - ' . $nonReportingTypes[$isNonReporting->type])
                             : ('Non Reporting - ' . $nonReportingTypes[$isNonReporting->type]);
