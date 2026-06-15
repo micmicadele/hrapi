@@ -896,7 +896,7 @@ ORDER BY tEmployee.Wname", $params);
             $hasValidPostDate = filled(trim((string) ($head->postdate ?? '')));
 
             if (
-                (int) $empid !== (int) ($head->Forwardto ?? 0) ||
+                trim((string) $empid) !== trim((string) ($head->Forwardto ?? '')) ||
                 (int) ($head->Posted ?? 0) !== 1 ||
                 !$hasValidPostDate
             ) {

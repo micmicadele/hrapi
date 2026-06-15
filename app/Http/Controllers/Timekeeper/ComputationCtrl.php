@@ -1051,7 +1051,7 @@ class ComputationCtrl extends Controller
                     if (!empty($remarks)) {
                         (clone $remarks_query)->update(['remarks' => $rendered_logs['dtr_info']?->Remarks, 'dateModified' => date('Y-m-d H:i:s')]);
                     } else {
-                        TKRemarks::create(['empid' => $employee_id, 'trdate' => $tr_date, 'remarks' => $rendered_logs['dtr_info']?->Remarks]);
+                        TKRemarks::create(['empid' => $employee_id, 'trdate' => $tr_date, 'remarks' => $rendered_logs['dtr_info']?->Remarks, 'dateModified' => date('Y-m-d H:i:s')]);
                     }
 
                     TDTRBranch::updateOrCreate(
