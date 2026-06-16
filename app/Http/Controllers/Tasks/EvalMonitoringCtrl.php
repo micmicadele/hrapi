@@ -97,6 +97,87 @@ class EvalMonitoringCtrl extends Controller
         return response()->json($data);
     }
 
+    public function pendingAssessments($empid)
+    {
+        $employeeId = (int) $empid;
+
+        if ($employeeId <= 0) {
+            return response()->json([
+                'message' => 'Invalid employee ID.',
+                'data' => [],
+            ], 422);
+        }
+
+        $data = EvaluatorHead::query()
+            ->from('tEvaluatorhead as eh')
+            ->select([
+                'eh.HeadID',
+                'eh.EmpID',
+                'eh.StartPeriod',
+                'eh.EndPeriod',
+                'eh.ApprLevel',
+                'eh.ProfAttrib',
+                'eh.Final',
+                'eh.Posted',
+                'eh.PostDate',
+
+                DB::raw('COALESCE(eh.Forwardto, 0) as Forwardto'),
+                DB::raw('COALESCE(eh.Forwardto, 0) as forwardto'),
+                DB::raw('RTRIM(eh.Type) as Type'),
+                DB::raw('RTRIM(eh.Final) as status'),
+                DB::raw('ISNULL(eh.Posted, 0) as posted'),
+                DB::raw('eh.PostDate as postdate'),
+
+                'te.Division',
+                DB::raw('RTRIM(ISNULL(eh.Position, te.Positn)) as Position'),
+                DB::raw('RTRIM(te.Positn) as Positn'),
+                DB::raw('RTRIM(te.Department) as Department'),
+                DB::raw('RTRIM(te.PayFreq) as PayFreq'),
+                'te.EmpID as EmployeeEmpID',
+                'te.erem',
+
+                'lp.PosID',
+
+                DB::raw("
+                    CONCAT(
+                        RTRIM(te.Lname),
+                        ', ',
+                        RTRIM(te.Fname),
+                        CASE
+                            WHEN RTRIM(ISNULL(te.Mname, '')) = '' THEN ''
+                            ELSE ' ' + LEFT(RTRIM(te.Mname), 1) + '.'
+                        END
+                    ) as Wname
+                "),
+
+                DB::raw("
+                    DATENAME(MONTH, CAST(RTRIM(eh.StartPeriod) + '-01' AS DATE))
+                    + ' ' + LEFT(RTRIM(eh.StartPeriod), 4)
+                    + ' - ' +
+                    DATENAME(MONTH, CAST(RTRIM(eh.EndPeriod) + '-01' AS DATE))
+                    + ' ' + LEFT(RTRIM(eh.EndPeriod), 4)
+                    AS EvaluationPeriod
+                "),
+            ])
+            ->leftJoin('tEmployee as te', 'te.EmpID', '=', 'eh.EmpID')
+            ->leftJoin(
+                'lbPositn as lp',
+                DB::raw('RTRIM(lp.Positn)'),
+                '=',
+                DB::raw('RTRIM(te.Positn)')
+            )
+            ->whereRaw('ISNULL(eh.Forwardto, 0) = ?', [$employeeId])
+            ->whereRaw('ISNULL(eh.Posted, 0) = 1')
+            ->whereRaw("(eh.PostDate IS NOT NULL AND LTRIM(RTRIM(CAST(eh.PostDate AS varchar(30)))) <> '')")
+            ->orderByDesc('eh.PostDate')
+            ->orderByDesc('eh.HeadID')
+            ->get();
+
+        return response()->json([
+            'data' => $data,
+        ]);
+    }
+
     public function postDueEvaluations(Request $request)
     {
         $validated = $request->validate([

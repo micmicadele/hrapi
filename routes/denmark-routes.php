@@ -771,6 +771,7 @@ Route::group(
         Route::get('/post-due-evaluations', [EvalMonitoringCtrl::class, 'postDueEvaluations']);
         Route::post('/post-evaluation', [EvalMonitoringCtrl::class, 'postEvaluation']);
         Route::get('/print-job-description/{position_id}', [PositionCtrl::class, 'printJobDescription']);
+        Route::get('/pending-assessments/{empid}', [EvalMonitoringCtrl::class, 'pendingAssessments']);
         Route::get('/{year}', [EvalMonitoringCtrl::class, 'index']);
     }
 );
