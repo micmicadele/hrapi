@@ -99,14 +99,18 @@ class EvalMonitoringCtrl extends Controller
 
     public function pendingAssessments($empid)
     {
-        $employeeId = (int) $empid;
+        $validator = Validator::make(['empid' => $empid], [
+            'empid' => ['required', 'integer', 'min:1'],
+        ]);
 
-        if ($employeeId <= 0) {
+        if ($validator->fails()) {
             return response()->json([
                 'message' => 'Invalid employee ID.',
                 'data' => [],
             ], 422);
         }
+
+        $employeeId = (int) $validator->validated()['empid'];
 
         $data = EvaluatorHead::query()
             ->from('tEvaluatorhead as eh')
@@ -172,6 +176,13 @@ class EvalMonitoringCtrl extends Controller
             ->orderByDesc('eh.PostDate')
             ->orderByDesc('eh.HeadID')
             ->get();
+
+        if ($data->isEmpty()) {
+            return response()->json([
+                'message' => 'No pending assessments found.',
+                'data' => [],
+            ]);
+        }
 
         return response()->json([
             'data' => $data,
