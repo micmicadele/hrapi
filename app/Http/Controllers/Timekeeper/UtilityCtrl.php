@@ -554,6 +554,7 @@ class UtilityCtrl extends Controller
                     'RecordNo' => $crd->RecordNo,
                     'OldTimeID' => $crd->TimeId1,
                     'NewTimeID' => $request->TimeID,
+                    'reason' => $request->reason,
                     'status' => 0,
                     'forwardto' => 350,
                     'EncodedBy' => $request->UserID,

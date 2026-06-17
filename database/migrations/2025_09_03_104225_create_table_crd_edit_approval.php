@@ -19,6 +19,7 @@ return new class extends Migration
             $table->integer('NewTimeID');
             $table->integer('status')->default(0); //0-pending, 1-approved, 2-denied
             $table->string('forwardto');
+            $table->string('reason')->nullable();
             $table->string('EncodedBy');
             $table->timestamps();
         });
