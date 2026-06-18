@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class BranchLibrary extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+    protected $connection = 'sqlsrv';
 
     protected $table = 'lbBranch';
     protected $primaryKey = 'BrCode';
@@ -29,6 +29,8 @@ protected $connection = 'sqlsrv';
         'CellNum',
         'Landline',
         'BrAddress',
+        'BrName',
+        'report_details'
     ];
 
     public $timestamps = false;
