@@ -155,15 +155,15 @@ class TimeAdjustmentsCtrl extends Controller
             return response()->json(['message' => 'Action has been cancelled, you can only remove pending time adjustments.'], 404);
         }
 
+        DB::connection('sqlsrv')->beginTransaction();
         try {
-            DB::beginTransaction();
 
             $timeAdjustment->update(['is_deleted' => 1]);
 
-            DB::commit();
+            DB::connection('sqlsrv')->commit();
             return response()->json(['message' => 'Time Adjustment has been removed.'], 200);
         } catch (QueryException $e) {
-            DB::rollBack();
+            DB::connection('sqlsrv')->rollBack();
             return response()->json(['message' => $e->getMessage()], 500);
         }
     }
