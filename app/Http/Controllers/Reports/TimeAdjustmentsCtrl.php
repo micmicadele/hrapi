@@ -132,6 +132,7 @@ class TimeAdjustmentsCtrl extends Controller
             ->whereDate('trdate', '=', $data->trdate)
             ->where('empid', '=', $data->empid)
             ->where('is_deleted', '=', 0)
+            ->where('status', '=', 0)
             ->first();
 
         if (!empty($timeAdjustment)) {
