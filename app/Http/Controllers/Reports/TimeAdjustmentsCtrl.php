@@ -155,6 +155,10 @@ class TimeAdjustmentsCtrl extends Controller
             return response()->json(['message' => 'Action has been cancelled, you can only remove pending time adjustments.'], 404);
         }
 
+        if ($timeAdjustment->is_deleted == 1) {
+            return response()->json(['message' => 'Action has been cancelled, this application has already been removed.'], 404);
+        }
+
         DB::connection('sqlsrv')->beginTransaction();
         try {
 
