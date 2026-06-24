@@ -129,9 +129,13 @@ class ContractualsCtrl extends Controller
 
     public function determineEmployeeID(string $type, array $id_range)
     {
-        $Employee_ID = Contractuals::where('type', $type)
+        $Employee_ID = Contractuals::where('type', '=', $type)
             ->whereBetween('empid', $id_range)
             ->max(DB::raw('CAST(empid as int)'));
+
+        if ($Employee_ID == 0) {
+            return $id_range[0] + 1;
+        }
 
         return floatval($Employee_ID) + 1;
     }
