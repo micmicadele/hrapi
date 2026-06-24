@@ -13,6 +13,7 @@ use Exception;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 
 class CalamityFundCtrl extends Controller
@@ -32,6 +33,24 @@ class CalamityFundCtrl extends Controller
         'empId' => ['required'],
         'presentAddress' => ['required', 'max:800'],
         'provincialAddress' => ['required', 'max:800'],
+        'hunit' => ['nullable', 'max:255'],
+        'hstreet' => ['nullable', 'max:255'],
+        'hlot' => ['nullable', 'max:255'],
+        'hbuilding' => ['nullable', 'max:255'],
+        'hsubd' => ['nullable', 'max:255'],
+        'hregion' => ['nullable', 'max:255'],
+        'hprovince' => ['nullable', 'max:255'],
+        'hcity' => ['nullable', 'max:255'],
+        'hbrgy' => ['nullable', 'max:255'],
+        'punit' => ['nullable', 'max:255'],
+        'pstreet' => ['nullable', 'max:255'],
+        'plot' => ['nullable', 'max:255'],
+        'pbuilding' => ['nullable', 'max:255'],
+        'psubd' => ['nullable', 'max:255'],
+        'pregion' => ['nullable', 'max:255'],
+        'pprovince' => ['nullable', 'max:255'],
+        'pcity' => ['nullable', 'max:255'],
+        'pbrgy' => ['nullable', 'max:255'],
         'presentAddressPhoto' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
         'provincialAddressPhoto' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
     ];
@@ -204,7 +223,7 @@ class CalamityFundCtrl extends Controller
             $presentPath = $this->storeEnrollmentPhoto($request, 'presentAddressPhoto');
             $provincialPath = $this->storeEnrollmentPhoto($request, 'provincialAddressPhoto');
 
-            $enrollment = CalamityFundEnrollment::create([
+            $enrollmentData = [
                 'empId' => $request->empId,
                 'presentAddress' => $request->presentAddress,
                 'provincialAddress' => $request->provincialAddress,
@@ -213,7 +232,15 @@ class CalamityFundCtrl extends Controller
                 'addedBy' => $request->addedBy,
                 'approved' => self::FIRST_APPROVER,
                 'status' => 0,
-            ]);
+            ];
+
+            foreach ($this->enrollmentAddressColumns() as $column) {
+                if ($this->hasEnrollmentColumn($column)) {
+                    $enrollmentData[$column] = $request->{$column};
+                }
+            }
+
+            $enrollment = CalamityFundEnrollment::create($enrollmentData);
 
             Notification::create([
                 'EmpID' => self::FIRST_APPROVER,
@@ -424,18 +451,21 @@ class CalamityFundCtrl extends Controller
             DB::raw('MAX(id) as id')
         )->groupBy('empId');
 
-        return tEmployee::query()
-            ->select(
+        $selects = array_merge([
             DB::raw('tCfdEnrollment.id as id'),
             DB::raw('ISNULL(tCfdEnrollment.empId, tEmployee.EmpID) as empId'),
             DB::raw('tCfdEnrollment.presentAddress as presentAddress'),
             DB::raw('tCfdEnrollment.provincialAddress as provincialAddress'),
+        ], $this->enrollmentAddressSelects(), [
             DB::raw('tCfdEnrollment.presentAddressPhoto as presentAddressPhoto'),
             DB::raw('tCfdEnrollment.provincialAddressPhoto as provincialAddressPhoto'),
             DB::raw('tCfdEnrollment.addedBy as addedBy'),
             DB::raw('tCfdEnrollment.approved as approved'),
             DB::raw("CASE
                 WHEN tCfdEnrollment.status = 0 THEN 0
+                WHEN tCfdEnrollment.status = 1 THEN 1
+                WHEN tCfdEnrollment.status = 2 THEN 2
+                WHEN tCfdEnrollment.status = 3 THEN 3
                 WHEN ISNULL(tEmployee.BSalary, 0) > 0 THEN 1
                 WHEN ISNULL(tEmployee.BSalary, 0) <= 0 THEN 2
                 ELSE tCfdEnrollment.status
@@ -447,8 +477,11 @@ class CalamityFundCtrl extends Controller
             DB::raw('RTRIM(tEmployee.Division) as branch'),
             DB::raw('RTRIM(tEmployee.Department) as department'),
             DB::raw('ISNULL(tEmployee.BSalary, 0) as BSalary'),
-            DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tCfdEnrollment.approved) as Approver')
-        )
+            DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tCfdEnrollment.approved) as Approver'),
+        ]);
+
+        return tEmployee::query()
+            ->select($selects)
             ->leftJoinSub($latestEnrollmentIds, 'latestEnrollment', function ($join) {
                 $join->on('latestEnrollment.empId', '=', 'tEmployee.EmpID');
             })
@@ -475,7 +508,26 @@ class CalamityFundCtrl extends Controller
             DB::raw("ISNULL(positn, '') as [Position]"),
             DB::raw("ISNULL(division, '') as [Branch]"),
             DB::raw("ISNULL(department, '') as [Department]"),
+            DB::raw("CAST(dHired as date) as [DateHired]"),
             DB::raw("ISNULL(BSalary, 0) as [BSalary]"),
+            DB::raw("ISNULL(hunit, '') as hunit"),
+            DB::raw("ISNULL(hstreet, '') as hstreet"),
+            DB::raw("ISNULL(hlot, '') as hlot"),
+            DB::raw("ISNULL(hbuilding, '') as hbuilding"),
+            DB::raw("ISNULL(hsubd, '') as hsubd"),
+            DB::raw("ISNULL(hregion, '') as hregion"),
+            DB::raw("ISNULL(hprovince, '') as hprovince"),
+            DB::raw("ISNULL(hcity, '') as hcity"),
+            DB::raw("ISNULL(hbrgy, '') as hbrgy"),
+            DB::raw("ISNULL(punit, '') as punit"),
+            DB::raw("ISNULL(pstreet, '') as pstreet"),
+            DB::raw("ISNULL(plot, '') as plot"),
+            DB::raw("ISNULL(pbuilding, '') as pbuilding"),
+            DB::raw("ISNULL(psubd, '') as psubd"),
+            DB::raw("ISNULL(pregion, '') as pregion"),
+            DB::raw("ISNULL(pprovince, '') as pprovince"),
+            DB::raw("ISNULL(pcity, '') as pcity"),
+            DB::raw("ISNULL(pbrgy, '') as pbrgy"),
             DB::raw("CONCAT(
                 ISNULL(hunit, ''), ' ',
                 ISNULL(hbuilding, ''), ' ',
@@ -499,6 +551,46 @@ class CalamityFundCtrl extends Controller
                 ISNULL(pregion, '')
             ) as [Provincial Address]")
         );
+    }
+
+    private function enrollmentAddressSelects(): array
+    {
+        return array_map(function ($column) {
+            $source = $this->hasEnrollmentColumn($column)
+                ? "tCfdEnrollment.{$column}"
+                : "tEmployee.{$column}";
+
+            return DB::raw("ISNULL({$source}, '') as {$column}");
+        }, $this->enrollmentAddressColumns());
+    }
+
+    private function hasEnrollmentColumn(string $column): bool
+    {
+        return Schema::connection('sqlsrv')->hasColumn('tCfdEnrollment', $column);
+    }
+
+    private function enrollmentAddressColumns(): array
+    {
+        return [
+            'hunit',
+            'hstreet',
+            'hlot',
+            'hbuilding',
+            'hsubd',
+            'hregion',
+            'hprovince',
+            'hcity',
+            'hbrgy',
+            'punit',
+            'pstreet',
+            'plot',
+            'pbuilding',
+            'psubd',
+            'pregion',
+            'pprovince',
+            'pcity',
+            'pbrgy',
+        ];
     }
 
     private function storeEnrollmentPhoto(Request $request, string $field): string
