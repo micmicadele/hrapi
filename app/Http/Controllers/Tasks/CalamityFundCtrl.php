@@ -218,7 +218,7 @@ class CalamityFundCtrl extends Controller
         }
 
         try {
-            DB::beginTransaction();
+            DB::connection('sqlsrv')->beginTransaction();
 
             $presentPath = $this->storeEnrollmentPhoto($request, 'presentAddressPhoto');
             $provincialPath = $this->storeEnrollmentPhoto($request, 'provincialAddressPhoto');
@@ -250,14 +250,14 @@ class CalamityFundCtrl extends Controller
                 'status' => 0,
             ]);
 
-            DB::commit();
+            DB::connection('sqlsrv')->commit();
 
             return response()->json(['message' => 'Calamity fund enrollment request has been saved.']);
         } catch (QueryException $e) {
-            DB::rollBack();
+            DB::connection('sqlsrv')->rollBack();
             return response()->json(['error' => $e->getMessage()], 500);
         } catch (Exception $e) {
-            DB::rollBack();
+            DB::connection('sqlsrv')->rollBack();
             return response()->json(['error' => $e->getMessage()], 500);
         }
     }

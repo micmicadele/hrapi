@@ -13,6 +13,8 @@ class CalamityFundEnrollment extends Model
 
     protected $table = 'tCfdEnrollment';
 
+    public $timestamps = true;
+
     protected $fillable = [
         'empId',
         'presentAddress',
