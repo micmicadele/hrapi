@@ -593,6 +593,14 @@ Route::group(
     ['prefix' => 'tasks/cfd'],
     function () {
         Route::get('/', [CalamityFundCtrl::class, 'index']);
+        Route::get('/enrollment', [CalamityFundCtrl::class, 'enrollmentIndex']);
+        Route::get('/enrollment/employees', [CalamityFundCtrl::class, 'getEnrollmentEmployees']);
+        Route::get('/enrollment/employee/{empid}', [CalamityFundCtrl::class, 'getEnrollmentEmployee']);
+        Route::get('/enrollment/status/{empid}', [CalamityFundCtrl::class, 'getEnrollmentStatus']);
+        Route::get('/enrollment/for-approval/{empid}', [CalamityFundCtrl::class, 'enrollmentForApproval']);
+        Route::get('/enrollment/requestor/{empid}', [CalamityFundCtrl::class, 'getEnrollment']);
+        Route::post('/enrollment/save', [CalamityFundCtrl::class, 'storeEnrollment']);
+        Route::patch('/enrollment/approve', [CalamityFundCtrl::class, 'approveEnrollmentRequest']);
         Route::get('/members', [CalamityFundCtrl::class, 'getCFDMembers']);
         Route::get('/for-approval/{empid}', [CalamityFundCtrl::class, 'forApproval']);
         Route::get('/requestor/{empid}', [CalamityFundCtrl::class, 'getCFD']);
