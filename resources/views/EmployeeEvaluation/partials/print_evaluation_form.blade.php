@@ -822,6 +822,26 @@
                 </table>
             </div>
         </div>
+
+        <div class="section-title mt-24">Recommended Personnel Action:</div>
+        <table class="signature-table personnel-action-table">
+            <tr>
+                <td style="width: 50%;">
+                    <div class="signature-box">
+                        <div class="signature-line"></div>
+                        <div class="signature-name">EVAN ROJALES-MOJICA</div>
+                        <div class="signature-position">AVP - HRMD</div>
+                    </div>
+                </td>
+                <td style="width: 50%;">
+                    <div class="signature-box">
+                        <div class="signature-line"></div>
+                        <div class="signature-name">{{ $personnelActionSignatory['name'] }}</div>
+                        <div class="signature-position">{{ $personnelActionSignatory['position'] }}</div>
+                    </div>
+                </td>
+            </tr>
+        </table>
     </section>
 </body>
 
