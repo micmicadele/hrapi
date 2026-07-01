@@ -195,6 +195,9 @@ class TimeSchedCtrl extends Controller
             $isNextDay = $sched->NextDayLogOut > 0;
             $isFlexi = $sched->isFlexi > 0;
 
+            $in_main = null;
+            $out_main = null;
+
             foreach ($dayMapping as [$suffix, $dayName]) {
 
                 $in1  = $sched->{'timein' . $suffix . '1'} ?? null;
@@ -206,6 +209,11 @@ class TimeSchedCtrl extends Controller
                 if (empty($in1) && empty($out1) && empty($in2) && empty($out2)) {
                     $restDays[] = $dayName;
                     continue;
+                }
+
+                if (!$in_main && !$out_main) {
+                    $in_main = date('H:i', strtotime($in1));
+                    $out_main = date('H:i', strtotime($out2 ?? $out1));
                 }
 
                 $segment = '';
@@ -230,6 +238,10 @@ class TimeSchedCtrl extends Controller
                 }
             }
 
+            if ($in_main && $out_main) {
+                $isNextDay = strtotime($out_main) < strtotime($in_main) ? 1 : 0;
+            }
+
             $description = implode(', ', $uniqueTimes);
 
             if (!empty($restDays)) {
@@ -245,7 +257,7 @@ class TimeSchedCtrl extends Controller
             }
 
             TimeSchedLibrary::where('timeid', $sched->timeid)
-                ->update(['descript' => $description]);
+                ->update(['NextDayLogOut' => $isNextDay]);
         }
 
         return response()->json(['message' => 'Ok na']);

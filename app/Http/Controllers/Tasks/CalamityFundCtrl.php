@@ -7,20 +7,52 @@ use App\Http\Controllers\Controller;
 use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\tEmployee;
 use App\Models\Tasks\CalamityFund;
+use App\Models\Tasks\CalamityFundEnrollment;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Exception;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 
 class CalamityFundCtrl extends Controller
 {
     //
+    private const FIRST_APPROVER = 350;
+    private const DISMEMBERMENT_NOTIFICATION_TYPE = 7;
+    private const ENROLLMENT_NOTIFICATION_TYPE = 19;
+
     protected $rules = [
         'empId' => ['required'],
         'reason' => ['required', 'max:800'],
         'effectivityDate' => ['required'],
+    ];
+
+    protected $enrollmentRules = [
+        'empId' => ['required'],
+        'presentAddress' => ['required', 'max:800'],
+        'provincialAddress' => ['required', 'max:800'],
+        'hunit' => ['nullable', 'max:255'],
+        'hstreet' => ['nullable', 'max:255'],
+        'hlot' => ['nullable', 'max:255'],
+        'hbuilding' => ['nullable', 'max:255'],
+        'hsubd' => ['nullable', 'max:255'],
+        'hregion' => ['nullable', 'max:255'],
+        'hprovince' => ['nullable', 'max:255'],
+        'hcity' => ['nullable', 'max:255'],
+        'hbrgy' => ['nullable', 'max:255'],
+        'punit' => ['nullable', 'max:255'],
+        'pstreet' => ['nullable', 'max:255'],
+        'plot' => ['nullable', 'max:255'],
+        'pbuilding' => ['nullable', 'max:255'],
+        'psubd' => ['nullable', 'max:255'],
+        'pregion' => ['nullable', 'max:255'],
+        'pprovince' => ['nullable', 'max:255'],
+        'pcity' => ['nullable', 'max:255'],
+        'pbrgy' => ['nullable', 'max:255'],
+        'presentAddressPhoto' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
+        'provincialAddressPhoto' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
     ];
 
     protected $messages = [
@@ -66,11 +98,7 @@ class CalamityFundCtrl extends Controller
     public function checkIfCFDMember($empid)
     {
         $ee_details = tEmployee::find($empid);
-        $is_member = true;
-
-        if ((int) $ee_details->BSalary === 0) {
-            $is_member = false;
-        }
+        $is_member = (float) ($ee_details->BSalary ?? 0) > 0;
 
         return response()->json(['is_cfd_member' => $is_member]);
     }
@@ -85,6 +113,152 @@ class CalamityFundCtrl extends Controller
 
         if ($employees) {
             return response()->json($employees);
+        }
+    }
+
+    public function enrollmentIndex()
+    {
+        $data = $this->enrollmentBaseQuery()
+            ->orderBy('tCfdEnrollment.id', 'desc')
+            ->get();
+
+        return response()->json($data, 200);
+    }
+
+    public function getEnrollment($empid)
+    {
+        $data = $this->enrollmentBaseQuery()
+            ->where('tEmployee.EmpID', '=', $empid)
+            ->orderBy('tCfdEnrollment.id', 'desc')
+            ->get();
+
+        return response()->json($data, 200);
+    }
+
+    public function enrollmentForApproval($empid)
+    {
+        $data = $this->enrollmentBaseQuery()
+            ->where('tCfdEnrollment.approved', '=', $empid)
+            ->where('tCfdEnrollment.status', '=', 0)
+            ->orderBy('tCfdEnrollment.id', 'desc')
+            ->get();
+
+        return response()->json($data, 200);
+    }
+
+    public function getEnrollmentEmployees()
+    {
+        $employees = $this->employeeInfoQuery()
+            ->where('eRem', '=', 'Active')
+            ->whereRaw('ISNULL(BSalary, 0) <= 0')
+            ->orderBy('Lname')
+            ->orderBy('Fname')
+            ->get();
+
+        return response()->json($employees ?? []);
+    }
+
+    public function getEnrollmentEmployee($empid)
+    {
+        $employee = $this->employeeInfoQuery()
+            ->where('EmpID', '=', $empid)
+            ->first();
+
+        if (!$employee) {
+            return response()->json(['message' => 'Employee not found.'], 404);
+        }
+
+        return response()->json($employee);
+    }
+
+    public function getEnrollmentStatus($empid)
+    {
+        $pending = CalamityFundEnrollment::where('empId', '=', $empid)
+            ->where('status', '=', 0)
+            ->exists();
+
+        $employee = tEmployee::find($empid);
+        $bsalary = (float) ($employee->BSalary ?? 0);
+
+        $status = 'Not Yet Enrolled';
+
+        if ($pending) {
+            $status = 'Pending Verification';
+        } elseif ($bsalary > 0) {
+            $status = 'Enrolled';
+        } elseif ($bsalary <= 0) {
+            $status = 'Not Yet Enrolled';
+        }
+
+        return response()->json(['status' => $status]);
+    }
+
+    public function storeEnrollment(Request $request)
+    {
+        $validator = Validator::make($request->all(), $this->enrollmentRules, [
+            'empId.required' => 'Please select an Employee!',
+            'presentAddress.required' => 'Please indicate present address!',
+            'provincialAddress.required' => 'Please indicate provincial address!',
+            'presentAddressPhoto.required' => 'Please upload present address photo!',
+            'provincialAddressPhoto.required' => 'Please upload provincial address photo!',
+            '*.image' => 'Uploaded file must be an image.',
+            '*.mimes' => 'Uploaded image must be JPG, JPEG, or PNG.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $hasActiveEnrollment = CalamityFundEnrollment::where('empId', '=', $request->empId)
+            ->whereIn('status', [0, 1])
+            ->exists();
+
+        if ($hasActiveEnrollment) {
+            return response()->json(['message' => 'Employee already has an active calamity fund enrollment request.'], 400);
+        }
+
+        try {
+            DB::connection('sqlsrv')->beginTransaction();
+
+            $presentPath = $this->storeEnrollmentPhoto($request, 'presentAddressPhoto');
+            $provincialPath = $this->storeEnrollmentPhoto($request, 'provincialAddressPhoto');
+
+            $enrollmentData = [
+                'empId' => $request->empId,
+                'presentAddress' => $request->presentAddress,
+                'provincialAddress' => $request->provincialAddress,
+                'presentAddressPhoto' => $presentPath,
+                'provincialAddressPhoto' => $provincialPath,
+                'addedBy' => $request->addedBy,
+                'approved' => self::FIRST_APPROVER,
+                'status' => 0,
+            ];
+
+            foreach ($this->enrollmentAddressColumns() as $column) {
+                if ($this->hasEnrollmentColumn($column)) {
+                    $enrollmentData[$column] = $request->{$column};
+                }
+            }
+
+            $enrollment = CalamityFundEnrollment::create($enrollmentData);
+
+            Notification::create([
+                'EmpID' => self::FIRST_APPROVER,
+                'transaction_id' => $enrollment->id,
+                'transaction_type' => self::ENROLLMENT_NOTIFICATION_TYPE,
+                'remarks' => 'Calamity Fund Enrollment Approval!',
+                'status' => 0,
+            ]);
+
+            DB::connection('sqlsrv')->commit();
+
+            return response()->json(['message' => 'Calamity fund enrollment request has been saved.']);
+        } catch (QueryException $e) {
+            DB::connection('sqlsrv')->rollBack();
+            return response()->json(['error' => $e->getMessage()], 500);
+        } catch (Exception $e) {
+            DB::connection('sqlsrv')->rollBack();
+            return response()->json(['error' => $e->getMessage()], 500);
         }
     }
 
@@ -172,9 +346,73 @@ class CalamityFundCtrl extends Controller
         }
     }
 
+    public function approveEnrollmentRequest(Request $request)
+    {
+        $next_approver = (array) [
+            '350' => '176',
+            '176' => '413',
+            '413' => '5',
+        ];
+
+        try {
+            foreach ($request->Data as $value) {
+                $request->validate([
+                    'Data' => 'required',
+                    'action' => 'required',
+                ]);
+
+                $id = $value['id'];
+                $enrollment = CalamityFundEnrollment::find($id);
+
+                if (!$enrollment) {
+                    continue;
+                }
+
+                $status = 0;
+                $approver = $value['approver'];
+
+                if ($value['approver'] == 5 && $value['action'] == 'Approved') {
+                    $status = 1;
+                    $ee_details = tEmployee::find($enrollment->empId);
+
+                    if ($ee_details) {
+                        $ee_details->update(['BSalary' => 20]);
+                    }
+
+                    $this->disableEnrollmentNotif($id);
+                } elseif ($value['action'] == 'Disapproved') {
+                    $status = 2;
+                    $this->disableEnrollmentNotif($id);
+                } elseif ($value['action'] == 'Cancelled') {
+                    $status = 3;
+                    $this->disableEnrollmentNotif($id);
+                } elseif ($value['action'] == 'Approved') {
+                    $approver = $next_approver[$value['approver']];
+
+                    Notification::where('transaction_type', '=', self::ENROLLMENT_NOTIFICATION_TYPE)
+                        ->where('transaction_id', '=', $id)
+                        ->update(['EmpID' => $approver]);
+                }
+
+                $enrollment->update(['approved' => $approver] + ['status' => $status]);
+            }
+
+            return response()->json(['message' => 'Calamity fund enrollment request has been ' . $request->action]);
+        } catch (Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
     public function disableNotif($id)
     {
         Notification::where('transaction_type', '=', 7)
+            ->where('transaction_id', '=', $id)
+            ->update(['status' => 1]);
+    }
+
+    public function disableEnrollmentNotif($id)
+    {
+        Notification::where('transaction_type', '=', self::ENROLLMENT_NOTIFICATION_TYPE)
             ->where('transaction_id', '=', $id)
             ->update(['status' => 1]);
     }
@@ -204,5 +442,162 @@ class CalamityFundCtrl extends Controller
         $pdf = Pdf::loadView('CFD.print_cfd_report', ['data' => $printData['data']])->setPaper('a4', 'portrait');
 
         return $pdf->stream($printData['filename']);
+    }
+
+    private function enrollmentBaseQuery()
+    {
+        $latestEnrollmentIds = CalamityFundEnrollment::select(
+            'empId',
+            DB::raw('MAX(id) as id')
+        )->groupBy('empId');
+
+        $selects = array_merge([
+            DB::raw('tCfdEnrollment.id as id'),
+            DB::raw('ISNULL(tCfdEnrollment.empId, tEmployee.EmpID) as empId'),
+            DB::raw('tCfdEnrollment.presentAddress as presentAddress'),
+            DB::raw('tCfdEnrollment.provincialAddress as provincialAddress'),
+        ], $this->enrollmentAddressSelects(), [
+            DB::raw('tCfdEnrollment.presentAddressPhoto as presentAddressPhoto'),
+            DB::raw('tCfdEnrollment.provincialAddressPhoto as provincialAddressPhoto'),
+            DB::raw('tCfdEnrollment.addedBy as addedBy'),
+            DB::raw('tCfdEnrollment.approved as approved'),
+            DB::raw("CASE
+                WHEN tCfdEnrollment.status = 0 THEN 0
+                WHEN tCfdEnrollment.status = 1 THEN 1
+                WHEN tCfdEnrollment.status = 2 THEN 2
+                WHEN tCfdEnrollment.status = 3 THEN 3
+                WHEN ISNULL(tEmployee.BSalary, 0) > 0 THEN 1
+                WHEN ISNULL(tEmployee.BSalary, 0) <= 0 THEN 2
+                ELSE tCfdEnrollment.status
+            END as status"),
+            DB::raw('tCfdEnrollment.created_at as created_at'),
+            DB::raw('tCfdEnrollment.updated_at as updated_at'),
+            DB::raw('RTRIM(tEmployee.Wname) as name'),
+            DB::raw('RTRIM(tEmployee.Positn) as position'),
+            DB::raw('RTRIM(tEmployee.Division) as branch'),
+            DB::raw('RTRIM(tEmployee.Department) as department'),
+            DB::raw('ISNULL(tEmployee.BSalary, 0) as BSalary'),
+            DB::raw('(SELECT Wname from tEmployee where tEmployee.EmpID = tCfdEnrollment.approved) as Approver'),
+        ]);
+
+        return tEmployee::query()
+            ->select($selects)
+            ->leftJoinSub($latestEnrollmentIds, 'latestEnrollment', function ($join) {
+                $join->on('latestEnrollment.empId', '=', 'tEmployee.EmpID');
+            })
+            ->leftJoin('tCfdEnrollment', 'tCfdEnrollment.id', '=', 'latestEnrollment.id')
+            ->where('tEmployee.eRem', '=', 'Active')
+            ->where(function ($query) {
+                $query->where('tCfdEnrollment.status', '=', 0)
+                    ->orWhereRaw('ISNULL(tEmployee.BSalary, 0) > 0')
+                    ->orWhereRaw('ISNULL(tEmployee.BSalary, 0) <= 0');
+            });
+    }
+
+    private function employeeInfoQuery()
+    {
+        return tEmployee::select(
+            DB::raw("CONCAT(
+                ISNULL(Lname, ''),
+                CASE WHEN ISNULL(Lname, '') <> '' THEN ', ' ELSE '' END,
+                ISNULL(Fname, ''),
+                CASE WHEN ISNULL(Mname, '') <> '' THEN ' ' + Mname ELSE '' END
+            ) as [Name]"),
+            'EmpID',
+            DB::raw('RTRIM(PinCde) as PinCde'),
+            DB::raw("ISNULL(positn, '') as [Position]"),
+            DB::raw("ISNULL(division, '') as [Branch]"),
+            DB::raw("ISNULL(department, '') as [Department]"),
+            DB::raw("CAST(dHired as date) as [DateHired]"),
+            DB::raw("ISNULL(BSalary, 0) as [BSalary]"),
+            DB::raw("ISNULL(hunit, '') as hunit"),
+            DB::raw("ISNULL(hstreet, '') as hstreet"),
+            DB::raw("ISNULL(hlot, '') as hlot"),
+            DB::raw("ISNULL(hbuilding, '') as hbuilding"),
+            DB::raw("ISNULL(hsubd, '') as hsubd"),
+            DB::raw("ISNULL(hregion, '') as hregion"),
+            DB::raw("ISNULL(hprovince, '') as hprovince"),
+            DB::raw("ISNULL(hcity, '') as hcity"),
+            DB::raw("ISNULL(hbrgy, '') as hbrgy"),
+            DB::raw("ISNULL(punit, '') as punit"),
+            DB::raw("ISNULL(pstreet, '') as pstreet"),
+            DB::raw("ISNULL(plot, '') as plot"),
+            DB::raw("ISNULL(pbuilding, '') as pbuilding"),
+            DB::raw("ISNULL(psubd, '') as psubd"),
+            DB::raw("ISNULL(pregion, '') as pregion"),
+            DB::raw("ISNULL(pprovince, '') as pprovince"),
+            DB::raw("ISNULL(pcity, '') as pcity"),
+            DB::raw("ISNULL(pbrgy, '') as pbrgy"),
+            DB::raw("CONCAT(
+                ISNULL(hunit, ''), ' ',
+                ISNULL(hbuilding, ''), ' ',
+                ISNULL(hlot, ''), ' ',
+                ISNULL(hstreet, ''), ' ',
+                ISNULL(hsubd, ''), ' ',
+                ISNULL(hbrgy, ''), ' ',
+                ISNULL(hcity, ''), ' ',
+                ISNULL(hprovince, ''), ' ',
+                ISNULL(hregion, '')
+            ) as [Present Address]"),
+            DB::raw("CONCAT(
+                ISNULL(punit, ''), ' ',
+                ISNULL(pbuilding, ''), ' ',
+                ISNULL(plot, ''), ' ',
+                ISNULL(pstreet, ''), ' ',
+                ISNULL(psubd, ''), ' ',
+                ISNULL(pbrgy, ''), ' ',
+                ISNULL(pcity, ''), ' ',
+                ISNULL(pprovince, ''), ' ',
+                ISNULL(pregion, '')
+            ) as [Provincial Address]")
+        );
+    }
+
+    private function enrollmentAddressSelects(): array
+    {
+        return array_map(function ($column) {
+            $source = $this->hasEnrollmentColumn($column)
+                ? "tCfdEnrollment.{$column}"
+                : "tEmployee.{$column}";
+
+            return DB::raw("ISNULL({$source}, '') as {$column}");
+        }, $this->enrollmentAddressColumns());
+    }
+
+    private function hasEnrollmentColumn(string $column): bool
+    {
+        return Schema::connection('sqlsrv')->hasColumn('tCfdEnrollment', $column);
+    }
+
+    private function enrollmentAddressColumns(): array
+    {
+        return [
+            'hunit',
+            'hstreet',
+            'hlot',
+            'hbuilding',
+            'hsubd',
+            'hregion',
+            'hprovince',
+            'hcity',
+            'hbrgy',
+            'punit',
+            'pstreet',
+            'plot',
+            'pbuilding',
+            'psubd',
+            'pregion',
+            'pprovince',
+            'pcity',
+            'pbrgy',
+        ];
+    }
+
+    private function storeEnrollmentPhoto(Request $request, string $field): string
+    {
+        $file = $request->file($field);
+        $filename = $field . '_' . $request->empId . '_' . time() . '.' . $file->getClientOriginalExtension();
+
+        return $file->storeAs('public/cfd-enrollment', $filename);
     }
 }
