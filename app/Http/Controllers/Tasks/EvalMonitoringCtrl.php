@@ -1569,6 +1569,7 @@ ORDER BY tEmployee.Wname", $params);
                 'employee_id' => (int) $head->EmpID,
                 'employee_name' => $this->clean($head->EmployeeName),
                 'branch' => $this->clean($head->Branch ?: $head->Division),
+                'division' => $this->clean($head->Division),
                 'department' => $this->clean($head->Department),
                 'position' => $this->clean($head->Position),
                 'period_covered' => $this->formatPeriodCovered($head->StartPeriod, $head->EndPeriod),
@@ -1607,6 +1608,7 @@ ORDER BY tEmployee.Wname", $params);
                 'transfer_options' => $this->buildTransferOptions($remarks?->transfer ?? null),
             ],
             'summary' => $summary,
+            'personnelActionSignatory' => $this->personnelActionSignatory($head->Division),
             'filename' => 'performance_review_' . $head->HeadID . '.pdf',
             'runDate' => now()->format('j-F Y h:i a'),
         ];
@@ -2039,6 +2041,21 @@ ORDER BY tEmployee.Wname", $params);
                 'label' => 'NO',
                 'checked' => $value === 'NO',
             ],
+        ];
+    }
+
+    private function personnelActionSignatory(?string $division): array
+    {
+        if (strtoupper($this->clean($division)) === 'KIA - BATANGAS') {
+            return [
+                'name' => 'JOSE ANTONIO V. RIVERA',
+                'position' => 'President',
+            ];
+        }
+
+        return [
+            'name' => 'NUMERIANO B. RODRIN',
+            'position' => 'President & COO',
         ];
     }
 
