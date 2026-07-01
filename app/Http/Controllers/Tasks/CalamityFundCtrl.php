@@ -119,7 +119,6 @@ class CalamityFundCtrl extends Controller
     public function enrollmentIndex()
     {
         $data = $this->enrollmentBaseQuery()
-            ->orderBy('tCfdEnrollment.id', 'desc')
             ->get();
 
         return response()->json($data, 200);
@@ -129,7 +128,6 @@ class CalamityFundCtrl extends Controller
     {
         $data = $this->enrollmentBaseQuery()
             ->where('tEmployee.EmpID', '=', $empid)
-            ->orderBy('tCfdEnrollment.id', 'desc')
             ->get();
 
         return response()->json($data, 200);
@@ -140,7 +138,6 @@ class CalamityFundCtrl extends Controller
         $data = $this->enrollmentBaseQuery()
             ->where('tCfdEnrollment.approved', '=', $empid)
             ->where('tCfdEnrollment.status', '=', 0)
-            ->orderBy('tCfdEnrollment.id', 'desc')
             ->get();
 
         return response()->json($data, 200);
@@ -488,7 +485,11 @@ class CalamityFundCtrl extends Controller
                 $query->where('tCfdEnrollment.status', '=', 0)
                     ->orWhereRaw('ISNULL(tEmployee.BSalary, 0) > 0')
                     ->orWhereRaw('ISNULL(tEmployee.BSalary, 0) <= 0');
-            });
+            })
+            ->orderByRaw('CASE WHEN tCfdEnrollment.id IS NULL THEN 1 ELSE 0 END ASC')
+            ->orderBy('tCfdEnrollment.created_at', 'desc')
+            ->orderBy('tCfdEnrollment.id', 'desc')
+            ->orderBy('tEmployee.EmpID', 'desc');
     }
 
     private function employeeInfoQuery()

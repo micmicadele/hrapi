@@ -1017,6 +1017,10 @@ ORDER BY tEmployee.Wname", $params);
             return response()->json(['message' => 'Evaluation record not found.'], 404);
         }
 
+        if ($message = $this->validateEmploymentAction($validated, $head, true)) {
+            return response()->json(['message' => $message], 422);
+        }
+
         $evaluatorSlot = $this->resolveEvaluatorSlot($head, (int) $validated['evaluator_slot']);
 
         if ($this->isThirdEvaluatorSlot($evaluatorSlot)) {
@@ -1071,6 +1075,10 @@ ORDER BY tEmployee.Wname", $params);
             return response()->json(['message' => 'Evaluation record not found.'], 404);
         }
 
+        if ($message = $this->validateEmploymentAction($validated, $head, false)) {
+            return response()->json(['message' => $message], 422);
+        }
+
         if ((int) ($head->Final ?? 0) === 1) {
             return response()->json(['message' => 'Evaluation is already posted.'], 409);
         }
@@ -1106,6 +1114,7 @@ ORDER BY tEmployee.Wname", $params);
                 'evaluationRemarks.strengths' => [$required, 'string', $remarksRule],
                 'evaluationRemarks.weaknesses' => [$required, 'string', $remarksRule],
                 'evaluationRemarks.recommendations' => [$required, 'string', $remarksRule],
+                'evaluationRemarks.employmentAction' => ['nullable', 'string'],
                 'evaluator_slot' => ['required', 'integer', 'between:0,2'],
                 'employeeRemarks.comments' => ['nullable', 'string', $remarksRule],
                 'employeeRemarks.suggestion' => ['nullable', 'string', $remarksRule],
@@ -1152,6 +1161,7 @@ ORDER BY tEmployee.Wname", $params);
             'evaluationRemarks.strengths' => "Among subject's strengths, I appreciate the most his/her",
             'evaluationRemarks.weaknesses' => "Among subject's weaknesses, the most limiting or least appreciated is his/her",
             'evaluationRemarks.recommendations' => 'Recommendations',
+            'evaluationRemarks.employmentAction' => 'Employment Action',
             'employeeRemarks.comments' => 'Comments of the employee',
             'employeeRemarks.suggestion' => 'Other areas/department that you would want to explore at work',
             'employeeRemarks.transfer' => 'Are you willing to relocate or transfer to another branch',
@@ -1223,13 +1233,20 @@ ORDER BY tEmployee.Wname", $params);
                 $remarkFields['evaluator'] => $this->evaluatorEmployeeId($head, $evaluatorSlot),
             ];
 
+            if ($this->requiresEmploymentAction($head->Type)) {
+                $remarkUpdates['status'] = $this->resolveEmploymentAction($validated['evaluationRemarks'] ?? []);
+            }
+
             if ($isThirdEvaluator) {
                 $remarkUpdates = array_merge($remarkUpdates, [
                     'comments' => $validated['employeeRemarks']['comments'] ?? '',
                     'suggestion' => $validated['employeeRemarks']['suggestion'] ?? '',
                     'transfer' => $validated['employeeRemarks']['transfer'] ?? '',
-                    'status' => $validated['employeeRemarks']['status'] ?? '',
                 ]);
+
+                if (!$this->requiresEmploymentAction($head->Type)) {
+                    $remarkUpdates['status'] = $validated['employeeRemarks']['status'] ?? '';
+                }
             }
 
             DB::connection('sqlsrv')
@@ -1585,6 +1602,7 @@ ORDER BY tEmployee.Wname", $params);
                 'other_areas_to_explore' => $this->clean($remarks?->suggestion ?? null),
                 'transfer' => $this->clean($remarks?->transfer ?? null),
                 'employment_status' => $this->clean($remarks?->status ?? null),
+                'employmentAction' => $this->normalizeEmploymentAction($remarks?->status ?? null),
                 'employment_status_options' => $this->buildEmploymentStatusOptions($remarks?->status ?? null),
                 'transfer_options' => $this->buildTransferOptions($remarks?->transfer ?? null),
             ],
@@ -1901,6 +1919,72 @@ ORDER BY tEmployee.Wname", $params);
             'adjectival' => $adjectival,
             'style' => $style,
         ];
+    }
+
+    private function employmentActionOptionsForType(?string $type): array
+    {
+        return match (strtolower($this->clean($type))) {
+            '2nd month', '3rd month', '5th month' => [
+                'For Continuation of Probationary Status',
+                'For Regularization Status',
+                'End of Contract',
+            ],
+            'for promotion', 'promotion' => [
+                'For Extension of 3 Months',
+                'Recommended for the Position',
+            ],
+            default => [],
+        };
+    }
+
+    private function requiresEmploymentAction(?string $type): bool
+    {
+        return $this->employmentActionOptionsForType($type) !== [];
+    }
+
+    private function normalizeEmploymentAction(?string $action): string
+    {
+        $value = $this->clean($action);
+
+        return match (strtolower($value)) {
+            'for extension of 3 months' => 'For Extension of 3 Months',
+            default => $value,
+        };
+    }
+
+    private function resolveEmploymentAction(array $evaluationRemarks): string
+    {
+        return $this->normalizeEmploymentAction(
+            $evaluationRemarks['employmentAction'] ?? null
+        );
+    }
+
+    private function validateEmploymentAction(array &$validated, EvaluatorHead $head, bool $requireComplete): ?string
+    {
+        $options = $this->employmentActionOptionsForType($head->Type);
+
+        if ($options === []) {
+            return null;
+        }
+
+        $action = $this->resolveEmploymentAction($validated['evaluationRemarks'] ?? []);
+
+        if (blank($action)) {
+            if ($requireComplete) {
+                return 'Employment Action is required.';
+            }
+
+            $validated['evaluationRemarks']['employmentAction'] = '';
+            return null;
+        }
+
+        if (!in_array($action, $options, true)) {
+            return 'Employment Action is invalid for this evaluation type.';
+        }
+
+        $validated['evaluationRemarks']['employmentAction'] = $action;
+
+        return null;
     }
 
     private function buildEmploymentStatusOptions(?string $status): array
