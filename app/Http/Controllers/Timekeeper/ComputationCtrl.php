@@ -2814,10 +2814,10 @@ class ComputationCtrl extends Controller
                 return 0;
             }
 
-            // check if supervisor or higher rank and ot is less than 3 hrs -kerbs
-            if ($ee_info->LevelID <= 3 && $check_total_ot < 180) {
-                return 0;
-            }
+            // check if supervisor or higher rank and ot is less than 3 hrs -kerbs remove cuz ayaw na nila mag adjustment for promotions, maybe prevent nalang this on filing
+            // if ($ee_info->LevelID <= 3 && $check_total_ot < 180) {
+            //     return 0;
+            // }
 
             $temp_nextday = new DateTime($tr_date);
             $temp_nextday->modify('+1 day');
