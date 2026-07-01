@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Employee\EvaluatorBody;
 use App\Models\Employee\EvaluatorHead;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Libraries\ExecutivePositions;
 use App\Models\Libraries\JobDescription;
 use App\Models\Other\Menu;
 use App\Services\Common\EmployeeLookupService;
@@ -1608,7 +1609,7 @@ ORDER BY tEmployee.Wname", $params);
                 'transfer_options' => $this->buildTransferOptions($remarks?->transfer ?? null),
             ],
             'summary' => $summary,
-            'personnelActionSignatory' => $this->personnelActionSignatory($head->Division),
+            'personnelActionSignatory' => $this->personnelActionSignatory($head->Company),
             'filename' => 'performance_review_' . $head->HeadID . '.pdf',
             'runDate' => now()->format('j-F Y h:i a'),
         ];
@@ -2044,18 +2045,20 @@ ORDER BY tEmployee.Wname", $params);
         ];
     }
 
-    private function personnelActionSignatory(?string $division): array
+    private function personnelActionSignatory(?string $company): array
     {
-        if (strtoupper($this->clean($division)) === 'KIA - BATANGAS') {
-            return [
-                'name' => 'JOSE ANTONIO V. RIVERA',
-                'position' => 'President',
-            ];
-        }
+        $president = ExecutivePositions::select(
+            DB::raw('RTRIM(name) as name'),
+            'position'
+        )
+            ->where('company', '=', trim($this->clean($company)))
+            ->where('position', 'like', '%PRESIDENT%')
+            ->orderBy('EmpID', 'asc')
+            ->first();
 
         return [
-            'name' => 'NUMERIANO B. RODRIN',
-            'position' => 'President & COO',
+            'name' => $this->clean($president?->name ?? 'NUMERIANO B. RODRIN'),
+            'position' => $this->clean($president?->position ?? 'President & COO'),
         ];
     }
 
