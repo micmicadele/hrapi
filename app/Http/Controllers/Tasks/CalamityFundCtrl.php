@@ -256,15 +256,12 @@ class CalamityFundCtrl extends Controller
         } catch (QueryException $e) {
             DB::connection('sqlsrv')->rollBack();
             return response()->json(['error' => $e->getMessage()], 500);
-        } catch (Exception $e) {
-            DB::connection('sqlsrv')->rollBack();
-            return response()->json(['error' => $e->getMessage()], 500);
         }
     }
 
     public function store(Request $request)
     {
-        
+
         $validator = Validator::make($request->all(), $this->rules, $this->messages);
 
         if ($validator->fails()) {
