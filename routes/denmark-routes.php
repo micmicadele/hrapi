@@ -69,6 +69,7 @@ use App\Http\Controllers\Tasks\TrainingAndEvaluation;
 use App\Http\Controllers\Timekeeper\UtilityCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Http\Controllers\Library\EarlyDismissalController;
+use App\Http\Controllers\Library\RetroactiveDateCtrl;
 use App\Http\Controllers\Payroll\ProRateComputationCtrl;
 use App\Http\Controllers\Reports\HealthDeclarationCtrl;
 use App\Http\Controllers\Reports\PayrollAdjustmentsCtrl;
@@ -911,6 +912,18 @@ Route::group(
     }
 );
 
+//retroactive date
+Route::group(
+    ['prefix' => 'libraries/retroactive-dates'],
+    function () {
+        Route::get('/dates-open', [RetroactiveDateCtrl::class, 'getAll']);
+        Route::get('', [RetroactiveDateCtrl::class, 'index']);
+        Route::get('/{id}', [RetroactiveDateCtrl::class, 'show']);
+        Route::post('/save', [RetroactiveDateCtrl::class, 'store']);
+        Route::post('/cancel', [RetroactiveDateCtrl::class, 'cancel']);
+    }
+);
+
 //logs-encoder
 Route::group(
     ['prefix' => 'libraries/logs-encoder'],
@@ -943,6 +956,7 @@ Route::group(
         Route::patch('/change-status/{id}', [ContractualsCtrl::class, 'tagAsInactive']);
     }
 );
+
 //trainor
 Route::resource('libraries/trainors', TrainingDirectoryCtrl::class);
 
