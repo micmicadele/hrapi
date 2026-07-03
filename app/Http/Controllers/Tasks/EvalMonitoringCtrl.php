@@ -8,6 +8,7 @@ use App\Models\Employee\EvaluatorHead;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\ExecutivePositions;
 use App\Models\Libraries\JobDescription;
+use App\Models\Libraries\Position;
 use App\Models\Other\Menu;
 use App\Services\Common\EmployeeLookupService;
 use App\Services\Common\TransactionHistoryService;
@@ -722,7 +723,14 @@ ORDER BY tEmployee.Wname", $params);
                 $this->formatEvaluationHistoryAction('Recopy Evaluation', $head, $validated)
             );
 
-            return response()->json(['success' => true]);
+            return response()->json([
+                'success' => true,
+                'HeadID' => $headId,
+                'head_id' => $headId,
+                'data' => [
+                    'HeadID' => $headId,
+                ],
+            ]);
         } catch (\Throwable $error) {
             return response()->json([
                 'success' => false,
@@ -1010,7 +1018,12 @@ ORDER BY tEmployee.Wname", $params);
 
     public function saveEvaluationForm(Request $request, $head_id)
     {
-        $validated = $this->validateEvaluationFormState($request, true);
+        $jdOnlySave = $request->has('jd_override')
+            || $request->has('jd_responsibilities')
+            || $request->has('removed_jd_responsibilities')
+            || $request->boolean('update_position_profile')
+            || $request->boolean('apply_to_position_profile');
+        $validated = $this->validateEvaluationFormState($request, !$jdOnlySave);
 
         $head = EvaluatorHead::query()->where('HeadID', $head_id)->first();
 
@@ -1018,13 +1031,13 @@ ORDER BY tEmployee.Wname", $params);
             return response()->json(['message' => 'Evaluation record not found.'], 404);
         }
 
-        if ($message = $this->validateEmploymentAction($validated, $head, true)) {
+        if (!$jdOnlySave && ($message = $this->validateEmploymentAction($validated, $head, true))) {
             return response()->json(['message' => $message], 422);
         }
 
-        $evaluatorSlot = $this->resolveEvaluatorSlot($head, (int) $validated['evaluator_slot']);
+        $evaluatorSlot = $this->resolveEvaluatorSlot($head, (int) ($validated['evaluator_slot'] ?? 2));
 
-        if ($this->isThirdEvaluatorSlot($evaluatorSlot)) {
+        if (!$jdOnlySave && $this->isThirdEvaluatorSlot($evaluatorSlot)) {
             if (blank($validated['password'] ?? null)) {
                 return response()->json(['message' => 'Please enter the employee password.'], 422);
             }
@@ -1055,7 +1068,7 @@ ORDER BY tEmployee.Wname", $params);
             }
         }
 
-        $this->persistEvaluationFormState($validated, $head, true);
+        $this->persistEvaluationFormState($validated, $head, !$jdOnlySave);
         $head->refresh();
 
         return response()->json([
@@ -1098,12 +1111,61 @@ ORDER BY tEmployee.Wname", $params);
         return $request->validate(
             [
                 'professionalSkills' => ['array'],
-                'professionalSkills.*.uid' => ['required', 'integer'],
+                'professionalSkills.*.uid' => ['nullable', 'integer'],
+                'professionalSkills.*.attribute' => ['nullable', 'string'],
+                'professionalSkills.*.title' => ['nullable', 'string'],
+                'professionalSkills.*.client_key' => ['nullable', 'string'],
+                'professionalSkills.*.ordinal' => ['nullable', 'integer'],
+                'professionalSkills.*.action' => ['nullable', 'in:update,insert,delete'],
+                'professionalSkills.*.children' => ['nullable', 'array'],
+                'professionalSkills.*.children.*.uid' => ['nullable', 'integer'],
+                'professionalSkills.*.children.*.head' => ['nullable', 'integer'],
+                'professionalSkills.*.children.*.parent_uid' => ['nullable', 'integer'],
+                'professionalSkills.*.children.*.parent_client_key' => ['nullable', 'string'],
+                'professionalSkills.*.children.*.attribute' => ['nullable', 'string'],
+                'professionalSkills.*.children.*.title' => ['nullable', 'string'],
+                'professionalSkills.*.children.*.ordinal' => ['nullable', 'integer'],
+                'professionalSkills.*.children.*.action' => ['nullable', 'in:update,insert,delete'],
+                'professionalSkills.*.children.*.punctual' => ['nullable', 'integer', 'between:0,4'],
+                'professionalSkills.*.children.*.accuracy' => ['nullable', 'integer', 'between:0,4'],
+                'professionalSkills.*.children.*.na' => ['nullable', 'boolean'],
+                'professionalSkills.*.children.*.remarks' => ['nullable', 'string'],
+                'professionalSkills.*.children.*.evaluatorremarks' => ['nullable', 'string'],
                 'professionalSkills.*.punctual' => ['nullable', 'integer', 'between:0,4'],
                 'professionalSkills.*.accuracy' => ['nullable', 'integer', 'between:0,4'],
                 'professionalSkills.*.na' => ['nullable', 'boolean'],
                 'professionalSkills.*.remarks' => ['nullable', 'string'],
                 'professionalSkills.*.evaluatorremarks' => ['nullable', 'string'],
+                'removed_jd_responsibilities' => ['nullable', 'array'],
+                'removed_jd_responsibilities.*.uid' => ['nullable', 'integer'],
+                'jd_override' => ['nullable', 'array'],
+                'jd_override.update_position_profile' => ['nullable', 'boolean'],
+                'jd_override.responsibilities' => ['nullable', 'array'],
+                'jd_override.responsibilities.*.description' => ['nullable', 'string'],
+                'jd_override.responsibilities.*.attribute' => ['nullable', 'string'],
+                'jd_override.responsibilities.*.client_key' => ['nullable', 'string'],
+                'jd_override.responsibilities.*.order' => ['nullable', 'integer'],
+                'jd_override.responsibilities.*.children' => ['nullable', 'array'],
+                'jd_override.responsibilities.*.children.*.head' => ['nullable', 'integer'],
+                'jd_override.responsibilities.*.children.*.parent_uid' => ['nullable', 'integer'],
+                'jd_override.responsibilities.*.children.*.parent_client_key' => ['nullable', 'string'],
+                'jd_override.responsibilities.*.children.*.description' => ['nullable', 'string'],
+                'jd_override.responsibilities.*.children.*.attribute' => ['nullable', 'string'],
+                'jd_override.responsibilities.*.children.*.order' => ['nullable', 'integer'],
+                'jd_responsibilities' => ['nullable', 'array'],
+                'jd_responsibilities.*.description' => ['nullable', 'string'],
+                'jd_responsibilities.*.client_key' => ['nullable', 'string'],
+                'jd_responsibilities.*.order' => ['nullable', 'integer'],
+                'jd_responsibilities.*.children' => ['nullable', 'array'],
+                'jd_responsibilities.*.children.*.head' => ['nullable', 'integer'],
+                'jd_responsibilities.*.children.*.parent_uid' => ['nullable', 'integer'],
+                'jd_responsibilities.*.children.*.parent_client_key' => ['nullable', 'string'],
+                'jd_responsibilities.*.children.*.description' => ['nullable', 'string'],
+                'jd_responsibilities.*.children.*.attribute' => ['nullable', 'string'],
+                'jd_responsibilities.*.children.*.order' => ['nullable', 'integer'],
+                'update_position_profile' => ['nullable', 'boolean'],
+                'apply_to_position_profile' => ['nullable', 'boolean'],
+                'UserID' => ['nullable', 'string'],
                 'workAttributes' => ['array'],
                 'workAttributes.*.uid' => ['required', 'integer'],
                 'workAttributes.*.punctual' => ['nullable', 'integer', 'between:0,4'],
@@ -1116,7 +1178,7 @@ ORDER BY tEmployee.Wname", $params);
                 'evaluationRemarks.weaknesses' => [$required, 'string', $remarksRule],
                 'evaluationRemarks.recommendations' => [$required, 'string', $remarksRule],
                 'evaluationRemarks.employmentAction' => ['nullable', 'string'],
-                'evaluator_slot' => ['required', 'integer', 'between:0,2'],
+                'evaluator_slot' => ['nullable', 'integer', 'between:0,2'],
                 'employeeRemarks.comments' => ['nullable', 'string', $remarksRule],
                 'employeeRemarks.suggestion' => ['nullable', 'string', $remarksRule],
                 'employeeRemarks.transfer' => ['nullable', 'in:YES,NO'],
@@ -1178,18 +1240,93 @@ ORDER BY tEmployee.Wname", $params);
     private function persistEvaluationFormState(array $validated, EvaluatorHead $head, bool $postFinal): void
     {
         DB::connection('sqlsrv')->transaction(function () use ($validated, $head, $postFinal) {
-            $evaluatorSlot = $this->resolveEvaluatorSlot($head, (int) $validated['evaluator_slot']);
+            $evaluatorSlot = $this->resolveEvaluatorSlot($head, (int) ($validated['evaluator_slot'] ?? 2));
             $remarkFields = $this->evaluatorRemarkFields($evaluatorSlot);
             $isThirdEvaluator = $this->isThirdEvaluatorSlot($evaluatorSlot);
+            $parentUidByClientKey = [];
 
-            foreach ($validated['professionalSkills'] ?? [] as $row) {
+            foreach ($validated['removed_jd_responsibilities'] ?? [] as $row) {
+                if (empty($row['uid'])) {
+                    continue;
+                }
+
+                EvaluatorBody::query()
+                    ->where('headuid', $head->HeadID)
+                    ->where('uid', $row['uid'])
+                    ->delete();
+            }
+
+            foreach ($validated['professionalSkills'] ?? [] as $index => $row) {
                 $notApplicable = !empty($row['na']);
+                $attribute = trim((string) ($row['attribute'] ?? $row['title'] ?? ''));
+
+                if (($row['action'] ?? null) === 'delete') {
+                    if (!empty($row['uid'])) {
+                        EvaluatorBody::query()
+                            ->where('headuid', $head->HeadID)
+                            ->where('head', $row['uid'])
+                            ->delete();
+
+                        EvaluatorBody::query()
+                            ->where('headuid', $head->HeadID)
+                            ->where('uid', $row['uid'])
+                            ->delete();
+                    }
+
+                    continue;
+                }
+
+                if (empty($row['uid'])) {
+                    if ($attribute === '') {
+                        continue;
+                    }
+
+                    $createdParent = EvaluatorBody::query()->create([
+                        'empid' => $head->EmpID,
+                        'headuid' => $head->HeadID,
+                        'head' => 0,
+                        'code' => 1,
+                        'sub' => 0,
+                        'attribute' => $attribute,
+                        'remarks' => '',
+                        'type' => $head->Type,
+                        'punctual' => $notApplicable ? 0 : (int) ($row['punctual'] ?? 0),
+                        'accuracy' => $notApplicable ? 0 : (int) ($row['accuracy'] ?? 0),
+                        'startperiod' => $head->Startperiod,
+                        'endperiod' => $head->Endperiod,
+                        'ordinal' => (int) ($row['ordinal'] ?? ($index + 1)),
+                        'evaluatorremarks' => (string) ($row['evaluatorremarks'] ?? $row['remarks'] ?? ''),
+                        'na' => $notApplicable ? 1 : 0,
+                    ]);
+
+                    $createdParentUid = (int) $createdParent->getKey();
+
+                    if (!empty($row['client_key'])) {
+                        $parentUidByClientKey[(string) $row['client_key']] = $createdParentUid;
+                    }
+
+                    $this->persistProfessionalSkillChildren(
+                        $row['children'] ?? [],
+                        $head,
+                        $createdParentUid,
+                        $parentUidByClientKey
+                    );
+
+                    continue;
+                }
 
                 $bodyUpdate = [
+                    'head' => 0,
+                    'code' => 1,
                     'punctual' => $notApplicable ? 0 : (int) ($row['punctual'] ?? 0),
                     'accuracy' => $notApplicable ? 0 : (int) ($row['accuracy'] ?? 0),
                     'na' => $notApplicable ? 1 : 0,
                 ];
+
+                if ($attribute !== '') {
+                    $bodyUpdate['attribute'] = $attribute;
+                    $bodyUpdate['ordinal'] = (int) ($row['ordinal'] ?? ($index + 1));
+                }
 
                 if (array_key_exists('evaluatorremarks', $row) || array_key_exists('remarks', $row)) {
                     $bodyUpdate['evaluatorremarks'] = (string) ($row['evaluatorremarks'] ?? $row['remarks'] ?? '');
@@ -1199,6 +1336,23 @@ ORDER BY tEmployee.Wname", $params);
                     ->where('headuid', $head->HeadID)
                     ->where('uid', $row['uid'])
                     ->update($bodyUpdate);
+
+                $this->persistProfessionalSkillChildren(
+                    $row['children'] ?? [],
+                    $head,
+                    (int) $row['uid'],
+                    $parentUidByClientKey
+                );
+            }
+
+            $this->pruneOrphanProfessionalSkillChildren($head);
+
+            if (
+                !empty($validated['update_position_profile']) ||
+                !empty($validated['apply_to_position_profile']) ||
+                !empty($validated['jd_override']['update_position_profile'])
+            ) {
+                $this->replacePositionProfileJobDescription($head, $validated);
             }
 
             foreach ($validated['workAttributes'] ?? [] as $row) {
@@ -1279,6 +1433,231 @@ ORDER BY tEmployee.Wname", $params);
 
             $head->update($updates);
         });
+    }
+
+    private function pruneOrphanProfessionalSkillChildren(EvaluatorHead $head): void
+    {
+        $parentUids = EvaluatorBody::query()
+            ->where('headuid', $head->HeadID)
+            ->where('code', 1)
+            ->pluck('uid')
+            ->map(fn($uid) => (int) $uid)
+            ->all();
+
+        EvaluatorBody::query()
+            ->where('headuid', $head->HeadID)
+            ->where('code', 0)
+            ->when(
+                !empty($parentUids),
+                fn($query) => $query->whereNotIn('head', $parentUids),
+                fn($query) => $query
+            )
+            ->delete();
+    }
+
+    private function persistProfessionalSkillChildren(
+        array $children,
+        EvaluatorHead $head,
+        int $parentUid,
+        array $parentUidByClientKey = []
+    ): void
+    {
+        foreach ($children as $index => $row) {
+            $notApplicable = !empty($row['na']);
+            $attribute = trim((string) ($row['attribute'] ?? $row['title'] ?? ''));
+            $resolvedParentUid = $parentUid;
+
+            if (!empty($row['parent_client_key']) && isset($parentUidByClientKey[(string) $row['parent_client_key']])) {
+                $resolvedParentUid = (int) $parentUidByClientKey[(string) $row['parent_client_key']];
+            } elseif (!empty($row['parent_uid'])) {
+                $resolvedParentUid = (int) $row['parent_uid'];
+            } elseif (!empty($row['head'])) {
+                $resolvedParentUid = (int) $row['head'];
+            }
+
+            if (($row['action'] ?? null) === 'delete') {
+                if (!empty($row['uid'])) {
+                    EvaluatorBody::query()
+                        ->where('headuid', $head->HeadID)
+                        ->where('uid', $row['uid'])
+                        ->delete();
+                }
+
+                continue;
+            }
+
+            if (empty($row['uid'])) {
+                if ($attribute === '') {
+                    continue;
+                }
+
+                EvaluatorBody::query()->create([
+                    'empid' => $head->EmpID,
+                    'headuid' => $head->HeadID,
+                    'head' => $resolvedParentUid,
+                    'code' => 0,
+                    'sub' => 0,
+                    'attribute' => $attribute,
+                    'remarks' => '',
+                    'type' => $head->Type,
+                    'punctual' => $notApplicable ? 0 : (int) ($row['punctual'] ?? 0),
+                    'accuracy' => $notApplicable ? 0 : (int) ($row['accuracy'] ?? 0),
+                    'startperiod' => $head->Startperiod,
+                    'endperiod' => $head->Endperiod,
+                    'ordinal' => (int) ($row['ordinal'] ?? ($index + 1)),
+                    'evaluatorremarks' => (string) ($row['evaluatorremarks'] ?? $row['remarks'] ?? ''),
+                    'na' => $notApplicable ? 1 : 0,
+                ]);
+
+                continue;
+            }
+
+            $bodyUpdate = [
+                'head' => $resolvedParentUid,
+                'code' => 0,
+                'punctual' => $notApplicable ? 0 : (int) ($row['punctual'] ?? 0),
+                'accuracy' => $notApplicable ? 0 : (int) ($row['accuracy'] ?? 0),
+                'na' => $notApplicable ? 1 : 0,
+            ];
+
+            if ($attribute !== '') {
+                $bodyUpdate['attribute'] = $attribute;
+                $bodyUpdate['ordinal'] = (int) ($row['ordinal'] ?? ($index + 1));
+            }
+
+            if (array_key_exists('evaluatorremarks', $row) || array_key_exists('remarks', $row)) {
+                $bodyUpdate['evaluatorremarks'] = (string) ($row['evaluatorremarks'] ?? $row['remarks'] ?? '');
+            }
+
+            EvaluatorBody::query()
+                ->where('headuid', $head->HeadID)
+                ->where('uid', $row['uid'])
+                ->update($bodyUpdate);
+        }
+    }
+
+    private function replacePositionProfileJobDescription(EvaluatorHead $head, array $validated): void
+    {
+        $positionName = trim((string) ($head->Position ?? ''));
+
+        if ($positionName === '') {
+            return;
+        }
+
+        $position = Position::query()
+            ->whereRaw('RTRIM(LTRIM(Positn)) = ?', [$positionName])
+            ->first();
+
+        if (!$position) {
+            return;
+        }
+
+        $rows = $validated['jd_override']['responsibilities']
+            ?? $validated['jd_responsibilities']
+            ?? $validated['professionalSkills']
+            ?? [];
+
+        $hierarchy = $this->normalizePositionProfileJobDescriptionHierarchy($rows);
+
+        if (empty($hierarchy)) {
+            return;
+        }
+
+        $hasExistingRows = JobDescription::query()
+            ->where('position_id', $position->PosID)
+            ->exists();
+
+        if ($hasExistingRows) {
+            JobDescription::query()
+                ->where('position_id', $position->PosID)
+                ->delete();
+        }
+
+        $this->insertPositionProfileJobDescriptionHierarchy(
+            (int) $position->PosID,
+            $hierarchy,
+            $validated['UserID'] ?? null
+        );
+    }
+
+    private function normalizePositionProfileJobDescriptionHierarchy($rows): array
+    {
+        return collect($rows)
+            ->map(function ($row, $index) {
+                $description = $this->extractJobDescriptionText($row);
+
+                if ($description === '') {
+                    return null;
+                }
+
+                $children = collect($row['children'] ?? $row['subDescription'] ?? $row['sub_description'] ?? [])
+                    ->map(function ($child, $childIndex) {
+                        $childDescription = $this->extractJobDescriptionText($child);
+
+                        if ($childDescription === '') {
+                            return null;
+                        }
+
+                        return [
+                            'description' => $childDescription,
+                            'order' => (int) ($child['order'] ?? $child['ordinal'] ?? ($childIndex + 1)),
+                        ];
+                    })
+                    ->filter()
+                    ->unique(fn($child) => strtolower($child['description']))
+                    ->sortBy('order')
+                    ->values()
+                    ->all();
+
+                return [
+                    'description' => $description,
+                    'order' => (int) ($row['order'] ?? $row['ordinal'] ?? ($index + 1)),
+                    'children' => $children,
+                ];
+            })
+            ->filter()
+            ->unique(fn($row) => strtolower($row['description']))
+            ->sortBy('order')
+            ->values()
+            ->all();
+    }
+
+    private function extractJobDescriptionText($row): string
+    {
+        return trim((string) (
+            $row['description']
+            ?? $row['attribute']
+            ?? $row['title']
+            ?? $row['desc']
+            ?? ''
+        ));
+    }
+
+    private function insertPositionProfileJobDescriptionHierarchy(int $positionId, array $hierarchy, $userId): void
+    {
+        foreach ($hierarchy as $parentIndex => $parent) {
+            $parentId = JobDescription::query()->insertGetId([
+                'position_id' => $positionId,
+                'head' => 0,
+                'type' => 1,
+                'order' => (int) ($parent['order'] ?? ($parentIndex + 1)),
+                'desc' => $parent['description'],
+                'remarks' => '',
+                'added_by' => $userId,
+            ]);
+
+            foreach ($parent['children'] ?? [] as $childIndex => $child) {
+                JobDescription::query()->create([
+                    'position_id' => $positionId,
+                    'head' => $parentId,
+                    'type' => 2,
+                    'order' => (int) ($child['order'] ?? ($childIndex + 1)),
+                    'desc' => $child['description'],
+                    'remarks' => '',
+                    'added_by' => $userId,
+                ]);
+            }
+        }
     }
 
     private function resolveEvaluatorSlot(EvaluatorHead $head, int $fallbackSlot): int
@@ -1626,6 +2005,7 @@ ORDER BY tEmployee.Wname", $params);
                     'sub' => $this->clean($parent->parent_sub),
                     'uid' => (int) $parent->parent_uid,
                     'attribute' => $this->clean($parent->parent_attribute),
+                    'ordinal' => (int) ($parent->parent_ordinal ?? 0),
                     'punctual' => (int) ($parent->parent_punctual ?? 0),
                     'accuracy' => (int) ($parent->parent_accuracy ?? 0),
                     'na' => (int) ($parent->parent_na ?? 0) === 1,
@@ -1644,6 +2024,7 @@ ORDER BY tEmployee.Wname", $params);
                         'sub' => $this->clean($row->child_sub),
                         'uid' => (int) $row->child_uid,
                         'attribute' => $this->clean($row->child_attribute),
+                        'ordinal' => (int) ($row->child_ordinal ?? 0),
                         'punctual' => (int) ($row->child_punctual ?? 0),
                         'accuracy' => (int) ($row->child_accuracy ?? 0),
                         'na' => (int) ($row->child_na ?? 0) === 1,
