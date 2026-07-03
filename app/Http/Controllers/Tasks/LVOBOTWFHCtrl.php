@@ -1453,11 +1453,11 @@ class LVOBOTWFHCtrl extends Controller
                         return response()->json(['message' => 'This Application has already been approved, please check and try again.'], 400);
                     }
 
-                    $hist->forwardto = array_key_first($next_approver);
+                    $hist->forwardto = array_key_last($next_approver);
                 }
 
                 if (!isset($next_approver[$hist->forwardto]) && $hist->FinalStatus == 0) {
-                    $hist->forwardto = array_key_first($next_approver);
+                    $hist->forwardto = array_key_last($next_approver);
                 }
 
                 $approver = $hist->forwardto;
