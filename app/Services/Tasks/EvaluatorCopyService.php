@@ -161,7 +161,7 @@ class EvaluatorCopyService
                 ], 'HeadID');
 
             $this->copyBodyRows($data, $headId);
-            $this->fixBodyHierarchy($headId);
+            $this->fixBodyHierarchy($headId, $data);
 
             return (int) $headId;
         });
@@ -286,22 +286,53 @@ class EvaluatorCopyService
         );
     }
 
-    private function fixBodyHierarchy(int $headId): void
+    private function fixBodyHierarchy(int $headId, array $data): void
     {
-        $parentRows = DB::connection('sqlsrv')
+        $sourceParents = DB::connection('sqlsrv')
             ->table('tEvaluatorbody')
-            ->select('uid', 'ordinal')
-            ->where('headuid', $headId)
-            ->where('head', 0)
+            ->select('uid', 'ordinal', 'attribute')
+            ->where('empid', $data['empid'])
+            ->where('startperiod', $data['prevfrom'])
+            ->where('endperiod', $data['prevto'])
+            ->whereRaw(
+                "LOWER(REPLACE(LTRIM(RTRIM(type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))",
+                [$data['prevtype']]
+            )
+            ->where('code', 1)
             ->get();
 
-        foreach ($parentRows as $parent) {
+        $copiedParents = DB::connection('sqlsrv')
+            ->table('tEvaluatorbody')
+            ->select('uid', 'ordinal', 'attribute')
+            ->where('headuid', $headId)
+            ->where('code', 1)
+            ->get();
+
+        foreach ($sourceParents as $sourceParent) {
+            $copiedParent = $copiedParents->first(function ($row) use ($sourceParent) {
+                return (int) ($row->ordinal ?? 0) === (int) ($sourceParent->ordinal ?? 0)
+                    && trim((string) ($row->attribute ?? '')) === trim((string) ($sourceParent->attribute ?? ''));
+            });
+
+            if (!$copiedParent) {
+                continue;
+            }
+
             DB::connection('sqlsrv')
                 ->table('tEvaluatorbody')
                 ->where('headuid', $headId)
-                ->where('head', '<>', 0)
-                ->where('ordinal', $parent->ordinal)
-                ->update(['head' => $parent->uid]);
+                ->where('uid', $copiedParent->uid)
+                ->update([
+                    'head' => 0,
+                    'code' => 1,
+                ]);
+
+            DB::connection('sqlsrv')
+                ->table('tEvaluatorbody')
+                ->where('headuid', $headId)
+                ->where('head', $sourceParent->uid)
+                ->where('code', 0)
+                ->update(['head' => $copiedParent->uid]);
         }
     }
 
