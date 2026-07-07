@@ -474,7 +474,7 @@ class UtilityCtrl extends Controller
                     ApprovedCRD::where('EmpID', '=', $crd_edit->EmpID)
                         ->where('RecordNo', '=', $crd_edit->RecordNo)
                         ->update([
-                            'TimeId1' => $crd_edit->NewTimeID,
+                            'TimeId2' => $crd_edit->NewTimeID,
                             'Remarks' => 'Changed Time ID from ' . $crd_edit->OldTimeID . ' to ' . $crd_edit->NewTimeID . ' via CRD Edit Approval by' . $crd_edit->EncodedBy
                         ]);
                 }
@@ -552,7 +552,7 @@ class UtilityCtrl extends Controller
                 EditCRDApproval::create([
                     'EmpID' => $request->EmpID,
                     'RecordNo' => $crd->RecordNo,
-                    'OldTimeID' => $crd->TimeId1,
+                    'OldTimeID' => $crd->TimeId2,
                     'NewTimeID' => $request->TimeID,
                     'reason' => $request->reason,
                     'status' => 0,
