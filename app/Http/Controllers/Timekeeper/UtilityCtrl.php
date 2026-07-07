@@ -457,7 +457,7 @@ class UtilityCtrl extends Controller
 
                 $id = $value['id'];
 
-                $sched_leave = EditCRDApproval::find($id);
+                $crd_edit = EditCRDApproval::find($id);
 
                 $status = 0;
 
@@ -467,15 +467,15 @@ class UtilityCtrl extends Controller
                     $status = 2;
                 }
 
-                $sched_leave->update(['status' => $status]);
+                $crd_edit->update(['status' => $status]);
 
                 if ($status == 1) {
                     //update the crd
-                    ApprovedCRD::where('EmpID', '=', $sched_leave->EmpID)
-                        ->where('RecordNo', '=', $sched_leave->RecordNo)
+                    ApprovedCRD::where('EmpID', '=', $crd_edit->EmpID)
+                        ->where('RecordNo', '=', $crd_edit->RecordNo)
                         ->update([
-                            'TimeId1' => $sched_leave->NewTimeID,
-                            'Remarks' => 'Changed Time ID from ' . $sched_leave->OldTimeID . ' to ' . $sched_leave->NewTimeID . ' via CRD Edit Approval by' . $sched_leave->EncodedBy
+                            'TimeId1' => $crd_edit->NewTimeID,
+                            'Remarks' => 'Changed Time ID from ' . $crd_edit->OldTimeID . ' to ' . $crd_edit->NewTimeID . ' via CRD Edit Approval by' . $crd_edit->EncodedBy
                         ]);
                 }
             }

@@ -22,6 +22,7 @@ class TimekeepingRecordLookupService
             ->whereDate('Date1', '=', $date->format('Y-m-d'))
             ->where('FinalStatus', '=', 1)
             ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
+            ->orderBy('RecordNo', 'desc')
             ->first();
     }
 
