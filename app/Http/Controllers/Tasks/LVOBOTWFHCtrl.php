@@ -68,14 +68,14 @@ class LVOBOTWFHCtrl extends Controller
         } elseif ($user_details->LevelID <= 3 && (int) $UserID < 4000) {
             if ($user_details->Division != 'Eternal Gardens - Head Office') {
                 if (strpos($user_details->Division, '-') !== false) {
-                  
-                $Division = explode('-', $user_details->Division);
-                $employees = $query
-                    ->where('LevelID', '>=', $user_details->LevelID)
-                    ->where('eRem', '=', 'Active')
-                    ->where('Division', 'like', '%' . trim($Division[1]) . '%')
-                    ->get();
-//>>>>>>> cceca60dafd5606a5780ba164e23943e0b72394f
+
+                    $Division = explode('-', $user_details->Division);
+                    $employees = $query
+                        ->where('LevelID', '>=', $user_details->LevelID)
+                        ->where('eRem', '=', 'Active')
+                        ->where('Division', 'like', '%' . trim($Division[1]) . '%')
+                        ->get();
+                }
             } else {
                 $employees = $query
                     ->where('LevelID', '>=', $user_details->LevelID)
