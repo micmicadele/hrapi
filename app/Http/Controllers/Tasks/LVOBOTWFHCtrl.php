@@ -1007,9 +1007,7 @@ class LVOBOTWFHCtrl extends Controller
             $approverId = app(EmployeeLookupService::class)->getInitialApproverId($request->EmpId);
 
             if ($request->type == 'LTCONSIDERATION') {
-                $approver = (object) [
-                    'Supervisor' => 350,
-                ];
+                $approverId = 350;
             }
 
             $histModel = $tables['hist'][$request->type];
