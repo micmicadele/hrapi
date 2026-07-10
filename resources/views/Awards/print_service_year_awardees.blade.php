@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<meta charset="UTF-8" />
+<title>SERVICE YEAR AWARDEES</title>
+
+<head>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css" />
+    <style>
+        /** Define the margins of your page **/
+        @page {
+            margin: 70px 25px;
+        }
+
+        header {
+            position: fixed;
+            top: -60px;
+            left: 0px;
+            right: 0px;
+            height: 50px;
+        }
+
+        footer {
+            position: fixed;
+            bottom: 0px;
+            left: 0px;
+            right: 0px;
+            height: 50px;
+        }
+
+        .page-number:before {
+            content: "Page: " counter(page);
+        }
+    </style>
+</head>
+
+<body>
+    <page backtop="35mm" backbottom="5mm" backleft="1mm" backright="1mm">
+        <header>
+            <div
+                style="
+                        text-align: left;
+                        position: absolute;
+                        width: 200mm;
+                        height: 10mm;
+                        left: 0mm;
+                        top: 0mm;
+                        border: solid 0px;
+                        font-size: 22px;
+                    ">
+                <img style="margin: 5px" src="eg_logo.png" height="70" />
+            </div>
+
+            <div
+                style="
+                        color: #222222;
+                        text-align: center;
+                        position: absolute;
+                        width: 200mm;
+                        height: 8mm;
+                        left: 0mm;
+                        top: 18mm;
+                        border: solid 0px;
+                        background: #e0dede;
+                        font-size: 18px;
+                    ">
+                <b>HUMAN RESOURCES MANAGEMENT</b>
+            </div>
+            <div
+                style="
+                        position: absolute;
+                        width: 18mm;
+                        height: 8mm;
+                        left: 0mm;
+                        top: 18mm;
+                        background: #7e7e7e;
+                    ">
+            </div>
+            <div
+                style="
+                        position: absolute;
+                        width: 18mm;
+                        height: 8mm;
+                        right: 0mm;
+                        top: 18mm;
+                        background: #7e7e7e;
+                    ">
+            </div>
+            <div
+                style="
+                        text-align: left;
+                        position: absolute;
+                        width: 200mm;
+                        height: 8mm;
+                        left: 0mm;
+                        top: 30mm;
+                        border: solid 0px;
+                        font-size: 14px;
+                        font-weight: bold;
+                    ">
+                Below are employees who, according to our records, have demonstrated dedication and hard work. They are
+                long-serving employees who have been with the company for a considerable amount of time and deserve
+                recognition.
+
+            </div>
+        </header>
+
+        <div id="table-container" style="position: relative; top: 35mm; bottom: 0mm; width: 200mm">
+            <table width="100%" style="font-size: 16px; position: relative; border-collapse: collapse;">
+                @php
+                    $total_rows = 1;
+                @endphp
+                @foreach ($awardees as $index => $row)
+                    @php
+                        $total_rows += 1;
+                    @endphp
+                    @if ($total_rows > 31)
+                        @php
+                            $total_rows = 1;
+                        @endphp
+                        {{-- add file for break --}}
+                        @include('Awards.components.page-break')
+                    @endif
+                    <tr>
+                        <td colspan="4" width="200mm" align="left" style="font-weight: bold; ">
+                            {{ $row['division'] }}
+                        </td>
+                    </tr>
+                    <tr style="border-top:2px solid #000; border-bottom:1px solid #000; font-size: 11px;">
+                        <th width="27%" align="left">NAME</th>
+                        <th width="43%" align="left">POSITION</th>
+                        <th width="10%" align="left">YEARS</th>
+                        <th width="15%" align="left">HIRE DATE</th>
+                    </tr>
+                    @foreach ($row['awardees'] as $employee)
+                        @php
+                            $total_rows += 1;
+                        @endphp
+                        @if ($total_rows > 31)
+                            @php
+                                $total_rows = 1;
+                            @endphp
+                            {{-- add file for break --}}
+                            @include('Awards.components.page-break')
+                        @endif
+                        <tr align="left" style="padding: 1px 0 1px 0; font-size: 11px;">
+                            <td>{{ $employee['Wname'] }}</td>
+                            <td>{{ $employee['Positn'] }}</td>
+                            <td>{{ $employee['yrs_in_service'] }}</td>
+                            <td>
+                                {{ date('F d, Y', strtotime(str_replace([':AM', ':PM'], '', $employee['hireDate']))) }}
+                            </td>
+                        </tr>
+                    @endforeach
+                @endforeach
+            </table>
+
+        </div>
+
+        <footer>
+            <table class="page_footer" style="width: 100%; font-size: 12px">
+
+                <tr style="border: 1px solid #7e7e7e">
+                    <td colspan="2" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
+                        <b>PREPARED BY</b>
+                    </td>
+                </tr>
+                <tr style="border: 1px solid #7e7e7e">
+                    <td colspan="2"
+                        style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                        <b>{{ $signatories->prepared['Wname'] }}</b> <br />
+                        <p style="font-size:8px!important;">{{ $signatories->prepared['Positn'] }}</p>
+                    </td>
+                </tr>
+                <tr>
+
+                    <td style='text-align: left; width: 50%; font-size:9px;'><b>Run
+                            date:<?php
+                            echo date('j-F Y h:i a'); ?></b></td>
+                    <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"></strong>
+                    </td>
+                </tr>
+            </table>
+        </footer>
+    </page>
+</body>
+
+</html>

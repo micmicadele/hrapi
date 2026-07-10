@@ -1,0 +1,282 @@
+<?php
+
+namespace App\Http\Controllers\Employee;
+
+use App\Services\Common\ExcelImportService;
+use App\Services\Common\TransactionHistoryService;
+use App\Http\Controllers\Controller;
+use App\Models\Employee\EmployeeInformation;
+use App\Models\Employee\EmploymentRecords;
+use App\Services\Employee\EmployeeDocumentPrintService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+
+class EmploymentRecordsCtrl extends Controller
+{
+    protected $rules = [
+        'EmpId' => ['required',],
+        'dFrom' => ['required'],
+        'CoName'  => ['required'],
+        'division' => ['required'],
+        'Department' => ['required'],
+        'Positn' => ['required'],
+        'Salary' => ['required'],
+        'Remarks' => ['required'],
+    ];
+
+    protected $messages = [
+        'EmpId.required' => 'Please indicate employee!',
+        'dFrom.required' => 'Please indicate date!',
+        'CoName.required' => 'Please indicate company name!',
+        'division.required' => 'Please indicate division!',
+        'Department.required' => 'Please indicate department!',
+        'Positn.required' => 'Please indicate position!',
+        'Salary.required' => 'Please indicate salary!',
+        'Remarks.required' => 'Please indicate remarks!',
+    ];
+
+    /**
+     * Display a listing of the resource.
+     */
+    public function index($EmpID)
+    {
+        $data = EmploymentRecords::selectRaw(
+            "
+                tEmployment.uid,
+                tEmployment.EmpId,
+                CAST(tEmployment.dFrom as date) as dFrom,
+                RTRIM(tEmployment.CoName) as CoName,
+                RTRIM(tEmployment.division) as division,
+                RTRIM(tEmployment.Department) as Department,
+                RTRIM(tEmployment.Positn) as Positn,
+                RTRIM(tEmployment.Remarks) as Remarks,
+                CASE
+                WHEN tEmployee.LevelID >= 3 THEN tEmployment.Salary
+                ELSE 0 END as Salary_to_Show"
+        )
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tEmployment.EmpId')
+            ->where('tEmployment.EmpId', '=', $EmpID)
+            ->where('tEmployment.edited', '=', '0')
+            ->orderBy('tEmployment.uid', 'desc')
+            ->get();
+
+        return response()->json($data);
+    }
+
+    public function show($EmpID)
+    {
+        $data = EmployeeInformation::select(
+            'lbBranch.Company as CoName',
+            'tEmployee.Division as division',
+            'tEmployee.Department',
+            'tEmployee.Positn',
+        )
+            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
+            ->where('tEmployee.EmpID', '=', $EmpID)
+            ->first();
+
+        if (!empty($data)) {
+            return response()->json($data);
+        }
+
+        return response()->json(['message' => "NO DATA FOUND"], 400);
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request)
+    {
+        //save
+        $history_data = (object) [
+            'program_name' => 'PeopleHub',
+            'action_type' => 'Employment Record Entry for ID # ' . $request->EmpId,
+            'UserID' => $request->UserID,
+        ];
+
+        $validator = Validator::make($request->all(), $this->rules, $this->messages);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        try {
+
+            EmploymentRecords::updateOrCreate(
+                ['uid' => $request?->uid],
+                $request->all() + [
+                    'lastupdated' => $request->UserID,
+                    'lastupdatedon' => date('Y-m-d H:i:s'),
+                ]
+            );
+
+            app(TransactionHistoryService::class)->record($history_data);
+
+            DB::commit();
+
+            return response()
+                ->json(['message' => "You have successfully saved the employee record!"]);
+        } catch (QueryException $e) {
+            // Something went wrong with the query
+            DB::rollback();
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(string $id, $UserID)
+    {
+        //
+        $record = EmploymentRecords::find($id);
+
+        if (!empty($record)) {
+
+            $record->update([
+                'edited' => 'DELETED',
+                'lastupdated' => $UserID,
+                'lastupdatedon' => date('Y-m-d H:i:s')
+            ]);
+
+            $history_data = (object) [
+                'program_name' => 'PeopleHub',
+                'action_type' => 'Employment Record Removal for ID # ' . $record?->EmpId . ' and UID # ' . $id,
+                'UserID' => $UserID,
+            ];
+
+            app(TransactionHistoryService::class)->record($history_data);
+
+            return response()->json(['message' => 'Deleted the record successfully!']);
+        }
+
+        return response()->json(['message' => 'Record was not found, failed to remove record!'], 400);
+    }
+
+    public function print($EmpID)
+    {
+        return $this->streamEmploymentRecordPdf($EmpID);
+    }
+
+    public function printPost(Request $request)
+    {
+        return $this->streamEmploymentRecordPdf(
+            $request->EmpID ?? $request->empid ?? $request->employee_id,
+        );
+    }
+
+    private function streamEmploymentRecordPdf($employeeId)
+    {
+        if (blank($employeeId)) {
+            return response()->json(['message' => 'Employee ID is required.'], 400);
+        }
+
+        set_time_limit(0);
+
+        ini_set('memory_limit', '2G');
+
+        $printData = app(EmployeeDocumentPrintService::class)->getEmploymentRecordPrintData($employeeId);
+
+        if (isset($printData['message'])) {
+            return response()->json(['message' => $printData['message']], $printData['status']);
+        }
+
+        $pdf = Pdf::loadView('InfoSheet.Personnel_Record', [
+            'head' => $printData['head'],
+            'records' => $printData['records'],
+        ])->setPaper('legal', 'portrait');
+
+        return $pdf->stream($printData['filename']);
+    }
+
+    public function uploadRecords(Request $request)
+    {
+
+        $validator = Validator::make($request->all(), [
+            'file' => 'required|mimes:xlsx,xls,csv',
+            'UserID' => 'required',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $data_from_excel = app(ExcelImportService::class)->extractRowsFromRequest($request);
+
+        $requiredHeaders = [
+            'empid',
+            'from',
+            'company',
+            'division',
+            'department',
+            'position',
+            'salary',
+            'remarks',
+        ];
+
+        // Check if data is an array and has at least one row
+        if (!empty($data_from_excel)) {
+            // Assume the first row contains the headers
+            if (is_array($data_from_excel[0])) {
+                // If the first row is an array
+                $headers = array_keys($data_from_excel[0]);
+            } elseif (is_object($data_from_excel[0])) {
+                // If the first row is an object
+                $headers = array_keys(get_object_vars($data_from_excel[0]));
+            } else {
+                // Handle invalid or empty data
+                return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+            }
+
+            // Check if all required headers are present
+            $missingHeaders = array_diff($requiredHeaders, $headers);
+
+            if (!empty($missingHeaders)) {
+                // Handle missing headers
+                return response()->json([
+                    'message' => 'Missing required headers: ' . implode(', ', $missingHeaders),
+                ], 400);
+            }
+
+            foreach ($data_from_excel as $data) {
+
+                $data_array = (array) [
+                    'EmpId' => (is_array($data) && isset($data['empid'])) ? $data['empid'] : (is_object($data) && isset($data->empid) ? $data->empid : null),
+                    'dFrom' => (is_array($data) && isset($data['from'])) ? $data['from'] : (is_object($data) && isset($data->from) ? $data->from : null),
+                    'CoName' => (is_array($data) && isset($data['company'])) ? $data['company'] : (is_object($data) && isset($data->company) ? $data->company : null),
+                    'division' => (is_array($data) && isset($data['division'])) ? $data['division'] : (is_object($data) && isset($data->division) ? $data->division : null),
+                    'Department' => (is_array($data) && isset($data['department'])) ? $data['department'] : (is_object($data) && isset($data->department) ? $data->department : null),
+                    'Positn' => (is_array($data) && isset($data['position'])) ? $data['position'] : (is_object($data) && isset($data->position) ? $data->position : null),
+                    'Salary' => (is_array($data) && isset($data['salary'])) ? $data['salary'] : (is_object($data) && isset($data->salary) ? $data->salary : null),
+                    'Remarks' => (is_array($data) && isset($data['remarks'])) ? $data['remarks'] : (is_object($data) && isset($data->remarks) ? $data->remarks : null),
+                ];
+
+                $EmpID = $data_array['EmpId'];
+
+                if ($EmpID != null) {
+                    if ($request->action == 'save') {
+                        EmploymentRecords::create($data_array + [
+                            'lastupdated' => $request->UserID,
+                            'lastupdatedon' => date('Y-m-d H:i:s'),
+                            'edited' => '0',
+                        ]);
+                    }
+
+                    $final_arr[] = $data_array;
+                }
+            }
+
+            return response()->json($final_arr);
+        } else {
+            // Handle empty or invalid data
+            return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+        }
+    }
+}
