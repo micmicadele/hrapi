@@ -3023,7 +3023,7 @@ class ComputationCtrl extends Controller
                                 }
 
                                 // nag overtime ng early/late pero ang break ng required logs is more that 1hr
-                                if ($rendered_logs['no_of_logs'] >= 4) {
+                                if ($rendered_logs['no_of_logs'] >= 4 && count($overtime) == 1) {
                                     // check the breaks of middle logs to see of the ot is separated from required logs
                                     $logs = ['min' => $log2, 'max' => $log3];
 
@@ -3251,7 +3251,7 @@ class ComputationCtrl extends Controller
                             }
 
                             // nag overtime ng early/late pero ang break ng required logs is more that 1hr
-                            if ($rendered_logs['no_of_logs'] >= 4) {
+                            if ($rendered_logs['no_of_logs'] >= 4 && count($overtime) == 1) {
                                 // check the breaks of middle logs to see of the ot is separated from required logs
                                 $logs = ['min' => $log2, 'max' => $log3];
 

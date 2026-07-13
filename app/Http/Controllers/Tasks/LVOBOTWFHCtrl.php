@@ -49,7 +49,6 @@ class LVOBOTWFHCtrl extends Controller
 
     public function getEmployees($UserID)
     {
-
         $user_details = EmployeeInformation::select('Department', 'LevelID', 'Division', 'Department')
             ->where('EmpID', $UserID)
             ->where('eRem', 'Active')
@@ -66,15 +65,20 @@ class LVOBOTWFHCtrl extends Controller
             $employees = $query
                 ->orderBy('Wname', 'asc')
                 ->get();
-        } elseif ($user_details->LevelID <= 2 && (int) $UserID != 4003) {
+        } elseif ($user_details->LevelID <= 3 && (int) $UserID < 4000) {
             if ($user_details->Division != 'Eternal Gardens - Head Office') {
-                $Division = explode('-', $user_details->Division);
-                $employees = $query
-                    ->where('eRem', '=', 'Active')
-                    ->where('Division', 'like', '%' . trim($Division[1]) . '%')
-                    ->get();
+                if (strpos($user_details->Division, '-') !== false) {
+
+                    $Division = explode('-', $user_details->Division);
+                    $employees = $query
+                        ->where('LevelID', '>=', $user_details->LevelID)
+                        ->where('eRem', '=', 'Active')
+                        ->where('Division', 'like', '%' . trim($Division[1]) . '%')
+                        ->get();
+                }
             } else {
                 $employees = $query
+                    ->where('LevelID', '>=', $user_details->LevelID)
                     ->where('eRem', '=', 'Active')
                     ->where('Department', '=', $user_details->Department)
                     ->get();
@@ -1000,9 +1004,7 @@ class LVOBOTWFHCtrl extends Controller
             $approverId = app(EmployeeLookupService::class)->getInitialApproverId($request->EmpId);
 
             if ($request->type == 'LTCONSIDERATION') {
-                $approver = (object) [
-                    'Supervisor' => 350,
-                ];
+                $approverId = 350;
             }
 
             $histModel = $tables['hist'][$request->type];
