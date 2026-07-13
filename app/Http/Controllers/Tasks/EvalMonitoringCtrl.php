@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Employee\EvaluatorBody;
 use App\Models\Employee\EvaluatorHead;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Tasks\EvaluationDeleteRequest;
 use App\Models\Libraries\ExecutivePositions;
 use App\Models\Libraries\JobDescription;
 use App\Models\Libraries\Position;
 use App\Models\Other\Menu;
+use App\Models\Other\Notification;
 use App\Services\Common\EmployeeLookupService;
 use App\Services\Common\TransactionHistoryService;
 use App\Services\Tasks\EvaluatorCopyService;
@@ -22,6 +24,8 @@ use Carbon\Carbon;
 class EvalMonitoringCtrl extends Controller
 {
     private const HISTORY_PROGRAM_NAME = 'PeopleHub Performance Evaluation';
+    private const EVALUATION_DELETE_REQUEST_APPROVER = 350;
+    private const EVALUATION_DELETE_REQUEST_NOTIFICATION_TYPE = 20;
 
     public function index($year)
     {
@@ -270,6 +274,134 @@ class EvalMonitoringCtrl extends Controller
             'success' => true,
             'message' => 'Evaluation posted successfully.',
         ]);
+    }
+
+
+    public function reassignEvaluators(Request $request)
+    {
+        $validated = $request->validate([
+            'HeadID' => ['required', 'integer'],
+            'first' => ['nullable', 'integer', 'min:0'],
+            'second' => ['required', 'integer', 'min:1'],
+            'third' => ['required', 'integer', 'min:1'],
+            'forwardto' => ['nullable', 'integer', 'min:0'],
+            'reason' => ['required', 'string', 'max:500'],
+            'UserID' => ['required'],
+        ]);
+
+        $head = EvaluatorHead::query()
+            ->where('HeadID', $validated['HeadID'])
+            ->first();
+
+        if (!$head) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Evaluation record was not found.',
+            ], 404);
+        }
+
+        if ((int) ($head->Final ?? 0) === 1) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Final evaluations can no longer be reassigned.',
+            ], 422);
+        }
+
+        $firstEvaluator = (int) ($validated['first'] ?? 0);
+        $secondEvaluator = (int) $validated['second'];
+        $thirdEvaluator = (int) $validated['third'];
+        $oldEvaluators = [
+            'first' => (int) ($head->Firstevaluate ?? 0),
+            'second' => (int) ($head->Secondevaluate ?? 0),
+            'third' => (int) ($head->Thirdevaluate ?? 0),
+            'forwardto' => (int) ($head->Forwardto ?? 0),
+        ];
+        $forwardTo = $this->resolveReassignedForwardTo($oldEvaluators, [
+            'first' => $firstEvaluator,
+            'second' => $secondEvaluator,
+            'third' => $thirdEvaluator,
+        ], (int) ($validated['forwardto'] ?? 0));
+
+        $lockedSlotMessage = $this->lockedEvaluatorSlotMessage($head, [
+            'first' => $firstEvaluator,
+            'second' => $secondEvaluator,
+            'third' => $thirdEvaluator,
+        ]);
+
+        if ($lockedSlotMessage !== null) {
+            return response()->json([
+                'success' => false,
+                'message' => $lockedSlotMessage,
+            ], 422);
+        }
+
+        if ($forwardTo <= 0 || !in_array($forwardTo, [$firstEvaluator, $secondEvaluator, $thirdEvaluator], true)) {
+            $forwardTo = $this->firstAssignedEvaluatorId($firstEvaluator, $secondEvaluator, $thirdEvaluator);
+        }
+
+        if ($forwardTo <= 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Please assign at least one evaluator.',
+            ], 422);
+        }
+
+        DB::connection('sqlsrv')->beginTransaction();
+
+        try {
+            EvaluatorHead::query()
+                ->where('HeadID', $head->HeadID)
+                ->whereRaw('ISNULL(Final, 0) = 0')
+                ->update([
+                    'Firstevaluate' => $firstEvaluator,
+                    'Secondevaluate' => $secondEvaluator,
+                    'Thirdevaluate' => $thirdEvaluator,
+                    'Forwardto' => $forwardTo,
+                    'ApprLevel' => $this->approvalLevelForForwardTo($forwardTo, $firstEvaluator, $secondEvaluator, $thirdEvaluator),
+                    'lastupdate' => now(),
+                ]);
+
+            $historyHead = $this->getEvaluationHeadForHistory($head->HeadID);
+            $newEvaluators = [
+                'first' => $firstEvaluator,
+                'second' => $secondEvaluator,
+                'third' => $thirdEvaluator,
+                'forwardto' => $forwardTo,
+            ];
+
+            $this->recordHistory(
+                $validated['UserID'],
+                $head->EmpID,
+                'Reassign Evaluators of Employee # ' . $head->EmpID
+                    . ' with ID ' . $head->HeadID
+                    . ', period cover [' . $this->formatHistoryPeriod($historyHead ?? $head) . ']'
+                    . ' and evaluation type [' . $this->clean($historyHead?->Type ?? $head->Type ?? '') . ']'
+                    . '. Old [' . $this->formatEvaluatorAssignmentHistory($oldEvaluators) . ']'
+                    . '. New [' . $this->formatEvaluatorAssignmentHistory($newEvaluators) . ']'
+                    . '. Reason [' . $this->clean($validated['reason']) . ']'
+            );
+
+            DB::connection('sqlsrv')->commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Evaluators updated successfully.',
+                'data' => [
+                    'HeadID' => (int) $head->HeadID,
+                    'first' => $firstEvaluator,
+                    'second' => $secondEvaluator,
+                    'third' => $thirdEvaluator,
+                    'forwardto' => $forwardTo,
+                ],
+            ]);
+        } catch (\Throwable $error) {
+            DB::connection('sqlsrv')->rollBack();
+
+            return response()->json([
+                'success' => false,
+                'message' => $error->getMessage(),
+            ], 400);
+        }
     }
 
     public function extractExcel(Request $request)
@@ -921,6 +1053,13 @@ ORDER BY tEmployee.Wname", $params);
             return response()->json(['message' => "No record found."], 404);
         }
 
+        if ((int) ($data->Final ?? 0) === 1) {
+            return response()->json([
+                'message' => 'This evaluation has already been finalized. To delete it, you must submit a deletion request for approval.',
+                'requires_approval' => true,
+            ], 409);
+        }
+
         DB::connection("sqlsrv")->beginTransaction();
 
         try {
@@ -960,6 +1099,199 @@ ORDER BY tEmployee.Wname", $params);
         }
     }
 
+
+    public function requestDeleteEvaluation(Request $request)
+    {
+        $validated = $request->validate([
+            'HeadID' => ['required', 'integer'],
+            'EmpID' => ['nullable', 'integer'],
+            'UserID' => ['required'],
+            'date_requested' => ['nullable', 'date'],
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        $head = EvaluatorHead::query()
+            ->where('HeadID', $validated['HeadID'])
+            ->first();
+
+        if (!$head) {
+            return response()->json(['message' => 'No record found.'], 404);
+        }
+
+        if ((int) ($head->Final ?? 0) !== 1) {
+            return response()->json([
+                'message' => 'This evaluation is not finalized. Please use direct delete instead.',
+            ], 422);
+        }
+
+        $existingRequest = EvaluationDeleteRequest::query()
+            ->where('HeadID', $head->HeadID)
+            ->first();
+
+        if ($existingRequest) {
+            return response()->json([
+                'message' => 'There is already a delete request for this evaluation.',
+            ], 409);
+        }
+
+        DB::connection('sqlsrv')->beginTransaction();
+
+        try {
+            $requestDate = $validated['date_requested'] ?? now()->toDateString();
+            $approverId = self::EVALUATION_DELETE_REQUEST_APPROVER;
+            $deleteRequest = EvaluationDeleteRequest::create([
+                'HeadID' => $head->HeadID,
+                'EmpID' => $validated['EmpID'] ?? $head->EmpID,
+                'requested_by' => $validated['UserID'],
+                'date_requested' => $requestDate,
+                'reason' => $this->clean($validated['reason']),
+                'forwarded_to' => $approverId,
+                'status' => 0,
+            ]);
+
+            Notification::create([
+                'EmpID' => $approverId,
+                'transaction_id' => $deleteRequest->id,
+                'transaction_type' => self::EVALUATION_DELETE_REQUEST_NOTIFICATION_TYPE,
+                'remarks' => 'Evaluation Delete Request for Approval!',
+                'status' => 0,
+            ]);
+
+            $historyData = $this->getEvaluationHeadForHistory($head->HeadID);
+            $this->recordHistory(
+                $validated['UserID'],
+                $historyData->EmpID ?? $head->EmpID,
+                'Request Delete Evaluation of Employee # ' . ($historyData->EmpID ?? $head->EmpID)
+                    . ' with ID ' . $head->HeadID
+                    . ', period cover [' . $this->formatHistoryPeriod($historyData ?? $head) . ']'
+                    . ' and evaluation type [' . $this->clean($historyData?->Type ?? $head->Type ?? '') . ']'
+                    . '. Reason [' . $this->clean($validated['reason']) . ']'
+                    . '. Status [Pending Approval]'
+            );
+
+            DB::connection('sqlsrv')->commit();
+
+            return response()->json([
+                'message' => 'Delete request submitted for approval.',
+                'data' => [
+                    'id' => $deleteRequest->id,
+                    'HeadID' => (int) $deleteRequest->HeadID,
+                    'EmpID' => (int) $deleteRequest->EmpID,
+                    'requested_by' => $deleteRequest->requested_by,
+                    'date_requested' => $deleteRequest->date_requested,
+                    'reason' => $deleteRequest->reason,
+                    'status' => 'Pending Approval',
+                ],
+            ], 201);
+        } catch (\Throwable $error) {
+            DB::connection('sqlsrv')->rollBack();
+
+            return response()->json(['message' => $error->getMessage()], 400);
+        }
+    }
+
+    public function getDeleteRequestsForApproval(string $empid)
+    {
+        $data = EvaluationDeleteRequest::query()
+            ->from('tbl_evaluation_delete_requests as dr')
+            ->select([
+                'dr.*',
+                DB::raw('RTRIM(tEmployee.Wname) as employee_name'),
+                DB::raw('RTRIM(requestedBy.Wname) as requested_by_name'),
+                DB::raw('RTRIM(eh.Type) as evaluation_type'),
+                'eh.StartPeriod',
+                'eh.EndPeriod',
+            ])
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'dr.EmpID')
+            ->leftJoin('tEmployee as requestedBy', 'requestedBy.EmpID', '=', 'dr.requested_by')
+            ->leftJoin('tEvaluatorhead as eh', 'eh.HeadID', '=', 'dr.HeadID')
+            ->where('dr.status', '=', 0)
+            ->where('dr.forwarded_to', '=', $empid)
+            ->orderBy('dr.created_at', 'desc')
+            ->get()
+            ->map(function ($item) {
+                $item->evaluation_period = $this->formatDeleteRequestPeriod($item->StartPeriod ?? null, $item->EndPeriod ?? null);
+                $item->date_requested = $this->formatDeleteRequestDate($item->date_requested ?? null);
+                $item->status_text = 'Pending Approval';
+
+                return $item;
+            });
+
+        return response()->json($data);
+    }
+
+    public function approveDeleteEvaluationRequests(Request $request)
+    {
+        $validated = $request->validate([
+            'Data' => ['required', 'array'],
+            'action' => ['required', 'string'],
+            'UserID' => ['required'],
+        ]);
+
+        DB::connection('sqlsrv')->beginTransaction();
+
+        try {
+            foreach ($validated['Data'] as $value) {
+                $id = (int) ($value['id'] ?? 0);
+                $action = $value['action'] ?? $validated['action'];
+                $deleteRequest = EvaluationDeleteRequest::query()
+                    ->where('id', $id)
+                    ->where('status', 0)
+                    ->first();
+
+                if (!$deleteRequest) {
+                    continue;
+                }
+
+                $head = EvaluatorHead::query()
+                    ->where('HeadID', $deleteRequest->HeadID)
+                    ->first();
+                $historyData = $head ? $this->getEvaluationHeadForHistory($head->HeadID) : null;
+                $status = 0;
+
+                if ($action === 'Approved') {
+                    $status = 1;
+
+                    if ($head) {
+                        $this->deleteEvaluationRows($head->HeadID);
+                        $head->delete();
+                    }
+                } elseif ($action === 'Disapproved') {
+                    $status = 3;
+                }
+
+                $deleteRequest->update([
+                    'status' => $status,
+                    'approved_by' => $validated['UserID'],
+                    'approved_at' => now(),
+                    'forwarded_to' => self::EVALUATION_DELETE_REQUEST_APPROVER,
+                ]);
+
+                Notification::where('transaction_type', '=', self::EVALUATION_DELETE_REQUEST_NOTIFICATION_TYPE)
+                    ->where('transaction_id', '=', $id)
+                    ->update(['status' => 1]);
+
+                $employeeId = $historyData->EmpID ?? $deleteRequest->EmpID;
+                $this->recordHistory(
+                    $validated['UserID'],
+                    $employeeId,
+                    $action . ' Evaluation Delete Request of Employee # ' . $employeeId
+                        . ' with ID ' . $deleteRequest->HeadID
+                        . ($historyData ? ', period cover [' . $this->formatHistoryPeriod($historyData) . ']' : '')
+                        . ($historyData ? ' and evaluation type [' . $this->clean($historyData->Type) . ']' : '')
+                        . '. Reason [' . $this->clean($deleteRequest->reason) . ']'
+                );
+            }
+
+            DB::connection('sqlsrv')->commit();
+
+            return response()->json(['message' => 'Evaluation Delete Requests has been ' . $validated['action']]);
+        } catch (\Throwable $error) {
+            DB::connection('sqlsrv')->rollBack();
+
+            return response()->json(['message' => $error->getMessage()], 400);
+        }
+    }
     public function printEvaluationForm(Request $request, $head_id)
     {
         $payload = $this->buildPrintPayload($head_id);
@@ -1024,6 +1356,7 @@ ORDER BY tEmployee.Wname", $params);
             || $request->boolean('update_position_profile')
             || $request->boolean('apply_to_position_profile');
         $validated = $this->validateEvaluationFormState($request, !$jdOnlySave);
+        $isManualEvaluation = $this->isManualEvaluationRequest($request);
 
         $head = EvaluatorHead::query()->where('HeadID', $head_id)->first();
 
@@ -1037,7 +1370,7 @@ ORDER BY tEmployee.Wname", $params);
 
         $evaluatorSlot = $this->resolveEvaluatorSlot($head, (int) ($validated['evaluator_slot'] ?? 2));
 
-        if (!$jdOnlySave && $this->isThirdEvaluatorSlot($evaluatorSlot)) {
+        if (!$jdOnlySave && !$isManualEvaluation && $this->isThirdEvaluatorSlot($evaluatorSlot)) {
             if (blank($validated['password'] ?? null)) {
                 return response()->json(['message' => 'Please enter the employee password.'], 422);
             }
@@ -1069,6 +1402,11 @@ ORDER BY tEmployee.Wname", $params);
         }
 
         $this->persistEvaluationFormState($validated, $head, !$jdOnlySave);
+
+        if (!$jdOnlySave && $isManualEvaluation) {
+            $this->completeManualEvaluation($request, $head);
+        }
+
         $head->refresh();
 
         return response()->json([
@@ -1102,6 +1440,72 @@ ORDER BY tEmployee.Wname", $params);
         return response()->json(['message' => 'Changes saved.']);
     }
 
+
+    private function isManualEvaluationRequest(Request $request): bool
+    {
+        return $request->boolean('manual_evaluation')
+            || $request->boolean('manualEvaluation')
+            || $request->boolean('bypass_forwardto')
+            || $request->input('audit_trail.module') === 'Manual Evaluation'
+            || $request->input('manual_evaluation_audit.module') === 'Manual Evaluation';
+    }
+
+    private function completeManualEvaluation(Request $request, EvaluatorHead $head): void
+    {
+        DB::connection('sqlsrv')->transaction(function () use ($request, $head) {
+            $completedAt = $this->manualEvaluationCompletedAt($request);
+            $userId = $request->input('UserID')
+                ?? $request->input('manual_evaluation_by')
+                ?? $request->input('audit_trail.UserID')
+                ?? $request->input('manual_evaluation_audit.UserID');
+            $userName = $this->employeeDisplayName($userId) ?: ('Employee #' . $userId);
+            $auditRemark = 'Completed via Manual Evaluation by '
+                . $userName
+                . ' on '
+                . $completedAt->format('F j, Y \a\t g:i A')
+                . '.';
+
+            $head->update([
+                'Final' => 1,
+                'Forwardto' => 0,
+                'ApprLevel' => 1,
+                'lastupdate' => now(),
+            ]);
+
+            $this->recordHistory(
+                $userId,
+                $head->EmpID,
+                $auditRemark . ' Evaluation ID ' . $head->HeadID
+            );
+        });
+    }
+
+    private function manualEvaluationCompletedAt(Request $request): Carbon
+    {
+        $value = $request->input('manual_evaluation_at')
+            ?? $request->input('audit_trail.performed_at')
+            ?? $request->input('manual_evaluation_audit.performed_at');
+
+        try {
+            return filled($value) ? Carbon::parse($value) : now();
+        } catch (\Throwable $error) {
+            return now();
+        }
+    }
+
+    private function employeeDisplayName($employeeId): string
+    {
+        if (blank($employeeId)) {
+            return '';
+        }
+
+        $employee = EmployeeInformation::query()
+            ->select(DB::raw('RTRIM(Wname) as Wname'))
+            ->where('EmpID', $employeeId)
+            ->first();
+
+        return $this->clean($employee?->Wname ?? '');
+    }
     private function validateEvaluationFormState(Request $request, bool $requireComplete): array
     {
         $required = $requireComplete ? 'required' : 'nullable';
@@ -1788,6 +2192,177 @@ ORDER BY tEmployee.Wname", $params);
         return $slot === 2;
     }
 
+
+
+
+    private function resolveReassignedForwardTo(array $oldEvaluators, array $newEvaluators, int $requestedForwardTo): int
+    {
+        $oldForwardTo = (int) ($oldEvaluators['forwardto'] ?? 0);
+        $newEvaluatorIds = [
+            (int) ($newEvaluators['first'] ?? 0),
+            (int) ($newEvaluators['second'] ?? 0),
+            (int) ($newEvaluators['third'] ?? 0),
+        ];
+
+        foreach (['first', 'second', 'third'] as $slot) {
+            if ($oldForwardTo > 0 && $oldForwardTo === (int) ($oldEvaluators[$slot] ?? 0)) {
+                $slotForwardTo = (int) ($newEvaluators[$slot] ?? 0);
+
+                return $slotForwardTo > 0
+                    ? $slotForwardTo
+                    : $this->firstAssignedEvaluatorId(...$newEvaluatorIds);
+            }
+        }
+
+        if ($requestedForwardTo > 0 && in_array($requestedForwardTo, $newEvaluatorIds, true)) {
+            return $requestedForwardTo;
+        }
+
+        if ($oldForwardTo > 0 && in_array($oldForwardTo, $newEvaluatorIds, true)) {
+            return $oldForwardTo;
+        }
+
+        return $this->firstAssignedEvaluatorId(...$newEvaluatorIds);
+    }
+
+    private function lockedEvaluatorSlotMessage(EvaluatorHead $head, array $newEvaluators): ?string
+    {
+        $firstEvaluated = $this->hasEvaluationDate($head->Firstevaluatedate ?? null);
+        $secondEvaluated = $this->hasEvaluationDate($head->Secondevaluatedate ?? null);
+        $thirdEvaluated = $this->hasEvaluationDate($head->Thirdevaluatedate ?? null);
+        $slots = [
+            'first' => [
+                'label' => 'First evaluator',
+                'locked' => $firstEvaluated || $secondEvaluated || $thirdEvaluated,
+                'old' => (int) ($head->Firstevaluate ?? 0),
+                'new' => (int) ($newEvaluators['first'] ?? 0),
+            ],
+            'second' => [
+                'label' => 'Second evaluator',
+                'locked' => $secondEvaluated || $thirdEvaluated,
+                'old' => (int) ($head->Secondevaluate ?? 0),
+                'new' => (int) ($newEvaluators['second'] ?? 0),
+            ],
+            'third' => [
+                'label' => 'Final evaluator',
+                'locked' => $thirdEvaluated,
+                'old' => (int) ($head->Thirdevaluate ?? 0),
+                'new' => (int) ($newEvaluators['third'] ?? 0),
+            ],
+        ];
+
+        foreach ($slots as $slot) {
+            if ($slot['locked'] && $slot['old'] !== $slot['new']) {
+                return $slot['label'] . ' can no longer be changed because this or a later evaluation is already completed.';
+            }
+        }
+
+        return null;
+    }
+
+    private function hasEvaluationDate($value): bool
+    {
+        $dateValue = trim((string) ($value ?? ''));
+
+        return $dateValue !== '' && $dateValue !== '-';
+    }
+
+    private function firstAssignedEvaluatorId(int ...$evaluatorIds): int
+    {
+        foreach ($evaluatorIds as $evaluatorId) {
+            if ($evaluatorId > 0) {
+                return $evaluatorId;
+            }
+        }
+
+        return 0;
+    }
+
+    private function approvalLevelForForwardTo(int $forwardTo, int $firstEvaluator, int $secondEvaluator, int $thirdEvaluator): int
+    {
+        if ($forwardTo > 0 && $forwardTo === $firstEvaluator) {
+            return 3;
+        }
+
+        if ($forwardTo > 0 && $forwardTo === $secondEvaluator) {
+            return 2;
+        }
+
+        if ($forwardTo > 0 && $forwardTo === $thirdEvaluator) {
+            return 1;
+        }
+
+        return 1;
+    }
+
+    private function formatEvaluatorAssignmentHistory(array $assignment): string
+    {
+        $employeeIds = collect($assignment)
+            ->filter(fn($employeeId, $slot) => $slot !== 'forwardto' && (int) $employeeId > 0)
+            ->map(fn($employeeId) => (int) $employeeId)
+            ->unique()
+            ->values()
+            ->all();
+
+        $employees = $employeeIds === []
+            ? collect()
+            : EmployeeInformation::query()
+                ->select('EmpID', DB::raw('RTRIM(Wname) as Wname'))
+                ->whereIn('EmpID', $employeeIds)
+                ->get()
+                ->keyBy(fn($employee) => (int) $employee->EmpID);
+
+        $formatSlot = function (string $label, int $employeeId) use ($employees): string {
+            if ($employeeId <= 0) {
+                return $label . ': Not Assigned';
+            }
+
+            $name = $this->clean($employees->get($employeeId)?->Wname ?? '');
+
+            return $label . ': ' . ($name ?: ('Employee #' . $employeeId));
+        };
+
+        return implode(', ', [
+            $formatSlot('First', (int) ($assignment['first'] ?? 0)),
+            $formatSlot('Second', (int) ($assignment['second'] ?? 0)),
+            $formatSlot('Final', (int) ($assignment['third'] ?? 0)),
+            'Forwardto: ' . (int) ($assignment['forwardto'] ?? 0),
+        ]);
+    }
+
+
+    private function deleteEvaluationRows(int $headId): void
+    {
+        DB::connection('sqlsrv')
+            ->table('tEvaluatorremarks')
+            ->where('headuid', $headId)
+            ->delete();
+
+        EvaluatorBody::where('headuid', '=', $headId)->delete();
+    }
+
+    private function formatDeleteRequestPeriod($startPeriod, $endPeriod): string
+    {
+        $start = $this->formatDeleteRequestDate($startPeriod, 'F Y');
+        $end = $this->formatDeleteRequestDate($endPeriod, 'F Y');
+
+        return trim(implode(' - ', array_filter([$start, $end]))) ?: '-';
+    }
+
+    private function formatDeleteRequestDate($value, string $format = 'Y-m-d'): string
+    {
+        $dateValue = trim((string) ($value ?? ''));
+
+        if ($dateValue === '') {
+            return '';
+        }
+
+        try {
+            return Carbon::parse($dateValue)->format($format);
+        } catch (\Throwable $error) {
+            return $dateValue;
+        }
+    }
     private function recordHistory($userId, $employeeId, string $actionType): void
     {
         app(TransactionHistoryService::class)->record((object) [
@@ -2665,3 +3240,13 @@ ORDER BY tEmployee.Wname", $params);
         ];
     }
 }
+
+
+
+
+
+
+
+
+
+
