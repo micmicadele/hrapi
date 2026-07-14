@@ -43,8 +43,23 @@ class EvalMonitoringCtrl extends Controller
                 'eh.PostDate',
 
                 DB::raw('COALESCE(eh.Forwardto, 0) as Forwardto'),
+                DB::raw('CAST(COALESCE(eh.is_deleted, 0) AS int) as is_deleted'),
                 DB::raw('RTRIM(eh.Type) as Type'),
                 DB::raw('RTRIM(eh.Final) as status'),
+                DB::raw("
+                    CASE
+                        WHEN COALESCE(eh.Forwardto, 0) = 0 THEN ''
+                        WHEN NULLIF(RTRIM(ISNULL(forwardEvaluator.Wname, '')), '') IS NULL THEN 'N/A'
+                        ELSE RTRIM(forwardEvaluator.Wname)
+                    END as Evaluator
+                "),
+                DB::raw("
+                    CASE
+                        WHEN COALESCE(eh.Forwardto, 0) = 0 THEN ''
+                        WHEN NULLIF(RTRIM(ISNULL(forwardEvaluator.Wname, '')), '') IS NULL THEN 'N/A'
+                        ELSE RTRIM(forwardEvaluator.Wname)
+                    END as forwarded_to
+                "),
 
                 'te.Division',
                 DB::raw('RTRIM(te.Positn) as Positn'),
@@ -78,6 +93,7 @@ class EvalMonitoringCtrl extends Controller
             ])
 
             ->leftJoin('tEmployee as te', 'te.EmpID', '=', 'eh.EmpID')
+            ->leftJoin('tEmployee as forwardEvaluator', 'forwardEvaluator.EmpID', '=', 'eh.Forwardto')
             ->leftJoin(
                 'lbPositn as lp',
                 DB::raw('RTRIM(lp.Positn)'),
@@ -87,6 +103,7 @@ class EvalMonitoringCtrl extends Controller
 
             ->where('eh.StartPeriod', '>=', $year . '-01')
             ->where('eh.StartPeriod', '<=', $year . '-12')
+            ->whereRaw('COALESCE(eh.is_deleted, 0) = ?', [0])
 
             ->orderBy('eh.StartPeriod', 'desc')
             ->orderBy('te.Division', 'asc')
@@ -94,11 +111,6 @@ class EvalMonitoringCtrl extends Controller
             ->orderBy('Wname', 'asc')
 
             ->get();
-
-        $data->each(function ($item) {
-            $EmpDetails = app(EmployeeLookupService::class)->getEmployeeDetails($item->Forwardto);
-            $item->forwarded_to = $item->Forwardto == 0 ? '' : trim($EmpDetails?->Wname);
-        });
 
         return response()->json($data);
     }
@@ -133,6 +145,7 @@ class EvalMonitoringCtrl extends Controller
 
                 DB::raw('COALESCE(eh.Forwardto, 0) as Forwardto'),
                 DB::raw('COALESCE(eh.Forwardto, 0) as forwardto'),
+                DB::raw('CAST(COALESCE(eh.is_deleted, 0) AS int) as is_deleted'),
                 DB::raw('RTRIM(eh.Type) as Type'),
                 DB::raw('RTRIM(eh.Final) as status'),
                 DB::raw('ISNULL(eh.Posted, 0) as posted'),
@@ -178,6 +191,7 @@ class EvalMonitoringCtrl extends Controller
             )
             ->whereRaw('ISNULL(eh.Forwardto, 0) = ?', [$employeeId])
             ->whereRaw('ISNULL(eh.Posted, 0) = 1')
+            ->whereRaw('COALESCE(eh.is_deleted, 0) = ?', [0])
             ->whereRaw("(eh.PostDate IS NOT NULL AND LTRIM(RTRIM(CAST(eh.PostDate AS varchar(30)))) <> '')")
             ->orderByDesc('eh.PostDate')
             ->orderByDesc('eh.HeadID')
@@ -207,6 +221,7 @@ class EvalMonitoringCtrl extends Controller
         $query = EvaluatorHead::query()
             ->whereRaw('ISNULL(Final, 0) = 0')
             ->whereRaw('ISNULL(Posted, 0) = 0')
+            ->whereRaw('COALESCE(is_deleted, 0) = ?', [0])
             ->whereRaw('CAST(PostDate AS date) <= ?', [$today]);
 
         if (!empty($validated['year'])) {
@@ -247,6 +262,7 @@ class EvalMonitoringCtrl extends Controller
         $updated = EvaluatorHead::query()
             ->where('HeadID', $validated['HeadID'])
             ->whereRaw('ISNULL(Posted, 0) = 0')
+            ->whereRaw('COALESCE(is_deleted, 0) = ?', [0])
             ->whereRaw("(postdate IS NULL OR LTRIM(RTRIM(CAST(postdate AS varchar(30)))) = '')")
             ->update([
                 'postdate' => $validated['postdate'],
@@ -351,7 +367,7 @@ class EvalMonitoringCtrl extends Controller
         try {
             EvaluatorHead::query()
                 ->where('HeadID', $head->HeadID)
-                ->whereRaw('ISNULL(Final, 0) = 0')
+                ->whereRaw("COALESCE(NULLIF(Final, ''), 0) = 0")
                 ->update([
                     'Firstevaluate' => $firstEvaluator,
                     'Secondevaluate' => $secondEvaluator,
@@ -523,6 +539,7 @@ INNER JOIN tEmployee
 WHERE
     tEvaluatorhead.StartPeriod=? AND tEvaluatorhead.Endperiod = ?
     AND tEmployee.eRem = 'active'
+    AND COALESCE(tEvaluatorhead.is_deleted, 0) = 0
     AND tEvaluatorhead.Final = 1{$branchCondition}{$typeCondition}
 
 ORDER BY tEmployee.Division,  tEmployee.Department, tEvaluatorhead.Type,  tEmployee.Lname";
@@ -605,6 +622,7 @@ WHERE
     tEvaluatorhead.StartPeriod = ?
     AND tEvaluatorhead.EndPeriod = ?
     AND tEmployee.eRem = 'active'
+    AND COALESCE(tEvaluatorhead.is_deleted, 0) = 0
     AND tEvaluatorhead.Final = 1{$branchCondition}{$typeCondition}
 ORDER BY tEmployee.Wname", $params);
 
@@ -780,6 +798,7 @@ ORDER BY tEmployee.Wname", $params);
         $hasExistingEvaluationForPosition = EvaluatorHead::query()
             ->where('EmpID', '=', $empid)
             ->whereRaw('LTRIM(RTRIM(Position)) = ?', [$employee->Positn])
+            ->whereRaw('COALESCE(is_deleted, 0) = ?', [0])
             ->exists();
 
         if ($hasExistingEvaluationForPosition) {
@@ -940,7 +959,8 @@ ORDER BY tEmployee.Wname", $params);
             ->whereExists(function ($query) use ($hasSourceFilters, $evaluationType, $startPeriod, $endPeriod) {
                 $query->select(DB::raw(1))
                     ->from('tEvaluatorhead as eh')
-                    ->whereColumn('eh.EmpID', 'e.EmpID');
+                    ->whereColumn('eh.EmpID', 'e.EmpID')
+                    ->whereRaw('COALESCE(eh.is_deleted, 0) = ?', [0]);
 
                 if ($hasSourceFilters) {
                     $query
@@ -980,6 +1000,7 @@ ORDER BY tEmployee.Wname", $params);
                 )
                 ->whereRaw('RTRIM(eh.StartPeriod) = ?', [$startPeriod])
                 ->whereRaw('RTRIM(eh.EndPeriod) = ?', [$endPeriod])
+                ->whereRaw('COALESCE(eh.is_deleted, 0) = ?', [0])
                 ->count()
                 : null,
             'employees_with_evaluator_head_count' => EmployeeInformation::query()
@@ -990,7 +1011,8 @@ ORDER BY tEmployee.Wname", $params);
                 ->whereExists(function ($query) {
                     $query->select(DB::raw(1))
                         ->from('tEvaluatorhead as eh')
-                        ->whereColumn('eh.EmpID', 'e.EmpID');
+                        ->whereColumn('eh.EmpID', 'e.EmpID')
+                        ->whereRaw('COALESCE(eh.is_deleted, 0) = ?', [0]);
                 })
                 ->count(),
             'employees_with_selected_source_evaluation_count' => $hasSourceFilters
@@ -1003,6 +1025,7 @@ ORDER BY tEmployee.Wname", $params);
                     $query->select(DB::raw(1))
                         ->from('tEvaluatorhead as eh')
                         ->whereColumn('eh.EmpID', 'e.EmpID')
+                        ->whereRaw('COALESCE(eh.is_deleted, 0) = ?', [0])
                         ->whereRaw(
                             "LOWER(REPLACE(LTRIM(RTRIM(eh.Type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))",
                             [$evaluationType]
@@ -1053,6 +1076,10 @@ ORDER BY tEmployee.Wname", $params);
             return response()->json(['message' => "No record found."], 404);
         }
 
+        if ((int) ($data->is_deleted ?? 0) === 1) {
+            return response()->json(['message' => "No record found."], 404);
+        }
+
         if ((int) ($data->Final ?? 0) === 1) {
             return response()->json([
                 'message' => 'This evaluation has already been finalized. To delete it, you must submit a deletion request for approval.',
@@ -1065,24 +1092,22 @@ ORDER BY tEmployee.Wname", $params);
         try {
             $headId = $data->HeadID;
             $historyData = $this->getEvaluationHeadForHistory($headId);
+            $isPosted = (int) ($data->Posted ?? 0) === 1;
 
-            $remarks = DB::connection('sqlsrv')
-                ->table('tEvaluatorremarks')
-                ->where('headuid', $headId);
-
-            if ($remarks->exists()) {
-                $remarks->delete();
+            if ($isPosted) {
+                $data->update(['is_deleted' => 1]);
+            } else {
+                $this->deleteEvaluationRows($headId);
+                $data->delete();
             }
 
-            EvaluatorBody::where('headuid', '=', $headId)->delete();
-
-            $data->delete();
-
             if ($historyData) {
+                $action = $isPosted ? 'Soft Delete Evaluation of Employee # ' : 'Delete Evaluation of Employee # ';
+
                 $this->recordHistory(
                     $request->UserID,
                     $historyData->EmpID,
-                    'Delete Evaluation of Employee # ' . $historyData->EmpID
+                    $action . $historyData->EmpID
                         . ' with ID ' . $historyData->HeadID
                         . ', period cover [' . $this->formatHistoryPeriod($historyData) . ']'
                         . ' and evaluation type [' . $this->clean($historyData->Type) . ']'
@@ -1115,6 +1140,10 @@ ORDER BY tEmployee.Wname", $params);
             ->first();
 
         if (!$head) {
+            return response()->json(['message' => 'No record found.'], 404);
+        }
+
+        if ((int) ($head->is_deleted ?? 0) === 1) {
             return response()->json(['message' => 'No record found.'], 404);
         }
 
@@ -1253,8 +1282,7 @@ ORDER BY tEmployee.Wname", $params);
                     $status = 1;
 
                     if ($head) {
-                        $this->deleteEvaluationRows($head->HeadID);
-                        $head->delete();
+                        $head->update(['is_deleted' => 1]);
                     }
                 } elseif ($action === 'Disapproved') {
                     $status = 3;
@@ -1320,6 +1348,7 @@ ORDER BY tEmployee.Wname", $params);
             $head = EvaluatorHead::query()
                 ->select('HeadID', 'Forwardto', 'Posted', 'postdate')
                 ->where('HeadID', $head_id)
+                ->whereRaw('COALESCE(is_deleted, 0) = ?', [0])
                 ->first();
 
             if (!$head) {
@@ -1358,7 +1387,10 @@ ORDER BY tEmployee.Wname", $params);
         $validated = $this->validateEvaluationFormState($request, !$jdOnlySave);
         $isManualEvaluation = $this->isManualEvaluationRequest($request);
 
-        $head = EvaluatorHead::query()->where('HeadID', $head_id)->first();
+        $head = EvaluatorHead::query()
+            ->where('HeadID', $head_id)
+            ->whereRaw('COALESCE(is_deleted, 0) = ?', [0])
+            ->first();
 
         if (!$head) {
             return response()->json(['message' => 'Evaluation record not found.'], 404);
@@ -1421,7 +1453,10 @@ ORDER BY tEmployee.Wname", $params);
     {
         $validated = $this->validateEvaluationFormState($request, false);
 
-        $head = EvaluatorHead::query()->where('HeadID', $head_id)->first();
+        $head = EvaluatorHead::query()
+            ->where('HeadID', $head_id)
+            ->whereRaw('COALESCE(is_deleted, 0) = ?', [0])
+            ->first();
 
         if (!$head) {
             return response()->json(['message' => 'Evaluation record not found.'], 404);
@@ -2444,6 +2479,7 @@ ORDER BY tEmployee.Wname", $params);
             ->leftJoin('tEmployee as te', 'te.EmpID', '=', 'eh.EmpID')
             ->leftJoin('lbBranch as lb', 'lb.BrLoc', '=', 'te.Division')
             ->where('eh.HeadID', '=', $headId)
+            ->whereRaw('COALESCE(eh.is_deleted, 0) = ?', [0])
             ->first();
 
         if (!$head) {
@@ -3164,6 +3200,7 @@ ORDER BY tEmployee.Wname", $params);
         $latestEvaluation = EvaluatorHead::query()
             ->select('HeadID')
             ->whereRaw('LTRIM(RTRIM(Position)) = ?', [$position])
+            ->whereRaw('COALESCE(is_deleted, 0) = ?', [0])
             ->orderByDesc('HeadID')
             ->first();
 
