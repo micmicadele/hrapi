@@ -774,11 +774,15 @@ Route::group(
         Route::post('/form/{head_id}/autosave', [EvalMonitoringCtrl::class, 'autosaveEvaluationForm']);
         Route::post('/form/{head_id}', [EvalMonitoringCtrl::class, 'saveEvaluationForm']);
         Route::post('/delete-evaluation', [EvalMonitoringCtrl::class, 'deleteEvaluation']);
+        Route::post('/delete-request', [EvalMonitoringCtrl::class, 'requestDeleteEvaluation']);
+        Route::get('/delete-request/for-approval/{empid}', [EvalMonitoringCtrl::class, 'getDeleteRequestsForApproval']);
+        Route::post('/delete-request/approve', [EvalMonitoringCtrl::class, 'approveDeleteEvaluationRequests']);
         Route::post('/extract-excel', [EvalMonitoringCtrl::class, 'extractExcel']);
         Route::post('/extract-pdf', [EvalMonitoringCtrl::class, 'extractPdf']);
         Route::get('/print-evaluation-form/{head_id}', [EvalMonitoringCtrl::class, 'printEvaluationForm']);
         Route::get('/post-due-evaluations', [EvalMonitoringCtrl::class, 'postDueEvaluations']);
         Route::post('/post-evaluation', [EvalMonitoringCtrl::class, 'postEvaluation']);
+        Route::post('/reassign-evaluators', [EvalMonitoringCtrl::class, 'reassignEvaluators']);
         Route::get('/print-job-description/{position_id}', [PositionCtrl::class, 'printJobDescription']);
         Route::get('/pending-assessments/{empid}', [EvalMonitoringCtrl::class, 'pendingAssessments']);
         Route::get('/{year}', [EvalMonitoringCtrl::class, 'index']);
@@ -1112,3 +1116,5 @@ Route::group(
         Route::post('/extract-job-class', [UtilityCtrl::class, 'uploadExcelTest']);
     }
 );
+
+
