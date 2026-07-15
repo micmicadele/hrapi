@@ -156,9 +156,9 @@ Route::group(
 Route::group(
     ['prefix' => 'employee/records'],
     function () {
-        Route::get('/{EmpID}/{UserID}', [EmploymentRecordsCtrl::class, 'index']);
-        Route::get('/show/{EmpID}', [EmploymentRecordsCtrl::class, 'show']);
+        Route::get('/get-dashboard/{EmpID}/{UserID}', [EmploymentRecordsCtrl::class, 'index']);
         Route::get('/print/{EmpID}', [EmploymentRecordsCtrl::class, 'print']);
+        Route::get('/show/{EmpID}', [EmploymentRecordsCtrl::class, 'show']);
         Route::post('/print', [EmploymentRecordsCtrl::class, 'printPost']);
         Route::post('/save', [EmploymentRecordsCtrl::class, 'store']);
         Route::post('/upload-excel-file', [EmploymentRecordsCtrl::class, 'uploadRecords']);
@@ -1116,5 +1116,3 @@ Route::group(
         Route::post('/extract-job-class', [UtilityCtrl::class, 'uploadExcelTest']);
     }
 );
-
-
