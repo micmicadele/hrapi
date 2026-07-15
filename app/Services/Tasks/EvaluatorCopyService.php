@@ -61,6 +61,7 @@ class EvaluatorCopyService
                 ->table('tEvaluatorhead')
                 ->where('EmpID', $data['empid'])
                 ->whereRaw('LTRIM(RTRIM(Position)) = ?', [$position])
+                ->whereRaw('COALESCE(is_deleted, 0) = ?', [0])
                 ->exists();
 
             if ($hasExistingEvaluationForPosition) {
@@ -90,6 +91,7 @@ class EvaluatorCopyService
                     'Posted' => $this->initialPostedStatus($data),
                     'postdate' => $data['post'],
                     'Forwardto' => $forwardTo,
+                    'is_deleted' => 0,
                     'monthyear' => $data['to'],
                     'brcode' => $employee->branchacct ?? null,
                     'lastupdate' => now(),
@@ -115,6 +117,7 @@ class EvaluatorCopyService
                     "LOWER(REPLACE(LTRIM(RTRIM(type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))",
                     [$data['prevtype']]
                 )
+                ->whereRaw('COALESCE(is_deleted, 0) = ?', [0])
                 ->first();
 
             if (!$previous) {
@@ -154,6 +157,7 @@ class EvaluatorCopyService
                     'Posted' => $this->initialPostedStatus($data),
                     'postdate' => $data['post'],
                     'Forwardto' => $forwardTo,
+                    'is_deleted' => 0,
                     'monthyear' => $data['to'],
                     'brcode' => $employee->Division ?? null,
                     'lastupdate' => now(),
@@ -456,6 +460,7 @@ class EvaluatorCopyService
             ->select('HeadID')
             ->whereRaw('LTRIM(RTRIM(Position)) = ?', [$position])
             ->where('HeadID', '<>', $excludeHeadId)
+            ->whereRaw('COALESCE(is_deleted, 0) = ?', [0])
             ->orderByDesc('HeadID')
             ->first();
 
