@@ -156,7 +156,7 @@ Route::group(
 Route::group(
     ['prefix' => 'employee/records'],
     function () {
-        Route::get('/{EmpID}', [EmploymentRecordsCtrl::class, 'index']);
+        Route::get('/{EmpID}/{UserID}', [EmploymentRecordsCtrl::class, 'index']);
         Route::get('/show/{EmpID}', [EmploymentRecordsCtrl::class, 'show']);
         Route::get('/print/{EmpID}', [EmploymentRecordsCtrl::class, 'print']);
         Route::post('/print', [EmploymentRecordsCtrl::class, 'printPost']);

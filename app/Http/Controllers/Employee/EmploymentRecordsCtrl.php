@@ -41,27 +41,37 @@ class EmploymentRecordsCtrl extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index($EmpID)
+    public function index($EmpID, $UserID)
     {
+
+        $user = EmployeeInformation::select('LevelID')
+            ->where('EmpID', '=', $UserID)
+            ->first();
+
         $data = EmploymentRecords::selectRaw(
             "
                 tEmployment.uid,
                 tEmployment.EmpId,
+                tEmployee.LevelID,
                 CAST(tEmployment.dFrom as date) as dFrom,
                 RTRIM(tEmployment.CoName) as CoName,
-                RTRIM(tEmployment.division) as division,
+                COALESCE(RTRIM(tEmployment.division), 'Not Indicated') as division,
                 RTRIM(tEmployment.Department) as Department,
                 RTRIM(tEmployment.Positn) as Positn,
                 RTRIM(tEmployment.Remarks) as Remarks,
-                CASE
-                WHEN tEmployee.LevelID >= 3 THEN tEmployment.Salary
-                ELSE 0 END as Salary_to_Show"
+                tEmployment.Salary as Salary_to_Show"
         )
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tEmployment.EmpId')
             ->where('tEmployment.EmpId', '=', $EmpID)
             ->where('tEmployment.edited', '=', '0')
             ->orderBy('tEmployment.uid', 'desc')
             ->get();
+
+        foreach ($data as $val) {
+            if ((int) $user?->LevelID > (int) $val->LevelID) {
+                $val->Salary_to_Show = 0;
+            }
+        }
 
         return response()->json($data);
     }
