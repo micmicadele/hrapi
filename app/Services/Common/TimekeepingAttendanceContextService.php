@@ -62,6 +62,17 @@ class TimekeepingAttendanceContextService
             $noOfLogs += (is_null($value)) ? 0 : 1;
         }
 
+        $isStandardDayShift = $noOfLogs === 4 && (int) $schedule->NextDayLogOut === 0;
+
+        if (
+            $date->format('N') === '5'
+            && $isStandardDayShift
+            && in_array((int) $dtrInfo->timeid, [1], true)
+        ) {
+            $requiredLogs['LOG2']->setTime('12', '30');
+            $requiredLogs['LOG3']->setTime('13', '30');
+        }
+
         $dismissal = $this->getDismissal($date->format('Y-m-d'), $employeeInfo->Division);
 
         if ($dismissal && $schedule->NextDayLogOut == 0) {
