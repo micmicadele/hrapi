@@ -64,9 +64,13 @@ class TimekeepingAttendanceContextService
 
         $isStandardDayShift = $noOfLogs === 4 && (int) $schedule->NextDayLogOut === 0;
 
+        $isHalfDayLeave = app(TimekeepingRecordLookupService::class)
+            ->hasApprovedHalfDayLeave($employeeInfo->EmpID, $date->format('Y-m-d'));
+
         if (
             $date->format('N') === '5'
             && $isStandardDayShift
+            && $isHalfDayLeave
             && in_array((int) $dtrInfo->timeid, [1], true)
         ) {
             $requiredLogs['LOG2']->setTime('12', '30');
