@@ -10,6 +10,7 @@ use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EvaluatorBody;
 use App\Models\Employee\EvaluatorHead;
 use App\Models\Libraries\JobDescription;
+use App\Models\Libraries\JobDescriptionHead;
 use App\Models\Libraries\Position;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
@@ -58,7 +59,7 @@ class PositionCtrl extends Controller
         }
 
         try {
-            DB::beginTransaction('sqlsrv');
+            DB::connection('sqlsrv')->beginTransaction();
             $position = Position::create($request->all());
 
             if ($position && ($request?->job_classification != '' || $request?->job_classification != null)) {
@@ -97,11 +98,11 @@ class PositionCtrl extends Controller
                 }
             }
 
-            DB::commit('sqlsrv');
+            DB::connection('sqlsrv')->commit();
             return response()->json(['message' => 'You have successfully added a new position!']);
         } catch (QueryException $e) {
             // Something went wrong with the query
-            DB::rollback('sqlsrv');
+            DB::connection('sqlsrv')->rollback();
             return response()->json([
                 'success' => false,
                 'message' => 'Error: ' . $e->getMessage(),
@@ -149,7 +150,8 @@ class PositionCtrl extends Controller
         }
 
         try {
-            DB::beginTransaction('sqlsrv');
+            DB::connection('sqlsrv')->beginTransaction();
+
             $position = Position::find($id);
 
             $position->update($request->all());
@@ -190,12 +192,14 @@ class PositionCtrl extends Controller
                 }
             }
 
-            DB::commit('sqlsrv');
+            DB::connection('sqlsrv')->commit();
+
             return response()
                 ->json(['message' => "You have successfully updated the position!"]);
         } catch (QueryException $e) {
             // Something went wrong with the query
-            DB::rollback('sqlsrv');
+            DB::connection('sqlsrv')->rollBack();
+
             return response()->json([
                 'success' => false,
                 'message' => 'Error: ' . $e->getMessage()
@@ -250,7 +254,6 @@ class PositionCtrl extends Controller
 
     public function loadJD(Request $request)
     {
-
         $validator = Validator::make($request->all(), [
             'file' => 'required|mimes:xlsx,xls,csv',
         ]);
@@ -321,21 +324,20 @@ class PositionCtrl extends Controller
         }
     }
 
-    public function loadAllExistingJD()
+    public function loadAllExistingJD($EmpID)
     {
         set_time_limit(0);
 
         JobDescription::truncate();
 
         try {
-
             $positions = Position::select(DB::raw("RTRIM(Positn) as Position, PosID"))
                 ->orderBy('Position', 'asc')
                 ->get();
 
             foreach ($positions as $position) {
                 //check if jd is already there
-                $check_jd = JobDescription::select('head')
+                $check_jd = JobDescriptionHead::select('position_id')
                     ->where('position_id', '=', $position->PosID)
                     ->first();
 
@@ -360,10 +362,17 @@ class PositionCtrl extends Controller
                     ->orderBy('uid', 'asc')
                     ->get();
 
+                $jdHead = JobDescriptionHead::create([
+                    'position_id' => $position->PosID,
+                    'brcode' => '',
+                    'job_class' => '',
+                    'added_by' => $EmpID,
+                ]);
+
                 $main_row = 1;
                 foreach ($jd_from_eval as $jd) {
                     $data_to_insert = (array) [
-                        'position_id' => $position->PosID,
+                        'head_id' => $jdHead->id,
                         'head' => '',
                         'type' => '1',
                         'order' => $main_row,
@@ -384,7 +393,7 @@ class PositionCtrl extends Controller
                     foreach ($jd_from_eval_sub as $jd_sub) {
 
                         $data_to_insert_sub = (array) [
-                            'position_id' => $position->PosID,
+                            'head_id' => $jdHead->id,
                             'head' => $jd_main->id,
                             'type' => '2',
                             'order' => $sub_row,
@@ -475,8 +484,7 @@ class PositionCtrl extends Controller
         string|int|null $positionId,
         array $employee = [],
         string $view = 'EmployeeEvaluation.partials.job_description_print'
-    )
-    {
+    ) {
         $profileData = app(PositionProfileService::class)->getProfileData($positionId);
 
         if (empty($profileData)) {
