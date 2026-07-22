@@ -249,14 +249,14 @@ class EvaluatorCopyService
                 headuid
             )
             SELECT
-                empid,
-                head,
-                code,
+                source.empid,
+                source.head,
+                source.code,
                 CASE
-                    WHEN NULLIF(LTRIM(RTRIM(CAST(sub AS varchar(50)))), '') IS NULL THEN '0'
-                    ELSE sub
+                    WHEN NULLIF(LTRIM(RTRIM(CAST(source.sub AS varchar(50)))), '') IS NULL THEN '0'
+                    ELSE source.sub
                 END,
-                attribute,
+                source.attribute,
                 '',
                 ?,
                 0,
@@ -264,18 +264,55 @@ class EvaluatorCopyService
                 ?,
                 ?,
                 CASE
-                    WHEN code IN (2, 3) AND ISNULL(ordinal, 0) = 0
-                        THEN ROW_NUMBER() OVER (PARTITION BY code ORDER BY uid)
-                    ELSE ordinal
+                    WHEN source.code IN (2, 3) AND ISNULL(source.ordinal, 0) = 0
+                        THEN ROW_NUMBER() OVER (PARTITION BY source.code ORDER BY source.uid)
+                    ELSE source.ordinal
                 END,
-                '',
+                CASE
+                    WHEN source.code IN (0, 1) THEN CONCAT('__recopy_source_uid:', source.uid, '__')
+                    ELSE ''
+                END,
                 0,
                 ?
-            FROM tEvaluatorbody
-            WHERE empid = ?
-              AND startperiod = ?
-              AND endperiod = ?
-              AND LOWER(REPLACE(LTRIM(RTRIM(type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))
+            FROM tEvaluatorbody as source
+            WHERE source.empid = ?
+              AND source.startperiod = ?
+              AND source.endperiod = ?
+              AND LOWER(REPLACE(LTRIM(RTRIM(source.type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))
+              AND NOT (
+                  source.code = 0
+                  AND ISNULL(source.na, 0) = 1
+              )
+              AND NOT (
+                  source.code = 1
+                  AND ISNULL(source.na, 0) = 1
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM tEvaluatorbody as child
+                      WHERE child.headuid = source.headuid
+                        AND child.head = source.uid
+                        AND child.code = 0
+                        AND ISNULL(child.na, 0) <> 1
+                  )
+              )
+              AND NOT (
+                  source.code = 1
+                  AND EXISTS (
+                      SELECT 1
+                      FROM tEvaluatorbody as child
+                      WHERE child.headuid = source.headuid
+                        AND child.head = source.uid
+                        AND child.code = 0
+                  )
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM tEvaluatorbody as child
+                      WHERE child.headuid = source.headuid
+                        AND child.head = source.uid
+                        AND child.code = 0
+                        AND ISNULL(child.na, 0) <> 1
+                  )
+              )
             ",
             [
                 $data['etype'],
@@ -292,33 +329,18 @@ class EvaluatorCopyService
 
     private function fixBodyHierarchy(int $headId, array $data): void
     {
-        $sourceParents = DB::connection('sqlsrv')
-            ->table('tEvaluatorbody')
-            ->select('uid', 'ordinal', 'attribute')
-            ->where('empid', $data['empid'])
-            ->where('startperiod', $data['prevfrom'])
-            ->where('endperiod', $data['prevto'])
-            ->whereRaw(
-                "LOWER(REPLACE(LTRIM(RTRIM(type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))",
-                [$data['prevtype']]
-            )
-            ->where('code', 1)
-            ->get();
-
         $copiedParents = DB::connection('sqlsrv')
             ->table('tEvaluatorbody')
-            ->select('uid', 'ordinal', 'attribute')
+            ->select('uid', 'evaluatorremarks')
             ->where('headuid', $headId)
             ->where('code', 1)
+            ->where('evaluatorremarks', 'like', '__recopy_source_uid:%')
             ->get();
 
-        foreach ($sourceParents as $sourceParent) {
-            $copiedParent = $copiedParents->first(function ($row) use ($sourceParent) {
-                return (int) ($row->ordinal ?? 0) === (int) ($sourceParent->ordinal ?? 0)
-                    && trim((string) ($row->attribute ?? '')) === trim((string) ($sourceParent->attribute ?? ''));
-            });
+        foreach ($copiedParents as $copiedParent) {
+            $sourceParentUid = $this->sourceUidFromRecopyMarker($copiedParent->evaluatorremarks ?? '');
 
-            if (!$copiedParent) {
+            if (!$sourceParentUid) {
                 continue;
             }
 
@@ -329,15 +351,34 @@ class EvaluatorCopyService
                 ->update([
                     'head' => 0,
                     'code' => 1,
+                    'evaluatorremarks' => '',
                 ]);
 
             DB::connection('sqlsrv')
                 ->table('tEvaluatorbody')
                 ->where('headuid', $headId)
-                ->where('head', $sourceParent->uid)
+                ->where('head', $sourceParentUid)
                 ->where('code', 0)
-                ->update(['head' => $copiedParent->uid]);
+                ->update([
+                    'head' => $copiedParent->uid,
+                    'evaluatorremarks' => '',
+                ]);
         }
+
+        DB::connection('sqlsrv')
+            ->table('tEvaluatorbody')
+            ->where('headuid', $headId)
+            ->where('evaluatorremarks', 'like', '__recopy_source_uid:%')
+            ->update(['evaluatorremarks' => '']);
+    }
+
+    private function sourceUidFromRecopyMarker(string $marker): ?int
+    {
+        if (preg_match('/__recopy_source_uid:(\d+)__/', $marker, $matches) !== 1) {
+            return null;
+        }
+
+        return (int) $matches[1];
     }
 
     private function insertJobDescriptionBodyRows(array $data, object $employee, int $headId): void
@@ -575,3 +616,4 @@ class EvaluatorCopyService
             ->insert($rows);
     }
 }
+
