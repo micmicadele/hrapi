@@ -68,8 +68,6 @@ class EvalMonitoringCtrl extends Controller
                 'te.EmpID as EmployeeEmpID',
                 'te.erem',
 
-                'lp.PosID',
-
                 DB::raw("
             CONCAT(
                 RTRIM(te.Lname),
@@ -159,8 +157,6 @@ class EvalMonitoringCtrl extends Controller
                 'te.EmpID as EmployeeEmpID',
                 'te.erem',
 
-                'lp.PosID',
-
                 DB::raw("
                     CONCAT(
                         RTRIM(te.Lname),
@@ -183,12 +179,7 @@ class EvalMonitoringCtrl extends Controller
                 "),
             ])
             ->leftJoin('tEmployee as te', 'te.EmpID', '=', 'eh.EmpID')
-            ->leftJoin(
-                'lbPositn as lp',
-                DB::raw('RTRIM(lp.Positn)'),
-                '=',
-                DB::raw('RTRIM(te.Positn)')
-            )
+
             ->whereRaw('ISNULL(eh.Forwardto, 0) = ?', [$employeeId])
             ->whereRaw('ISNULL(eh.Posted, 0) = 1')
             ->whereRaw('COALESCE(eh.is_deleted, 0) = ?', [0])
@@ -718,7 +709,6 @@ ORDER BY tEmployee.Wname", $params);
                 'eh.Posted',
                 'eh.postdate',
                 'eh.forwardto',
-                'lp.PosID',
                 'te.erem',
                 DB::raw("RTRIM(ISNULL(te.Wname, '')) as Wname"),
                 DB::raw("RTRIM(ISNULL(te.Positn, eh.Position)) as CurrentPosition"),
@@ -3277,6 +3267,8 @@ ORDER BY tEmployee.Wname", $params);
         ];
     }
 }
+
+
 
 
 
