@@ -1084,8 +1084,10 @@ Route::group(
         Route::get('/trainors', [TrainingDirectoryCtrl::class, 'index']);
         //notif
         Route::get('/notifications/{empid}', [NotificationsCtrl::class, 'index']);
+        Route::post('/notifications/finalized-evaluations', [NotificationsCtrl::class, 'syncFinalizedEvaluations']);
         //mark notif as read
         Route::get('/notifications/read/{empid}', [NotificationsCtrl::class, 'seenNotif']);
+        Route::post('/notifications/read-transaction', [NotificationsCtrl::class, 'seenTransaction']);
         //disciplinary action
         Route::get('/da-violations', [LibraryCtrl::class, 'getViolationTypes']);
         Route::get('/da-penalties', [LibraryCtrl::class, 'getDAPenalties']);
