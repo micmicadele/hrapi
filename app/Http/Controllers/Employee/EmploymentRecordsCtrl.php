@@ -170,19 +170,20 @@ class EmploymentRecordsCtrl extends Controller
         return response()->json(['message' => 'Record was not found, failed to remove record!'], 400);
     }
 
-    public function print($EmpID)
+    public function print($EmpID, $UserID)
     {
-        return $this->streamEmploymentRecordPdf($EmpID);
+        return $this->streamEmploymentRecordPdf($EmpID, $UserID);
     }
 
     public function printPost(Request $request)
     {
         return $this->streamEmploymentRecordPdf(
             $request->EmpID ?? $request->empid ?? $request->employee_id,
+            $request->UserID
         );
     }
 
-    private function streamEmploymentRecordPdf($employeeId)
+    private function streamEmploymentRecordPdf($employeeId, $UserID)
     {
         if (blank($employeeId)) {
             return response()->json(['message' => 'Employee ID is required.'], 400);
@@ -192,7 +193,7 @@ class EmploymentRecordsCtrl extends Controller
 
         ini_set('memory_limit', '2G');
 
-        $printData = app(EmployeeDocumentPrintService::class)->getEmploymentRecordPrintData($employeeId);
+        $printData = app(EmployeeDocumentPrintService::class)->getEmploymentRecordPrintData($employeeId, $UserID);
 
         if (isset($printData['message'])) {
             return response()->json(['message' => $printData['message']], $printData['status']);

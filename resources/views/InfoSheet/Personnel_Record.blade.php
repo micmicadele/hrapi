@@ -299,7 +299,7 @@
                         <td style="text-align:left;">{{ $record->Department ? trim($record->Department) : '' }}</td>
                         <td style="text-align:left;">{{ $record->Remarks ? trim($record->Remarks) : '' }}</td>
                         <td style="text-align:right;">
-                            {{ $record->Salary && $head->LevelID >= 3 ? number_format($record?->Salary, 2) : '0.00' }}
+                            {{ $record->Salary && (int) $user->LevelID > (int) $head->LevelID ? number_format($record?->Salary, 2) : '0.00' }}
                         </td>
                     </tr>
 

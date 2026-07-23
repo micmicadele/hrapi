@@ -157,7 +157,7 @@ Route::group(
     ['prefix' => 'employee/records'],
     function () {
         Route::get('/get-dashboard/{EmpID}/{UserID}', [EmploymentRecordsCtrl::class, 'index']);
-        Route::get('/print/{EmpID}', [EmploymentRecordsCtrl::class, 'print']);
+        Route::get('/print/{EmpID}/{UserID}', [EmploymentRecordsCtrl::class, 'print']);
         Route::get('/show/{EmpID}', [EmploymentRecordsCtrl::class, 'show']);
         Route::post('/print', [EmploymentRecordsCtrl::class, 'printPost']);
         Route::post('/save', [EmploymentRecordsCtrl::class, 'store']);
