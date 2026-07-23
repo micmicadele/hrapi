@@ -41,6 +41,7 @@ class EvalMonitoringCtrl extends Controller
                 'eh.Final',
                 'eh.Posted',
                 'eh.PostDate',
+                'eh.Thirdevaluatedate',
 
                 DB::raw('COALESCE(eh.Forwardto, 0) as Forwardto'),
                 DB::raw('CAST(COALESCE(eh.is_deleted, 0) AS int) as is_deleted'),
