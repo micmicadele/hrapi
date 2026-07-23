@@ -201,6 +201,7 @@ class EmploymentRecordsCtrl extends Controller
 
         $pdf = Pdf::loadView('InfoSheet.Personnel_Record', [
             'head' => $printData['head'],
+            'user' => $printData['user'],
             'records' => $printData['records'],
         ])->setPaper('legal', 'portrait');
 
