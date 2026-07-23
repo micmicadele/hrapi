@@ -598,6 +598,10 @@ Route::group(
         Route::get('/enrollment/employees', [CalamityFundCtrl::class, 'getEnrollmentEmployees']);
         Route::get('/enrollment/employee/{empid}', [CalamityFundCtrl::class, 'getEnrollmentEmployee']);
         Route::get('/enrollment/status/{empid}', [CalamityFundCtrl::class, 'getEnrollmentStatus']);
+        Route::get('/enrollment/verifier', [CalamityFundCtrl::class, 'getEnrollmentVerifier']);
+        Route::get('/enrollment/verifier/assignments', [CalamityFundCtrl::class, 'getEnrollmentVerifierAssignments']);
+        Route::patch('/enrollment/verifier', [CalamityFundCtrl::class, 'updateEnrollmentVerifier']);
+        Route::patch('/enrollment/verifier/assignments/{id}/status', [CalamityFundCtrl::class, 'updateEnrollmentVerifierAssignmentStatus']);
         Route::get('/enrollment/for-approval/{empid}', [CalamityFundCtrl::class, 'enrollmentForApproval']);
         Route::get('/enrollment/requestor/{empid}', [CalamityFundCtrl::class, 'getEnrollment']);
         Route::post('/enrollment/save', [CalamityFundCtrl::class, 'storeEnrollment']);
@@ -1116,3 +1120,4 @@ Route::group(
         Route::post('/extract-job-class', [UtilityCtrl::class, 'uploadExcelTest']);
     }
 );
+

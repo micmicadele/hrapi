@@ -68,8 +68,6 @@ class EvalMonitoringCtrl extends Controller
                 'te.EmpID as EmployeeEmpID',
                 'te.erem',
 
-                'lp.PosID',
-
                 DB::raw("
             CONCAT(
                 RTRIM(te.Lname),
@@ -159,8 +157,6 @@ class EvalMonitoringCtrl extends Controller
                 'te.EmpID as EmployeeEmpID',
                 'te.erem',
 
-                'lp.PosID',
-
                 DB::raw("
                     CONCAT(
                         RTRIM(te.Lname),
@@ -183,12 +179,7 @@ class EvalMonitoringCtrl extends Controller
                 "),
             ])
             ->leftJoin('tEmployee as te', 'te.EmpID', '=', 'eh.EmpID')
-            ->leftJoin(
-                'lbPositn as lp',
-                DB::raw('RTRIM(lp.Positn)'),
-                '=',
-                DB::raw('RTRIM(te.Positn)')
-            )
+
             ->whereRaw('ISNULL(eh.Forwardto, 0) = ?', [$employeeId])
             ->whereRaw('ISNULL(eh.Posted, 0) = 1')
             ->whereRaw('COALESCE(eh.is_deleted, 0) = ?', [0])
@@ -718,7 +709,6 @@ ORDER BY tEmployee.Wname", $params);
                 'eh.Posted',
                 'eh.postdate',
                 'eh.forwardto',
-                'lp.PosID',
                 'te.erem',
                 DB::raw("RTRIM(ISNULL(te.Wname, '')) as Wname"),
                 DB::raw("RTRIM(ISNULL(te.Positn, eh.Position)) as CurrentPosition"),
@@ -1446,6 +1436,7 @@ ORDER BY tEmployee.Wname", $params);
             'approval_level' => (int) ($head->ApprLevel ?? 0),
             'forward_to' => (int) ($head->Forwardto ?? 0),
             'final' => (int) ($head->Final ?? 0),
+            'professionalSkills' => $this->savedProfessionalSkillsPayload($head),
         ]);
     }
 
@@ -1472,9 +1463,25 @@ ORDER BY tEmployee.Wname", $params);
 
         $this->persistEvaluationFormState($validated, $head, false);
 
-        return response()->json(['message' => 'Changes saved.']);
+        $head->refresh();
+
+        return response()->json([
+            'message' => 'Changes saved.',
+            'professionalSkills' => $this->savedProfessionalSkillsPayload($head),
+        ]);
     }
 
+
+    private function savedProfessionalSkillsPayload(EvaluatorHead $head): array
+    {
+        $payload = $this->buildPrintPayload($head->HeadID);
+
+        if (isset($payload['status'])) {
+            return [];
+        }
+
+        return $payload['professionalSkills'] ?? [];
+    }
 
     private function isManualEvaluationRequest(Request $request): bool
     {
@@ -1561,6 +1568,7 @@ ORDER BY tEmployee.Wname", $params);
                 'professionalSkills.*.children.*.head' => ['nullable', 'integer'],
                 'professionalSkills.*.children.*.parent_uid' => ['nullable', 'integer'],
                 'professionalSkills.*.children.*.parent_client_key' => ['nullable', 'string'],
+                'professionalSkills.*.children.*.client_key' => ['nullable', 'string'],
                 'professionalSkills.*.children.*.attribute' => ['nullable', 'string'],
                 'professionalSkills.*.children.*.title' => ['nullable', 'string'],
                 'professionalSkills.*.children.*.ordinal' => ['nullable', 'integer'],
@@ -1755,8 +1763,6 @@ ORDER BY tEmployee.Wname", $params);
                 }
 
                 $bodyUpdate = [
-                    'head' => 0,
-                    'code' => 1,
                     'punctual' => $notApplicable ? 0 : (int) ($row['punctual'] ?? 0),
                     'accuracy' => $notApplicable ? 0 : (int) ($row['accuracy'] ?? 0),
                     'na' => $notApplicable ? 1 : 0,
@@ -1952,8 +1958,6 @@ ORDER BY tEmployee.Wname", $params);
             }
 
             $bodyUpdate = [
-                'head' => $resolvedParentUid,
-                'code' => 0,
                 'punctual' => $notApplicable ? 0 : (int) ($row['punctual'] ?? 0),
                 'accuracy' => $notApplicable ? 0 : (int) ($row['accuracy'] ?? 0),
                 'na' => $notApplicable ? 1 : 0,
@@ -3277,6 +3281,12 @@ ORDER BY tEmployee.Wname", $params);
         ];
     }
 }
+
+
+
+
+
+
 
 
 
