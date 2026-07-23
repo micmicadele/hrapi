@@ -291,7 +291,7 @@
                 </tr>
                 @foreach ($records['promotion'] as $record)
                     <tr>
-                        <td style="text-align:center;"> {{ $row_count }}
+                        <td style="text-align:center;">
                             {{ $record->dFrom ? date('m/d/Y', strtotime($record->dFrom)) : '' }}
                         </td>
                         <td style="text-align:left;">{{ $record->Positn ? trim($record->Positn) : '' }}</td>
