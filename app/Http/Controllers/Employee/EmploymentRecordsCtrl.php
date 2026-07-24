@@ -68,7 +68,10 @@ class EmploymentRecordsCtrl extends Controller
             ->get();
 
         foreach ($data as $val) {
-            if ((int) $user?->LevelID > (int) $val->LevelID) {
+
+            $levelIDtoUse = (int) $user?->LevelID == 4 ? 3 : (int) $user?->LevelID;
+
+            if ($levelIDtoUse > (int) $val->LevelID) {
                 $val->Salary_to_Show = 0;
             }
         }
