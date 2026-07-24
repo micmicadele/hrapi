@@ -924,11 +924,13 @@ Route::group(
 Route::group(
     ['prefix' => 'libraries/retroactive-dates'],
     function () {
+        Route::get('/for-approval/{EmpID}', [RetroactiveDateCtrl::class, 'fetchNotification']);
         Route::get('/dates-open', [RetroactiveDateCtrl::class, 'getAll']);
         Route::get('', [RetroactiveDateCtrl::class, 'index']);
         Route::get('/{id}', [RetroactiveDateCtrl::class, 'show']);
         Route::post('/save', [RetroactiveDateCtrl::class, 'store']);
         Route::post('/cancel', [RetroactiveDateCtrl::class, 'cancel']);
+        Route::post('/approval-of-requests', [RetroactiveDateCtrl::class, 'approveRetroactiveDates']);
     }
 );
 
@@ -1122,4 +1124,3 @@ Route::group(
         Route::post('/extract-job-class', [UtilityCtrl::class, 'uploadExcelTest']);
     }
 );
-
