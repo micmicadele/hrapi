@@ -290,7 +290,7 @@ class EvalMonitoringCtrl extends Controller
         $validated = $request->validate([
             'HeadID' => ['required', 'integer'],
             'first' => ['nullable', 'integer', 'min:0'],
-            'second' => ['required', 'integer', 'min:1'],
+            'second' => ['required', 'integer', 'min:0'],
             'third' => ['required', 'integer', 'min:1'],
             'forwardto' => ['nullable', 'integer', 'min:0'],
             'reason' => ['required', 'string', 'max:500'],
