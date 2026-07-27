@@ -460,10 +460,14 @@ class ProRateComputationCtrl extends Controller
     {
         $periods = [];
 
-        $current = DateTime::createFromFormat('Y-m-01', str_replace([":AM", ":PM"], '', $startDate));
-        $end = DateTime::createFromFormat('Y-m-01', str_replace([":AM", ":PM"], '', $endDate));
+        $current = DateTime::createFromFormat('Y-m-d', str_replace([":AM", ":PM"], '', $startDate));
 
-        return [$startDate, $endDate];
+        $current->modify('first day of this month');
+
+        $end = DateTime::createFromFormat('Y-m-d', str_replace([":AM", ":PM"], '', $endDate));
+
+        $end->modify('first day of this month');
+
         while ($current <= $end) {
             $periods[] = ['period' => (object) ['start' => $current->format('Y-m-01'), 'end' => $current->format('Y-m-t')], 'month' => $current->format('F'), 'year' => $current->format('Y')];
 
