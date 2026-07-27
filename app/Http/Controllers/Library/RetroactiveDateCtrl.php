@@ -51,9 +51,9 @@ class RetroactiveDateCtrl extends Controller
 
     public function getAll()
     {
-        RetroactiveDate::whereDate('until', '>', date('Y-m-d'))
-            ->whereIn('status', [0, 1])
-            ->update(['status' => 1]);
+        RetroactiveDate::whereDate('until', '<', now()) // already expired
+            ->whereIn('status', [0, 1])                  // pending/active
+            ->update(['status' => 1]);                   // expired
 
         $data = RetroactiveDate::whereDate('until', '>=', date('Y-m-d'))
             ->where('status', 0)
