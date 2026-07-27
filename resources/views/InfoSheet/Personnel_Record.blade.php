@@ -298,8 +298,12 @@
                         <td style="text-align:left;">{{ $record->division ? trim($record->division) : '' }}</td>
                         <td style="text-align:left;">{{ $record->Department ? trim($record->Department) : '' }}</td>
                         <td style="text-align:left;">{{ $record->Remarks ? trim($record->Remarks) : '' }}</td>
+                        @php
+                            $userLevel = $user ? ((int) $user->LevelID === 4 ? 3 : (int) $user->LevelID) : 4;
+                        @endphp
+
                         <td style="text-align:right;">
-                            {{ $record->Salary && (int) $head->LevelID > (!empty($user) ? ((int) $user->LevelID == 4 ? 3 : (int) $user->LevelID) : 4) ? number_format($record?->Salary, 2) : '0.00' }}
+                            {{ $record->Salary && (int) $userLevel > $head->LevelID ? '0.00' : number_format($record->Salary, 2) }}
                         </td>
                     </tr>
 
