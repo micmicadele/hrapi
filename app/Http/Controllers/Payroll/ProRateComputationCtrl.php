@@ -301,17 +301,17 @@ class ProRateComputationCtrl extends Controller
         DB::connection('sqlsrv')->beginTransaction();
         try {
             //data saving logic here
-            $data = ProRate::updateOrCreate(
-                [
-                    'uid' => $request->uid ?? null
-                ],
-                $request->only(['EmpID', 'OldSalary', 'NewSalary', 'EffectiveDate', 'CutoffDate'])
-            );
+            // $data = ProRate::updateOrCreate(
+            //     [
+            //         'uid' => $request->uid ?? null
+            //     ],
+            //     $request->only(['EmpID', 'OldSalary', 'NewSalary', 'EffectiveDate', 'CutoffDate'])
+            // );
 
-            $request['uid'] = $data->uid;
+            // $request['uid'] = $data->uid;
 
             //generate report
-            $this->generateReport($request);
+            return $this->generateReport($request);
 
             DB::connection('sqlsrv')->commit();
             return response()->json(['message' => 'Data saved successfully'], 200);
@@ -334,7 +334,7 @@ class ProRateComputationCtrl extends Controller
     private function generateReport($data)
     {
         //fetch all attendance summary then all adjustment of OT LATE ND UT and Absences
-        $periods = $this->periodRange($data->EffectiveDate, $data->CutoffDate);
+        return $periods = $this->periodRange($data->EffectiveDate, $data->CutoffDate);
 
         //delete existing details first
         ProRateDetails::where('headuid', $data?->uid)->delete();
