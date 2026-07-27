@@ -17,6 +17,7 @@ class ProRate extends Model
         'EffectiveDate',
         'CutoffDate',
         'posted',
+        'recorduid',
     ];
 
     public $timestamps = true;

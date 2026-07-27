@@ -55,7 +55,13 @@ class ContractualsCtrl extends Controller
             $request['updated_on'] = date('Y-m-d');
         }
 
-        $range = ($request?->type == 'fav' ? [6000, 7000] : [8000, 9000]);
+        $ranges = (array) [
+            'fav' => [6000, 7000],
+            'sec' => [8000, 9000],
+            'intern' => [5000, 5999],
+        ];
+
+        $range = $ranges[($request?->type)];
 
         $employee_id = is_null($request?->empid) ? $this->determineEmployeeID($request->type, $range) : $request?->empid;
 

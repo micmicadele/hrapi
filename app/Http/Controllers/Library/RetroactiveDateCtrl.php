@@ -51,7 +51,7 @@ class RetroactiveDateCtrl extends Controller
 
     public function getAll()
     {
-        RetroactiveDate::whereDate('until', '<', date('Y-m-d'))
+        RetroactiveDate::whereDate('until', '>', date('Y-m-d'))
             ->whereIn('status', [0, 1])
             ->update(['status' => 1]);
 
