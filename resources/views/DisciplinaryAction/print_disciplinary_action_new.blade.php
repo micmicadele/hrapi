@@ -20,7 +20,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
             position: fixed;
             left: 0px;
             right: 0px;
-            height: 180px;
+            height: 255px;
         }
 
         .page-number:before {
@@ -265,9 +265,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                 <tr>
                     <td width='197mm' colspan="3"
                         style="text-align:justify; font-size:13px; padding-left: 2mm; text-indent: 5mm; padding-right: 3mm; margin-bottom:3mm;">
-
                         {!! formatDescriptionForBlade($second_violation->description) !!}
-
                     </td>
                 </tr>
 
