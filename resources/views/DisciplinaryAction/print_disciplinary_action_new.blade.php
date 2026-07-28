@@ -13,14 +13,14 @@ header('Content-Type: text/html; charset=ISO-8859-1');
     <style>
         /** Define the margins of your page **/
         @page {
-            margin: 15px 10px 15px 10px;
+            margin: 15px 15px 15px 15px;
         }
 
         footer {
             position: fixed;
             left: 0px;
             right: 0px;
-            height: 130px;
+            height: 180px;
         }
 
         .page-number:before {
