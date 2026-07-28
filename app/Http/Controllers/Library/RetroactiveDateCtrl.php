@@ -233,8 +233,6 @@ class RetroactiveDateCtrl extends Controller
                 $approver = $value['approver'];
 
                 if (is_null($next_approver[$approver]) && $value['action'] == 'Approved' && !empty($retroactive_date)) {
-                    $status = 1;
-
                     //update notif
                     $this->disableNotif($id);
                 } elseif ($value['action'] == 'Disapproved') {
@@ -244,7 +242,7 @@ class RetroactiveDateCtrl extends Controller
                     $this->disableNotif($id);
                 } elseif (!is_null($next_approver[$approver]) && $value['action'] == 'Approved') {
                     $approver = $next_approver[$value['approver']];
-
+                    $status = 3;
                     //update notif
                     Notification::where('transaction_type', '=', 22)
                         ->where('transaction_id', '=', $id)
