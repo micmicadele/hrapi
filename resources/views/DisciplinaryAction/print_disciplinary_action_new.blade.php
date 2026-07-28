@@ -12,7 +12,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css">
     <style>
         @page {
-            margin: 15px 10px 15px 10px;
+            margin: 42mm 8px 45mm 8px;
         }
 
         body {
@@ -63,7 +63,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
         }
 
         .detail-table td {
-            padding: 1mm 3mm;
+            padding: 0.5mm 1.5mm;
             font-size: 13px;
             vertical-align: top;
         }
@@ -72,7 +72,8 @@ header('Content-Type: text/html; charset=ISO-8859-1');
             width: 40mm;
             font-weight: bold;
             text-align: left;
-            white-space: nowrap;
+            white-space: normal;
+            word-break: normal;
         }
 
         .detail-separator {
@@ -84,6 +85,8 @@ header('Content-Type: text/html; charset=ISO-8859-1');
         .detail-value {
             width: 145mm;
             text-align: justify;
+            word-break: break-word;
+            overflow-wrap: break-word;
         }
 
         .detail-value.emphasis {
@@ -92,7 +95,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
         }
 
         .description-block {
-            padding: 0 3mm 0 2mm;
+            padding: 0 2mm 0 2mm;
             margin: 1mm 0 1.5mm;
             text-align: justify;
             font-size: 13px;
@@ -156,10 +159,10 @@ header('Content-Type: text/html; charset=ISO-8859-1');
 
 <body>
     <div class="report-header">
-        <table width="100%" cellpadding="0" cellspacing="0">
+        <table width="100%" cellpadding="0" cellspacing="0" style="table-layout: fixed;">
             <tr>
                 <th colspan="3">
-                    <img style="margin: 5px;" src="{{ $logo }}" height="70" />
+                    <img style="margin: 5px; display:block;" src="{{ $logo }}" height="70" />
                 </th>
             </tr>
             <tr>
@@ -177,10 +180,10 @@ header('Content-Type: text/html; charset=ISO-8859-1');
             </tr>
             <tr>
                 <th colspan="3">
-                    <table style="font-size:14px;" width="100%">
+                    <table style="font-size:14px; width:100%; table-layout: fixed; border-collapse: collapse;">
                         <tr>
                             <td width="100mm" style="text-align:left;">
-                                <table>
+                                <table style="width:100%; table-layout: fixed; border-collapse: collapse;">
                                     <tr>
                                         <td width="24mm" style="text-align:left;">Name</td>
                                         <td width="2mm">:</td>
@@ -198,7 +201,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                                 </table>
                             </td>
                             <td width="100mm" style="text-align:left;">
-                                <table>
+                                <table style="width:100%; table-layout: fixed; border-collapse: collapse;">
                                     <tr>
                                         <td width="24mm" style="text-align:left;">Date Served</td>
                                         <td width="2mm">:</td>
