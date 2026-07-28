@@ -11,100 +11,9 @@ header('Content-Type: text/html; charset=ISO-8859-1');
 <head>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css">
     <style>
+        /** Define the margins of your page **/
         @page {
-            margin: 42mm 8px 45mm 8px;
-        }
-
-        body {
-            margin: 0;
-            color: #111827;
-            font-family: Arial, Helvetica, sans-serif;
-            font-size: 11px;
-            line-height: 1.35;
-        }
-
-        .report-header {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            background: #ffffff;
-        }
-
-        .report-header table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        .report-body {
-            width: 100%;
-        }
-
-        .section-label {
-            width: 70mm;
-            border: 1px solid black;
-            text-align: center;
-            background-color: #e0dede;
-            font-size: 14px;
-            font-weight: bold;
-        }
-
-        .details-box {
-            border: 1px dotted black;
-            margin-bottom: 4mm;
-            page-break-inside: auto;
-            break-inside: auto;
-        }
-
-        .detail-table {
-            width: 100%;
-            border-collapse: collapse;
-            table-layout: fixed;
-        }
-
-        .detail-table td {
-            padding: 0.5mm 1.5mm;
-            font-size: 13px;
-            vertical-align: top;
-        }
-
-        .detail-label {
-            width: 40mm;
-            font-weight: bold;
-            text-align: left;
-            white-space: normal;
-            word-break: normal;
-        }
-
-        .detail-separator {
-            width: 15mm;
-            text-align: center;
-            white-space: nowrap;
-        }
-
-        .detail-value {
-            width: 145mm;
-            text-align: justify;
-            word-break: break-word;
-            overflow-wrap: break-word;
-        }
-
-        .detail-value.emphasis {
-            font-style: italic;
-            font-weight: bold;
-        }
-
-        .description-block {
-            padding: 0 2mm 0 2mm;
-            margin: 1mm 0 1.5mm;
-            text-align: justify;
-            font-size: 13px;
-            line-height: 1.45;
-            white-space: normal;
-            word-wrap: break-word;
-            overflow-wrap: break-word;
-            page-break-inside: auto;
-            break-inside: auto;
+            margin: 15px 15px;
         }
 
         footer {
@@ -158,11 +67,11 @@ header('Content-Type: text/html; charset=ISO-8859-1');
 @endphp
 
 <body>
-    <div class="report-header">
-        <table width="100%" cellpadding="0" cellspacing="0" style="table-layout: fixed;">
+    <table width="100%">
+        <thead>
             <tr>
                 <th colspan="3">
-                    <img style="margin: 5px; display:block;" src="{{ $logo }}" height="70" />
+                    <img style="margin: 5px;" src={{ $logo }} height=70 />
                 </th>
             </tr>
             <tr>
@@ -170,9 +79,18 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                     <table width="100%" cellpadding="0" cellspacing="0">
                         <tr>
                             <td style="width:18mm; height:8mm; background:#7e7e7e;"></td>
-                            <td style="height:8mm; background:#e0dede; text-align:center; font-size:18px; color:#222;">
+
+                            <td
+                                style="
+                height:8mm;
+                background:#e0dede;
+                text-align:center;
+                font-size:18px;
+                color:#222;
+            ">
                                 <b>DISCIPLINARY ACTION REPORT</b>
                             </td>
+
                             <td style="width:18mm; height:8mm; background:#7e7e7e;"></td>
                         </tr>
                     </table>
@@ -180,20 +98,29 @@ header('Content-Type: text/html; charset=ISO-8859-1');
             </tr>
             <tr>
                 <th colspan="3">
-                    <table style="font-size:14px; width:100%; table-layout: fixed; border-collapse: collapse;">
+
+                    <table style='font-size:14px;' width="100%">
                         <tr>
                             <td width="100mm" style="text-align:left;">
-                                <table style="width:100%; table-layout: fixed; border-collapse: collapse;">
+                                <table>
                                     <tr>
-                                        <td width="24mm" style="text-align:left;">Name</td>
-                                        <td width="2mm">:</td>
+                                        <td width="24mm" style="text-align:left;">
+                                            Name
+                                        </td>
+                                        <td width="2mm">
+                                            :
+                                        </td>
                                         <td width="74mm" style="text-align:left; font-weight:bold;">
                                             {{ $head->Wname }}
                                         </td>
                                     </tr>
                                     <tr>
-                                        <td width="24mm" style="text-align:left;">Position</td>
-                                        <td width="2mm">:</td>
+                                        <td width="24mm" style="text-align:left;">
+                                            Position
+                                        </td>
+                                        <td width="2mm">
+                                            :
+                                        </td>
                                         <td width="74mm" style="text-align:left; font-weight:bold;">
                                             {{ $head->Positn }}
                                         </td>
@@ -201,17 +128,25 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                                 </table>
                             </td>
                             <td width="100mm" style="text-align:left;">
-                                <table style="width:100%; table-layout: fixed; border-collapse: collapse;">
+                                <table>
                                     <tr>
-                                        <td width="24mm" style="text-align:left;">Date Served</td>
-                                        <td width="2mm">:</td>
+                                        <td width="24mm" style="text-align:left;">
+                                            Date Served
+                                        </td>
+                                        <td width="2mm">
+                                            :
+                                        </td>
                                         <td width="74mm" style="text-align:left; font-weight:bold;">
                                             {{ $head->memoserved ? date('F d, Y', strtotime($head->memoserved)) : 'Pending' }}
                                         </td>
                                     </tr>
                                     <tr>
-                                        <td width="24mm" style="text-align:left;">Division</td>
-                                        <td width="2mm">:</td>
+                                        <td width="24mm" style="text-align:left;">
+                                            Division
+                                        </td>
+                                        <td width="2mm">
+                                            :
+                                        </td>
                                         <td width="74mm" style="text-align:left; font-weight:bold;">
                                             {{ strtoupper($head->Division) }}
                                         </td>
@@ -220,124 +155,167 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                             </td>
                         </tr>
                     </table>
+
                 </th>
             </tr>
-        </table>
-    </div>
+        </thead>
+        <tbody>
+            <tr>
+                <td colspan="3">
+                    <div
+                        style="width: 70mm; border:1px solid black; text-align:center; background-color:#e0dede; font-size:14px; font-weight:bold;">
+                        <label style='color:#000000'>DETAILS OF OFFENSE</label>
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+        <tbody style="border: 1px dotted black;">
+            <tr>
+                <td width='40mm' style="text-align:left;  font-size:13px; font-weight:bold;">
+                    Date of Offense </td>
+                <td width='15mm' style="text-align:center; font-size:13px;">:</td>
+                <td width='145mm' style="text-align:justify; font-size:13px; padding-right: 3mm;">
+                    {{ date('F d, Y', strtotime($head->vdate)) }}
+                </td>
+            </tr>
+            <tr>
+                <td width='40mm' style="text-align:left;  font-size:13px; font-weight:bold;">
+                    Particulars </td>
+                <td width='15mm' style="text-align:center; font-size:13px;">:</td>
+                <td width='145mm' style="text-align:justify; font-size:13px; padding-right: 3mm;">
+                    {{ $head->detail ? $head->detail : '-' }}
+                </td>
+            </tr>
+            <tr>
+                <td width='197mm' colspan="3"
+                    style="text-align:justify; font-size:13px; padding-left: 2mm; text-indent: 5mm; padding-right: 3mm; margin-bottom:3mm;">
 
-    <div class="report-body">
-        <div class="section-label">DETAILS OF OFFENSE</div>
-        <div class="details-box">
-            <table class="detail-table">
-                <tr>
-                    <td class="detail-label">Date of Offense</td>
-                    <td class="detail-separator">:</td>
-                    <td class="detail-value">
-                        {{ date('F d, Y', strtotime($head->vdate)) }}
-                    </td>
-                </tr>
-                <tr>
-                    <td class="detail-label">Particulars</td>
-                    <td class="detail-separator">:</td>
-                    <td class="detail-value">
-                        {{ $head->detail ? $head->detail : '-' }}
-                    </td>
-                </tr>
-            </table>
+                    {!! formatDescriptionForBlade($head->description) !!}
 
-            <div class="description-block">
-                {!! formatDescriptionForBlade($head->description) !!}
-            </div>
+                </td>
+            </tr>
+            <tr>
+                <td width='40mm' style="text-align:left; font-size:13px; font-weight:bold;">
+                    Violation </td>
+                <td width='15mm' style="text-align:center; font-size:13px;">:</td>
+                <td width='145mm'
+                    style="text-align:justify; font-size:13px; font-style:italic; font-weight:bold; padding-right: 3mm;">
+                    {{ $head->violationtype }}
+                </td>
+            </tr>
 
-            <table class="detail-table">
-                <tr>
-                    <td class="detail-label">Violation</td>
-                    <td class="detail-separator">:</td>
-                    <td class="detail-value emphasis">
-                        {{ $head->violationtype }}
-                    </td>
-                </tr>
-                <tr>
-                    <td class="detail-label">Penalty</td>
-                    <td class="detail-separator">:</td>
-                    <td class="detail-value emphasis">
-                        {{ $head->penalty }}
-                    </td>
-                </tr>
-                <tr>
-                    <td class="detail-label">Date(s) of Suspension</td>
-                    <td class="detail-separator">:</td>
-                    <td class="detail-value">
-                        {{ $head->susdates ? $head->susdates : '-' }}
-                    </td>
-                </tr>
-                <tr>
-                    <td class="detail-label">Consequences of further violation(s)</td>
-                    <td class="detail-separator">:</td>
-                    <td class="detail-value">
-                        {{ trim($head->remarks) !== '' || $head->remarks ? trim($head->remarks) : '-' }}
-                    </td>
-                </tr>
-            </table>
-        </div>
+            <tr>
+                <td width='40mm' style="text-align:left; font-size:13px; font-weight:bold;">Penalty
+                </td>
+                <td width='15mm' style="text-align:center; font-size:13px; ">:</td>
+                <td width='145mm'
+                    style="text-align:justify; font-size:13px;font-weight:bold;font-style:italic; padding-right: 3mm;">
+                    {{ $head->penalty }}
+                </td>
+            </tr>
+
+            <tr>
+                <td width='40mm' style="text-align:left; font-size:13px; font-weight:bold;">
+                    Date(s)
+                    of Suspension </td>
+                <td width='15mm' style="text-align:center; font-size:13px; ">:</td>
+                <td width='145mm' style="text-align:justify; font-size:13px; padding-right: 3mm;">
+                    {{ $head->susdates ? $head->susdates : '-' }}
+                </td>
+            </tr>
+            <tr>
+                <td width='40mm' style="text-align:left; font-size:13px; font-weight:bold;">
+                    Consequences of further violation(s)
+                </td>
+                <td width='15mm' style="text-align:center; font-size:13px; ">:</td>
+                <td width='145mm' style="text-align:justify; font-size:13px;  padding-right: 3mm;">
+                    {{ trim($head->remarks) !== '' || $head->remarks ? trim($head->remarks) : '-' }}
+                </td>
+            </tr>
+        </tbody>
+
 
         @if (!empty($second_violation))
-            <div class="section-label" style="margin-top:5mm;">PREVIOUS OFFENSE</div>
-            <div class="details-box">
-                <table class="detail-table">
-                    <tr>
-                        <td class="detail-label">Date of Offense</td>
-                        <td class="detail-separator">:</td>
-                        <td class="detail-value">
-                            {{ date('F d, Y', strtotime($second_violation->vdate)) }}
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="detail-label">Particulars</td>
-                        <td class="detail-separator">:</td>
-                        <td class="detail-value">
-                            {{ $second_violation->detail ? $second_violation->detail : '-' }}
-                        </td>
-                    </tr>
-                </table>
+            <tbody style="border: 1px dotted black;">
+                <tr>
+                    <td colspan="3">
+                        <div
+                            style="width: 70mm; margin-top:5mm; border:1px solid black; text-align:center; background-color:#e0dede; font-size:14px; font-weight:bold;">
+                            <label style='color:#000000'>PREVIOUS OFFENSE</label>
+                        </div>
+                    </td>
+                </tr>
 
-                <div class="description-block">
-                    {!! formatDescriptionForBlade($second_violation->description) !!}
-                </div>
+                <tr>
+                    <td width='40mm' style="text-align:left;  font-size:13px; font-weight:bold;">
+                        Date of Offense </td>
+                    <td width='15mm' style="text-align:center; font-size:13px;">:</td>
+                    <td width='145mm' style="text-align:justify; font-size:13px; padding-right: 3mm;">
+                        {{ date('F d, Y', strtotime($second_violation->vdate)) }}
+                    </td>
+                </tr>
+                <tr>
+                    <td width='40mm' style="text-align:left;  font-size:13px; font-weight:bold;">
+                        Particulars </td>
+                    <td width='15mm' style="text-align:center; font-size:13px;">:</td>
+                    <td width='145mm' style="text-align:justify; font-size:13px; padding-right: 3mm;">
+                        {{ $second_violation->detail ? $second_violation->details : '-' }}
+                    </td>
+                </tr>
+                <tr>
+                    <td width='197mm' colspan="3"
+                        style="text-align:justify; font-size:13px; padding-left: 2mm; text-indent: 5mm; padding-right: 3mm; margin-bottom:3mm;">
 
-                <table class="detail-table">
-                    <tr>
-                        <td class="detail-label">Violation</td>
-                        <td class="detail-separator">:</td>
-                        <td class="detail-value emphasis">
-                            {{ $second_violation->violationtype }}
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="detail-label">Penalty</td>
-                        <td class="detail-separator">:</td>
-                        <td class="detail-value emphasis">
-                            {{ $second_violation?->penalty }}
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="detail-label">Date(s) of Suspension</td>
-                        <td class="detail-separator">:</td>
-                        <td class="detail-value">
-                            {{ $second_violation->susdates ? $second_violation->susdates : '-' }}
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="detail-label">Consequences of further violation(s)</td>
-                        <td class="detail-separator">:</td>
-                        <td class="detail-value">
-                            {{ trim($second_violation->remarks) !== '' || $second_violation->remarks ? trim($second_violation->remarks) : '-' }}
-                        </td>
-                    </tr>
-                </table>
-            </div>
+                        {!! formatDescriptionForBlade($second_violation->description) !!}
+
+                    </td>
+                </tr>
+
+                <tr>
+                    <td width='40mm' style="text-align:left; font-size:13px; font-weight:bold;">
+                        Violation </td>
+                    <td width='15mm' style="text-align:center; font-size:13px;">:</td>
+                    <td width='145mm'
+                        style="text-align:justify; font-size:13px; font-style:italic; font-weight:bold; padding-right: 3mm;">
+                        {{ $second_violation->violationtype }}
+                    </td>
+                </tr>
+
+
+                <tr>
+                    <td width='40mm' style="text-align:left; font-size:13px; font-weight:bold;">
+                        Penalty
+                    </td>
+                    <td width='15mm' style="text-align:center; font-size:13px; ">:</td>
+                    <td width='145mm'
+                        style="text-align:justify; font-size:13px;font-weight:bold;font-style:italic; padding-right: 3mm;">
+                        {{ $second_violation?->penalty }}
+                    </td>
+                </tr>
+
+
+                <tr>
+                    <td width='40mm' style="text-align:left; font-size:13px; font-weight:bold;">
+                        Date(s)
+                        of Suspension </td>
+                    <td width='15mm' style="text-align:center; font-size:13px; ">:</td>
+                    <td width='145mm' style="text-align:justify; font-size:13px; padding-right: 3mm;">
+                        {{ $second_violation->susdates ? $second_violation->susdates : '-' }}
+                    </td>
+                </tr>
+                <tr>
+                    <td width='40mm' style="text-align:left; font-size:13px; font-weight:bold;">
+                        Consequences of further violation(s)
+                    </td>
+                    <td width='15mm' style="text-align:center; font-size:13px; ">:</td>
+                    <td width='145mm' style="text-align:justify; font-size:13px;  padding-right: 3mm;">
+                        {{ trim($second_violation->remarks) !== '' || $second_violation->remarks ? trim($second_violation->remarks) : '-' }}
+                    </td>
+                </tr>
+            </tbody>
         @endif
-    </div>
+
+    </table>
 
     <footer style="bottom: {{ str_contains($head->penalty, 'SUSPENSION') ? '75px' : '40px' }};">
         <table class="page_footer" style="width: 100%; font-size:12px;">
