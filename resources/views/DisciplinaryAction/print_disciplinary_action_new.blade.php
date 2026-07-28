@@ -12,7 +12,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css">
     <style>
         @page {
-            margin: 46mm 10px 58mm 10px;
+            margin: 15px 10px 15px 10px;
         }
 
         body {
