@@ -519,4 +519,17 @@ class HelpersCtrl extends Controller
 
         return $rows;
     }
+
+    public function evaluateUploadedExcel(Request $request)
+    {
+        $data_from_excel = $this->validatedExcelRows($request, ['EMP ID', 'VL EARNED', 'SL EARNED']);
+
+        DB::connection('sqlsrv')->beginTransaction();
+        try {
+
+            return $data_from_excel;
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 400);
+        }
+    }
 }
