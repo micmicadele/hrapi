@@ -2750,16 +2750,17 @@ ORDER BY tEmployee.Wname", $params);
 
         // $totalCode = $rows->sum(fn($row) => $this->ratingWeight($row->accuracy));
 
+        //di ko gets why divided by 90 pa, this is very weird.
         // $score = round($totalCode * 0.2, 2);
         // $scoreDivided = round($score / 90, 2);
         // $totalScore = $scoreDivided * 100;
 
-        $totalScore = $this->computeWeightedScore($rows, 20); // 20%
+        $totalScore = $this->computeWeightedScoreForWorkAndPersonalAttrib($rows, 20); // 20% ung cap
 
         return $this->roundScore($totalScore);
     }
 
-    private function computeWeightedScore(Collection $rows, float $sectionWeight): float
+    private function computeWeightedScoreForWorkAndPersonalAttrib(Collection $rows, float $sectionWeight = 20): float
     {
         $totalScore = $rows->sum(
             fn($row) => $this->ratingWeight($row->accuracy)
@@ -2807,6 +2808,18 @@ ORDER BY tEmployee.Wname", $params);
                     'headid' => $row->HeadID,
 
                 ], (array) $scores);
+
+            $fixer = (array) $scores;
+            //fix scores on head id.
+            EvaluatorHead::where('HeadID', $row->HeadID)
+                ->update(
+                    [
+                        'ProfAttrib' => $fixer['professional'],
+                        'WorkAttrib' => $fixer['work'],
+                        'PerAttrib' => $fixer['personal'],
+                        'TotalRate' => $fixer['total'],
+                    ]
+                );
         }
 
         return response()->json($data);
