@@ -1906,8 +1906,7 @@ ORDER BY tEmployee.Wname", $params);
         EvaluatorHead $head,
         int $parentUid,
         array $parentUidByClientKey = []
-    ): void
-    {
+    ): void {
         foreach ($children as $index => $row) {
             $notApplicable = !empty($row['na']);
             $attribute = trim((string) ($row['attribute'] ?? $row['title'] ?? ''));
@@ -2347,10 +2346,10 @@ ORDER BY tEmployee.Wname", $params);
         $employees = $employeeIds === []
             ? collect()
             : EmployeeInformation::query()
-                ->select('EmpID', DB::raw('RTRIM(Wname) as Wname'))
-                ->whereIn('EmpID', $employeeIds)
-                ->get()
-                ->keyBy(fn($employee) => (int) $employee->EmpID);
+            ->select('EmpID', DB::raw('RTRIM(Wname) as Wname'))
+            ->whereIn('EmpID', $employeeIds)
+            ->get()
+            ->keyBy(fn($employee) => (int) $employee->EmpID);
 
         $formatSlot = function (string $label, int $employeeId) use ($employees): string {
             if ($employeeId <= 0) {
@@ -2746,7 +2745,11 @@ ORDER BY tEmployee.Wname", $params);
 
         $totalCode = $rows->sum(fn($row) => $this->ratingWeight($row->accuracy));
 
-        return $this->roundScore((($totalCode * 0.2) / 90) * 100);
+        $score = round($totalCode * 0.2, 2);
+        $scoreDivided = round($score / 90, 2);
+        $totalScore = round($scoreDivided * 100, 2);
+
+        return $this->roundScore($totalScore);
     }
 
     private function calculateEvaluationScores(int $headId): array
@@ -3282,19 +3285,3 @@ ORDER BY tEmployee.Wname", $params);
         ];
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
