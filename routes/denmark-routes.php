@@ -772,6 +772,7 @@ Route::group(
 Route::group(
     ['prefix' => 'tasks/evaluation-monitoring'],
     function () {
+        Route::get('/check-calculated-scores', [EvalMonitoringCtrl::class, 'computeEvaluationScores']);
         Route::get('/employee-history/{empid}', [EvalMonitoringCtrl::class, 'getEvaluationHistory']);
         Route::get('/form/{head_id}/{empid}', [EvalMonitoringCtrl::class, 'showEvaluationForm']);
         Route::get('/form/{head_id}', [EvalMonitoringCtrl::class, 'showEvaluationForm']);

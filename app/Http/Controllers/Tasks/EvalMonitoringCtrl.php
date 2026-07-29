@@ -2769,6 +2769,25 @@ ORDER BY tEmployee.Wname", $params);
         ];
     }
 
+    public function computeEvaluationScores()
+    {
+        $data = [];
+
+        $affected = EvaluatorHead::select('HeadID')
+            ->where('PerAttrib', '>', 20)
+            ->get();
+
+        foreach ($affected as $row) {
+            $data[] =
+                [
+                    'headid' => $row->HeadID,
+                    ...$row,
+                ];
+        }
+
+        return response()->json($data);
+    }
+
     private function buildEvaluators(object $head, ?object $remarks): array
     {
         $slots = [
