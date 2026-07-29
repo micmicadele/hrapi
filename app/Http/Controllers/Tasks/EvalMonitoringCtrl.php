@@ -2764,12 +2764,12 @@ ORDER BY tEmployee.Wname", $params);
     {
         $totalScore = $rows->sum(
             fn($row) => $this->ratingWeight($row->accuracy)
-        );
+        ); // convert scores muna into their respective rating na tunay
 
-        $maxScore = $rows->count() * 10;
+        $maxScore = $rows->count() * 10; // assume the perfect score. so 10 naman yung max rating multiplied by dami ng questions para makuha perfect na score
 
         return $maxScore > 0
-            ? round(($totalScore / $maxScore) * $sectionWeight, 2)
+            ? round(($totalScore / $maxScore) * $sectionWeight, 2) // tapos score na nakuha divided by the perfect multiplied by 20% para makuha ung tama.
             : 0;
     }
 
@@ -2811,15 +2811,15 @@ ORDER BY tEmployee.Wname", $params);
 
             $fixer = (array) $scores;
             //fix scores on head id.
-            EvaluatorHead::where('HeadID', $row->HeadID)
-                ->update(
-                    [
-                        'ProfAttrib' => $fixer['professional'],
-                        'WorkAttrib' => $fixer['work'],
-                        'PerAttrib' => $fixer['personal'],
-                        'TotalRate' => $fixer['total'],
-                    ]
-                );
+            // EvaluatorHead::where('HeadID', $row->HeadID)
+            //     ->update(
+            //         [
+            //             'ProfAttrib' => $fixer['professional'],
+            //             'WorkAttrib' => $fixer['work'],
+            //             'PerAttrib' => $fixer['personal'],
+            //             'TotalRate' => $fixer['total'],
+            //         ]
+            //     );
         }
 
         return response()->json($data);
