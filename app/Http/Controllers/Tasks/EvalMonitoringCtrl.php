@@ -2778,10 +2778,14 @@ ORDER BY tEmployee.Wname", $params);
             ->get();
 
         foreach ($affected as $row) {
-            $data[] = array_merge(
-                ['headid' => $row->HeadID],
-                (array) $row
-            );
+
+            $scores = $this->calculateEvaluationScores($row->HeadID);
+
+            $data[] =
+                array_merge([
+                    'headid' => $row->HeadID,
+
+                ], (array) $scores);
         }
 
         return response()->json($data);
