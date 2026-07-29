@@ -32,6 +32,7 @@ class TimeLogsExtractorCtrl extends Controller
         $nitgenModel = $this->db_conn->checkDatabaseConnection(new TimeLogsNitGen());
 
         $dtrBrnachmodel = $this->db_conn->checkDatabaseConnection(new TDTRBranch());
+        $tEmployeeModel = $this->db_conn->checkDatabaseConnection(new tEmployee());
         $dateNow = Carbon::now()->format('Y-m-d 00:00:00.000');
         $transactTime = $nitgenModel::select('TransactionTime')
             ->whereRaw('CAST(TransactionTime AS date) <= ?', [$dateTo])
@@ -51,8 +52,9 @@ class TimeLogsExtractorCtrl extends Controller
             ->whereNotNull('out1')
             ->whereNotNull('in2')
             ->whereNotNull('out2')
-            // ->where('empid', '0248')
+            ->where('posted', '!=', 1)
             ->orderBy('trdate')
+            ->orderBy('empid')
             ->select('empid', 'in1', 'out1', 'in2', 'out2', 'trdate', 'uniqueid')
             ->get();
         $wRecord = [];
@@ -68,6 +70,15 @@ class TimeLogsExtractorCtrl extends Controller
             $terminalId = $records->TerminalID;
             $userIdIndex = DB::connection('nitgen')->table('NGAC_USERINFO')->where('ID', $empId)->value('IndexKey') ?? 0;
 
+            $Wname = trim($tEmployeeModel::where('EmpID', $empId)->value('Wname') ?? '');
+
+            if ($Wname == '' || $Wname == null) {
+                $Wname = DB::connection('nitgen')->table('NGAC_USERINFO')->where('ID', $empId)->value('Name');
+                if ($Wname == '' || $Wname == null) {
+                    $Wname = DB::connection('sqlsrv')->table('tContractual')->where('empid', $empId)
+                        ->value('fullname');
+                }
+            }
             ///Check logs within nitgen
             $timesToCheck = [$in1, $out1, $in2, $out2];
 
@@ -86,36 +97,38 @@ class TimeLogsExtractorCtrl extends Controller
 
                 if (!$logExists) {
 
-                    //     try {
-                    //         DB::connection('sqlsrv')->beginTransaction();
-                    $save = [
-                        'UserIDIndex' => $userIdIndex,
-                        'UserID' => $empId,
-                        'TransactionTime' => $time,
-                        'ServerRecordTime' => $dateNow,
-                        'TerminalID' => 0,
-                        'AuthType' => 0,
-                        'AuthResult' => 0,
-                        'FunctionKey' => 0,
-                        'Reserved' => 0,
-                        'LogType' => 1,
-                        'TempVal' => 0,
-                        'MinIndex' => 0,
-                    ];
-                    $wRecord['nitgen'][] = $save;
-
-                    //         $nitgenModel::create($save);
-                    //         DB::connection('sqlsrv')->commit();
-                    //     } catch (\Exception $e) {
-                    //         DB::connection('sqlsrv')->rollBack();
-                    //         return response()->json([
-                    //             'message' => $e->getMessage(),
-                    //         ], 500);
-                    //     }
+                    try {
+                        DB::connection('sqlsrv')->beginTransaction();
+                        $save = [
+                            'UserIDIndex' => $userIdIndex,
+                            'UserID' => $empId,
+                            'TransactionTime' => $time,
+                            'ServerRecordTime' => $dateNow,
+                            'TerminalID' => $terminalId ?? 0,
+                            'AuthType' => $authType ?? 0,
+                            'AuthResult' => 0,
+                            'FunctionKey' => 0,
+                            'Reserved' => 0,
+                            'LogType' => 1,
+                            'TempVal' => 0,
+                            'MinIndex' => 0,
+                        ];
+                        $wRecord[] = [
+                            'UserID' => $empId,
+                            'DateTime' => $time,
+                            'Wname' => $Wname ?? '',
+                        ];
+                        $nitgenModel::create($save);
+                        DB::connection('sqlsrv')->commit();
+                    } catch (\Exception $e) {
+                        DB::connection('sqlsrv')->rollBack();
+                        return response()->json([
+                            'message' => $e->getMessage(),
+                        ], 500);
+                    }
                 }
             }
         }
-        // return $wRecord;
         $records = $nitgenModel::select(
             'UserIDIndex',
             'TransactionTime',
@@ -123,7 +136,6 @@ class TimeLogsExtractorCtrl extends Controller
             'TerminalID',
             'AuthType'
         )
-            // ->where('UserID', '0248')
             ->whereRaw('CAST(TransactionTime AS date) >= ?', [$dateFrom])
             ->whereRaw('CAST(TransactionTime AS date) <= ?', [$dateTo])
             ->orderBy('UserID')
@@ -153,7 +165,8 @@ class TimeLogsExtractorCtrl extends Controller
             $terminalId = $group->TerminalID;
             $authType = $group->AuthType;
             $transDate = date('Y-m-d 00:00:00.000', strtotime($dateTime));
-
+            $pyear = date('Y', strtotime($dateTime));
+            $pmonth = Carbon::parse($dateTime)->addMonth()->format('F');
             //Check Data on tdtr
             $dtrRecord = $dtrBrnachmodel::where('EmpID', $empId)
                 ->whereRaw('CAST(trdate AS DATE) = ?', [$transDate])
@@ -186,86 +199,91 @@ class TimeLogsExtractorCtrl extends Controller
                     'wsus' => 0,
                     "timeid" => 0,
                     'hol' => 0.0,
-                    'pmonth' => null,
-                    'pyear' => null,
+                    'pmonth' => $pmonth ?? null,
+                    'pyear' => $pyear ?? null,
                     'Remarks' => '',
                     'posted' => 0,
                     'modified' => 0,
                 ];
+                try {
+                    DB::connection('sqlsrv')->beginTransaction();
+
+                    $dtrBrnachmodel::create($record);
+
+                    DB::connection('sqlsrv')->commit();
+
+                } catch (\Exception $e) {
+                    DB::connection('sqlsrv')->rollBack();
+                    \Log::error("Failed to insert DTR record for EmpID {$empId} on {$transDate}: " . $e->getMessage());
+                }
             }
-            $wRecord[] = $record;
         }
-        return $wRecord;
-        // foreach ($records as $record) {
-        //     $userIdIndex = $record->UserIDIndex;
-        //     $dateTime = $record->TransactionTime;
-        //     $userId = $record->UserID;
-        //     $empId = (int) $record->UserID;
-        //     $terminalId = $record->TerminalID;
-        //     $authType = $record->AuthType;
-        //     $tEmployeeModel = $this->db_conn->checkDatabaseConnection(new tEmployee());
-        //     $transDate = date('Y-m-d 00:00:00.000', strtotime($dateTime));
 
-        //     $Wname = trim($tEmployeeModel::where('EmpID', $empId)->value('Wname') ?? '');
+        foreach ($records as $record) {
+            $userIdIndex = $record->UserIDIndex;
+            $dateTime = $record->TransactionTime;
+            $userId = $record->UserID;
+            $empId = (int) $record->UserID;
+            $terminalId = $record->TerminalID;
+            $authType = $record->AuthType;
+            $transDate = date('Y-m-d 00:00:00.000', strtotime($dateTime));
 
-        //     if ($Wname == '' || $Wname == null) {
-        //         $Wname = DB::connection('nitgen')->table('NGAC_USERINFO')->where('ID', $empId)->value('Name');
-        //     }
+            $Wname = trim($tEmployeeModel::where('EmpID', $empId)->value('Wname') ?? '');
+
+            if ($Wname == '' || $Wname == null) {
+                $Wname = DB::connection('nitgen')->table('NGAC_USERINFO')->where('ID', $empId)->value('Name');
+            }
+
+            //Check Data if already posted
+            $branchRecord = $dtrBrnachmodel::where('EmpID', $empId)
+                ->whereRaw('CAST(trdate AS DATE) = ?', [$dateTime])
+                ->where('posted', 1)
+                ->orderBy('trdate')
+                ->first();
 
 
-        //     /// ----------------------------------------------------------------------
-        //     //Check Data if already posted
-        //     $branchRecord = $dtrBrnachmodel::where('EmpID', $empId)
-        //         ->whereRaw('CAST(trdate AS DATE) = ?', [$dateTime])
-        //         ->where('posted', 1)
-        //         ->orderBy('trdate')
-        //         ->first();
-        //     $wRecord['dtr'] = $branchRecord;
+            if (!$branchRecord) {
+                $authLogRecord = $nitgenModel::where('UserID', $userId)
+                    ->where('TransactionTime', $dateTime)
+                    ->first();
 
-        //     if (!$branchRecord) {
-        //         $authLogRecord = $nitgenModel::where('UserID', $userId)
-        //             ->where('TransactionTime', $dateTime)
-        //             ->first();
-        //         if (!$authLogRecord) {
-        //             $wRecord['info'][] = [
-        //                 'UserID' => $userId,
-        //                 'DateTime' => $dateTime,
-        //                 'Wname' => $Wname,
-        //             ];
-        //             // try {
 
-        //             //     $wRecord['info'][] = [
-        //             //         'UserID' => $userId,
-        //             //         'DateTime' => $dateTime,
-        //             //         'Wname' => $Wname,
-        //             //     ];
+                if (!$authLogRecord) {
+                    try {
 
-        //             //     DB::connection('sqlsrv')->beginTransaction();
+                        $wRecord[] = [
+                            'UserID' => $userId,
+                            'DateTime' => $dateTime,
+                            'Wname' => $Wname,
+                        ];
 
-        //             //     $nitgenModel::create([
-        //             //         'UserIDIndex' => $userIdIndex,
-        //             //         'TransactionTime' => $dateTime,
-        //             //         'UserID' => $userId,
-        //             //         'TerminalID' => $terminalId,
-        //             //         'AuthType' => $authType,
-        //             //         'AuthResult' => 0,
-        //             //     ]);
+                        DB::connection('sqlsrv')->beginTransaction();
 
-        //             //     DB::connection('sqlsrv')->commit();
+                        $nitgenModel::create([
+                            'UserIDIndex' => $userIdIndex,
+                            'TransactionTime' => $dateTime,
+                            'UserID' => $userId,
+                            'TerminalID' => $terminalId,
+                            'AuthType' => $authType,
+                            'AuthResult' => 0,
+                        ]);
 
-        //             // } catch (\Exception $e) {
-        //             //     DB::connection('sqlsrv')->rollBack();
-        //             //     return response()->json([
-        //             //         'message' => $e->getMessage(),
-        //             //     ], 500);
-        //             // }
-        //         }
-        //     }
+                        DB::connection('sqlsrv')->commit();
 
-        // }
+                    } catch (\Exception $e) {
+                        DB::connection('sqlsrv')->rollBack();
+                        return response()->json([
+                            'message' => $e->getMessage(),
+                        ], 500);
+                    }
+                }
+            }
+
+        }
         if (empty($wRecord)) {
             return response()->json(['message' => 'No new record found on the selected date range!'], 404);
         }
+        return response()->json(array_values($wRecord), 200);
 
     }
     public function index()
