@@ -1121,6 +1121,6 @@ Route::group(
 Route::group(
     ['prefix' => 'excel'],
     function () {
-        Route::post('/extract-job-class', [UtilityCtrl::class, 'uploadExcelTest']);
+        Route::post('/extract', [HelpersCtrl::class, 'evaluateUploadedExcel']);
     }
 );

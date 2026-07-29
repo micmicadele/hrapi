@@ -16,6 +16,7 @@ use App\Models\Libraries\LeaveHistory;
 use App\Models\Others\LBPrivateMessage;
 use App\Models\Others\TBLPrivateMessage;
 use App\Models\PayrollExtraction\Adjustment;
+use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\LVMgt;
 use App\Models\PayrollExtraction\TempDTRFinal;
@@ -527,7 +528,55 @@ class HelpersCtrl extends Controller
         DB::connection('sqlsrv')->beginTransaction();
         try {
 
-            return $data_from_excel;
+            $data = [];
+
+            foreach ($data_from_excel as $row) {
+                $empid = $row['EMP ID'];
+                $earnedVL = (float)$row['VL EARNED'];
+                $earnedSL = (float) $row['SL EARNED'];
+
+                $emp_info = EmployeeInformation::select('Wname', 'Positn', 'Division')
+                    ->where('EmpID', '=', $empid)
+                    ->first();
+
+                if (empty($emp_info)) {
+                    continue;
+                }
+
+                $attendance = AttendanceSummary::selectRaw("SUM(vacation_leave + emergency_leave) as vacation_leave, SUM(sick_leave) as sick_leave")
+                    ->where('pyear', '2026')
+                    ->where('pmonth', '!=', 'January')
+                    ->where('empid', $empid)
+                    ->first();
+
+                if (empty($attendance)) {
+                    $data[] = [
+                        'empid' => $empid,
+                        'vl_earned' =>  $earnedVL,
+                        'vl_used' => 0,
+                        'vl_remaining' => $earnedVL,
+                        'sl_earned' => $earnedSL,
+                        'sl_used' => 0,
+                        'sl_remaining' =>  $earnedSL,
+                    ];
+                }
+
+                $usedVL = (float) $attendance?->vacation_leave;
+                $usedSL = (float) $attendance?->sick_leave;
+
+                $data[] = [
+                    'name' => trim($emp_info?->Wname),
+                    'empid' => $empid,
+                    'vl_earned' =>  $earnedVL,
+                    'vl_used' => round($usedVL, 2),
+                    'vl_remaining' => round($earnedVL - $usedVL, 2),
+                    'sl_earned' => $earnedSL,
+                    'sl_used' => round($usedSL, 2),
+                    'sl_remaining' => round($earnedSL - $usedSL, 2),
+                ];
+            }
+
+            return $data;
         } catch (InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 400);
         }
