@@ -2778,11 +2778,10 @@ ORDER BY tEmployee.Wname", $params);
             ->get();
 
         foreach ($affected as $row) {
-            $data[] =
-                [
-                    'headid' => $row->HeadID,
-                    ...$row,
-                ];
+            $data[] = array_merge(
+                ['headid' => $row->HeadID],
+                (array) $row
+            );
         }
 
         return response()->json($data);
