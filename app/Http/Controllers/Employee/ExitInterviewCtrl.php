@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
+use App\Services\Employee\ExitInterviewQuestionService;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EmploymentHistory;
 use App\Models\Employee\ExitInterview;
@@ -207,10 +207,12 @@ class ExitInterviewCtrl extends Controller
         }
     }
 
-    public function print(string $headid, string $empid)
+    public function print(Request $request)
     {
         set_time_limit(0);
-        $utilities = new HelpersCtrl();
+
+        $headid = $request->headid;
+        $empid = $request->empid;
 
         $head = ExitInterview::select(
             DB::raw('RTRIM(tEmployee.Wname) as Wname'),
@@ -250,21 +252,23 @@ class ExitInterviewCtrl extends Controller
         $head->entry_salary = $entry_data->Salary;
         $head->entry_position = $entry_data->Positn;
 
-        $head->lengthofservice = $this->getLengthOfService(date('Y-m-d', strtotime($head->dHired)), date('Y-m-d', strtotime($head->separation)));
+        $head->lengthofservice = $this->getLengthOfService(date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $head->dHired))), date('Y-m-d', strtotime($head->separation)));
 
         if (empty($head)) {
             return response()->json(['message' => "Exit Interview does not exist."], 400);
         }
 
-        $pdf = Pdf::loadView('ExitInterview.AnswerSheet.print_ei_answers', ['head' => $head, 'questions' => $utilities->exitInterviewQuestions(strtoupper(strtolower($head->language)))])->setPaper('legal', 'portrait');
+        $pdf = Pdf::loadView('ExitInterview.AnswerSheet.print_ei_answers', ['head' => $head, 'questions' => $this->getInterviewQuestions($head->language)])->setPaper('legal', 'portrait');
         return $pdf->stream('exit_interview_' . $empid . ".pdf"); // ->stream
 
     }
 
-    public function printBlank(string $language, string $empid)
+    public function printBlank(Request $request)
     {
         set_time_limit(0);
-        $utilities = new HelpersCtrl();
+
+        $language = $request->headid;
+        $empid = $request->empid;
 
         $head = EmployeeInformation::select(
             DB::raw('RTRIM(tEmployee.Wname) as Wname'),
@@ -299,7 +303,7 @@ class ExitInterviewCtrl extends Controller
             $head->entry_salary = $entry_data->Salary;
             $head->entry_position = $entry_data->Positn;
 
-            $head->lengthofservice = $this->getLengthOfService(date('Y-m-d', strtotime($head->dHired)), date('Y-m-d', strtotime($head->separation)));
+            $head->lengthofservice = $this->getLengthOfService(date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $head->dHired))), date('Y-m-d', strtotime($head->separation)));
         } else {
             $head = (object) [
                 'Wname' => '',
@@ -326,7 +330,7 @@ class ExitInterviewCtrl extends Controller
             ];
         }
 
-        $pdf = Pdf::loadView('ExitInterview.AnswerSheet.print_ei_blank', ['head' => $head, 'questions' => $utilities->exitInterviewQuestions(strtoupper(strtolower($head->language)))])->setPaper('legal', 'portrait');
+        $pdf = Pdf::loadView('ExitInterview.AnswerSheet.print_ei_blank', ['head' => $head, 'questions' => $this->getInterviewQuestions($head->language)])->setPaper('legal', 'portrait');
         return $pdf->stream('exit_interview_blank' . ($empid ? ('_' . $empid) : '') . ".pdf"); // ->stream
     }
 
@@ -362,8 +366,11 @@ class ExitInterviewCtrl extends Controller
         }
     }
 
-    public function getSummaryReportOfReasons($start_date, $end_date)
+    public function getSummaryReportOfReasons(Request $request)
     {
+        $start_date = $request->start_date;
+        $end_date = $request->end_date;
+
         $data = ExitInterview::selectRaw(
             "sum(case when check1 = '1' then 1 else 0 end) as health_reason,
             sum(case when check2 = '1' then 1 else 0 end) as another_job,
@@ -391,5 +398,10 @@ class ExitInterviewCtrl extends Controller
 
         $pdf = Pdf::loadView('ExitInterview.print_summary_report', ['data' => $data])->setPaper('letter', 'portrait');
         return $pdf->stream('exit_interview_summary_report_' . $start_date . '_' . $end_date . ".pdf"); // ->stream
+    }
+
+    private function getInterviewQuestions(string $language): array
+    {
+        return app(ExitInterviewQuestionService::class)->questionsFor(strtoupper(strtolower($language)));
     }
 }

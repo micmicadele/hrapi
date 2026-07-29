@@ -2,13 +2,19 @@
 
 namespace App\Http\Controllers\Timekeeper;
 
+use App\Services\Common\ExcelImportService;
+use App\Services\Common\DateRangeService;
+use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\TimekeepingLogPreparationService;
+use App\Services\Common\TimekeepingRecordLookupService;
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\ApprovedCRD;
 use App\Models\Libraries\ApprovedLeave;
 use App\Models\Libraries\ApprovedOB;
 use App\Models\Libraries\ApprovedOvertime;
+use App\Models\Libraries\ApprovedTimeAdjustment;
 use App\Models\Libraries\ApprovedWFH;
 use App\Models\Libraries\Position;
 use App\Models\PayrollExtraction\AttendanceSummary;
@@ -21,10 +27,10 @@ use App\Models\PayrollExtraction\TKRemarks;
 use App\Models\Reports\EditCRDApproval;
 use App\Models\Libraries\TimeSchedLibrary;
 use Barryvdh\DomPDF\Facade\Pdf;
-use DateInterval;
-use DatePeriod;
+use App\Models\Others\HRApprovers;
 use DateTime;
 use App\Models\Libraries\JobClass;
+use App\Models\Libraries\TimeAdjustmentApproval;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -52,61 +58,7 @@ class UtilityCtrl extends Controller
 
     public function sortLogs($EmpID, $date_periods)
     {
-        try {
-            $logs = TDTRBranch::select('tdtrbranch.empid', 'in1', 'out1', 'in2', 'out2', 'trdate', 'tdtrbranch.uniqueid')
-                ->where('tdtrbranch.empid', '=', $EmpID)
-                ->whereBetween('trdate', [date('Y-m-d', strtotime($date_periods->start_period)), date('Y-m-d', strtotime($date_periods->end_period))])
-                ->orderBy('trdate', 'asc')
-                ->get();
-
-            foreach ($logs as $value) {
-                $logs_to_sort = (array)
-                [
-                    $value['in1'],
-                    $value['out1'],
-                    $value['in2'],
-                    $value['out2'],
-                ];
-
-                $new_array = [
-                    'in1' => null,
-                    'out1' => null,
-                    'in2' => null,
-                    'out2' => null,
-                ];
-
-                $filtered_logs = array_filter($logs_to_sort);
-                //
-                sort($filtered_logs);
-
-                //sorted logs
-                foreach ($filtered_logs as $key => $corrected_logs) {
-
-                    switch ($key) {
-                        case 0:
-                            $new_array['in1'] = $corrected_logs;
-                            break;
-                        case  1:
-                            $new_array['out1'] = $corrected_logs;
-                            break;
-                        case  2:
-                            $new_array['in2'] = $corrected_logs;
-                            break;
-                        case  3:
-                            $new_array['out2'] = $corrected_logs;
-                            break;
-                    }
-                }
-
-                TDTRBranch::where('uniqueid', '=', $value['uniqueid'])
-                    ->where('empid', '=', $value['empid'])
-                    ->where('trdate', '=', $value['trdate'])
-                    ->update($new_array);
-            }
-            return true;
-        } catch (QueryException $e) {
-            return false;
-        }
+        return app(TimekeepingLogPreparationService::class)->sortLogs($EmpID, $date_periods);
     }
 
     public function updateLogs(Request $request)
@@ -120,17 +72,49 @@ class UtilityCtrl extends Controller
         ];
 
         try {
-            $helper = new HelpersCtrl();
+            DB::beginTransaction();
 
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
-            TDTRBranch::where('empid', '=', $request->EmpID)
+            $log = TDTRBranch::where('empid', '=', $request->EmpID)
                 ->whereDate('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
-                ->update([$request->column => is_null($request->new_log) ? null : date('Y-m-d H:i', strtotime($request->new_log))]);
+                ->first();
+
+            if (empty($log)) {
+                DB::rollBack();
+                return response()->json(['message' => 'No records found in dtr, please try again'], 400);
+            }
+
+            TDTRBranch::where('tDtrBranch.uniqueid', '=', $log->uniqueid)
+                ->where('empid', '=', $log->empid)
+                ->whereDate('trdate', '=', date('Y-m-d', strtotime($log->trdate)))
+                ->update([$request->column => is_null($request->new_log) ? null : date('Y-m-d H:i', strtotime(str_replace([':AM', ':PM'], '', $request->new_log)))]);
+
+            // $pendingAdjustment = $this->findPendingTimeAdjustment($request->EmpID, $log->trdate);
+
+            // $payload = [
+            //     'empid' => $request->EmpID,
+            //     'in1' => $log->in1,
+            //     'out1' => $log->out1,
+            //     'in2' => $log->in2,
+            //     'out2' => $log->out2,
+            //     'edit1in' => $request->column == 'in1' ? $request->new_log : ($pendingAdjustment?->edit1in ?? $log->in1),
+            //     'edit1out' => $request->column == 'out1' ? $request->new_log : ($pendingAdjustment?->edit1out ?? $log->out1),
+            //     'edit2in' => $request->column == 'in2' ? $request->new_log : ($pendingAdjustment?->edit2in ?? $log->in2),
+            //     'edit2out' => $request->column == 'out2' ? $request->new_log : ($pendingAdjustment?->edit2out ?? $log->out2),
+            //     'trdate' => $log->trdate,
+            //     'reason' => 'Auto Encoded Time Adjustment (Logs Edited in Timekeeper by ' . $request->UserID . ') ' . date('Y-m-d h:i A'),
+            //     'notedby' => '',
+            //     'status' => 2,
+            //     'requestdate' => date('Y-m-d H:i:s'),
+            // ];
+
+            // $this->saveTimeAdjustmentRequest($payload, $request->EmpID, $log->trdate);
+            // // comment auto change of log //
 
             DB::commit();
             return response()
-                ->json(['message' => "You have successfully updated the logs"]);
+                ->json(['message' => "You have successfully updated this log."]);
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();
@@ -144,7 +128,7 @@ class UtilityCtrl extends Controller
     public function updateMassLogs(Request $request)
     {
         try {
-            $helper = new HelpersCtrl();
+            DB::beginTransaction();
 
             foreach ($request->logs as $value) {
 
@@ -156,15 +140,42 @@ class UtilityCtrl extends Controller
                     'transaction_date' => $value['trdate'],
                 ];
 
-                $helper->saveTransactionHistory($history_data);
+                app(TransactionHistoryService::class)->record($history_data);
+
+                $log = TDTRBranch::where('empid', '=', $value['empid'])
+                    ->whereDate('trdate', '=', date('Y-m-d', strtotime($value['trdate'])))
+                    ->first();
+
+                if (empty($log)) {
+                    continue;
+                }
+
+                // $payload = [
+                //     'empid' => $value['empid'],
+                //     'in1' => $log->in1,
+                //     'out1' => $log->out1,
+                //     'in2' => $log->in2,
+                //     'out2' => $log->out2,
+                //     'edit1in' => is_null($value['in1']) ? null : date('Y-m-d H:i', strtotime($value['in1'])),
+                //     'edit1out' => is_null($value['out1']) ? null : date('Y-m-d H:i', strtotime($value['out1'])),
+                //     'edit2in' => is_null($value['in2']) ? null : date('Y-m-d H:i', strtotime($value['in2'])),
+                //     'edit2out' => is_null($value['out2']) ? null : date('Y-m-d H:i', strtotime($value['out2'])),
+                //     'trdate' => $log->trdate,
+                //     'reason' => 'Auto Encoded Time Adjustment (Logs Edited in Timekeeper by ' . $request->UserID . ') ' . date('Y-m-d h:i A'),
+                //     'notedby' => '',
+                //     'status' => 2,
+                //     'requestdate' => date('Y-m-d H:i:s'),
+                // ];
+
+                // $this->saveTimeAdjustmentRequest($payload, $value['empid'], $log->trdate);
 
                 TDTRBranch::where('empid', '=', $value['empid'])
                     ->whereDate('trdate', '=', date('Y-m-d', strtotime($value['trdate'])))
                     ->update([
-                        'in1' => is_null($value['in1']) ? null : date('Y-m-d H:i', strtotime($value['in1'])),
-                        'out1' => is_null($value['out1']) ? null : date('Y-m-d H:i', strtotime($value['out1'])),
-                        'in2' => is_null($value['in2']) ? null : date('Y-m-d H:i', strtotime($value['in2'])),
-                        'out2' => is_null($value['out2']) ? null : date('Y-m-d H:i', strtotime($value['out2'])),
+                        'in1' => is_null($value['in1']) ? null : date('Y-m-d H:i', strtotime(str_replace([':AM', ':PM'], '', $value['in1']))),
+                        'out1' => is_null($value['out1']) ? null : date('Y-m-d H:i', strtotime(str_replace([':AM', ':PM'], '', $value['out1']))),
+                        'in2' => is_null($value['in2']) ? null : date('Y-m-d H:i', strtotime(str_replace([':AM', ':PM'], '', $value['in2']))),
+                        'out2' => is_null($value['out2']) ? null : date('Y-m-d H:i', strtotime(str_replace([':AM', ':PM'], '', $value['out2']))),
                     ]);
             }
 
@@ -181,6 +192,55 @@ class UtilityCtrl extends Controller
         }
     }
 
+    private function saveTimeAdjustmentRequest(array $payload, string|int $employeeId, string $transactionDate): ApprovedTimeAdjustment
+    {
+        $pendingAdjustment = $this->findPendingTimeAdjustment($employeeId, $transactionDate);
+
+        if (!empty($pendingAdjustment)) {
+            $pendingAdjustment->update($payload);
+
+            return $pendingAdjustment->fresh();
+        }
+
+        $timeAdjustment = ApprovedTimeAdjustment::create($payload);
+
+        $employeeInfo = EmployeeInformation::select('Division', 'PayFreq', 'EmpID')
+            ->where('EmpID', '=', $employeeId)
+            ->first();
+
+        $query = HRApprovers::select('Empid');
+
+        if (trim($employeeInfo->Division) == 'Eternal Gardens - Head Office') {
+            $query->where('division', '=', trim($employeeInfo->Division));
+        } else {
+            $query->where('payfreq', '=', $employeeInfo->PayFreq);
+        }
+
+        $approverId = $query->orderBy('Empid', 'asc')->value('Empid');
+
+        TimeAdjustmentApproval::create([
+            'ApproverID' => $approverId ?? 350,
+            'EmpId' => $employeeId,
+            'RecordNo' => $timeAdjustment->adjno,
+            'cStatus' => 'PENDING',
+            'ApprLevel' => 2,
+        ]);
+
+        return $timeAdjustment;
+    }
+
+    private function findPendingTimeAdjustment(string|int $employeeId, string $transactionDate): ?ApprovedTimeAdjustment
+    {
+        return ApprovedTimeAdjustment::where('empid', '=', $employeeId)
+            ->whereDate('trdate', '=', date('Y-m-d', strtotime($transactionDate)))
+            ->where('is_deleted', '=', 0)
+            ->whereIn('adjno', TimeAdjustmentApproval::select('RecordNo')
+                ->where('EmpId', '=', $employeeId)
+                ->where('cStatus', '=', 'PENDING'))
+            ->orderBy('adjno', 'desc')
+            ->first();
+    }
+
     public function updateRemarks(Request $request)
     {
         $history_data = (object) [
@@ -193,12 +253,9 @@ class UtilityCtrl extends Controller
         ];
 
         try {
-            $data_fetch = new DataFetchCtrl();
-            $helper = new HelpersCtrl();
+            app(TransactionHistoryService::class)->record($history_data);
 
-            $helper->saveTransactionHistory($history_data);
-
-            $is_existing = $data_fetch->getTKRemarks($request->EmpID, $request->trdate);
+            $is_existing = app(TimekeepingRecordLookupService::class)->getTKRemarks($request->EmpID, $request->trdate);
 
             if (!empty($is_existing)) {
                 TKRemarks::where('empid', '=', $request->EmpID)
@@ -215,7 +272,6 @@ class UtilityCtrl extends Controller
                     'dateModified' => date('Y-m-d H:i:s')
                 ]);
             }
-
 
             TDTRBranch::where('empid', '=', $request->EmpID)
                 ->whereDate('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
@@ -401,7 +457,7 @@ class UtilityCtrl extends Controller
 
                 $id = $value['id'];
 
-                $sched_leave = EditCRDApproval::find($id);
+                $crd_edit = EditCRDApproval::find($id);
 
                 $status = 0;
 
@@ -411,19 +467,18 @@ class UtilityCtrl extends Controller
                     $status = 2;
                 }
 
-                $sched_leave->update(['status' => $status]);
+                $crd_edit->update(['status' => $status]);
 
                 if ($status == 1) {
                     //update the crd
-                    ApprovedCRD::where('EmpID', '=', $sched_leave->EmpID)
-                        ->where('RecordNo', '=', $sched_leave->RecordNo)
+                    ApprovedCRD::where('EmpID', '=', $crd_edit->EmpID)
+                        ->where('RecordNo', '=', $crd_edit->RecordNo)
                         ->update([
-                            'TimeId1' => $sched_leave->NewTimeID,
-                            'Remarks' => 'Changed Time ID from ' . $sched_leave->OldTimeID . ' to ' . $sched_leave->NewTimeID . ' via CRD Edit Approval by' . $sched_leave->EncodedBy
+                            'TimeId2' => $crd_edit->NewTimeID,
+                            'Remarks' => 'Changed Time ID from ' . $crd_edit->OldTimeID . ' to ' . $crd_edit->NewTimeID . ' via CRD Edit Approval by' . $crd_edit->EncodedBy
                         ]);
                 }
             }
-
 
             return response()->json(['message' => 'CRD Applications for editing has been ' . $request->action]);
         } catch (QueryException $e) {
@@ -467,7 +522,6 @@ class UtilityCtrl extends Controller
         }
 
         try {
-            $helper = new HelpersCtrl();
 
             //if with filed crd and is approved head straight, else create a for approval first
             $crd = ApprovedCRD::where('EmpID', '=', $request->EmpID)
@@ -486,11 +540,11 @@ class UtilityCtrl extends Controller
 
                 if (!empty($requestEdit)) {
                     if ($requestEdit->status == 0) {
-                        return response()->json(['message' => 'Cannot update Time ID. There is an existing request for change of record date pending approval.'], 400);
+                        return response()->json(['message' => 'Cannot update Time ID. There is an existing request for change of record date pending for approval.'], 400);
                     }
 
                     if ($requestEdit->NewTimeID == $request->TimeID) {
-                        return response()->json(['message' => 'Cannot update Time ID. The requested Time ID is the same as the approved Time ID.'], 400);
+                        // return response()->json(['message' => 'Cannot update Time ID. The requested Time ID is the same as the approved Time ID.'], 400);
                     }
                 }
 
@@ -498,8 +552,9 @@ class UtilityCtrl extends Controller
                 EditCRDApproval::create([
                     'EmpID' => $request->EmpID,
                     'RecordNo' => $crd->RecordNo,
-                    'OldTimeID' => $crd->TimeId1,
+                    'OldTimeID' => $crd->TimeId2,
                     'NewTimeID' => $request->TimeID,
+                    'reason' => $request->reason,
                     'status' => 0,
                     'forwardto' => 350,
                     'EncodedBy' => $request->UserID,
@@ -507,7 +562,7 @@ class UtilityCtrl extends Controller
 
                 $history_data->action_type = 'REQUEST FOR CHANGE OF RECORD DATE of employee # ' . $request->EmpID . ' on ' . $request->trdate . ' from ID ' . $crd->TimeId1 . ' to ID ' . $request->TimeID;
 
-                $helper->saveTransactionHistory($history_data);
+                app(TransactionHistoryService::class)->record($history_data);
 
                 return response()
                     ->json(['message' => "You have successfully sent a request for editing the Time ID!, please wait for approval"]);
@@ -517,7 +572,7 @@ class UtilityCtrl extends Controller
                 ->whereDate('trdate', '=', date('Y-m-d', strtotime($request->trdate)))
                 ->update(['timeid' => strval($request->TimeID)]);
 
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             DB::commit();
             return response()
@@ -540,7 +595,6 @@ class UtilityCtrl extends Controller
             'UserID' => $request->UserID,
             'employee' => $request->EmpID,
         ];
-
 
         //check if finalized
         $is_posted = DTRFinal::select('trdate')
@@ -568,9 +622,8 @@ class UtilityCtrl extends Controller
         }
 
         try {
-            $helper = new HelpersCtrl();
 
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             TDTRBranch::where('empid', '=', $request->EmpID)
                 ->whereBetween('trdate', [$request->date_from, $request->date_to])
@@ -594,15 +647,14 @@ class UtilityCtrl extends Controller
         set_time_limit(0);
         $final_array = array();
 
-        $helper = new HelpersCtrl();
         $monthName = date('F', strtotime($year . '-' . $month . '-01'));
         $past_month = date('F', strtotime($year . '-' . ($month - 1) . '-01'));
 
-        $date_periods = $helper->dateRangeHandler($year, $month - 1);
+        $date_periods = app(DateRangeService::class)->monthRange($year, $month - 1);
         // set date period
         $period = $date_periods->start_period . ' - ' . $date_periods->end_period;
 
-        $actual_date_period =  $helper->dateRangeHandler($year, $month);
+        $actual_date_period =  app(DateRangeService::class)->monthRange($year, $month);
         $end_period = $actual_date_period->end_period;
 
         //get last month
@@ -641,13 +693,13 @@ class UtilityCtrl extends Controller
 
             if (trim($value->pay_freq) == 'Monthly') {
                 $monthly_days_work_to_pay = (floatval($value['days_work']) +
-                    floatval($value['official_business']) + floatval($value['work_from_home']) +
+                    floatval($value['official_business']) + floatval($value['magna_carta_leave']) + floatval($value['work_from_home']) +
                     floatval($value['vacation_leave']) + floatval($value['sick_leave']) +
                     floatval($value['bereavement_leave']) +
                     floatval($value['emergency_leave']));
             } else if (trim($value['pay_freq']) == 'Semi-Monthly') {
                 $monthly_days_work_to_pay = (floatval($value['days_work']) +
-                    floatval($value['official_business']) + floatval($value['work_from_home']) +
+                    floatval($value['official_business']) + floatval($value['magna_carta_leave']) + floatval($value['work_from_home']) +
                     floatval($value['vacation_leave']) + floatval($value['sick_leave']) +
                     floatval($value['bereavement_leave']) + floatval($value['rendered_SH']) +
                     floatval($value['rendered_LH']) +
@@ -675,12 +727,9 @@ class UtilityCtrl extends Controller
     public function printTimekeeper(string $employee_id, string $month, string $year)
     {
         set_time_limit(0);
-        $helper = new HelpersCtrl();
-        $ee = new DataFetchCtrl();
-
         $month_name = DateTime::createFromFormat('!m', intval($month))->format('F');
 
-        $date_periods = $helper->dateRangeHandler($year, $month);
+        $date_periods = app(DateRangeService::class)->monthRange($year, $month);
 
         $time_id = DTRFinal::select('DtrFinal.timeid', 'lbTimeSched.descript')
             ->leftJoin('lbTimeSched', 'lbTimeSched.timeid', '=', 'DtrFinal.timeid')
@@ -690,7 +739,7 @@ class UtilityCtrl extends Controller
             ->orderBy('DtrFinal.timeid', 'asc')
             ->get();
 
-        $head = $ee->getEmployeeInformation($employee_id)->getData();
+        $head = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($employee_id);
 
         $head->month = $month_name;
         $head->period = $date_periods->start_period . ' - ' . $date_periods->end_period;
@@ -715,11 +764,10 @@ class UtilityCtrl extends Controller
     public function printFinalReport(string $employee_id, string $start_period, string $end_period)
     {
         set_time_limit(0);
-        $ee = new DataFetchCtrl();
         $start_date = new DateTime($start_period);
         $end_date = new DateTime($end_period);
 
-        $head = $ee->getEmployeeInformation($employee_id)->getData();
+        $head = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($employee_id);
 
         $time_id = DTRFinal::select('DtrFinal.timeid', 'lbTimeSched.descript')
             ->leftJoin('lbTimeSched', 'lbTimeSched.timeid', '=', 'DtrFinal.timeid')
@@ -748,185 +796,16 @@ class UtilityCtrl extends Controller
 
     public function arrangeLogs($employee_id, $date_periods)
     {
-        $utility = new DataFetchCtrl();
-
-        $beginning_date = new DateTime($date_periods->start_period);
-        $ending_date = new DateTime($date_periods->end_period);
-
-        $days = new DatePeriod(
-            $beginning_date,
-            new DateInterval('P1D'),
-            $ending_date->modify('+1 day'),
-        );
-
-        foreach ($days as $value) {
-
-            $current_date = $value->format('Y-m-d');
-
-            $day = TDTRBranch::select('tDtrBranch.empid', 'tDtrBranch.in1', 'tDtrBranch.out1', 'tDtrBranch.in2', 'tDtrBranch.out2', 'tDtrBranch.trdate', 'lbTimeSched.NextDayLogOut', 'tDtrBranch.uniqueid')
-                ->leftJoin('lbTimeSched', 'lbTimeSched.timeid', '=', 'tDtrBranch.timeid')
-                ->where('tDtrBranch.empid', '=', $employee_id)
-                ->whereDate('tDtrBranch.trdate', $current_date)
-                ->orderBy('tDtrBranch.trdate', 'asc')
-                ->first();
-
-            if (empty($day)) {
-                continue;
-            }
-
-            $main_day = (array) [
-                'in1' => $day?->in1,
-                'out1' => $day?->out1,
-                'in2' => $day?->in2,
-                'out2' => $day?->out2,
-            ];
-
-            $renderedLog1 = (is_null($day?->in1) || empty($day?->in1)) ? null : new DateTime($day?->in1);
-            $renderedLog2 = (is_null($day?->out1) || empty($day?->out1)) ? null : new DateTime($day?->out1);
-            $renderedLog3 = (is_null($day?->in2) || empty($day?->in2)) ? null : new DateTime($day?->in2);
-            $renderedLog4 = (is_null($day?->out2) || empty($day?->out2)) ? null : new DateTime($day?->out2);
-
-            // Collect logs
-            $logs = [
-                $renderedLog1,
-                $renderedLog2,
-                $renderedLog3,
-                $renderedLog4
-            ];
-
-            $min_and_max_logs = $utility->getMinAndMaxLogs($logs);
-
-            // Check if min and max are DateTime objects, skip if not
-            if (!($min_and_max_logs['min'] instanceof \DateTime) || !($min_and_max_logs['max'] instanceof \DateTime)) {
-                continue;
-            }
-
-            // Get the difference as a DateInterval
-            $interval = $min_and_max_logs['min']->diff($min_and_max_logs['max']);
-
-            // Convert the interval to hours
-            $hours = $interval->h + ($interval->days * 24);
-
-            $has_filed_leave_or_ob = $this->getFiledApplications($employee_id, $current_date);
-
-            // Check if duty spans 8 hours
-            if ($hours < 6 && $day->NextDayLogOut == 1 && !$has_filed_leave_or_ob) {
-                // Check if other logs are null
-                if ($min_and_max_logs['min'] == $min_and_max_logs['max'] ||  (((($interval->days * 24 * 60) + ($interval->h * 60) + $interval->i) < 30))) {
-                    // Fetch the next day's in1 log if available
-                    $next_day = date('Y-m-d', strtotime('+1 day ', strtotime($day['trdate'])));
-
-                    $next_day_query = TDTRBranch::select('tDtrBranch.empid', 'tDtrBranch.in1', 'tDtrBranch.out1', 'tDtrBranch.in2', 'tDtrBranch.out2', 'tDtrBranch.trdate', 'tDtrBranch.uniqueid')
-                        ->where('tDtrBranch.empid', '=', $employee_id)
-                        ->where('tDtrBranch.trdate', '=', $next_day);
-
-                    $check_next_day_log = $next_day_query->first();
-
-                    if (!empty($check_next_day_log)) {
-
-                        $second_day = (array) [
-                            $check_next_day_log->in1,
-                            $check_next_day_log->out1,
-                            $check_next_day_log->in2,
-                            $check_next_day_log->out2,
-                        ];
-
-                        $updated = false;
-
-                        // Insert into the first null value if it exists
-                        foreach ($main_day as $key => $value) {
-                            if (is_null($value)) {
-                                $main_day[$key] = $check_next_day_log->in1;
-                                $updated = true;
-                                break; // Stop after filling the first null value
-                            }
-                        }
-
-                        // If no null value was found, replace the last value
-                        if (!$updated) {
-                            end($main_day); // Move internal pointer to the last element
-                            $last_key = key($main_day); // Get the key of the last element
-                            $main_day[$last_key] = $check_next_day_log->in1;
-                        }
-
-                        $new_array = [
-                            'in1' => null,
-                            'out1' => null,
-                            'in2' => null,
-                            'out2' => null,
-                        ];
-
-                        unset($second_day[0]);
-
-                        $filtered_logs = array_filter($second_day);
-                        //
-                        sort($filtered_logs);
-
-                        //sorted logs
-                        foreach ($filtered_logs as $key => $corrected_logs) {
-                            switch ($key) {
-                                case 0:
-                                    $new_array['in1'] = $corrected_logs;
-                                    break;
-                                case  1:
-                                    $new_array['out1'] = $corrected_logs;
-                                    break;
-                                case  2:
-                                    $new_array['in2'] = $corrected_logs;
-                                    break;
-                                case  3:
-                                    $new_array['out2'] = $corrected_logs;
-                                    break;
-                            }
-                        }
-
-                        $main_update = TDTRBranch::find($day?->uniqueid);
-
-                        // update main
-                        if (!empty($main_update)) {
-                            $main_update->update($main_day);
-                        }
-
-                        $second_update = TDTRBranch::find($check_next_day_log->uniqueid);
-                        //update second day
-                        if (!empty($second_update)) {
-                            $second_update->update($new_array);
-                        }
-                    }
-                }
-            }
-        }
-        return true;
+        return app(TimekeepingLogPreparationService::class)->arrangeLogs($employee_id, $date_periods);
     }
 
     public function getFiledApplications($EmpID, $date)
     {
-        $status = false;
-
-        $leave = LVMgt::select()
-            ->where('EmpID', '=', $EmpID)
-            ->whereRaw('? between CAST(dFrom as DATE) and CAST(dTo as DATE)', [$date])
-            ->where('is_deleted', '=', '0')
-            ->orderBy('dFrom', 'asc')
-            ->first();
-
-        $ob = ApprovedOB::select('EmpID')
-            ->where('EmpID', '=', $EmpID)
-            ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(dArvDate AS DATE)', [$date])
-            ->where('is_deleted', '=', '0')
-            ->orderBy('dDepDate', 'asc')
-            ->first();
-
-        if (!empty($leave) || !empty($ob)) {
-            $status = true;
-        }
-
-        return $status;
+        return app(TimekeepingLogPreparationService::class)->hasFiledApplications($EmpID, $date);
     }
 
     public function uploadExcelTest(Request $request)
     {
-        $helper = new HelpersCtrl();
 
         $validator = Validator::make($request->all(), [
             'file' => 'required|mimes:xlsx,xls,csv',
@@ -936,7 +815,7 @@ class UtilityCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $data_from_excel = $helper->extractExcel($request)->getData();
+        $data_from_excel = app(ExcelImportService::class)->extractRowsFromRequest($request);
 
         $requiredHeaders = [
             'name',

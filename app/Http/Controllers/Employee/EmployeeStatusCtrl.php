@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers\Employee;
 
+use App\Services\Common\TransactionHistoryService;
+use App\Services\Common\DateRangeService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\ExitInterview;
 use App\Models\PayrollExtraction\DTRFinal;
@@ -16,13 +17,6 @@ use Illuminate\Support\Facades\Validator;
 
 class EmployeeStatusCtrl extends Controller
 {
-    private HelpersCtrl $helper;
-
-    public function __construct()
-    {
-        $this->helper = new HelpersCtrl();
-    }
-
     protected $rules = [
         'Employee' => ['required',],
         'reason' => ['required'],
@@ -126,7 +120,7 @@ class EmployeeStatusCtrl extends Controller
         $date_period = (object) ['start_period' => $year . '-01-01', 'end_period' => $year . '-12-31'];
 
         if ($month) {
-            $date_period = $this->helper->dateRangeHandler($year, $month);
+            $date_period = app(DateRangeService::class)->monthRange($year, $month);
         }
 
         $data = tEmployeeStatus::selectRaw(
@@ -197,8 +191,9 @@ class EmployeeStatusCtrl extends Controller
     public function save(Request $request)
     {
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'Employment Status Entry for ID # ' . $request->Employee,
+            'employee' => $request->Employee,
             'UserID' => $request->UserID,
         ];
 
@@ -276,19 +271,21 @@ class EmployeeStatusCtrl extends Controller
                 ]
             );
 
-            if ($request->reason == 'RESIGNED' || $request->reason == 'RETIRED' || $request->reason == 'END OF CONTRACT' || $request->reason == 'RETRENCHED') {
+            if ($request->reason == 'RESIGNED' || $request->reason == 'RETIRED' || $request->reason == 'END OF CONTRACT' || $request->reason == 'RETRENCHED' || $request->reason == 'TERMINATED') {
 
-                ExitInterview::updateOrCreate(
-                    ['Empid' => $request->Employee],
-                    ['Empid' => $request->Employee, 'posted' => 1, 'postdate' => $today, 'forwardto' => $request->Employee, 'final' => 0, 'separation' => $request->separation]
-                );
+                if ($request->reason !== 'TERMINATED') {
+                    ExitInterview::updateOrCreate(
+                        ['Empid' => $request->Employee],
+                        ['Empid' => $request->Employee, 'posted' => 1, 'postdate' => $today, 'forwardto' => $request->Employee, 'final' => 0, 'separation' => $request->separation]
+                    );
+                }
 
                 if (!empty($ee)) {
                     $ee->update(['separatedate' => $request->separation, 'separatereason' => $request->reason]);
                 }
             }
 
-            $this->helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             DB::commit();
             return response()

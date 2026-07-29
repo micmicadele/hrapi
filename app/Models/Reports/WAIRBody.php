@@ -11,7 +11,6 @@ class WAIRBody extends Model
     protected $connection = 'sqlsrv';
     protected $table = 'tbl_wair_body';
     protected $primaryKey = 'uid';
-
     protected $fillable =
     [
         'head_id',

@@ -3,24 +3,28 @@
 namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
-use App\Models\Employee\EmployeeDependents;
-use App\Models\Employee\EmployeeEducation;
 use App\Models\Employee\EmployeeInformation;
-use App\Models\Employee\PreviousEmployeeRecord;
-use App\Models\Employee\TemporaryBranchAssignment;
-use App\Models\Libraries\Position;
 use App\Models\Other\Notification;
-use App\Models\PayrollExtraction\tEmployee;
-use App\Models\PayrollExtraction\ZXBSAmt;
+use App\Services\Employee\EmployeeInformationService;
+use App\Services\Employee\EmployeeInformationReportService;
+use App\Services\Common\ExcelImportService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
+use InvalidArgumentException;
+use Throwable;
 
 class EmployeeInformationCtrl extends Controller
 {
+    public function __construct(
+        private readonly EmployeeInformationService $employeeInformationService,
+        private readonly EmployeeInformationReportService $employeeInformationReportService,
+        private readonly ExcelImportService $excelImportService,
+    ) {}
+
     /**
      * Display a listing of the resource.
      */
@@ -42,9 +46,9 @@ class EmployeeInformationCtrl extends Controller
         'DOB.required' => 'Please indicate date of birth',
         'POB.required' => 'Please indicate place of birth',
         'dHired.required' => 'Please indicate hire date!',
-        'Department' => 'Please indicate Department',
-        'Division' => 'Please indicate Division',
-        'Positn' => 'Please indicate Position',
+        'Department.required' => 'Please indicate Department',
+        'Division.required' => 'Please indicate Division',
+        'Positn.required' => 'Please indicate Position',
         'EmpID.unique' => 'Employee ID already exists, please check and try again.',
         'atmAcctNum.unique' => 'ATM account number already exists, please check and try again.',
         'SSSNo.unique' => 'SSS number already exists, please check and try again.',
@@ -54,144 +58,14 @@ class EmployeeInformationCtrl extends Controller
         'PhilHealthID.unique' => 'Philhealth number already exists, please check and try again.',
     ];
 
-    protected $tEmployee = [
-        'Lname',
-        'Fname',
-        'Mname',
-        'SSSNo',
-        'TIN',
-        'PAGNo',
-        'NickN',
-        'DOB',
-        'POB',
-        'HAddr',
-        'HTelno',
-        'PAddr',
-        'PTelno',
-        'corp_email',
-        'Email',
-        'Sex',
-        'Height',
-        'Weight',
-        'Religion',
-        'Citizen',
-        'ConPer',
-        'ConNum',
-        'CStatus',
-        'Wname',
-        'Division',
-        'DivID',
-        'Department',
-        'DeptID',
-        'Positn',
-        'eStatus',
-        'eRem',
-        'dHired',
-        'job_classification',
-        'PinCde',
-        'LevelID',
-        'TimeID',
-        'BSalary',
-        'CoType',
-        'PayFreq',
-        'PayCo',
-        'ECOLA1',
-        'GPtodate',
-        'TExempt',
-        'NoDep',
-        'PAGCON',
-        'Suffix',
-        'SL',
-        'VL',
-        'eSSSstat',
-        'PhilHealthID',
-        'atmAcctNum',
-        'eReason',
-        'Mother',
-        'Father',
-        'dateMe',
-        'CompanyType',
-        'Spouse',
-        'JOB',
-        'permanency',
-        'separatedate',
-        'separatereason',
-        'EMailAddress',
-        'pagIBIGMP2acctno',
-        'PagIBIGMP2',
-        'payslippin',
-        'leveltype',
-        "hunit",
-        "hlot",
-        "hstreet",
-        "hbuilding",
-        "hsubd",
-        "hregion",
-        "hprovince",
-        "hcity",
-        "hbrgy",
-        "punit",
-        "plot",
-        "pstreet",
-        "pbuilding",
-        "psubd",
-        "pregion",
-        "pprovince",
-        "pcity",
-        "pbrgy",
-    ];
-
-    protected $tEducation = [
-        'ESchool',
-        'EFrom',
-        'Eto',
-        'ERemarks',
-        'HSchool',
-        'HFrom',
-        'HTo',
-        'HRemarks',
-        'VSchool',
-        'VCourse',
-        'VFrom',
-        'VTo',
-        'VRemarks',
-        'CSchool',
-        'CCourse',
-        'CFrom',
-        'CTo',
-        'CRemarks',
-        'GradSchool1',
-        'GradCourse1',
-        'GradFrom1',
-        'GradTo1',
-        'GradRemarks1',
-        'GradSchool2',
-        'GradCourse2',
-        'GradFrom2',
-        'GradTo2',
-        'GradRemarks2',
-        'PRCLicense',
-        'Remarks',
-    ];
-
     public function index()
     {
-        $all_employees = EmployeeInformation::select('EmpID', DB::raw('RTRIM(tEmployee.wname) as name'), DB::raw('RTRIM(tEmployee.Positn) as position'), DB::raw('RTRIM(tEmployee.Division) as division'), 'dHired', DB::raw('RTRIM(tEmployee.eRem) as status'))
-            ->where('EmpID', '<', 4000)
-            ->orderBy('EmpID', 'desc')
-            ->get();
-
-        return response()->json($all_employees, 200);
+        return response()->json($this->employeeInformationService->getEmployeeDirectory(), 200);
     }
 
     public function dataForNonHR($EmpID)
     {
-        $all_employees = EmployeeInformation::select('EmpID', DB::raw('RTRIM(tEmployee.wname) as name'), DB::raw('RTRIM(tEmployee.Positn) as position'), DB::raw('RTRIM(tEmployee.Division) as division'), 'dHired', DB::raw('RTRIM(tEmployee.eRem) as status'))
-            ->where('EmpID', '=', $EmpID)
-            ->orderBy('EmpID', 'desc')
-            ->get();
-
-        return response()->json($all_employees, 200);
+        return response()->json($this->employeeInformationService->getEmployeeDirectoryEntry($EmpID), 200);
     }
 
     public function saveImage(Request $request)
@@ -201,7 +75,7 @@ class EmployeeInformationCtrl extends Controller
             $file = $request->file('image');
             $extension = $file->getClientOriginalExtension();
             $filename = $request->EmpID . '.' . $extension;
-            $full_path = 'http://172.28.1.16:8181/images/info-sheet/';
+            $full_path = 'http://172.28.1.34:8004/storage/';
 
             $file->storeAs('public', $filename);
 
@@ -223,7 +97,7 @@ class EmployeeInformationCtrl extends Controller
     public function store(Request $request)
     {
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'NEW Employee Information with ID # ' . $request->EmpID,
             'UserID' => $request->UserID,
             'employee' => $request->EmpID,
@@ -266,160 +140,54 @@ class EmployeeInformationCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        //check if an employee with the same atm,sss,tin,pagibig, philhealth, mp2 exists
-        $duplicateID = EmployeeInformation::select('EmpID', 'Wname')
-            ->where('EmpID', '!=', $request->EmpID)
-            ->where(function ($query) use ($request) {
-                $fields = [
-                    'atmAcctNum'       => $request->atmAcctNum,
-                    'SSSNo'            => $request->SSSNo,
-                    'TIN'              => $request->TIN,
-                    'PAGNo'            => $request->PAGNo,
-                    'pagIBIGMP2acctno' => $request->pagIBIGMP2acctno,
-                    'PhilHealthID'     => $request->PhilHealthID,
-                ];
-
-                foreach ($fields as $column => $value) {
-                    if (!empty($value)) {
-                        $query->orWhere(function ($sub) use ($column, $value) {
-                            $sub->where($column, $value)
-                                ->whereNotNull($column);
-                        });
-                    }
-                }
-            })
-            ->first();
+        $duplicateID = $this->employeeInformationService->findDuplicateIdentityRecord(
+            $request->all(),
+            $request->EmpID
+        );
 
         if (!empty($duplicateID) && $request->override == 0) {
             return response()->json(['message' => trim($duplicateID->Wname) . ' has the same SSS/TIN/PAG-IBIG/PhilHealth/MP2 or ATM Account. Please check and try again.', 'override' => $request->override], 400);
         }
 
-        DB::connection('sqlsrv')->beginTransaction();
         try {
-
-            $data = EmployeeInformation::updateOrCreate(
-                ['EmpID' => $request->EmpID],
-                $request->only($this->tEmployee)
-            );
-
-            if ($request->job_classification != '' &&  $request->job_classification != null) {
-                Position::where(DB::raw('RTRIM(Positn)'), '=', trim($data?->Positn))
-                    ->update(['job_classification' => $request->job_classification]);
-            }
-
-            //add to previous record
-            PreviousEmployeeRecord::create(
-                ['EmpID' => $request->EmpID],
-                $request->only($this->tEmployee)
-            );
-
-            EmployeeEducation::updateOrCreate(
-                ['EmpId' => $request->EmpID],
-                $request->only($this->tEducation)
-            );
-
-            foreach ($request->Dependents as $value) {
-                $data = (array) [
-                    'EmpId' => $request->EmpID,
-                    'DepName' => $value['DepName'],
-                    'DepRelation' => $value['DepRelation'],
-                    'DepDOB' => $value['DepDOB'],
-                    'remarks' => $value['remarks'],
-                ];
-
-                EmployeeDependents::create($data);
-            }
-
-            //create zxbsamt
-            ZXBSAmt::updateOrCreate(
-                ['EmpID' => $request->EmpID],
-                [
-                    'EmpID' => $request->EmpID,
-                    'UserID' => $request->UserID,
-                    'UserDate' => date('Y-m-d h:i'),
-                ]
-            );
-
-            //update last emp num
-            DB::connection('sqlsrv')
-                ->table('tLastNum')
-                ->update(['lastempnum' => $request->EmpID]);
-
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
-
-            Notification::create([
-                'EmpID' =>  0000,
-                'transaction_id' => $request->EmpID,
-                'transaction_type' => '14',
-                'remarks' => 'Requests for corporate email!',
-                'status' => 0,
-            ]);
-
-            DB::connection('sqlsrv')->commit();
+            $this->employeeInformationService->createEmployee($request->all(), $history_data);
             return response()
                 ->json(['message' => "You have successfully saved the employee details!"]);
         } catch (QueryException $e) {
-            // Something went wrong with the query
-            DB::connection('sqlsrv')->rollback();
             return response()->json([
                 'success' => false,
                 'message' => 'Error: ' . $e->getMessage()
+            ], 500);
+        } catch (Throwable $e) {
+            Log::error('Employee information store failed.', [
+                'EmpID' => $request->EmpID,
+                'exception' => $e,
             ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Unable to save employee details. Please check the server logs and try again.',
+            ], 500);
         }
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(string $EmpID)
+    public function show(string $EmpID, string $HrID)
     {
-        $utilities = new HelpersCtrl();
+        $primary_data = $this->employeeInformationService->getEmployeeProfile($EmpID, $HrID);
 
-        $primary_data = EmployeeInformation::select(
-            'tEmployee.*',
-            'tEducation.*',
-            DB::raw("CAST(ZXBSAmt.BSAmt as numeric(10,2)) as BSAmt"),
-        )
-            ->leftJoin('tEducation', 'tEducation.EmpId', '=', 'tEmployee.EmpID')
-            ->leftJoin('ZXBSAmt', 'ZXBSAmt.EmpID', '=', 'tEmployee.EmpID')
-            ->where('tEmployee.EmpID', $EmpID)
-            ->first();
-
-        $temporaryBranch = TemporaryBranchAssignment::select('Division')
-            ->where('status', 0)
-            ->where('EmpID', $EmpID)
-            ->orderBy('id', 'desc')
-            ->first();
-
-        if ($primary_data->LevelID <= 2) {
-            $primary_data->BSAmt = 0;
+        if (empty($primary_data)) {
+            return response()->json(['message' => 'Employee data was not found, please try again.'], 404);
         }
-
-        $primary_data->Dependents = EmployeeDependents::select('uid as no', 'DepName', 'DepRelation', 'DepDOB', 'remarks')
-            ->where('EmpId', $EmpID)
-            ->orderBy('uid', 'asc')
-            ->get();
-
-        $service_data = $utilities->getInfoBetweenDate($primary_data->dHired, is_null($primary_data->separatedate) ? date('Y-m-d') : $primary_data->separatedate);
-        $birth_data = $utilities->getInfoBetweenDate($primary_data->DOB, date('Y-m-d'));
-
-        $primary_data->YearsInService = $service_data->y > 0 ? ($service_data->y . ' year(s) and ' . $service_data->m . ' month(s)') : $service_data->m . ' month(s)';
-        $primary_data->CurrentAge = $birth_data->y . ' year(s) old';
-
-        $primary_data->TempBranch = !is_null($temporaryBranch) ? $temporaryBranch->Division : 'Not Assigned';
 
         return response()->json(['primary' => $primary_data], 200);
     }
 
     public function getLatestEmployeeID()
     {
-        $last_num = DB::connection('sqlsrv')
-            ->table('tLastNum')
-            ->max(DB::raw('CAST(lastempnum as int)'));
-
-        return response()->json($last_num + 1);
+        return response()->json($this->employeeInformationService->getLatestEmployeeId());
     }
 
     /**
@@ -429,7 +197,7 @@ class EmployeeInformationCtrl extends Controller
     {
 
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'UPDATING Employee Information with ID # ' . $EmpID,
             'UserID' => $request->UserID,
             'employee' => $EmpID,
@@ -437,7 +205,7 @@ class EmployeeInformationCtrl extends Controller
 
         $validator = Validator::make(
             $request->all(),
-            $this->tEmployee_rules + ['EmpID' => ['required'],]
+            $this->tEmployee_rules + ['EmpID' => ['required']]
             //  [
             //     'atmAcctNum' => [
             //         'nullable',
@@ -472,92 +240,39 @@ class EmployeeInformationCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $duplicateID = EmployeeInformation::select('EmpID', 'Wname')
-            ->where('EmpID', '!=', $request->EmpID)
-            ->where(function ($query) use ($request) {
-                $fields = [
-                    'atmAcctNum'       => $request->atmAcctNum,
-                    'SSSNo'            => $request->SSSNo,
-                    'TIN'              => $request->TIN,
-                    'PAGNo'            => $request->PAGNo,
-                    'pagIBIGMP2acctno' => $request->pagIBIGMP2acctno,
-                    'PhilHealthID'     => $request->PhilHealthID,
-                ];
-
-                foreach ($fields as $column => $value) {
-                    if (!empty($value)) {
-                        $query->orWhere(function ($sub) use ($column, $value) {
-                            $sub->where($column, $value)
-                                ->whereNotNull($column);
-                        });
-                    }
-                }
-            })
-            ->first();
+        $duplicateID = $this->employeeInformationService->findDuplicateIdentityRecord(
+            $request->all(),
+            $request->EmpID
+        );
 
         if (!empty($duplicateID) && $request->override == 0) {
             return response()->json(['message' => trim($duplicateID->Wname) . ' has the same SSS/TIN/PAG-IBIG/PhilHealth/MP2 or ATM Account. Please check and try again.', 'override' => $request->override], 400);
         }
 
         try {
-
-            $employee_primary_data = EmployeeInformation::find($EmpID);
+            $employee_primary_data = $this->employeeInformationService->updateEmployee($EmpID, $request->all(), $history_data);
 
             if (empty($employee_primary_data)) {
                 return response()->json(['message' => 'Employee does not exist!'], 400);
             }
 
-            PreviousEmployeeRecord::create($employee_primary_data->toArray());
-
-            $employee_primary_data->update($request->only($this->tEmployee));
-
-            if ($request->job_classification != '' &&  $request->job_classification != null) {
-                Position::where(DB::raw('RTRIM(Positn)'), '=', trim($employee_primary_data?->Positn))
-                    ->update(['job_classification' => $request->job_classification]);
-            }
-
-            EmployeeEducation::updateOrCreate(
-                ['EmpId' => $EmpID],
-                $request->only($this->tEducation)
-            );
-
-            EmployeeDependents::where('EmpId', '=', $EmpID)
-                ->delete();
-
-            foreach ($request->Dependents as $value) {
-                $data = (array) [
-                    'EmpId' => $EmpID,
-                    'DepName' => $value['DepName'],
-                    'DepRelation' => $value['DepRelation'],
-                    'DepDOB' => $value['DepDOB'],
-                    'remarks' => $value['remarks'],
-                ];
-
-                EmployeeDependents::create($data);
-            }
-
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
-
-            DB::commit();
             return response()
                 ->json(['message' => "You have successfully updated the employee details!"]);
         } catch (QueryException $e) {
-            // Something went wrong with the query
-            DB::rollback();
+            Log::error('Employee information update failed.', [
+                'EmpID' => $EmpID,
+                'exception' => $e,
+            ]);
             return response()->json([
                 'success' => false,
                 'message' => 'Error: ' . $e->getMessage()
-            ]);
+            ], 500);
         }
     }
 
     public function getContriStatus($EmpID)
     {
-        $data = EmployeeInformation::select('EmpID', 'sect', 'eSSSstat')
-            ->where('EmpID', '=', $EmpID)
-            ->first();
+        $data = $this->employeeInformationService->getContributionStatus($EmpID);
 
         if (empty($data)) {
             return response()->json(['message' => 'Employee data was not found, please try again.']);
@@ -569,28 +284,16 @@ class EmployeeInformationCtrl extends Controller
     public function changeContriStatus(Request $request, $EmpID)
     {
         $history_data = (object) [
-            'program_name' => 'HRv2',
-            'action_type' => 'Change contribution status of ' . $EmpID . ' to ' . $request->eSSSstat . ' and pagibig-' . $request->sect,
+            'program_name' => 'PeopleHub',
+            'action_type' => 'Change contribution status of ' . $EmpID . ' to ' . $request->eSSSstat . ' and sect to = ' . $request->sect,
             'UserID' => $request->UserID,
+            'employee' => $EmpID,
         ];
 
-        $helper = new HelpersCtrl();
-
-        $helper->saveTransactionHistory($history_data);
-
-        $data = EmployeeInformation::select('EmpID', DB::raw('RTRIM(sect) as sect'), DB::raw('RTRIM(eSSSstat) as eSSSstat'))
-            ->where('EmpID', '=', $EmpID)
-            ->first();
-
-        if (empty($data)) {
-            return response()->json(['message' => 'Employee data was not found, please try again.']);
-        }
-
         try {
-            EmployeeInformation::where('EmpID', '=', $EmpID)->update([
-                'eSSSstat' => $request->eSSSstat,
-                'sect' => $request->sect,
-            ]);
+            if (!$this->employeeInformationService->updateContributionStatus($EmpID, $request->all(), $history_data)) {
+                return response()->json(['message' => 'Employee data was not found, please try again.']);
+            }
 
             return response()
                 ->json(['message' => "You have successfully updated the contribution status!"]);
@@ -628,10 +331,6 @@ class EmployeeInformationCtrl extends Controller
 
     public function setEmail(Request $request)
     {
-
-        $helper = new HelpersCtrl();
-
-
         $validator = Validator::make(
             $request->all(),
             [
@@ -651,32 +350,21 @@ class EmployeeInformationCtrl extends Controller
         }
 
         try {
-            $emp_details = EmployeeInformation::find($request->EmpID);
-
-            if (empty($emp_details)) {
-                return response()->json(['message' => 'No details found.'], 400);
-            }
             $history_data = (object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'Set corporate email of ' . $request->EmpID . ' to ' . $request->corp_email,
                 'UserID' => $request?->UserID,
+                'employee' => $request->EmpID,
             ];
 
-            $emp_details->update(['corp_email' => $request->corp_email]);
-            $helper->saveTransactionHistory($history_data);
+            if (!$this->employeeInformationService->setCorporateEmail($request->EmpID, $request->corp_email, $history_data)) {
+                return response()->json(['message' => 'No details found.'], 400);
+            }
 
-            $this->disableNotif($request->EmpID);
             return response()->json(['message' => 'Company email has been set!']);
         } catch (QueryException $e) {
             return response()->json($e, 400);
         }
-    }
-
-    public function disableNotif($id)
-    {
-        Notification::where('transaction_type', '=', 14)
-            ->where('transaction_id', '=', $id)
-            ->update(['status' => 1]);
     }
 
     public function getEmailRequests()
@@ -699,8 +387,6 @@ class EmployeeInformationCtrl extends Controller
 
     public function updateJobClassification(Request $request)
     {
-        $helper = new HelpersCtrl();
-
         $validator = Validator::make($request->all(), [
             'file' => 'required|mimes:xlsx,xls,csv',
             'UserID' => 'required',
@@ -710,62 +396,59 @@ class EmployeeInformationCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $data_from_excel = $helper->extractExcel($request)->getData();
+        try {
+            $data_from_excel = $this->excelImportService->extractRowsFromRequest($request);
 
-        $requiredHeaders = [
-            'empid',
-            'job_classification',
-        ];
+            $this->excelImportService->assertRequiredHeaders($data_from_excel, [
+                'empid',
+                'job_classification',
+            ]);
 
-        // Check if data is an array and has at least one row
-        if (!empty($data_from_excel)) {
-            // Assume the first row contains the headers
-            if (is_array($data_from_excel[0])) {
-                // If the first row is an array
-                $headers = array_keys($data_from_excel[0]);
-            } elseif (is_object($data_from_excel[0])) {
-                // If the first row is an object
-                $headers = array_keys(get_object_vars($data_from_excel[0]));
-            } else {
-                // Handle invalid or empty data
-                return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+            if ($request->action == 'save') {
+                $this->employeeInformationReportService->updateJobClassifications($data_from_excel);
             }
 
-            // Check if all required headers are present
-            $missingHeaders = array_diff($requiredHeaders, $headers);
+            $final_arr =  $this->employeeInformationReportService->getRowData($data_from_excel);
 
-            if (!empty($missingHeaders)) {
-                // Handle missing headers
-                return response()->json([
-                    'message' => 'Missing required headers: ' . implode(', ', $missingHeaders),
-                ], 400);
-            }
-
-            foreach ($data_from_excel as $data) {
-
-                $data_array = (array) [
-                    'job_classification' => (is_array($data) && isset($data['job_classification'])) ? $data['job_classification'] : (is_object($data) && isset($data->job_classification) ? $data->job_classification : null),
-                ];
-
-                $EmpID = (is_array($data) && isset($data['empid'])) ? $data['empid'] : (is_object($data) && isset($data->empid) ? $data->empid : null);
-
-                if ($EmpID != null) {
-                    $Employee = EmployeeInformation::find($EmpID);
-
-                    if (!empty($Employee)) {
-                        if ($data_array['job_classification'] != '' &&  $data_array['job_classification'] != null) {
-                            Position::where(DB::raw('RTRIM(Positn)'), '=', trim($Employee?->Positn))
-                                ->update(['job_classification' => $data_array['job_classification']]);
-                        }
-                        $Employee->update($data_array);
-                    }
-                }
-            }
-
-            return response()->json(['message' => 'Employee Job Class has been successfully uploaded!']);
-        } else {
-            // Handle empty or invalid data
-            return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+            return response()->json($final_arr);
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 400);
         }
+    }
+
+    public function extractEmployeeInformation(Request $request)
+    {
+        $user = EmployeeInformation::select('LevelID')
+            ->where('EmpID', $request->UserID)
+            ->first();
+
+        if (empty($user)) {
+            return response()->json([
+                'message' => 'You are not authorized, please re-login and try again.'
+            ], 400);
+        }
+
+        $userLevel = $user->LevelID;
+
+        if (count($request->columns) == 0) {
+            return response()->json([
+                'message' => 'Please select atleast 1 data to extract.'
+            ], 400);
+        }
+
+        $data = $this->employeeInformationReportService->extract($request->all(), $userLevel);
+
+        //type of report if excel or pdf
+        if ($request->type == 'excel') {
+            return response()->json($data);
+        }
+
+        if ($request->type == 'print') {
+
+            $pdf = Pdf::loadView('InfoSheet.ExtractedInfo', ['data' => json_decode($data, true)])->setPaper('legal', 'landscape');
+            return $pdf->stream("EMPLOYEE_INFORMATION_" . date('Ymd_Hi') . ".pdf");
+        }
+
+        return response()->json(['message' => 'No Selected Type, No Data will be given, please select a type and try again'], 400);
     }
 }

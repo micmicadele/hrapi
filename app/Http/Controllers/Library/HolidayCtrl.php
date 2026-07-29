@@ -2,11 +2,10 @@
 
 namespace App\Http\Controllers\Library;
 
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use Illuminate\Http\Request;
 use App\Models\Libraries\Holiday;
-use App\Models\Other\HistoryTracker;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -84,30 +83,36 @@ class HolidayCtrl extends Controller
         $data = (object) [
             'CalDesc' => $request->CalDesc,
             'CalDate' => $request->CalDate,
-            'Branch' => $request->Branch,
+            'Branch' => null,
         ];
 
-        $Branch = $request->Branch ? $request->Branch : null;
-
-        $check_if_existing = $this->checkIfExisting($data, 0);
-
-        if (!empty($check_if_existing)) {
-            return $check_if_existing;
-        }
+        $Branch = $request->Branches ? $request->Branches : null;
 
         try {
 
-            Holiday::create($request->all() + ['UserDate' => date('Y-m-d h:i:s')] + ['Branch' => trim($Branch)]);
+            if ($Branch && count($Branch) > 0) {
+                foreach ($Branch as $br) {
+                    $data->Branch = $br;
+
+                    $check_if_existing = $this->checkIfExisting($data, 0);
+
+                    if (!empty($check_if_existing)) {
+                        return $check_if_existing;
+                    }
+
+                    Holiday::create($request->all() + ['UserDate' => date('Y-m-d h:i:s')] + ['Branch' => trim($br)]);
+                }
+            } else {
+                Holiday::create($request->all() + ['UserDate' => date('Y-m-d h:i:s')] + ['Branch' => trim($Branch)]);
+            }
 
             $history_data = (object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'ENTRY OF HOLIDAY',
                 'UserID' => $request->UserID,
             ];
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             DB::commit();
             return response()->json(['message' => 'You have successfully added a new holiday!']);
@@ -134,7 +139,6 @@ class HolidayCtrl extends Controller
         }
     }
 
-
     public function show($id)
     {
         try {
@@ -150,7 +154,7 @@ class HolidayCtrl extends Controller
     public function update(Request $request, $id)
     {
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'UPDATING HOLIDAY WITH ID ' . $id,
             'UserID' => $request->UserID,
         ];
@@ -169,9 +173,7 @@ class HolidayCtrl extends Controller
                 return $check_if_existing;
             }
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             $details = Holiday::find($id);
 
@@ -197,7 +199,6 @@ class HolidayCtrl extends Controller
         }
     }
 
-
     public function destroy($UserID, $id)
     {
         try {
@@ -205,14 +206,12 @@ class HolidayCtrl extends Controller
             $hol_details = Holiday::find($id);
 
             $history_data = (object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'DELETING HOLIDAY ' . trim($hol_details->CalDesc),
                 'UserID' => $UserID,
             ];
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             if ($hol_details) {
                 $hol_details->delete();

@@ -31,7 +31,7 @@
 
         footer {
             position: fixed;
-            bottom: -15px;
+            bottom: -25px;
             left: 0px;
             right: 0px;
             height: 50px;
@@ -66,6 +66,7 @@
         function getImage($imgsrc_png)
         {
             if (!empty($imgsrc_png) && $imgsrc_png != null) {
+                // test image
                 return $imgsrc_png;
             }
             // Default to NoUser.png if none are found
@@ -124,7 +125,7 @@
 
                     </td>
                     <td width="25%" style="text-align: center;">
-                        {{ date('y', strtotime($head->dHired)) }}-{{ date('m', strtotime($head->DOB)) . date('y', strtotime($head->DOB)) }}-{{ $head->EmpID }}
+                        {{ date('y', strtotime(str_replace([':AM', ':PM'], '', $head->dHired))) }}-{{ date('m', strtotime($head->DOB)) . date('y', strtotime($head->DOB)) }}-{{ $head->EmpID }}
                     </td>
                 </tr>
                 <tr>
@@ -247,7 +248,9 @@
                     SEPARATION</th>
             </tr>
             <tr>
-                <th width="33%">{{ $head->dHired ? date('F d, Y', strtotime($head->dHired)) : '' }}</th>
+                <th width="33%">
+                    {{ str_replace([':AM', ':PM'], '', $head->dHired) ? date('F d, Y', strtotime(str_replace([':AM', ':PM'], '', $head->dHired))) : '' }}
+                </th>
                 <th width="34%">{{ $head->permanency ? date('F d, Y', strtotime($head->permanency)) : '' }}</th>
                 <th width="33%">{{ $head->separatedate ? date('F d, Y', strtotime($head->separatedate)) : '' }}
                 </th>
@@ -288,15 +291,19 @@
                 </tr>
                 @foreach ($records['promotion'] as $record)
                     <tr>
-                        <td style="text-align:center;"> {{ $row_count }}
+                        <td style="text-align:center;">
                             {{ $record->dFrom ? date('m/d/Y', strtotime($record->dFrom)) : '' }}
                         </td>
                         <td style="text-align:left;">{{ $record->Positn ? trim($record->Positn) : '' }}</td>
                         <td style="text-align:left;">{{ $record->division ? trim($record->division) : '' }}</td>
                         <td style="text-align:left;">{{ $record->Department ? trim($record->Department) : '' }}</td>
                         <td style="text-align:left;">{{ $record->Remarks ? trim($record->Remarks) : '' }}</td>
+                        @php
+                            $userLevel = $user ? ((int) $user->LevelID === 4 ? 3 : (int) $user->LevelID) : 4;
+                        @endphp
+
                         <td style="text-align:right;">
-                            {{ $record->Salary && $head->LevelID >= 3 ? number_format($record?->Salary, 2) : '0.00' }}
+                            {{ $record->Salary && (int) $userLevel > $head->LevelID ? '0.00' : number_format($record->Salary, 2) }}
                         </td>
                     </tr>
 
@@ -324,7 +331,8 @@
                 <table class='page_footer' style='width: 100%; font-size:15px; '>
                     <tr style="border-top: solid 1px #A7A7A7;">
                         <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
-                        echo date('j-F Y h:i a'); ?> | HRv2
+                        echo date('j-F Y h:i a'); ?> |
+                                PeopleHub
                                 |
                                 Employee`s Personnel Record</b></td>
                         <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
@@ -429,7 +437,8 @@
                 <table class='page_footer' style='width: 100%; font-size:15px; '>
                     <tr style="border-top: solid 1px #A7A7A7;">
                         <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
-                        echo date('j-F Y h:i a'); ?> | HRv2
+                        echo date('j-F Y h:i a'); ?> |
+                                PeopleHub
                                 |
                                 Employee`s Personnel Record</b></td>
                         <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
@@ -526,7 +535,8 @@
                 <table class='page_footer' style='width: 100%; font-size:15px; '>
                     <tr style="border-top: solid 1px #A7A7A7;">
                         <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
-                        echo date('j-F Y h:i a'); ?> | HRv2
+                        echo date('j-F Y h:i a'); ?> |
+                                PeopleHub
                                 |
                                 Employee`s Personnel Record</b></td>
                         <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
@@ -570,7 +580,8 @@
             <table class='page_footer' style='width: 100%; font-size:15px; '>
                 <tr style="border-top: solid 1px #A7A7A7;">
                     <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
-                    echo date('j-F Y h:i a'); ?> | HRv2 |
+                    echo date('j-F Y h:i a'); ?> |
+                            PeopleHub |
                             Employee`s Personnel Record</b></td>
                     <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
                             data-total-pages={{ $total_pages }}></strong>

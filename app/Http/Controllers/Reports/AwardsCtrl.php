@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers\Reports;
 
+use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\DateRangeService;
+use App\Services\Common\LibraryReferenceService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Other\LibraryCtrl;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\BranchLibrary;
 use App\Models\Libraries\EarlyDismissal;
@@ -22,21 +23,18 @@ class AwardsCtrl extends Controller
     {
         set_time_limit(0);
 
-        $helper = new HelpersCtrl();
-        $library = new LibraryCtrl();
-
         $signatories = (object) [
-            'prepared' => $helper->getEmployeeDetails($UserID),
-            'checked' => $helper->getEmployeeDetails(350),
-            'noted' => $helper->getEmployeeDetails(413),
-            'approved' => $helper->getEmployeeDetails(5),
+            'prepared' => app(EmployeeLookupService::class)->getEmployeeDetails($UserID),
+            'checked' => app(EmployeeLookupService::class)->getEmployeeDetails(350),
+            'noted' => app(EmployeeLookupService::class)->getEmployeeDetails(413),
+            'approved' => app(EmployeeLookupService::class)->getEmployeeDetails(5),
         ];
 
         $employee_attendance = array();
         $discrepancies = array();
 
-        $branch = $library->getBranch($brcode);
-        $date_periods = $helper->quarterDateRangeHandler($year, $quarter);
+        $branch = app(LibraryReferenceService::class)->getBranch($brcode);
+        $date_periods = app(DateRangeService::class)->quarterRange($year, $quarter);
         $is_null = null;
 
         $others = (object) [
@@ -64,7 +62,8 @@ class AwardsCtrl extends Controller
                 ->where('EmpID', '=', $ee->EmpID)
                 ->where('FinalStatus', '=', 1)
                 ->whereIn('LeaveType', ['SL', 'EL', 'ML', 'PL', 'BL'])
-                ->whereBetween('StartDate', [$date_periods->start_period, $date_periods->end_period])
+                ->where('StartDate', '<=', $date_periods->end_period)
+                ->where('EndDate', '>=', $date_periods->start_period)
                 ->first();
 
             //check leavehist checker
@@ -202,11 +201,10 @@ class AwardsCtrl extends Controller
     {
         set_time_limit(0);
 
-        $helper = new HelpersCtrl();
         $date = date('Y-m-d', strtotime(($year) . '-12-31'));
 
         $signatories = (object) [
-            'prepared' => $helper->getEmployeeDetails($UserID),
+            'prepared' => app(EmployeeLookupService::class)->getEmployeeDetails($UserID),
         ];
 
         $all_awardees = array();
@@ -220,10 +218,11 @@ class AwardsCtrl extends Controller
             $awardees = EmployeeInformation::select(
                 DB::raw("CONCAT(RTRIM(Lname), ',', RTRIM(Fname), ' ', LEFT(Mname, 1), '.') as Wname"),
                 DB::raw('RTRIM(Positn) as Positn'),
-                DB::raw('Cast(dHired as date) as dHired'),
+                DB::raw('CAST(dHired as date) as hireDate'),
             )
                 ->where('eRem', '=', 'Active')
                 ->where('Division', '=', trim($branch['BrLoc']))
+                ->where('EmpID', '<', 4000)
                 ->orderBy('Wname')
                 ->get();
 
@@ -231,7 +230,7 @@ class AwardsCtrl extends Controller
 
             foreach ($awardees as $employee) {
                 $base_date = new DateTime($date);
-                $date_hired = new DateTime($employee->dHired);
+                $date_hired = new DateTime(str_replace([':AM', ':PM'], '', $employee->hireDate));
 
                 $interval = $date_hired->diff($base_date);
 
@@ -257,10 +256,8 @@ class AwardsCtrl extends Controller
     {
         set_time_limit(0);
 
-        $helper = new HelpersCtrl();
-
         $signatories = (object) [
-            'prepared' => $helper->getEmployeeDetails($UserID),
+            'prepared' => app(EmployeeLookupService::class)->getEmployeeDetails($UserID),
         ];
 
         $all_celebrants = array();

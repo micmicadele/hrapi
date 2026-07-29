@@ -3,19 +3,14 @@
 namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Timekeeper\UtilityCtrl;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\CertificateOfEmployment;
-use App\Models\Employee\EmployeeInformation;
 use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
 use App\Models\PayrollExtraction\tEmployee;
-use App\Models\PayrollExtraction\ZXBSAmt;
+use App\Services\Employee\EmployeeDocumentPrintService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Carbon\Carbon;
 
 class COECtrl extends Controller
 {
@@ -86,6 +81,7 @@ class COECtrl extends Controller
         if ($isCreated) {
             if ($request->is_hr == false) {
                 $hr_personnel = PersonToNotify::where('feature', '=', 3)->first();
+
                 Notification::create([
                     'EmpID' => $hr_personnel?->empid ? $hr_personnel?->empid : 350,
                     'transaction_id' => $isCreated->id,
@@ -93,6 +89,20 @@ class COECtrl extends Controller
                     'remarks' => 'New COE Request!',
                     'status' => 0,
                 ]);
+
+                $staffInfo = tEmployee::select('LevelID')
+                    ->where('EmpID', '=', $request->empId)
+                    ->first();
+
+                if (!empty($staffInfo) && $staffInfo?->LevelID <= 2) {
+                    Notification::create([
+                        'EmpID' => 350,
+                        'transaction_id' => $isCreated->id,
+                        'transaction_type' => '4',
+                        'remarks' => 'New COE Request!',
+                        'status' => 0,
+                    ]);
+                }
             }
 
             $response = [
@@ -207,50 +217,37 @@ class COECtrl extends Controller
         }
     }
 
-    public function printCoe($id)
+    public function printCoe($id, $empid)
     {
-        $helper = new HelpersCtrl();
+        return $this->streamCoePdf($id, $empid);
+    }
 
-        $coe = CertificateOfEmployment::find($id);
+    public function printCoePost(Request $request)
+    {
+        return $this->streamCoePdf(
+            $request->id ?? $request->coe_id,
+            $request->empid ?? $request->EmpID ?? $request->user_id,
+        );
+    }
 
-        if (empty($coe)) {
-            return response()->json(['message' => 'Certificate of Employment not found'], 404);
+    private function streamCoePdf($id, $viewerId)
+    {
+        if (blank($id) || blank($viewerId)) {
+            return response()->json(['message' => 'COE ID and requesting employee ID are required.'], 400);
         }
 
-        $employee = tEmployee::selectRaw('tEmployee.sex,tEmployee.separatedate,tEmployee.positn,tEmployee.fname,tEmployee.lname,tEmployee.mname,tEmployee.suffix,tEmployee.dhired,tEmployee.payFreq,tEmployee.CStatus,tEmployee.division as busname')
-            ->where('tEmployee.EmpID', $coe->empId)
-            ->first();
+        $printData = app(EmployeeDocumentPrintService::class)->getCoePrintData($id, $viewerId);
 
-        if (empty($employee)) {
-            return response()->json(['message' => 'Employee not found'], 404);
+        if (isset($printData['message'])) {
+            return response()->json(['message' => $printData['message']], $printData['status']);
         }
-
-        $salary = ZXBSAmt::where('EmpID', $coe->empId)->first();
-
-        $prefixName = 'Ms.';
-
-        if (trim($employee->CStatus) === 'Married' && trim($employee->sex) === 'Female') {
-            $prefixName = 'Mrs.';
-        } elseif (trim($employee->sex) === 'Male') {
-            $prefixName = 'Mr.';
-        }
-
-        $hrmd = $helper->getEmployeeDetails(350);
-
-        $employee->salary = $salary->BSAmt ? $salary->BSAmt : 0;
-        $employee->prefixName = $prefixName;
-
-        $employee->hrmd_pos = $hrmd->Positn ? $hrmd->Positn : '';
-        $employee->hrmd = $hrmd->FullName ? $hrmd->FullName : '';
-
-        $currentDate = Carbon::now();
 
         $pdf = Pdf::loadView('COE.print_coe', [
-            'coe' => $coe,
-            'employee' => $employee,
-            'currentDate' => $currentDate,
+            'coe' => $printData['coe'],
+            'employee' => $printData['employee'],
+            'currentDate' => $printData['currentDate'],
         ])->setPaper('letter', 'portrait');
 
-        return $pdf->stream("CERTIFICATE_OF_EMPLOYMENT_ID_" . $coe->empId . "_" . $id . ".pdf");
+        return $pdf->stream($printData['filename']);
     }
 }

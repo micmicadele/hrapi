@@ -19,6 +19,7 @@ class EditCRDApproval extends Model
         "OldTimeID",
         "NewTimeID",
         "status",
+        "reason",
         "EncodedBy",
         'forwardto',
     ];

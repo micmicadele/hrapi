@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers\Employee;
 
+use App\Services\Common\ExcelImportService;
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\RecognitionsAndAwards;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -44,7 +45,7 @@ class EmployeeAwardsAndRecogCtrl extends Controller
     {
         //save
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'Employment Record Entry for ID # ' . $request->EmpID,
             'UserID' => $request->UserID,
         ];
@@ -64,9 +65,7 @@ class EmployeeAwardsAndRecogCtrl extends Controller
                 ]
             );
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             DB::commit();
 
@@ -96,14 +95,12 @@ class EmployeeAwardsAndRecogCtrl extends Controller
             $record->delete();
 
             $history_data = (object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'Employment Record Removal for ID # ' . $record?->EmpId . ' and UID # ' . $id,
                 'UserID' => $UserID,
             ];
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             return response()->json(['message' => 'Deleted the record successfully!']);
         }
@@ -113,7 +110,6 @@ class EmployeeAwardsAndRecogCtrl extends Controller
 
     public function uploadRecords(Request $request)
     {
-        $helper = new HelpersCtrl();
 
         $validator = Validator::make($request->all(), [
             'file' => 'required|mimes:xlsx,xls,csv',
@@ -124,7 +120,7 @@ class EmployeeAwardsAndRecogCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $data_from_excel = $helper->extractExcel($request)->getData();
+        $data_from_excel = app(ExcelImportService::class)->extractRowsFromRequest($request);
 
         $requiredHeaders = [
             'empid',
@@ -157,6 +153,8 @@ class EmployeeAwardsAndRecogCtrl extends Controller
                 ], 400);
             }
 
+            $final_arr = [];
+
             foreach ($data_from_excel as $data) {
 
                 $data_array = (array) [
@@ -169,14 +167,18 @@ class EmployeeAwardsAndRecogCtrl extends Controller
                 $EmpID = $data_array['EmpID'];
 
                 if ($EmpID != null) {
-                    RecognitionsAndAwards::create($data_array + [
-                        'lastupdated' => $request->UserID,
-                        'lastupdatedon' => date('Y-m-d H:i:s'),
-                    ]);
+                    if ($request->action == 'save') {
+                        RecognitionsAndAwards::create($data_array + [
+                            'lastupdated' => $request->UserID,
+                            'lastupdatedon' => date('Y-m-d H:i:s'),
+                        ]);
+                    }
+
+                    $final_arr[] = $data_array;
                 }
             }
 
-            return response()->json(['message' => 'Awards and Recognitions has been successfully uploaded!']);
+            return response()->json($final_arr);
         } else {
             // Handle empty or invalid data
             return response()->json(['message' => 'Invalid or empty data from Excel'], 400);

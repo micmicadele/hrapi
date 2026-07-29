@@ -35,6 +35,7 @@ class EvaluatorHead extends Model
         'Posted',
         'postdate',
         'Forwardto',
+        'is_deleted',
         'monthyear',
         'brcode',
         'lastupdate',

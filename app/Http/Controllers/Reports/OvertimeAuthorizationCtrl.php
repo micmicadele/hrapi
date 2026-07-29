@@ -3,96 +3,57 @@
 namespace App\Http\Controllers\Reports;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Other\LibraryCtrl;
-use App\Http\Controllers\Utilities\HelpersCtrl;
-use App\Models\Employee\EmployeeInformation;
-use App\Models\Libraries\OTHist;
+use App\Services\Reports\ReportDocumentPrintService;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Http\Request;
 
 class OvertimeAuthorizationCtrl extends Controller
 {
     public function printOvertimeAuthorization(string $params)
     {
-        $request = json_decode($params);
-        $library = new LibraryCtrl();
-        $util = new HelpersCtrl();
-
-        $ee_source = EmployeeInformation::select('BrCode')
-            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
-            ->where('tEmployee.EmpID', '=', $request->prepared)
-            ->first();
-
-        $BrCode = $ee_source->BrCode ? $ee_source->BrCode : '001';
-
-        $head = $library->getBranch($BrCode);
-
-        $data = $this->getOvertimeDetails($head->BrLoc, $request->start, $request->end);
-
-        if (count($data) == 0) {
-            return response()->json(['message' => 'No Filed Overtime for this date period'], 400);
-        }
-
-        $head->date_generated = date('j M Y');
-        $head->start = $request->start;
-        $head->end = $request->end;
-
-        if ($request->start == $request->end) {
-            $head->date_ot = date('j M Y', strtotime($request->start));
-        } else {
-            $head->date_ot = date('j, M Y', strtotime($request->start)) . ' to ' . date('j, M Y', strtotime($request->end));
-        }
-
-        //signatories
-        $signatories = (array) [
-            'Approved' => $util->getEmployeeDetails($request->approved == '' ? '350' : $request->approved),
-            'Prepared' => $util->getEmployeeDetails($request->prepared)
-        ];
-
-        $pdf = Pdf::loadView('OvertimeAuthorization.print_ot_authorization', ['head' => $head, 'data' => $data, 'signatories' => $signatories])->setPaper('letter', 'portrait');
-        return $pdf->stream("OTAUTH_" . trim($head->BrCode) . "_" . date('mdY', strtotime($request->start)) . '_' . date('mdY', strtotime($request->end)) . ".pdf"); // ->download
+        return $this->streamOvertimeAuthorizationPdf(json_decode($params));
     }
 
+    public function printOvertimeAuthorizationPost(Request $request)
+    {
+        return $this->streamOvertimeAuthorizationPdf((object) $request->all());
+    }
 
     public function extractOvertime(string $params)
     {
-        $request = json_decode($params);
-        $library = new LibraryCtrl();
-        $util = new HelpersCtrl();
-
-        $ee_source = EmployeeInformation::select('BrCode')
-            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
-            ->where('tEmployee.EmpID', '=', $request->prepared)
-            ->first();
-
-        $BrCode = $ee_source->BrCode ? $ee_source->BrCode : '001';
-
-        $head = $library->getBranch($BrCode);
-
-        $data = $this->getOvertimeDetails($head->BrLoc, $request->start, $request->end);
-
-        if (count($data) == 0) {
-            return response()->json(['message' => 'No Filed Overtime for this date period'], 400);
-        }
-
-        return response()->json($data);
+        return $this->extractOvertimePayload(json_decode($params));
     }
 
-    public function getOvertimeDetails($BrLoc, $start_date, $end_date) {
-        return  OTHist::select(DB::raw('RTRIM(tLBT_OtHist.purpose) as purpose'), 'tLBT_OtHist.starttime', 'tLBT_OtHist.endtime', DB::raw("CONCAT(RTRIM(tEmployee.Lname), ', ', RTRIM(tEmployee.Fname), ' ', LEFT(tEmployee.Mname,1)) as Wname"), DB::raw('RTRIM(tEmployee.Department) as Department'), DB::raw("CASE 
-    WHEN forwardto = '0' THEN 'Not Forwarded'
-    ELSE (
-        SELECT RTRIM(tEmployee.Lname) + ', ' + RTRIM(tEmployee.Fname) + ' ' + LEFT(tEmployee.Mname, 1)
-        FROM tEmployee 
-        WHERE EmpID = tLBT_OtHist.forwardto
-    )
-END AS approver"), 'FinalStatus')
-            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tLBT_OtHist.EmpId')
-            ->where('tEmployee.Division', '=', $BrLoc)
-            ->where('tEmployee.eRem', '=', 'Active')
-            ->whereBetween('tLBT_OtHist.OtDate', [$start_date, $end_date])
-            ->orderBy('tLBT_OtHist.OtDate')
-            ->orderBy('tEmployee.Wname')
-            ->get();
+    public function extractOvertimePost(Request $request)
+    {
+        return $this->extractOvertimePayload((object) $request->all());
+    }
+
+    private function streamOvertimeAuthorizationPdf(?object $payload)
+    {
+        $printData = app(ReportDocumentPrintService::class)->getOvertimeAuthorizationData($payload ?? []);
+
+        if (isset($printData['message'])) {
+            return response()->json(['message' => $printData['message']], $printData['status']);
+        }
+
+        $pdf = Pdf::loadView('OvertimeAuthorization.print_ot_authorization', [
+            'head' => $printData['head'],
+            'data' => $printData['data'],
+            'signatories' => $printData['signatories'],
+        ])->setPaper('letter', 'portrait');
+
+        return $pdf->stream($printData['filename']);
+    }
+
+    private function extractOvertimePayload(?object $payload)
+    {
+        $printData = app(ReportDocumentPrintService::class)->getOvertimeAuthorizationData($payload ?? []);
+
+        if (isset($printData['message'])) {
+            return response()->json(['message' => $printData['message']], $printData['status']);
+        }
+
+        return response()->json($printData['data']);
     }
 }

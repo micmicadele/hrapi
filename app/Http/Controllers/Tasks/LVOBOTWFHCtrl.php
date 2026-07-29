@@ -2,18 +2,20 @@
 
 namespace App\Http\Controllers\Tasks;
 
+use App\Services\Common\AttendanceCalendarService;
+use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\TimekeepingAttendanceContextService;
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Timekeeper\DataFetchCtrl;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\ApprovedCRD;
 use App\Models\Libraries\ApprovedOB;
 use App\Models\Libraries\ApprovedOBL;
 use App\Models\Libraries\ApprovedOvertime;
 use App\Models\Libraries\ApprovedWFH;
+use App\Models\Libraries\Holiday;
 use App\Models\Libraries\LateArrivalConsiderationApproval;
 use App\Models\Libraries\LateArrivalConsiderationHist;
-use App\Models\Libraries\LBUsers;
 use App\Models\Libraries\LeaveHist;
 use App\Models\Libraries\LogsEncoders;
 use App\Models\Libraries\OBApplications;
@@ -32,8 +34,9 @@ use App\Models\Reports\OBApproval;
 use App\Models\Reports\OTApproval;
 use App\Models\Reports\UTApproval;
 use App\Models\Reports\WFHApproval;
-use App\Models\Tasks\EmployeeEnrollment;
 use App\Models\Tasks\ELExempt;
+use App\Models\Tasks\Scheduling\StaffScheduling;
+use App\Models\Tasks\Scheduling\StaffSchedulingBody;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
 use Illuminate\Database\QueryException;
@@ -44,11 +47,8 @@ use Illuminate\Support\Facades\Validator;
 class LVOBOTWFHCtrl extends Controller
 {
 
-
     public function getEmployees($UserID)
     {
-        $util = new HelpersCtrl();
-
         $user_details = EmployeeInformation::select('Department', 'LevelID', 'Division', 'Department')
             ->where('EmpID', $UserID)
             ->where('eRem', 'Active')
@@ -61,25 +61,29 @@ class LVOBOTWFHCtrl extends Controller
         $query = EmployeeInformation::select('EmpID', DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),)
             ->where('EmpID', '<', 4000);
 
-        if (trim($user_details->Department) == 'HRMD') {
+        if (trim($user_details->Department) == 'HRMD' || (int) $UserID == 4003) {
             $employees = $query
                 ->orderBy('Wname', 'asc')
                 ->get();
-        } elseif ($user_details->LevelID <= 2) {
+        } elseif ($user_details->LevelID <= 3 && (int) $UserID < 4000) {
             if ($user_details->Division != 'Eternal Gardens - Head Office') {
-                $Division = explode('-', $user_details->Division);
-                $employees = $query
-                    ->where('eRem', '=', 'Active')
-                    ->where('Division', 'like', '%' . trim($Division[1]) . '%')
-                    ->get();
+                if (strpos($user_details->Division, '-') !== false) {
+
+                    $Division = explode('-', $user_details->Division);
+                    $employees = $query
+                        ->where('LevelID', '>=', $user_details->LevelID)
+                        ->where('eRem', '=', 'Active')
+                        ->where('Division', 'like', '%' . trim($Division[1]) . '%')
+                        ->get();
+                }
             } else {
                 $employees = $query
+                    ->where('LevelID', '>=', $user_details->LevelID)
                     ->where('eRem', '=', 'Active')
                     ->where('Department', '=', $user_details->Department)
                     ->get();
             }
         } else {
-
             $employees = $query
                 ->where('eRem', '=', 'Active')
                 ->where('EmpID', '=', $UserID)
@@ -98,7 +102,7 @@ class LVOBOTWFHCtrl extends Controller
 
             foreach ($managers as $manager) {
                 if (!empty($manager)) {
-                    $manager_details = $util->getEmployeeDetails($manager);
+                    $manager_details = app(EmployeeLookupService::class)->getEmployeeDetails($manager);
                     if (!empty($manager_details)) {
                         $employees->push((object) [
                             'EmpID' => $manager_details->EmpID,
@@ -114,10 +118,8 @@ class LVOBOTWFHCtrl extends Controller
 
     public function delete(Request $request)
     {
-        $helper = new HelpersCtrl();
-
         $history_data = (object) [
-            'program_name' => 'HRv2 LVOBOTWFH Monitoring',
+            'program_name' => 'PeopleHub LVOBOTWFH Monitoring',
             'action_type' => 'Removal of Record ' . $request->RecordNo . ' - ' . $request->type,
             'UserID' => $request?->UserID,
             'employee' => null,
@@ -185,7 +187,7 @@ class LVOBOTWFHCtrl extends Controller
         $histModel = $tables[$request->type]->hist;
 
         try {
-            DB::beginTransaction();
+            DB::connection('sqlsrv')->beginTransaction();
 
             $hist_data = $histModel::find($request->RecordNo);
 
@@ -255,13 +257,12 @@ class LVOBOTWFHCtrl extends Controller
                 $hist_data->update(['is_deleted' => 1]);
             }
 
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
-            DB::commit();
-
+            DB::connection('sqlsrv')->commit();
             return response()->json(['message' => 'Filed application has been removed.'], 200);
         } catch (QueryException $e) {
-            DB::rollBack();
+            DB::connection('sqlsrv')->rollBack();
             return response()->json(['error' => $e->getMessage()], 400);
         }
     }
@@ -270,7 +271,12 @@ class LVOBOTWFHCtrl extends Controller
     {
         try {
             $data = $this->getFiledApplication($request);
-            $signatories = $this->getSignatories($request?->Employee);
+
+            if ($request?->Employee) {
+                $signatories = $this->getSignatories($request?->Employee);
+            } else {
+                $signatories = [];
+            }
 
             return response()->json(['filed_applications' => $data, 'signatories' => $signatories]);
         } catch (QueryException $e) {
@@ -280,12 +286,33 @@ class LVOBOTWFHCtrl extends Controller
 
     public function getFiledApplication($data)
     {
-        $get_ee_details = EmployeeInformation::select('EmpID', 'Wname', 'Division')
-            ->where('EmpID', '=', $data?->Employee)
-            ->first();
+        $typeOfExtract = 'single';
 
-        if (empty($get_ee_details)) {
-            return response()->json(['message' => 'Employee does not exist found, please try again.'], 400);
+        if (empty($data?->Employee)) {
+            $typeOfExtract = 'multi';
+
+            // Fetch all employee IDs
+            $employeeIds = EmployeeInformation::pluck('EmpID')->toArray();
+
+            $get_ee_details = EmployeeInformation::select('EmpID', 'Wname', 'Division')
+                ->where('EmpID', '<', 4000)
+                ->get()
+                ->keyBy('EmpID'); // important for later lookup
+
+        } else {
+
+            $employeeIds = [$data->Employee];
+
+            $get_ee_details = EmployeeInformation::select('EmpID', 'Wname', 'Division')
+                ->whereIn('EmpID', $employeeIds)
+                ->get()
+                ->keyBy('EmpID');
+
+            if ($get_ee_details->isEmpty()) {
+                return response()->json([
+                    'message' => 'Employee does not exist, please try again.'
+                ], 400);
+            }
         }
 
         $tables = (array) [
@@ -300,14 +327,14 @@ class LVOBOTWFHCtrl extends Controller
         ];
 
         $col_names = (array) [
-            'LV' => "EmpId, CAST(StartDate as DATE) as first_date, CAST(EndDate as DATE) as second_date, CONCAT(RTRIM(LeaveType), ' ', NoOfDays, ' | ', Reason) as particulars",
-            'OBT' => "EmpId, CAST(DepDate as DATETIME) as first_date, CASE WHEN CAST(Edited as INT) = 0 THEN '' ELSE CAST(ArvDate as DATETIME) END AS second_date, CONCAT('OB ', EstNoDays, ' | ', Purpose) as particulars",
-            'OT' => "EmpId, CAST(StartTime as DATETIME) as first_date, CAST(EndTime as DATETIME) as second_date, Purpose as particulars",
-            'UT' => "EmpId, CAST(UtDate as DATE) as first_date, CAST(UtTime as DATETIME) as second_date, Reason as particulars",
-            'CRD' => "EmpId, CAST(Date1 as DATE) as first_date, CAST(Date2 as DATE) as second_date, Reason as particulars",
-            'OBL' => "EmpId, CAST(OBDate as DATE) as first_date, CAST(OBDate as DATE) as second_date, Purpose as particulars",
-            'WFH' => "EmpId, CAST(StartTime as DATE) as first_date, CAST(EndTime as DATE) as second_date, Reason as particulars",
-            'LTCONSIDERATION' => "EmpId, CAST(trdate as DATE) as first_date, CAST(trdate as DATE) as second_date, reason as particulars",
+            'LV' => $tables[$data?->Type] . ".EmpId, CAST(StartDate as DATE) as first_date, CAST(EndDate as DATE) as second_date, CONCAT(RTRIM(LeaveType), ' ', NoOfDays, ' | ', Reason) as particulars",
+            'OBT' => $tables[$data?->Type] . ".EmpId, CAST(DepDate as DATETIME) as first_date, CASE WHEN CAST(Edited as INT) = 0 THEN '' ELSE CAST(ArvDate as DATETIME) END AS second_date, CONCAT('OB ', EstNoDays, ' | ', Purpose) as particulars",
+            'OT' => $tables[$data?->Type] . ".EmpId, CAST(StartTime as DATETIME) as first_date, CAST(EndTime as DATETIME) as second_date, Purpose as particulars",
+            'UT' => $tables[$data?->Type] . ".EmpId, CAST(UtDate as DATE) as first_date, CAST(UtTime as DATETIME) as second_date, Reason as particulars",
+            'CRD' => $tables[$data?->Type] . ".EmpId, CAST(Date1 as DATE) as first_date, CAST(Date2 as DATE) as second_date, Reason as particulars",
+            'OBL' => $tables[$data?->Type] . ".EmpId, CAST(OBDate as DATE) as first_date, CAST(OBDate as DATE) as second_date, Purpose as particulars",
+            'WFH' => $tables[$data?->Type] . ".EmpId, CAST(StartTime as DATE) as first_date, CAST(EndTime as DATE) as second_date, Reason as particulars",
+            'LTCONSIDERATION' => $tables[$data?->Type] . ".EmpId, CAST(trdate as DATE) as first_date, CAST(trdate as DATE) as second_date, reason as particulars",
         ];
 
         $where_param = (array) [
@@ -321,33 +348,81 @@ class LVOBOTWFHCtrl extends Controller
             'LTCONSIDERATION' => "trdate",
         ];
 
-        $final_data = DB::connection('sqlsrv')
+        $query = DB::connection('sqlsrv')
             ->table($tables[$data?->Type])
-            ->selectRaw("RecordNo, DateFiled as date_filed," . $col_names[$data?->Type] . ",CONCAT(Approved1, ' | ', CAST(appr1date as DATE)) as first_approver, CONCAT(Approved2, ' | ', CAST(appr2date as DATE)) as second_approver, CONCAT(Approved3, ' | ', CAST(appr3date as DATE)) as third_approver, CONCAT(Approved4, ' | ', CAST(appr4date as DATE)) as fourth_approver, CONCAT(Approved5, ' | ', CAST(appr5date as DATE)) as fifth_approver, FinalStatus as status, COALESCE(is_deleted,0) as is_deleted")
-            ->where('EmpId', '=', $data?->Employee)
-            ->whereBetween(DB::raw('CAST(' . $where_param[$data?->Type] . ' as DATE)'), [date('Y-m-d', strtotime($data?->start_date)), date('Y-m-d', strtotime($data?->end_date))])
-            ->orderBy('DateFiled', 'asc')
-            ->get();
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', $tables[$data?->Type] . '.EmpId')
+            ->selectRaw("
+        CASE
+            WHEN '{$typeOfExtract}' = 'single'
+            THEN CAST(RecordNo AS VARCHAR(20))
+            ELSE RTRIM(tEmployee.Wname)
+        END as Others,
+        RecordNo,
+        DateFiled as date_filed,
+        {$col_names[$data?->Type]},
+        CONCAT(Approved1, ' | ', CAST(appr1date as DATE)) as first_approver,
+        CONCAT(Approved2, ' | ', CAST(appr2date as DATE)) as second_approver,
+        CONCAT(Approved3, ' | ', CAST(appr3date as DATE)) as third_approver,
+        CONCAT(Approved4, ' | ', CAST(appr4date as DATE)) as fourth_approver,
+        CONCAT(Approved5, ' | ', CAST(appr5date as DATE)) as fifth_approver,
+        FinalStatus as status,
+        COALESCE(is_deleted,0) as is_deleted
+    ")
+            ->whereBetween(
+                DB::raw('CAST(' . $where_param[$data?->Type] . ' as DATE)'),
+                [
+                    date('Y-m-d', strtotime($data?->start_date)),
+                    date('Y-m-d', strtotime($data?->end_date))
+                ]
+            )
+            ->orderBy('DateFiled', 'asc');
 
-        //check leave if emergency leave and if in el exemption
-        if ($data?->Type == 'LV') {
-            $division = trim($get_ee_details->Division);
+        if (!empty($employeeIds)) {
+            $query->whereIn($tables[$data?->Type] . '.EmpId', $employeeIds);
+        }
 
-            foreach ($final_data as $key => &$value) {
+        $final_data = $query->get();
+
+        foreach ($final_data as &$value) {
+
+            if ($data?->Type == 'LV' || $data?->Type == 'CRD' || $data?->Type == 'WFH' || $data?->Type == 'LTCONSIDERATION') {
+                $value->first_date = date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $value->first_date)));
+                $value->second_date = date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $value->second_date)));
+            }
+
+            if ($data?->Type == 'UT') {
+                $value->first_date = date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $value->first_date)));
+            }
+
+
+            if ($data?->Type == 'LV') {
+
                 if (str_contains(trim($value->particulars), 'EL')) {
-                    //check ELExempt if the first_date is between the start and end date from el
-                    $first_date = new DateTime(str_replace([':AM', ':PM'], ['', ''], $value->first_date));
 
-                    $is_exempted = ELExempt::where('status', '=', 0)
-                        ->whereRaw('? between CAST(fromDate AS DATE) and CAST(toDate AS DATE)', [$first_date->format('Y-m-d')])
+                    $division = $get_ee_details[$value->EmpId]->Division ?? null;
+
+                    if (!$division) continue;
+
+                    $first_date = new DateTime(
+                        str_replace([':AM', ':PM'], ['', ''], $value->first_date)
+                    );
+
+                    $is_exempted = ELExempt::where('status', 0)
+                        ->whereRaw('? between CAST(fromDate AS DATE) and CAST(toDate AS DATE)', [
+                            $first_date->format('Y-m-d')
+                        ])
                         ->where(function ($query) use ($division) {
-                            $query->where('divisions', '=', $division)
-                                ->orWhere('divisions', '=', 'All');
+                            $query->where('divisions', $division)
+                                ->orWhere('divisions', 'All');
                         })
                         ->first();
 
-                    if (!empty($is_exempted)) {
-                        $value->particulars = str_replace('EL', '(EL) - Exempted (Paid)', $value->particulars);
+                    if ($is_exempted) {
+                        $value->particulars = str_replace(
+                            'EL',
+                            '(EL) - Exempted (Paid)',
+                            $value->particulars
+                        );
                     }
                 }
             }
@@ -369,19 +444,18 @@ class LVOBOTWFHCtrl extends Controller
 
     public function getSignatories($EmpID)
     {
-        $helper = new HelpersCtrl();
 
         $signatories = array();
-        $approvers = EmployeeEnrollment::find($EmpID);
+        $approvers = app(EmployeeLookupService::class)->getEmployeeApproverDetails($EmpID);
 
         if (!empty($approvers)) {
 
             $sign_arr = (array) [
-                $approvers->Supervisor > 0 ? $helper->getEmployeeDetails($approvers->Supervisor) : '',
-                $approvers->Manager > 0 ? $helper->getEmployeeDetails($approvers->Manager) : '',
-                $approvers->Executive1 > 0 ? $helper->getEmployeeDetails($approvers->Executive1) : '',
-                $approvers->Executive2 > 0 ? $helper->getEmployeeDetails($approvers->Executive2) : '',
-                $approvers->Executive3 > 0 ? $helper->getEmployeeDetails($approvers->Executive3) : '',
+                $approvers->Supervisor > 0 ? app(EmployeeLookupService::class)->getEmployeeDetails($approvers->Supervisor) : '',
+                $approvers->Manager > 0 ? app(EmployeeLookupService::class)->getEmployeeDetails($approvers->Manager) : '',
+                $approvers->Executive1 > 0 ? app(EmployeeLookupService::class)->getEmployeeDetails($approvers->Executive1) : '',
+                $approvers->Executive2 > 0 ? app(EmployeeLookupService::class)->getEmployeeDetails($approvers->Executive2) : '',
+                $approvers->Executive3 > 0 ? app(EmployeeLookupService::class)->getEmployeeDetails($approvers->Executive3) : '',
             ];
 
             $approver_level = 1;
@@ -429,10 +503,9 @@ class LVOBOTWFHCtrl extends Controller
     public function setOBArrivalDate(Request $request)
     {
         set_time_limit(0);
-        $helper = new HelpersCtrl();
 
         $history_data = (object) [
-            'program_name' => 'HRv2 LVOBOTWFH Monitoring',
+            'program_name' => 'PeopleHub LVOBOTWFH Monitoring',
             'action_type' => 'Arrival of OB',
             'UserID' => $request?->UserID,
             'employee' => null,
@@ -493,7 +566,7 @@ class LVOBOTWFHCtrl extends Controller
                     'ArvDateEdit' => $today,
                 ]);
 
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             return response()->json(['message' => 'Arrival Date has been set.']);
         } catch (QueryException $e) {
@@ -658,10 +731,9 @@ class LVOBOTWFHCtrl extends Controller
 
     public function checkIfForDA(Request $request)
     {
-        $data_fetch = new DataFetchCtrl();
         $today = date('Y-m-d');
         $filed_date = new DateTime($today);
-        $employee = $data_fetch->getEmployeeInformation($request->EmpId)->getData();
+        $employee = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($request->EmpId);
 
         if (empty($employee)) {
             return response()->json(['message' => 'Employee not found, please try again.'], 400);
@@ -751,7 +823,6 @@ class LVOBOTWFHCtrl extends Controller
                 }
             }
 
-
             //check if vl is >= 3 days before avail date
             if ($leave_type == 'VL') {
                 $start_date = new DateTime($request->StartDate);
@@ -791,8 +862,8 @@ class LVOBOTWFHCtrl extends Controller
 
     public function checkIfDataIsValid(Request $request)
     {
-        $data_fetch = new DataFetchCtrl();
-        $employee = $data_fetch->getEmployeeInformation($request->EmpId)->getData();
+        $attendanceContext = app(TimekeepingAttendanceContextService::class);
+        $employee = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($request->EmpId);
 
         //check if dtr is not yet finalized
         $columns_to_utilize = (array) [
@@ -846,16 +917,33 @@ class LVOBOTWFHCtrl extends Controller
 
         if ($request->type === 'CRD') {
             //check if date 1 is officialy rd $employee->TimeID
-            $check_rendered_log = TDTRBranch::select('timeid')
-                ->where('empid', '=', $employee->EmpID)
-                ->where('trdate', '=', date('Y-m-d', strtotime($request->Date1)))
-                ->first();
+            // $check_rendered_log = TDTRBranch::select('timeid')
+            //     ->where('empid', '=', $employee->EmpID)
+            //     ->where('trdate', '=', date('Y-m-d', strtotime($request->Date1)))
+            //     ->first();
 
-            $getRequiredLogs = $data_fetch->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0]);
+            // $work_suspension = app(AttendanceCalendarService::class)->getWorkSuspension($request->Date1, $employee->Division);
 
-            if ($getRequiredLogs['is_required']) {
-                return response()->json(['message' => 'Selected scheduled rest day is not valid, this date is registered as regular working day, please check and try again'], 400);
-            }
+            // $getRequiredLogs = $attendanceContext->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0], $work_suspension);
+
+            // if ($getRequiredLogs['is_required']) {
+
+            //     //check if holiday
+            //     $is_holiday = Holiday::whereDate('CalDate', date('Y-m-d', strtotime($request->Date1)))
+            //         ->get();
+
+            //     $hol = 0;
+
+            //     foreach ($is_holiday as $data) {
+            //         if (trim($data->Branch) == trim($employee->Division) || $data->Branch == null) {
+            //             $hol += 1;
+            //         }
+            //     }
+
+            //     if ($hol == 0) {
+            //         return response()->json(['message' => 'Selected scheduled rest day is not valid, this date is registered as regular working day, please check and try again'], 400);
+            //     }
+            // }
 
             //check if leave
             $has_leave = LeaveHist::where('EmpId', '=', $request->EmpId)
@@ -869,16 +957,16 @@ class LVOBOTWFHCtrl extends Controller
             }
         }
 
+        //check if sl ml bl mcl has attachment
         return response()->json(['message' => 'Confirm action and save?'], 200);
     }
 
     public function saveFiledApplication(Request $request)
     {
-        $helper = new HelpersCtrl();
-        $data_fetch = new DataFetchCtrl();
-        $employee = $data_fetch->getEmployeeInformation($request->EmpId)->getData();
+        $employee = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($request->EmpId);
 
-        DB::beginTransaction('sqlsrv');
+        DB::connection('sqlsrv')->beginTransaction();
+
         try {
             $tables = (array) [
                 'hist' => (array) [
@@ -905,19 +993,18 @@ class LVOBOTWFHCtrl extends Controller
 
             $dateFiled = date('Y-m-d H:i:s');
 
-            //get approver
-            $approver = LBUsers::select('Supervisor', 'Manager', 'Executive1', 'Executive2', 'Executive3')
-                ->where('EmpID', $request->EmpId)
-                ->first();
+            if ($request->type == 'OBT') {
+                if ((float) $request?->EstNoDays <= 0) {
+                    return response()->json(['message' => 'No of days must be greater than 0.'], 422);
+                }
+            }
 
-            if (empty($approver)) {
-                $approver = (object) [
-                    'Supervisor' => 350, // Default Supervisor ID
-                    'Manager' => 0,
-                    'Executive1' => 0,
-                    'Executive2' => 0,
-                    'Executive3' => 0,
-                ];
+            //get approver
+            $approver = app(EmployeeLookupService::class)->getEmployeeApproverDetails($request->EmpId);
+            $approverId = app(EmployeeLookupService::class)->getInitialApproverId($request->EmpId);
+
+            if ($request->type == 'LTCONSIDERATION') {
+                $approverId = 350;
             }
 
             $histModel = $tables['hist'][$request->type];
@@ -936,52 +1023,7 @@ class LVOBOTWFHCtrl extends Controller
             }
 
             if ($request->type == 'CRD') {
-                //add timeid
-                $check_rendered_log = TDTRBranch::select('timeid')
-                    ->where('empid', '=', $employee->EmpID)
-                    ->where('trdate', '=', date('Y-m-d', strtotime($request->Date1)))
-                    ->first();
-
-                $getRequiredLogs = $data_fetch->getRequiredLogs($request->Date1, $employee, !empty($check_rendered_log) ? $check_rendered_log : (object) ['timeid' => 0]);
-
-                $request['TimeId1'] = $getRequiredLogs['schedule']->timeid;
-
-                //check day 2 timeid
-                $newRD = new DateTime($request->Date2);
-
-                $newRDDayName = $newRD->format('D');
-
-                $column = '';
-
-                switch ($newRDDayName) {
-                    case 'Mon':
-                        $column = "timein1";
-                        break;
-                    case 'Tue':
-                        $column = "timeintue1";
-                        break;
-                    case 'Wed':
-                        $column = "timeinwed1";
-                        break;
-                    case 'Thu':
-                        $column = "timeinthu1";
-                        break;
-                    case 'Fri':
-                        $column = "timeinfri1";
-                        break;
-                    case 'Sat':
-                        $column = "timeinsat1";
-                        break;
-                    case 'Sun':
-                        $column = "timeinsun1";
-                        break;
-                }
-
-                $getTimeID = TimeSchedLibrary::select('timeid')
-                    ->whereNull($column)
-                    ->first();
-
-                $request['TimeId2'] = $getTimeID?->timeid;
+                $this->evaluateCRD($employee, $request);
             }
 
             if ($request->type == 'WFH') {
@@ -990,7 +1032,7 @@ class LVOBOTWFHCtrl extends Controller
 
             $application = $histModel::create($request->all() + [
                 'DateFiled' => $dateFiled,
-                'forwardto' => $approver->Supervisor, // Assuming the user is the first approver
+                'forwardto' => $approverId ?? 350
             ]);
 
             //if OBT or OBL add ForLunch Column
@@ -1000,7 +1042,7 @@ class LVOBOTWFHCtrl extends Controller
                 'DateForwarded' => date('Y-m-d'),
                 'cStatus' => 'PENDING', // Default status
                 'ApprLevel' => 1, // First level approver
-                'ApproverID' => $approver->Supervisor, // Assuming the user is the first approver
+                'ApproverID' => $approverId ?? 350
             ];
 
             if (in_array($request->type, ['OBT', 'OBL'])) {
@@ -1010,20 +1052,212 @@ class LVOBOTWFHCtrl extends Controller
             $approvalModel::create($apprData);
 
             $history_data = (object) [
-                'program_name' => 'HRv2 LVOBOTWFH Monitoring',
+                'program_name' => 'PeopleHub LVOBOTWFH Monitoring',
                 'action_type' => 'Filed application for ' . $request->type . ' record # ' . $application->RecordNo,
                 'UserID' => $request?->UserID,
                 'employee' => $EmpID,
             ];
 
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
-            DB::commit('sqlsrv');
+            DB::connection('sqlsrv')->commit();
             return response()->json(['message' => 'Filed application has been saved successfully.', 'RecordNo' => $application->RecordNo], 200);
         } catch (\Exception $e) {
-            DB::rollBack('sqlsrv');
+            DB::connection('sqlsrv')->rollBack();
             return response()->json(['error' => $e->getMessage()], 400);
         }
+    }
+
+    private function evaluateCRD($employee, &$request)
+    {
+        $original_sched = $employee->TimeID;
+
+        //add timeid
+        $schedule = TDTRBranch::select('timeid')
+            ->where('empid', '=', $employee->EmpID)
+            ->where('trdate', '=', date('Y-m-d', strtotime($request->Date1)))
+            ->first();
+
+        if (!empty($schedule)) {
+            $original_sched = $schedule->timeid;
+        }
+
+        $request['TimeId1'] = $original_sched;
+
+        $baseSchedule = TimeSchedLibrary::find($original_sched);
+
+        if (empty($baseSchedule)) {
+            $request['TimeId2'] = $original_sched;
+            return;
+        }
+
+        $dayMapping = [
+            'Mon' => ['suffix' => '', 'label' => 'Monday'],
+            'Tue' => ['suffix' => 'tue', 'label' => 'Tuesday'],
+            'Wed' => ['suffix' => 'wed', 'label' => 'Wednesday'],
+            'Thu' => ['suffix' => 'thu', 'label' => 'Thursday'],
+            'Fri' => ['suffix' => 'fri', 'label' => 'Friday'],
+            'Sat' => ['suffix' => 'sat', 'label' => 'Saturday'],
+            'Sun' => ['suffix' => 'sun', 'label' => 'Sunday'],
+        ];
+
+        $originalRestDay = (new DateTime($request->Date1))->format('D');
+        $newRestDay = (new DateTime($request->Date2))->format('D');
+
+        if (!isset($dayMapping[$originalRestDay]) || !isset($dayMapping[$newRestDay])) {
+            $request['TimeId2'] = $original_sched;
+            return;
+        }
+
+        $newSchedule = [
+            'NextDayLogOut' => $baseSchedule->NextDayLogOut == '1' ? 1 : 0,
+        ];
+
+        $uniqueTimes = [];
+        $restDayLabels = [];
+        $workingDayTemplate = null;
+
+        foreach ($dayMapping as $dayMeta) {
+            $daySuffix = $dayMeta['suffix'];
+            $timeColumns = [
+                'timein' . $daySuffix . '1',
+                'timeout' . $daySuffix . '1',
+                'timein' . $daySuffix . '2',
+                'timeout' . $daySuffix . '2',
+            ];
+
+            $hasWorkingTime = false;
+
+            foreach ($timeColumns as $column) {
+                if (!blank($baseSchedule->{$column})) {
+                    $hasWorkingTime = true;
+                    break;
+                }
+            }
+
+            if ($hasWorkingTime) {
+                $workingDayTemplate = [];
+
+                foreach ($timeColumns as $column) {
+                    $workingDayTemplate[$column] = $baseSchedule->{$column};
+                }
+
+                break;
+            }
+        }
+
+        foreach ($dayMapping as $dayCode => $dayMeta) {
+            $daySuffix = $dayMeta['suffix'];
+            $timeColumns = [
+                'timein' . $daySuffix . '1',
+                'timeout' . $daySuffix . '1',
+                'timein' . $daySuffix . '2',
+                'timeout' . $daySuffix . '2',
+            ];
+
+            if ($dayCode === $newRestDay) {
+                $restDayLabels[] = $dayMeta['label'];
+
+                foreach ($timeColumns as $column) {
+                    $newSchedule[$column] = null;
+                }
+
+                continue;
+            }
+
+            foreach ($timeColumns as $column) {
+                $newSchedule[$column] = $baseSchedule->{$column};
+            }
+
+            if ($dayCode === $originalRestDay && $dayCode !== $newRestDay && !empty($workingDayTemplate)) {
+                foreach ($timeColumns as $index => $column) {
+                    $templateColumn = array_keys($workingDayTemplate)[$index];
+                    $newSchedule[$column] = $workingDayTemplate[$templateColumn];
+                }
+            }
+
+            $isRestDay = collect($timeColumns)
+                ->every(fn($column) => blank($newSchedule[$column]));
+
+            if ($isRestDay) {
+                $restDayLabels[] = $dayMeta['label'];
+                continue;
+            }
+
+            $segment = [];
+
+            if (!blank($newSchedule[$timeColumns[0]]) && !blank($newSchedule[$timeColumns[1]])) {
+                $segment[] = date('g:i A', strtotime($newSchedule[$timeColumns[0]])) .
+                    ' - ' .
+                    date('g:i A', strtotime($newSchedule[$timeColumns[1]]));
+            }
+
+            if (!blank($newSchedule[$timeColumns[2]]) && !blank($newSchedule[$timeColumns[3]])) {
+                $segment[] = date('g:i A', strtotime($newSchedule[$timeColumns[2]])) .
+                    ' - ' .
+                    date('g:i A', strtotime($newSchedule[$timeColumns[3]]));
+            }
+
+            $segment = implode(' / ', $segment);
+
+            if ($segment !== '' && !in_array($segment, $uniqueTimes)) {
+                $uniqueTimes[] = $segment;
+            }
+        }
+
+        $description = implode(', ', $uniqueTimes);
+
+        if (!empty($restDayLabels)) {
+            $description .= ($description !== '' ? ' RD: ' : 'RD: ') . implode(', ', $restDayLabels);
+        }
+
+        if ($baseSchedule->NextDayLogOut == '1') {
+            $description .= ' (Next Day Out)';
+        }
+
+        // Check if the schedule already exists
+        $isAlreadyProfiled = TimeSchedLibrary::where(function ($query) use ($newSchedule) {
+            foreach ($newSchedule as $column => $value) {
+                if (is_null($value)) {
+                    // Handle NULL values for all columns
+                    $query->whereNull($column);
+                } elseif (str_contains($column, 'timein') || str_contains($column, 'timeout')) {
+                    // Ensure the column value is not null and is a valid time format
+                    if ($value !== null) {
+                        // Use TRY_CAST to prevent errors in case of invalid time format
+                        $query->whereRaw("TRY_CAST($column AS time) = TRY_CAST(? AS time)", [$value]);
+                    }
+                } else {
+                    // Handle non-time columns
+                    $query->where($column, $value);
+                }
+            }
+        })
+            ->where('time_status', '=', 0)
+            ->first();
+
+        $resolvedTimeId = $isAlreadyProfiled?->timeid;
+
+        //Insert the schedule if it does not exist
+        if (empty($isAlreadyProfiled)) {
+            $timeid = TimeSchedLibrary::max('timeid');
+            $timeid_new = (int) $timeid + 1;
+
+            $isAlreadyProfiled = TimeSchedLibrary::create(array_merge($newSchedule, [
+                "timeid" => $timeid_new,
+                "descript" => $description,
+                "ndl_out" => "0",
+                "ndl_in" => "0",
+                "nd_out" => "0",
+                "remarks" => null,
+                "isFlexi" => "0",
+                "time_status" => "0",
+            ]));
+
+            $resolvedTimeId = $timeid_new;
+        }
+
+        $request['TimeId2'] = $resolvedTimeId ?? $original_sched;
     }
 
     private function checkIfDuplicate($data)
@@ -1031,7 +1265,6 @@ class LVOBOTWFHCtrl extends Controller
         $status = false;
 
         $columns = (array) [
-            'OBT' => 'DepDate',
             'UT' => 'UtDate',
             'CRD' => 'Date1',
             'OBL' => 'OBDate',
@@ -1062,22 +1295,20 @@ class LVOBOTWFHCtrl extends Controller
         if ($data->type == 'LV') {
             $query->whereBetween(DB::raw('CAST(StartDate as date)'), [date('Y-m-d', strtotime($data->StartDate)), date('Y-m-d', strtotime($data->EndDate))])
                 ->whereBetween(DB::raw('CAST(EndDate as date)'), [date('Y-m-d', strtotime($data->StartDate)), date('Y-m-d', strtotime($data->EndDate))]);
-        }
-
-        if ($data->type == 'OT') {
+        } else if ($data->type == 'OT') {
             $query->whereBetween(DB::raw('CAST(StartTime as datetime)'), [date('Y-m-d H:i:s', strtotime($data->StartTime)), date('Y-m-d H:i:s', strtotime($data->EndTime))])
                 ->whereBetween(DB::raw('CAST(EndTime as datetime)'), [date('Y-m-d H:i:s', strtotime($data->StartTime)), date('Y-m-d H:i:s', strtotime($data->EndTime))])
                 ->where('FinalStatus', '<=', 1);
-        }
-
-        if (isset($columns[$data->type])) {
+        } else if ($data->type == 'WFH') {
+            $query->whereBetween(DB::raw('CAST(StartTime as date)'), [date('Y-m-d', strtotime($data->StartTime)), date('Y-m-d', strtotime($data->EndTime))])
+                ->whereBetween(DB::raw('CAST(EndTime as date)'), [date('Y-m-d', strtotime($data->StartTime)), date('Y-m-d', strtotime($data->EndTime))]);
+        } else if ($data->type == 'OBT') {
+            $query->where(DB::raw('CAST(DepDate as datetime)'), '=', date('Y-m-d H:i:s', strtotime($data->DepDate)));
+        } else if (isset($columns[$data->type])) {
             $query->whereDate($columns[$data->type], '=', date('Y-m-d', strtotime($data->{$columns[$data->type]})));
         }
 
-        if ($data->type == 'WFH') {
-            $query->whereBetween(DB::raw('CAST(StartTime as date)'), [date('Y-m-d', strtotime($data->StartTime)), date('Y-m-d', strtotime($data->EndTime))])
-                ->whereBetween(DB::raw('CAST(EndTime as date)'), [date('Y-m-d', strtotime($data->StartTime)), date('Y-m-d', strtotime($data->EndTime))]);
-        }
+
 
         $data = $query->where(DB::raw('CAST(COALESCE(is_deleted,0) as int)'), '!=', 1)
             ->first();
@@ -1091,7 +1322,6 @@ class LVOBOTWFHCtrl extends Controller
 
     public function printOBForm($recordNo, $UserID)
     {
-        $helper = new HelpersCtrl();
 
         $ob_data = OBApplications::find($recordNo);
 
@@ -1099,9 +1329,10 @@ class LVOBOTWFHCtrl extends Controller
             return response()->json(['message' => 'No existing record found, please try again.'], 400);
         }
 
-        if ($ob_data->ArvDate != null || $ob_data->ArvDate != '') {
-            return response()->json(['message' => 'You can no longer print this form, Arrival date has already been set.'], 400);
-        }
+        // October 6 2025 - 10 AM pina tanggal ni labli
+        // if ($ob_data->ArvDate != null || $ob_data->ArvDate != '') {
+        //     return response()->json(['message' => 'You can no longer print this form, Arrival date has already been set.'], 400);
+        // }
 
         $employee_details = EmployeeInformation::selectRaw("RTRIM(tEmployee.Wname) as Wname, RTRIM(tEmployee.Positn) as Position, RTRIM(tEmployee.Department) as Department, lbBranch.Company, lbBranch.BrLoc, lbBranch.BrAddress")
             ->leftJoin('lbBranch', 'tEmployee.Division', '=', 'lbBranch.BrLoc')
@@ -1113,19 +1344,19 @@ class LVOBOTWFHCtrl extends Controller
         }
 
         $history_data = (object) [
-            'program_name' => 'HRv2 LVOBOTWFH Monitoring',
+            'program_name' => 'PeopleHub LVOBOTWFH Monitoring',
             'action_type' => 'Print OB Form with record #' . $recordNo,
             'UserID' => $UserID,
             'employee' => $ob_data->EmpId,
         ];
 
-        $helper->saveTransactionHistory($history_data);
+        app(TransactionHistoryService::class)->record($history_data);
 
         try {
             $signatories = (array) [
-                'prepared_by' => $helper->getEmployeeDetails($UserID),
-                'noted_by' => $helper->getEmployeeDetails($ob_data->Notedby),
-                'approved_by' => $helper->getEmployeeDetails($ob_data->Approvedby),
+                'prepared_by' => app(EmployeeLookupService::class)->getEmployeeDetails($UserID),
+                'noted_by' => app(EmployeeLookupService::class)->getEmployeeDetails($ob_data->Notedby ?? 0),
+                'approved_by' => app(EmployeeLookupService::class)->getEmployeeDetails($ob_data->Approvedby ?? 0),
             ];
 
             $pdf = Pdf::loadView('Reports.LVOBOTWFH.print-obt', ['employee_details' => $employee_details, 'details' => $ob_data, 'signatories' => $signatories])->setPaper('letter', 'portrait');
@@ -1170,6 +1401,97 @@ class LVOBOTWFHCtrl extends Controller
 
     public function forwardFiling(Request $request)
     {
-        return '';
+        $tables = (array) [
+            'hist' => (array) [
+                'LV' => LeaveHist::class,
+                'OBT' => OBApplications::class,
+                'OT' => OTHist::class,
+                'UT' => UTHist::class,
+                'CRD' => ApprovedCRD::class,
+                'OBL' => ApprovedOBL::class,
+                'WFH' => WFHApplications::class,
+                'LTCONSIDERATION' => LateArrivalConsiderationHist::class,
+            ],
+            'approval' => (array) [
+                'LV' => LeaveApproval::class,
+                'OBT' => OBApproval::class,
+                'OT' => OTApproval::class,
+                'OBL' => OBApproval::class,
+                'UT' => UTApproval::class,
+                'CRD' => CRDApproval::class,
+                'WFH' => WFHApproval::class,
+                'LTCONSIDERATION' => LateArrivalConsiderationApproval::class,
+            ],
+        ];
+
+        $request->validate([
+            'Data' => 'required',
+        ]);
+
+        try {
+            foreach ($request->Data as $value) {
+
+                $next_approver = app(EmployeeLookupService::class)->getNextApproverMap($value['EmpId']);
+
+                $id = $value['RecordNo'];
+
+                $histModel = $tables['hist'][$request->type];
+                $approvalModel = $tables['approval'][$request->type];
+
+                $hist = $histModel::find($id);
+
+                if (empty($hist)) {
+                    return response()->json(['message' => 'No existing record found, please try again.'], 400);
+                }
+
+                if ($hist->forwardto == 0) {
+                    //check 4app lv
+                    $apprData = $approvalModel::select('ApproverID')
+                        ->where('RecordNo', '=', $id)
+                        ->where('EmpId', '=', $value['EmpId'])
+                        ->first();
+
+                    if (empty($apprData)) {
+                        return response()->json(['message' => 'This Application has already been approved, please check and try again.'], 400);
+                    }
+
+                    $hist->forwardto = array_key_last($next_approver);
+                }
+
+                if (!isset($next_approver[$hist->forwardto]) && $hist->FinalStatus == 0) {
+                    $hist->forwardto = array_key_last($next_approver);
+                }
+
+                $approver = $hist->forwardto;
+
+                //check if current approver is already final approver on next_approver
+                if (!isset($next_approver[$approver])) {
+                    return response()->json(['message' => 'Current approver is already the final approver, cannot forward anymore.', 'approver' => $next_approver], 400);
+                }
+
+                $forwardTo = $next_approver[$approver] ?? 350;
+
+                //get which level of approver is this in the next approver array
+                $approver_level = array_search($approver, array_keys($next_approver)) + 1;
+
+                $hist->update(['forwardto' => $forwardTo, 'Approved' . $approver_level => $request->UserID, 'appr' . $approver_level . 'date' => date('Y-m-d'), 'LastApprover' => "Forwarded on " . date('F d Y h:iA') . " by " . $request->UserID]);
+
+                $approvalModel::where('RecordNo', '=', $id)
+                    ->where('EmpId', '=', $value['EmpId'])
+                    ->update(['DateForwarded' => date('Y-m-d'), 'ApproverID' => $forwardTo, 'ApprLevel' => $approver_level + 1]);
+            }
+
+            return response()->json(['message' => 'Selected HR Filing request has been forwarded.']);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    private function checkDocuments()
+    {
+        //Paternity 7 days
+        //Maternity 105 days
+        //Magna Carta 90 days
+
     }
 }

@@ -39,8 +39,8 @@
     <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
 
         @php
-        // initialize
-        date_default_timezone_set('Asia/Hong_Kong');
+            // initialize
+            date_default_timezone_set('Asia/Hong_Kong');
         @endphp
         <!-- Define header and footer blocks before your content -->
         <header>
@@ -119,11 +119,11 @@
                             bgcolor='E3E3E3'>
                             <b>RD</b>
                         </td>
-                        <td rowspan="2" width="10mm"
+                        {{-- <td rowspan="2" width="10mm"
                             style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                             bgcolor='E3E3E3'>
                             <b>OT</b>
-                        </td>
+                        </td> --}}
                         <td rowspan="2" width="15mm"
                             style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                             bgcolor='E3E3E3'>
@@ -153,6 +153,11 @@
                             style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                             bgcolor='E3E3E3'>
                             <b>BL</b>
+                        </td>
+                        <td rowspan="2" width="10mm"
+                            style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                            bgcolor='E3E3E3'>
+                            <b>MCL</b>
                         </td>
                         <td colspan="2" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                             align='center' bgcolor='E3E3E3'>
@@ -196,110 +201,115 @@
         <div id="table-container" style="position: relative; top:23mm; bottom:0mm; width:284mm; ">
             <table cellspacing='0' cellpadding='0' width="100%" style='font-size:15px; position:relative; '>
                 @php
-                $total_rows = 1;
-                $data_count = count($data);
+                    $total_rows = 1;
+                    $data_count = count($data);
                 @endphp
                 @foreach ($data as $row)
-                @php
-                $ot_description = '';
-                $ot_total_min = '';
-                $count = 0;
+                    @php
+                        $ot_description = '';
+                        $ot_total_min = '';
+                        $count = 0;
 
-                $count = $row['ot'] ? count($row['ot']) : 0;
-                @endphp
-                @foreach ($row['ot'] as $item)
-                @php
-                $ot_description .= $item['ov_desc'] . '<br />';
-                $ot_total_min .= (int) $item['total_minutes'] . '<br />';
-                @endphp
-                @endforeach
-                <tr style="border:1px solid #A7A7A7">
-                    <td width="50mm" align="left" style="font-size:10px;">
-                        {{ $row['attendance']['wname'] }}
-                    </td>
-                    <td width="12mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                        {{ $row['attendance']['days_work'] == intval($row['attendance']['days_work']) ? intval($row['attendance']['days_work']) : $row['attendance']['days_work'] }}
-                    </td>
-                    <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                        {{ $row['attendance']['absent'] == intval($row['attendance']['absent']) ? intval($row['attendance']['absent']) : $row['attendance']['absent'] }}
-                    </td>
-                    <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                        {{ $row['attendance']['suspension'] == intval($row['attendance']['suspension']) ? intval($row['attendance']['suspension']) : $row['attendance']['suspension'] }}
-                    </td>
-                    <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                        {{ $row['attendance']['late'] == intval($row['attendance']['late']) ? intval($row['attendance']['late']) : $row['attendance']['late'] }}
-                    </td>
-                    <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                        {{ $row['attendance']['undertime'] == intval($row['attendance']['undertime']) ? intval($row['attendance']['undertime']) : $row['attendance']['undertime'] }}
-                    </td>
-                    <td width="24mm" align="left" style="padding:1px 0 1px 0 ; font-size:10px;">
-                        {!! $ot_description !!}
-                    </td>
-                    <td width="15mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                        {!! $ot_total_min !!}
-                    </td>
-                    <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                        {{ $row['attendance']['night_diff'] == intval($row['attendance']['night_diff']) ? intval($row['attendance']['night_diff']) : $row['attendance']['night_diff'] }}
-                    </td>
-                    <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                        {{ $row['attendance']['official_business'] == intval($row['attendance']['official_business']) ? intval($row['attendance']['official_business']) : $row['attendance']['official_business'] }}
-                    </td>
-                    <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                        {{ $row['attendance']['rest_days'] == intval($row['attendance']['rest_days']) ? intval($row['attendance']['rest_days']) : $row['attendance']['rest_days'] }}
-                    </td>
-                    <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                        {{ $row['attendance']['ot_count'] == intval($row['attendance']['ot_count']) ? intval($row['attendance']['ot_count']) : $row['attendance']['ot_count'] }}
-                    </td>
-                    <td width="15mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                        {{ $row['attendance']['work_suspension'] == intval($row['attendance']['work_suspension']) ? intval($row['attendance']['work_suspension']) : $row['attendance']['work_suspension'] }}
-                    </td>
-                    <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                        {{ $row['attendance']['work_from_home'] == intval($row['attendance']['work_from_home']) ? intval($row['attendance']['work_from_home']) : $row['attendance']['work_from_home'] }}
-                    </td>
-                    <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                        {{ ($row['attendance']['vacation_leave'] + $row['attendance']['emergency_leave']) == intval($row['attendance']['vacation_leave'] + $row['attendance']['emergency_leave']) 
-    ? intval($row['attendance']['vacation_leave'] + $row['attendance']['emergency_leave']) 
-    : number_format($row['attendance']['vacation_leave'] + $row['attendance']['emergency_leave'], 1) }}
+                        $count = $row['ot'] ? count($row['ot']) : 0;
+                    @endphp
+                    @foreach ($row['ot'] as $item)
+                        @php
+                            $ot_description .= $item['ov_desc'] . '<br />';
+                            $ot_total_min .= (int) $item['total_minutes'] . '<br />';
+                        @endphp
+                    @endforeach
+                    <tr style="border:1px solid #A7A7A7">
+                        <td width="50mm" align="left" style="font-size:10px;">
+                            {{ $row['attendance']['wname'] }}
+                        </td>
+                        <td width="12mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {{ $row['attendance']['days_work'] == intval($row['attendance']['days_work']) ? intval($row['attendance']['days_work']) : $row['attendance']['days_work'] }}
+                        </td>
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {{ $row['attendance']['absent'] == intval($row['attendance']['absent']) ? intval($row['attendance']['absent']) : $row['attendance']['absent'] }}
+                        </td>
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {{ $row['attendance']['suspension'] == intval($row['attendance']['suspension']) ? intval($row['attendance']['suspension']) : $row['attendance']['suspension'] }}
+                        </td>
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {{ $row['attendance']['late'] == intval($row['attendance']['late']) ? intval($row['attendance']['late']) : $row['attendance']['late'] }}
+                        </td>
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {{ $row['attendance']['undertime'] == intval($row['attendance']['undertime']) ? intval($row['attendance']['undertime']) : $row['attendance']['undertime'] }}
+                        </td>
+                        <td width="24mm" align="left" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {!! $ot_description !!}
+                        </td>
+                        <td width="15mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {!! $ot_total_min !!}
+                        </td>
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {{ $row['attendance']['night_diff'] == intval($row['attendance']['night_diff']) ? intval($row['attendance']['night_diff']) : $row['attendance']['night_diff'] }}
+                        </td>
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {{ $row['attendance']['official_business'] == intval($row['attendance']['official_business']) ? intval($row['attendance']['official_business']) : $row['attendance']['official_business'] }}
+                        </td>
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {{ $row['attendance']['rest_days'] == intval($row['attendance']['rest_days']) ? intval($row['attendance']['rest_days']) + intval($row['attendance']['ot_count']) : intval($row['attendance']['rest_days']) + intval($row['attendance']['ot_count']) }}
+                        </td>
+                        {{-- <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {{ $row['attendance']['ot_count'] == intval($row['attendance']['ot_count']) ? intval($row['attendance']['ot_count']) : $row['attendance']['ot_count'] }}
+                        </td> --}}
+                        <td width="15mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {{ $row['attendance']['work_suspension'] == intval($row['attendance']['work_suspension']) ? intval($row['attendance']['work_suspension']) : $row['attendance']['work_suspension'] }}
+                        </td>
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {{ $row['attendance']['work_from_home'] == intval($row['attendance']['work_from_home']) ? intval($row['attendance']['work_from_home']) : $row['attendance']['work_from_home'] }}
+                        </td>
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {{ $row['attendance']['vacation_leave'] + $row['attendance']['emergency_leave'] ==
+                            intval($row['attendance']['vacation_leave'] + $row['attendance']['emergency_leave'])
+                                ? intval($row['attendance']['vacation_leave'] + $row['attendance']['emergency_leave'])
+                                : number_format($row['attendance']['vacation_leave'] + $row['attendance']['emergency_leave'], 1) }}
 
-                    </td>
-                    <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                        {{ $row['attendance']['sick_leave'] == intval($row['attendance']['sick_leave']) ? intval($row['attendance']['sick_leave']) : $row['attendance']['sick_leave'] }}
-                    </td>
-                    <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                        {{ $row['attendance']['paternity_leave'] == intval($row['attendance']['paternity_leave']) ? intval($row['attendance']['paternity_leave']) : $row['attendance']['paternity_leave'] }}
-                    </td>
-                    <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                        {{ $row['attendance']['bereavement_leave'] == intval($row['attendance']['bereavement_leave']) ? intval($row['attendance']['bereavement_leave']) : $row['attendance']['bereavement_leave'] }}
-                    </td>
-                    <td width="16mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                        {{ $row['attendance']['unrendered_SH'] == intval($row['attendance']['unrendered_SH']) ? intval($row['attendance']['unrendered_SH']) : $row['attendance']['unrendered_SH'] }}
-                    </td>
-                    <td width="16mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                        {{ $row['attendance']['rendered_SH'] == intval($row['attendance']['rendered_SH']) ? intval($row['attendance']['rendered_SH']) : $row['attendance']['rendered_SH'] }}
-                    </td>
-                    <td width="16mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                        {{ $row['attendance']['unrendered_LH'] == intval($row['attendance']['unrendered_LH']) ? intval($row['attendance']['unrendered_LH']) : $row['attendance']['unrendered_LH'] }}
-                    </td>
-                    <td width="16mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                        {{ $row['attendance']['rendered_LH'] == intval($row['attendance']['rendered_LH']) ? intval($row['attendance']['rendered_LH']) : $row['attendance']['rendered_LH'] }}
-                    </td>
-                    <td width="14mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                        {{ $row['monthly_days_work_to_pay'] == intval($row['monthly_days_work_to_pay']) ? intval($row['monthly_days_work_to_pay']) : $row['monthly_days_work_to_pay'] }}
-                    </td>
-                    <td width="14mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
-                        {{ $row['attendance']['total'] == intval($row['attendance']['total']) ? intval($row['attendance']['total']) : $row['attendance']['total'] }}
-                    </td>
-                </tr>
+                        </td>
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {{ $row['attendance']['sick_leave'] == intval($row['attendance']['sick_leave']) ? intval($row['attendance']['sick_leave']) : $row['attendance']['sick_leave'] }}
+                        </td>
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {{ $row['attendance']['paternity_leave'] == intval($row['attendance']['paternity_leave']) ? intval($row['attendance']['paternity_leave']) : $row['attendance']['paternity_leave'] }}
+                        </td>
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {{ $row['attendance']['bereavement_leave'] == intval($row['attendance']['bereavement_leave']) ? intval($row['attendance']['bereavement_leave']) : $row['attendance']['bereavement_leave'] }}
+                        </td>
 
-                @php
-                $total_rows = $count != 0 ? ($total_rows += $count) : $total_rows + 1;
-                @endphp
+                        <td width="10mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {{ $row['attendance']['magna_carta_leave'] == intval($row['attendance']['magna_carta_leave']) ? intval($row['attendance']['magna_carta_leave']) : $row['attendance']['magna_carta_leave'] }}
+                        </td>
+                        <td width="16mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {{ $row['attendance']['unrendered_SH'] == intval($row['attendance']['unrendered_SH']) ? intval($row['attendance']['unrendered_SH']) : $row['attendance']['unrendered_SH'] }}
+                        </td>
+                        <td width="16mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {{ $row['attendance']['rendered_SH'] == intval($row['attendance']['rendered_SH']) ? intval($row['attendance']['rendered_SH']) : $row['attendance']['rendered_SH'] }}
+                        </td>
+                        <td width="16mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {{ $row['attendance']['unrendered_LH'] == intval($row['attendance']['unrendered_LH']) ? intval($row['attendance']['unrendered_LH']) : $row['attendance']['unrendered_LH'] }}
+                        </td>
+                        <td width="16mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {{ $row['attendance']['rendered_LH'] == intval($row['attendance']['rendered_LH']) ? intval($row['attendance']['rendered_LH']) : $row['attendance']['rendered_LH'] }}
+                        </td>
+                        <td width="14mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {{ $row['monthly_days_work_to_pay'] == intval($row['monthly_days_work_to_pay']) ? intval($row['monthly_days_work_to_pay']) : $row['monthly_days_work_to_pay'] }}
+                        </td>
+                        <td width="14mm" align="center" style="padding:1px 0 1px 0 ; font-size:10px;">
+                            {{ $row['attendance']['total'] == intval($row['attendance']['total']) ? intval($row['attendance']['total']) : $row['attendance']['total'] }}
+                        </td>
+                    </tr>
 
-                {{-- continue if exact 31 --}}
-                @if ($total_rows > 30 && $data_count != 31)
-                @php
-                $total_rows = 0;
-                @endphp
+                    @php
+                        $total_rows = $count != 0 ? ($total_rows += $count) : $total_rows + 1;
+                    @endphp
+
+                    {{-- continue if exact 31 --}}
+                    @if ($total_rows > 30 && $data_count != 31)
+                        @php
+                            $total_rows = 0;
+                        @endphp
             </table>
 
             <div style="position: fixed; bottom: 10px; left: 0px; right: 0px; height: 50px;">
@@ -313,8 +323,8 @@
                                 {{ $head['total_attendance_last_month'] }}</b>
                         </td>
                         <td style='text-align: center; width: 25%; font-size:9px;'><b>Run date:<?php date_default_timezone_set('Asia/Hong_Kong');
-                                                                                                date_default_timezone_set('Asia/Hong_Kong');
-                                                                                                echo date('j-F Y h:i a'); ?></b>
+                        date_default_timezone_set('Asia/Hong_Kong');
+                        echo date('j-F Y h:i a'); ?></b>
                         </td>
                         <td colspan="2" style='text-align: right; width: 25%; font-size:9px;'><strong
                                 class="page-number"></strong>
@@ -383,11 +393,11 @@
                         bgcolor='E3E3E3'>
                         <b>RD</b>
                     </td>
-                    <td rowspan="2" width="10mm"
+                    {{-- <td rowspan="2" width="10mm"
                         style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                         bgcolor='E3E3E3'>
                         <b>OT</b>
-                    </td>
+                    </td> --}}
                     <td rowspan="2" width="15mm"
                         style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                         bgcolor='E3E3E3'>
@@ -417,6 +427,11 @@
                         style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                         bgcolor='E3E3E3'>
                         <b>BL</b>
+                    </td>
+                    <td rowspan="2" width="10mm"
+                        style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
+                        bgcolor='E3E3E3'>
+                        <b>MCL</b>
                     </td>
                     <td colspan="2" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                         align='center' bgcolor='E3E3E3'>
@@ -472,7 +487,7 @@
                     </td>
 
                     <td style='text-align: center; width: 25%; font-size:9px;'><b>Run date:<?php date_default_timezone_set('Asia/Hong_Kong');
-                                                                                            echo date('j-F Y h:i a'); ?></b></td>
+                    echo date('j-F Y h:i a'); ?></b></td>
                     <td colspan="2" style='text-align: right; width: 25%; font-size:9px;'><strong
                             class="page-number"></strong>
                     </td>

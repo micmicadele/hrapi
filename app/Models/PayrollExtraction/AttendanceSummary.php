@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class AttendanceSummary extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+    protected $connection = 'sqlsrv';
     protected $table = 'tSummOfAttendance';
     protected $fillable =
     [
@@ -27,6 +27,8 @@ protected $connection = 'sqlsrv';
         'emergency_leave',
         'sick_leave',
         'bereavement_leave',
+        'magna_carta_leave',
+        'paternity_leave',
         'unrendered_SH',
         'rendered_SH',
         'unrendered_LH',
@@ -38,7 +40,6 @@ protected $connection = 'sqlsrv';
         'division',
         'pay_freq',
         'ot_count',
-        'paternity_leave',
     ];
 
     public $timestamps = false;

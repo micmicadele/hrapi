@@ -18,7 +18,8 @@ class LateArrivalConsiderationApproval extends Model
         'RecordNo',
         'cStatus',
         'ApprLevel',
-        'DateForwarded'
+        'DateForwarded',
+
     ];
 
     public $timestamps = false;

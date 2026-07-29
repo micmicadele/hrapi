@@ -14,8 +14,8 @@ Route::group(
         Route::group(
             ['prefix' => '/print'],
             function () {
-                Route::get('/individual/{date_from}/{date_to}/{EmpID}/{UserID}', [WeeklyAccompReportCtrl::class, 'printReport']);
-                Route::get('/department/{date_from}/{date_to}/{department}/{division}/{UserID}', [WeeklyAccompReportCtrl::class, 'printDepartmentReport']);
+                Route::post('/individual', [WeeklyAccompReportCtrl::class, 'printReport']);
+                Route::post('/department', [WeeklyAccompReportCtrl::class, 'printDepartmentReport']);
             }
         );
         //end print

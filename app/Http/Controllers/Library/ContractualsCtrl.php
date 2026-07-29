@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers\Library;
 
+use App\Services\Common\EmployeeLookupService;
 use App\Http\Controllers\Controller;
 use App\Models\Libraries\Contractuals;
+use App\Models\PayrollExtraction\TDTRBranch;
+use App\Models\Tasks\TimeLogsNitGen;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -51,7 +55,13 @@ class ContractualsCtrl extends Controller
             $request['updated_on'] = date('Y-m-d');
         }
 
-        $range = ($request?->type == 'fav' ? [6000, 7000] : [8000, 9000]);
+        $ranges = (array) [
+            'fav' => [6000, 7000],
+            'sec' => [8000, 9000],
+            'intern' => [5000, 5999],
+        ];
+
+        $range = $ranges[($request?->type)];
 
         $employee_id = is_null($request?->empid) ? $this->determineEmployeeID($request->type, $range) : $request?->empid;
 
@@ -99,7 +109,7 @@ class ContractualsCtrl extends Controller
             }
 
             return response()->json($data);
-        } catch (\Illuminate\Database\QueryException $ex) {
+        } catch (QueryException $ex) {
             return response()->json(['message' => $ex->getMessage()], 400);
             // Note any method of class PDOException can be called on $ex.
         }
@@ -125,9 +135,13 @@ class ContractualsCtrl extends Controller
 
     public function determineEmployeeID(string $type, array $id_range)
     {
-        $Employee_ID = Contractuals::where('type', $type)
+        $Employee_ID = Contractuals::where('type', '=', $type)
             ->whereBetween('empid', $id_range)
             ->max(DB::raw('CAST(empid as int)'));
+
+        if ($Employee_ID == 0) {
+            return $id_range[0] + 1;
+        }
 
         return floatval($Employee_ID) + 1;
     }
@@ -146,7 +160,77 @@ class ContractualsCtrl extends Controller
             ]);
 
             return response()->json(['message' => 'Employee has been tagged as inactive.']);
-        } catch (\Illuminate\Database\QueryException $ex) {
+        } catch (QueryException $ex) {
+            return response()->json(['message' => $ex->getMessage()], 400);
+            // Note any method of class PDOException can be called on $ex.
+        }
+    }
+
+    public function fetchLogs(Request $request)
+    {
+        $validator = Validator::make(
+            $request->all(),
+            [
+                'Employee' => ['required'],
+                'dateFrom' => ['required'],
+                'dateTo' => ['required'],
+            ],
+            messages: [
+                'Employee.required' => 'Please indicate employee!',
+                'dateFrom.required' => 'Please indicate complete date period!',
+                'dateTo.required' => 'Please indicate complete date period!',
+            ]
+        );
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        try {
+
+            $contractuals = Contractuals::find($request->Employee);
+
+            if (empty($contractuals)) {
+                return response()->json(['message' => 'Employee not found, please try again!'], 400);
+            }
+
+            if ($contractuals->type == 'sec') {
+                $query = TimeLogsNitGen::select('TransactionTime')
+                    ->whereBetween(DB::raw('CAST(TransactionTime as date)'), [$request->dateFrom, $request->dateTo])
+                    ->where('userid', '=', $request->Employee)
+                    ->orderBy('TransactionTime');
+            } else {
+                $query = TDTRBranch::selectRaw('trdate, in1, out1, in2, out2, in1brcode, out1brcode, in2brcode, out2brcode')
+                    ->where('empid', '=', $request->Employee)
+                    ->whereBetween(DB::raw('CAST(trdate as date)'), [$request->dateFrom, $request->dateTo])
+                    ->orderBy('trdate');
+            }
+
+            $logs = $query->get();
+
+            if (count($logs) == 0) {
+                return response()->json(['message' => 'No logs found, please try a different date period.'], 400);
+            }
+
+            $signatories = (object) [
+                'preparedBy' => app(EmployeeLookupService::class)->getPrintSignatoryDetails($request->prepBy),
+                'checkedBy' => app(EmployeeLookupService::class)->getPrintSignatoryDetails($request->checkedBy),
+                'approvedBy' => app(EmployeeLookupService::class)->getPrintSignatoryDetails($request->approvedBy),
+            ];
+
+            if ($request->reporttype == 'print') {
+                $pdf = Pdf::loadView('TimeKeeper.print_dtr_per_emp_' . $contractuals->type, [
+                    'head' => $contractuals,
+                    'data' => $logs,
+                    'signatories' => $signatories,
+                ])->setPaper('legal', 'portrait');
+
+                return $pdf->stream("DTR_" . $request->empid . "_" . $request->dateFrom . "_" . $request->dateTo . ".pdf");
+            } else {
+
+                return response()->json(['head' => $contractuals, 'logs' => $logs]);
+            }
+        } catch (QueryException $ex) {
             return response()->json(['message' => $ex->getMessage()], 400);
             // Note any method of class PDOException can be called on $ex.
         }

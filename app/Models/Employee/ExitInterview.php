@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class ExitInterview extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+    protected $connection = 'sqlsrv';
 
     protected $table = 'tEmployee_exit';
     protected $primaryKey = "Empid";
@@ -88,7 +88,7 @@ protected $connection = 'sqlsrv';
         'postdate',
         'done',
         'donedate',
-        'interviewdate',
+        'interview_date',
         'final',
         'finaldate',
         'lengthofservice',

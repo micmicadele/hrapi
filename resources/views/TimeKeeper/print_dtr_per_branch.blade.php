@@ -227,7 +227,7 @@
                                 </td>
                                 <td width="30mm" align="center"
                                     style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
-                                    {{ $row->out1 ? date('m/d - h:i A', strtotime($row->out1)) : '-- : --' }}<br />
+                                    {{ $row->out1 ? date('m/d - h:i A', strtotime($row->out1)) : '-- : --' }} <br />
                                     {{ $row->out1Loc }}
                                 </td>
                                 <td width="30mm" align="center"
@@ -255,7 +255,7 @@
                 <table class='page_footer' style='width: 100%; font-size:15px; '>
                     <tr style="border-top: solid 1px #A7A7A7;">
                         <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
-                        echo date('j-F Y h:i a'); ?> | HRv2
+                        echo date('j-F Y h:i a'); ?> | PeopleHub
                                 |
                                 DTR - Per Branch</b></td>
                         <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"

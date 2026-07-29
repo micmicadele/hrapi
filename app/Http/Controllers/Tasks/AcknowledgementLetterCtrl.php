@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Tasks;
 
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Employee\ExitInterview;
 use App\Models\Libraries\ExecutivePositions;
 use App\Models\PayrollExtraction\tEmployeeStatus;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class AcknowledgementLetterCtrl extends Controller
@@ -25,19 +27,27 @@ class AcknowledgementLetterCtrl extends Controller
         return response()->json($employee_info);
     }
 
-    public function printAL($empid, $interview_status, $interview_date, $meeting_id, $meeting_passcode, $language, $notice, $resignation_date, $UserID)
+    public function printAL(Request $request)
     {
+        $empid =  $request->empid;
+        $interview_status =  $request->interview_type;
+        $interview_date =  $request->interview_date;
+        $meeting_id =  $request->meeting_id ?? 'none';
+        $meeting_passcode =  $request->meeting_passcode ?? 'none';
+        $language =  $request->language;
+        $notice = $request->notice;
+        $resignation_date = $request->resignation_date;
+        $UserID = $request->UserID;
+
         set_time_limit(0);
-        $helper = new HelpersCtrl();
         $history_data = (object) [
-            'program_name' => 'HRv2 Acknoledgement Letter',
+            'program_name' => 'PeopleHub Acknoledgement Letter',
             'action_type' => 'Printing of AL for - ' . $empid . ' - ' . $interview_status . ' - ' . $interview_date . ' - ' . $meeting_id . ' - ' . $meeting_passcode . ' - ' . $language . ' - ' . $notice . ' - ' . $resignation_date,
             'UserID' => $UserID,
             'employee' => $empid,
         ];
 
-        $helper->saveTransactionHistory($history_data);
-
+        app(TransactionHistoryService::class)->record($history_data);
 
         $employee_info = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Lname),', ', RTRIM(Fname), ' ', RTRIM(Mname)) as Wname"), 'Sex', 'Lname', 'Mname', 'Fname', 'Positn', 'Division', 'eStatus', 'Company')
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
@@ -68,6 +78,18 @@ class AcknowledgementLetterCtrl extends Controller
         $employee_info->passcode = $meeting_passcode;
         $employee_info->notice = $notice;
 
+        //update exit interview if existing and with meeting id
+        $exit_interview = ExitInterview::find($empid);
+
+        if (!empty($exit_interview)) {
+            $exit_interview->update(
+                ['zoom_link' => $request?->zoom_link ? $request->zoom_link : ''] +
+                    ['interview_status' => $request?->zoom_link ? 1 : 2] +
+                    ['interview_date' => date('Y-m-d', strtotime($interview_date))] +
+                    ['interview_date_time' => date('Y-m-d H:i:s', strtotime($interview_date))]
+            );
+        }
+
         //maam evan
         $hr_manager = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Fname),' ', RTRIM(Mname), ' - ', RTRIM(Lname)) as Wname"), 'Positn')
             ->where('EmpID', '=', 350)
@@ -79,14 +101,15 @@ class AcknowledgementLetterCtrl extends Controller
             ->orderBy('EmpID', 'asc')
             ->first();
 
-
-
         $pdf = Pdf::loadView('ExitInterview.print_ei_' . $language, ['head' => $employee_info, 'hr_manager' => $hr_manager ? $hr_manager : (object) ['Wname' => '', 'position' => ''], 'president' => $president ? $president : (object) ['Wname' => 'NUMERIANO B. RODRIN', 'position' => 'PRESIDENT & COO']])->setPaper('legal', 'portrait');
         return $pdf->stream("Acknowledgement_Letter_" . $employee_info->Fname . "_" . $empid . ".pdf"); // ->download
     }
 
-    public function printAccountabilityForms($empid, $type)
+    public function printAccountabilityForms(Request $request)
     {
+        $empid = $request->empid;
+        $type = $request->type;
+
         $employee_info = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Lname),', ', RTRIM(Fname), ' ', RTRIM(Mname)) as Wname"), 'Sex', 'Lname', 'Mname', 'Fname', 'Positn', 'Division', 'eStatus', 'Company',  'PAddr', DB::raw('CAST(dHired as date) as dHired'))
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
             ->where('EmpID', '=', $empid)
@@ -120,8 +143,10 @@ class AcknowledgementLetterCtrl extends Controller
         return $pdf->stream("Accountability_Form_" . $employee_info->Fname . "_" . $empid . ".pdf"); // ->download
     }
 
-    public function printClearanceForms(string $empid)
+    public function printClearanceForms(Request $request)
     {
+        $empid = $request->empid;
+
         $employee_info = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Fname),' ', RTRIM(LEFT(Mname,1)), '. ', RTRIM(Lname)) as Wname"), 'Fname', 'Positn', 'Division')
             ->where('EmpID', '=', $empid)
             ->first();

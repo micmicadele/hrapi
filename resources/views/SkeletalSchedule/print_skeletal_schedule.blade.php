@@ -8,16 +8,10 @@
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css">
     <style>
         /** Define the margins of your page **/
+        /** Define the margins of your page **/
         @page {
-            margin: 70px 25px;
-        }
-
-        header {
-            position: fixed;
-            top: -60px;
-            left: 0px;
-            right: 0px;
-            height: 50px;
+            margin: 10px 10px 80px 10px;
+            /* top right bottom left */
         }
 
         footer {
@@ -25,7 +19,7 @@
             bottom: 0px;
             left: 0px;
             right: 0px;
-            height: 50px;
+            height: 70px;
         }
 
         .page-number:before {
@@ -55,294 +49,223 @@
 <body>
     <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
 
-        <header>
-            <div
-                style='text-align:left; position:absolute; width:200mm; height:10mm; left:0mm; top:0mm; border:solid 0px; font-size:22px;'>
-                <img style="margin: 5px;" src={{ $logo }} height=70 />
-            </div>
+        <table width="100%">
+            <thead>
+                <tr>
+                    <th colspan="5">
+                        <div style='text-align:left; height:10mm; left:0mm; top:0mm; border:solid 0px; font-size:22px;'>
+                            <img style="margin: 5px;" src={{ $logo }} height=70 />
+                        </div>
 
-            <div
-                style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:18mm; border:solid 0px;font-size:18px;'>
-                <b>SKELETAL SCHEDULE FORM</b>
-            </div>
-            <div
-                style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:24mm; border:solid 0px;font-size:18px; text-decoration:underline'>
-                <b>{{ strtoupper($head->branch['BrLoc']) }}</b>
-            </div>
-            <div
-                style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:30mm; border:solid 0px;font-size:18px;'>
-                <hr
-                    style="
+                        <div
+                            style='color:#222222; text-align:center; height:8mm; left:0mm; border:solid 0px;font-size:18px;'>
+                            <b>SKELETAL SCHEDULE FORM</b>
+                        </div>
+                        <div
+                            style='color:#222222; text-align:center; height:8mm; left:0mm; border:solid 0px;font-size:18px; text-decoration:underline'>
+                            <b>{{ strtoupper($head->branch['BrLoc']) }}</b>
+                        </div>
+                        <div style='color:#222222; text-align:center;  left:0mm; border:solid 0px;font-size:18px;'>
+                            <hr
+                                style="
                 border: none;
                 height: 2px;
                 background-color: gray;
             " />
-            </div>
-            <div style='position:absolute; width:10mm; height:5mm; left:0mm; top:36mm; '>
-                <table style='font-size:11px;' width="100%">
-                    <tr>
-                        <!-- Left Table -->
-                        <td>
-                            <table style='font-size:11px;'>
-                                <tr>
-                                    <td width="45mm" style="text-align:left;">
-                                        DATE
-                                    </td>
-                                    <td width="5mm" style="text-align:left;">
-                                        <b>:</b>
-                                    </td>
-                                    <td width="50mm" style="text-align:left;">
-                                        {{ date('m/d/Y', strtotime(str_replace([':AM', ':PM'], ['AM', 'PM'], $head->Holdate))) }}
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td width="45mm" style="text-align:left;">
-                                        NAME OF HOLIDAY
-                                    </td>
-                                    <td width="5mm" style="text-align:left;">
-                                        <b>:</b>
-                                    </td>
-                                    <td width="50mm" style="text-align:left;">
-                                        {{ $head->Holiday }}
-                                    </td>
-                                </tr>
+                        </div>
 
-                                <tr>
-                                    <td width="45mm" style="text-align:left;">
-                                        TYPE OF HOLIDAY
-                                    </td>
-                                    <td width="5mm" style="text-align:left;">
-                                        <b>:</b>
-                                    </td>
-                                    <td width="50mm" style="text-align:left;">
-                                        {{ $head->Holtype }}
-                                    </td>
-                                </tr>
+                        <table style='font-size:11px;' width="100%">
+                            <tr>
+                                <!-- Left Table -->
+                                <td>
+                                    <table style='font-size:11px;'>
+                                        <tr>
+                                            <td width="45mm" style="text-align:left;">
+                                                DATE
+                                            </td>
+                                            <td width="5mm" style="text-align:left;">
+                                                <b>:</b>
+                                            </td>
+                                            <td width="50mm" style="text-align:left;">
+                                                {{ date('m/d/Y', strtotime(str_replace([':AM', ':PM'], ['AM', 'PM'], $head->Holdate))) }}
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td width="45mm" style="text-align:left;">
+                                                NAME OF HOLIDAY
+                                            </td>
+                                            <td width="5mm" style="text-align:left;">
+                                                <b>:</b>
+                                            </td>
+                                            <td width="50mm" style="text-align:left;">
+                                                {{ $head->Holiday }}
+                                            </td>
+                                        </tr>
 
-                                <tr>
-                                    <td width="45mm" style="text-align:left;">
-                                        SPECIAL EVENT
-                                    </td>
-                                    <td width="5mm" style="text-align:left;">
-                                        <b>:</b>
-                                    </td>
-                                    <td width="50mm" style="text-align:left;">
+                                        <tr>
+                                            <td width="45mm" style="text-align:left;">
+                                                TYPE OF HOLIDAY
+                                            </td>
+                                            <td width="5mm" style="text-align:left;">
+                                                <b>:</b>
+                                            </td>
+                                            <td width="50mm" style="text-align:left;">
+                                                {{ $head->Holtype }}
+                                            </td>
+                                        </tr>
 
-                                    </td>
-                                </tr>
-                            </table>
-                        </td>
+                                        <tr>
+                                            <td width="45mm" style="text-align:left;">
+                                                SPECIAL EVENT
+                                            </td>
+                                            <td width="5mm" style="text-align:left;">
+                                                <b>:</b>
+                                            </td>
+                                            <td width="50mm" style="text-align:left;">
 
-                        <!-- Right Table -->
-                        <td>
-                            <table style='font-size:11px;'>
-                                <tr>
-                                    <td width="45mm" style="text-align:left;">
-                                        Date Prepared
-                                    </td>
-                                    <td width="5mm" style="text-align:left;">
-                                        <b>:</b>
-                                    </td>
-                                    <td width="50mm" style="text-align:left;">
-                                        {{ date('m/d/Y', strtotime($head->Prepdate)) }}
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td width="45mm" style="text-align:left;">
-                                        No. of Interment
-                                    </td>
-                                    <td width="5mm" style="text-align:left;">
-                                        <b>:</b>
-                                    </td>
-                                    <td width="50mm" style="text-align:left;">
-                                        {{ $head->Nointerment }}
-                                    </td>
-                                </tr>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
 
-                                <tr>
-                                    <td width="45mm" style="text-align:left;">
-                                        No. of Interment (Next Day)
-                                    </td>
-                                    <td width="5mm" style="text-align:left;">
-                                        <b>:</b>
-                                    </td>
-                                    <td width="50mm" style="text-align:left;">
-                                        {{ $head->Nointermentnxt }}
-                                    </td>
-                                </tr>
+                                <!-- Right Table -->
+                                <td>
+                                    <table style='font-size:11px;'>
+                                        <tr>
+                                            <td width="45mm" style="text-align:left;">
+                                                Date Prepared
+                                            </td>
+                                            <td width="5mm" style="text-align:left;">
+                                                <b>:</b>
+                                            </td>
+                                            <td width="50mm" style="text-align:left;">
+                                                {{ date('m/d/Y', strtotime($head->Prepdate)) }}
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td width="45mm" style="text-align:left;">
+                                                No. of Interment
+                                            </td>
+                                            <td width="5mm" style="text-align:left;">
+                                                <b>:</b>
+                                            </td>
+                                            <td width="50mm" style="text-align:left;">
+                                                {{ $head->Nointerment }}
+                                            </td>
+                                        </tr>
 
-                                <tr>
-                                    <td width="45mm" style="text-align:left;">
-                                        No. of Cremation
-                                    </td>
-                                    <td width="5mm" style="text-align:left;">
-                                        <b>:</b>
-                                    </td>
-                                    <td width="50mm" style="text-align:left;">
-                                        {{ $head->Nocremate }}
-                                    </td>
-                                </tr>
+                                        <tr>
+                                            <td width="45mm" style="text-align:left;">
+                                                No. of Interment (Next Day)
+                                            </td>
+                                            <td width="5mm" style="text-align:left;">
+                                                <b>:</b>
+                                            </td>
+                                            <td width="50mm" style="text-align:left;">
+                                                {{ $head->Nointermentnxt }}
+                                            </td>
+                                        </tr>
 
-                                <tr>
-                                    <td width="45mm" style="text-align:left;">
-                                        No. of Chapel Rental
-                                    </td>
-                                    <td width="5mm" style="text-align:left;">
-                                        <b>:</b>
-                                    </td>
-                                    <td width="50mm" style="text-align:left;">
-                                        {{ $head->Norent }}
-                                    </td>
-                                </tr>
-                            </table>
-                        </td>
-                    </tr>
-                </table>
+                                        <tr>
+                                            <td width="45mm" style="text-align:left;">
+                                                No. of Cremation
+                                            </td>
+                                            <td width="5mm" style="text-align:left;">
+                                                <b>:</b>
+                                            </td>
+                                            <td width="50mm" style="text-align:left;">
+                                                {{ $head->Nocremate }}
+                                            </td>
+                                        </tr>
 
-                {{-- no of emp --}}
-                <div
-                    style='color:#222222; text-align:left; position:absolute; width:200mm; height:8mm; left:0mm; top:29mm; border:solid 0px;font-size:11px; font-weight:bold; '>
-                    <span> Total number of employee's: {{ $head->Noemp }} </span> &nbsp; <span> Total number of
-                        employee's on duty:
-                        {{ $head->Noduty }} </span> &nbsp; <span> Total percentage of employee's on duty:
-                        {{ $head->Percentduty }}%
-                    </span> &nbsp;
-                </div>
-                {{-- start of table --}}
-                <div
-                    style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:30mm; border:solid 0px;font-size:18px;'>
-                    <hr
-                        style="
+                                        <tr>
+                                            <td width="45mm" style="text-align:left;">
+                                                No. of Chapel Rental
+                                            </td>
+                                            <td width="5mm" style="text-align:left;">
+                                                <b>:</b>
+                                            </td>
+                                            <td width="50mm" style="text-align:left;">
+                                                {{ $head->Norent }}
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                        </table>
+
+                        {{-- no of emp --}}
+                        <div
+                            style='color:#222222; text-align:center; height:8mm; left:0mm; border:solid 0px;font-size:11px; font-weight:bold;'>
+                            <span> Total number of employee' s: {{ $head->Noemp }} </span> &nbsp; <span> Total
+                                number of
+                                employee's on duty:
+                                {{ $head->Noduty }} </span> &nbsp; <span> Total percentage of employee's on duty:
+                                {{ $head->Percentduty }}%
+                            </span> &nbsp;
+                        </div>
+                        {{-- start of table --}}
+                        <div style='color:#222222; text-align:center; left:0mm; border:solid 0px;font-size:18px;'>
+                            <hr
+                                style="
                         border: none;
                         height: 2px;
                         background-color: gray;
                     " />
-                </div>
 
-                <div
-                    style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:34mm; border:solid 0px;font-size:13px; font-weight:bold; text-decoration:underline;'>
-                    EMPLOYEE'S ON DUTY
-                </div>
 
-                <div
-                    style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:36mm; border:solid 0px;font-size:18px;'>
-                    <hr
-                        style="
+                            <div
+                                style='color:#222222; text-align:center; left:0mm; border:solid 0px;font-size:13px; font-weight:bold; text-decoration:underline;'>
+                                EMPLOYEE'S ON DUTY
+                            </div>
+
+                            <div style='color:#222222; text-align:center; left:0mm; border:solid 0px;font-size:18px;'>
+                                <hr
+                                    style="
                     border: none;
                     height: 2px;
                     background-color: gray;
                 " />
-                </div>
+                            </div>
+
+                    </th>
+                </tr>
+                <tr style="background-color:gray">
+                    <th style="font-size: 12px; font-weight: bold;  text-align: center;" align="center">Name</th>
+                    <th style="font-size: 12px; font-weight: bold;  text-align: center;" align="center">Position</th>
+                    <th style="font-size: 12px; font-weight: bold;  text-align: center;" align="center">Department</th>
+                    <th style="font-size: 12px; font-weight: bold;  text-align: center;" align="center">Time Schedule
+                    </th>
+                    <th style="font-size: 12px; font-weight: bold;  text-align: center;" align="center">Overtime</th>
+
+                </tr>
+            </thead>
 
 
-                <div
-                    style='text-align:left; position:absolute; width:200mm; height:8mm; left:0mm; top:37mm; border:solid 0px; font-size:13px;'>
-                    <table style=' font-size:11px; margin-top:5mm;' width="100%">
-                        <tr>
-                            <td width="45mm" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
-                                <b>Name</b>
-                            </td>
-                            <td width="35mm" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
-                                <b>Position</b>
-                            </td>
-                            <td width="30mm" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
-                                <b>Department</b>
-                            </td>
-                            <td width="50mm" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
-                                <b>Time Schedule</b>
-                            </td>
-                            <td width="40mm" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
-                                <b>Overtime</b>
-                            </td>
-                        </tr>
-                    </table>
-                </div>
-
-
-        </header>
-
-        <div id="table-container" style="position: relative; top:72mm; bottom:0mm; width:200mm; ">
-            <table width="100%" style='font-size:10px; position:relative; '>
-                @php
-                    $total_rows = 1;
-                    $count = 0;
-                @endphp
+            <tbody>
                 @foreach ($body as $row)
-                    <tr>
-                        <td width="45mm" style="height:6mm; text-align:left; color:#222222;">
+                    <tr style="font-size: 12px">
+                        <td text-align:left; color:#222222;">
                             {{ $row->Name }}
                         </td>
-                        <td width="35mm" style="height:6mm; text-align:left; color:#222222;">
+                        <td text-align:left; color:#222222;">
                             {{ $row->Position }}
                         </td>
-                        <td width="30mm" style="height:6mm; text-align:left; color:#222222;">
+                        <td text-align:left; color:#222222;">
                             {{ $row->Department }}
                         </td>
-                        <td width="50mm" style="height:6mm; text-align:left; color:#222222;">
+                        <td text-align:left; color:#222222;">
                             {{ $row->descript }}
                         </td>
-                        <td width="40mm" style="height:6mm; text-align:center; color:#222222;">
+                        <td text-align:center; color:#222222;">
                             {{ empty($row->ot_details) ? 'No Filed OT' : date('g:i A', strtotime($row->ot_details['starttime'])) . ' - ' . date('g:i A', strtotime($row->ot_details['endtime'])) }}
                         </td>
                     </tr>
-                    @php
-
-                        $total_rows += 1;
-                    @endphp
-
-                    @if ($total_rows >= 19 && count($body) > 21)
-                        @php
-                            $total_rows = 1;
-                        @endphp
-
-            </table>
-
-            <div style="position: absolute; left: 0px; right: 0px; height: 30px;">
-                <table class='page_footer' style='width: 100%; font-size:12px;'>
-                    <tr>
-                        <td colspan="2" style='text-align: left; width: 66%; font-size:9px;'><b>Run
-                                date:<?php
-                                echo date('j-F Y h:i a'); ?></b></td>
-                        <td colspan="1" style='text-align: right; width: 33%; font-size:9px;'><strong
-                                class="page-number"></strong></td>
-                    </tr>
-                </table>
-            </div>
-
-            <div style="page-break-after: always;"></div>
-
-            <div
-                style='text-align:left; position:absolute; width:200mm; height:10mm; left:0mm; top:-83mm; border:solid 0px; font-size:22px;'>
-                <img style="margin: 5px;" src={{ $logo }} height=70 />
-            </div>
-
-            <table width="100%" style='font-size:16px; position:relative; font-size:11px; top:-65mm;'>
-                <tr>
-                    <td width="45mm" style="height:6mm; text-align:center;font-weight:bold;   color:#222222;"
-                        bgcolor='E3E3E3'>
-                        <b>Name</b>
-                    </td>
-                    <td width="35mm" style="height:6mm; text-align:center; font-weight:bold;   color:#222222;"
-                        bgcolor='E3E3E3'>
-                        <b>Position</b>
-                    </td>
-                    <td width="30mm" style="height:6mm; text-align:center; font-weight:bold;   color:#222222;"
-                        bgcolor='E3E3E3'>
-                        <b>Department</b>
-                    </td>
-                    <td width="50mm" style="height:6mm; text-align:center; font-weight:bold;   color:#222222;"
-                        bgcolor='E3E3E3'>
-                        <b>Time Schedule</b>
-                    </td>
-                    <td width="40mm" style="height:6mm; text-align:center; font-weight:bold;   color:#222222;"
-                        bgcolor='E3E3E3'>
-                        <b>Overtime</b>
-                    </td>
-                </tr>
-                @endif
                 @endforeach
-            </table>
-        </div>
+            </tbody>
+        </table>
+
+
 
         <footer>
             <table class='page_footer' style='width: 100%; font-size:12px; '>
@@ -379,12 +302,9 @@
                 </tr>
 
                 <tr>
-                    <td colspan="2" style='text-align: left; width: 66%; font-size:9px;'><b>HRv2 | Run
+                    <td colspan="3" style='text-align: left; width: 66%; font-size:9px;'><b>PeopleHub | Run
                             date:<?php
                             echo date('j-F Y h:i a'); ?> | Skeletal Schedule Form</b></td>
-
-                    <td colspan="1" style='text-align: right; width: 33%; font-size:9px;'><strong
-                            class="page-number"></strong></td>
                 </tr>
             </table>
         </footer>

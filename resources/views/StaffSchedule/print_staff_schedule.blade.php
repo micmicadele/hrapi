@@ -120,7 +120,7 @@
 
                 {{-- start of table --}}
                 <div
-                    style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:20mm; border:solid 0px;font-size:18px;'>
+                    style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:22mm; border:solid 0px;font-size:18px;'>
                     <hr
                         style="
                         border: none;
@@ -130,12 +130,12 @@
                 </div>
 
                 <div
-                    style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:24mm; border:solid 0px;font-size:13px; font-weight:bold; text-decoration:underline;'>
+                    style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:26mm; border:solid 0px;font-size:13px; font-weight:bold; text-decoration:underline;'>
                     EMPLOYEE SCHEDULE
                 </div>
 
                 <div
-                    style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:25mm; border:solid 0px;font-size:18px;'>
+                    style='color:#222222; text-align:center; position:absolute; width:200mm; height:8mm; left:0mm; top:27mm; border:solid 0px;font-size:18px;'>
                     <hr
                         style="
                     border: none;
@@ -196,7 +196,7 @@
 
                 </tr>
                 <tr>
-                    <td colspan="1" style='text-align: left; width: 33%; font-size:9px;'><b>HRv2 | Run
+                    <td colspan="1" style='text-align: left; width: 33%; font-size:9px;'><b>PeopleHub | Run
                             date:<?php
                             echo date('j-F Y h:i a'); ?> | Staff Schedule Form</b></td>
                     <td colspan="1" style='text-align: right; width: 33%; font-size:9px;'><strong

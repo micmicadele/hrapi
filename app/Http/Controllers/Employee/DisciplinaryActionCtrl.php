@@ -2,19 +2,22 @@
 
 namespace App\Http\Controllers\Employee;
 
+use App\Services\Common\EmployeeLookupService;
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
-use App\Models\Employee\EmployeeSuspensions;
 use App\Models\Employee\EmployeeViolations;
-use App\Models\Libraries\ExecutivePositions;
+use App\Models\Libraries\BranchLibrary;
 use App\Models\Libraries\ViolationPenalty;
 use App\Models\Libraries\ViolationSubTypes;
 use App\Models\Libraries\ViolationTypes;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\LVMgt;
 use App\Models\PayrollExtraction\TempDTRFinal;
+use App\Models\Tasks\ELExempt;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
+use DateTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -116,16 +119,14 @@ class DisciplinaryActionCtrl extends Controller
             );
 
             $history_data = (object) [
-                'program_name' => 'HRv2 Disciplinary Action',
+                'program_name' => 'PeopleHub Disciplinary Action',
                 'action_type' => 'Disciplinary Action',
                 'UserID' => $request?->UserID,
                 'employee' => $request->Employee,
                 'transaction_date' => date('Y-m-d'),
             ];
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             DB::connection('sqlsrv')->commit();
             return response()->json(['message' => "Disciplinary action details has been saved!"]);
@@ -327,8 +328,6 @@ class DisciplinaryActionCtrl extends Controller
     {
         set_time_limit(0);
 
-        $helper = new HelpersCtrl();
-
         $head = EmployeeInformation::select(
             DB::raw("CONCAT(RTRIM(tEmployee.Lname), ', ',RTRIM(tEmployee.Fname), ' ',LEFT(tEmployee.Mname,1), '.') as Wname"),
             'tEmployee.Positn',
@@ -363,10 +362,10 @@ class DisciplinaryActionCtrl extends Controller
         ];
 
         $signatories = (object) [
-            'prepared' => $helper->getEmployeeDetails($UserID),
-            'noted' => $helper->getEmployeeDetails(350),
-            'approved' => $this->getCompanyApprover(trim($head->Company), isset($approver_signatory[trim($head->Company)]) ? $approver_signatory[trim($head->Company)] : 0),
-            'received' => $helper->getEmployeeDetails($head->empid),
+            'prepared' => app(EmployeeLookupService::class)->getEmployeeDetails($UserID),
+            'noted' => app(EmployeeLookupService::class)->getEmployeeDetails(350),
+            'approved' => app(EmployeeLookupService::class)->getCompanyApprover(trim($head->Company), isset($approver_signatory[trim($head->Company)]) ? $approver_signatory[trim($head->Company)] : 0, '', ''),
+            'received' => app(EmployeeLookupService::class)->getEmployeeDetails($head->empid),
         ];
 
         if ($head->memoserved === null || $head->memoserved === '') {
@@ -379,16 +378,6 @@ class DisciplinaryActionCtrl extends Controller
         $pdf = Pdf::loadView('DisciplinaryAction.print_disciplinary_action_new', ['head' => $head, 'second_violation' => $second_violation, 'signatories' => $signatories])->setPaper('legal', 'portrait');
         return $pdf->stream("DISCIPLINARY_ACTION_REPORT_" . $head->empid . "_" . $id . ".pdf");
     }
-
-    public function getCompanyApprover($company, $empid)
-    {
-        $approver = ExecutivePositions::where('company', $company)
-            ->where('EmpID', $empid)
-            ->first();
-
-        return (array) ['Positn' => $approver?->position ? $approver->position : '', 'Wname' => $approver?->name ? $approver->name : ''];
-    }
-
     public function summaryOfViolations($EmpID, $start_date, $end_date)
     {
         $violations = EmployeeViolations::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), 'tViolation.*')
@@ -405,9 +394,21 @@ class DisciplinaryActionCtrl extends Controller
     public function extractForDA(Request $request)
     {
         set_time_limit(0);
-        $helper = new HelpersCtrl();
 
-        $date_periods = $helper->dateRangeHandler($request->pay_year, $request->pay_month);
+        $validator = Validator::make(
+            $request->all(),
+            ['dateFrom' => 'required', 'dateTo' => 'required', 'type' => 'required'],
+            ['dateFrom.required' => 'Please complete data period.', 'dateTo.required' => 'Please complete data period.', 'type.required' => 'Please select a type.']
+        );
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $date_periods = (object) [
+            'start_period' => date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $request->dateFrom))),
+            'end_period' => date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $request->dateTo))),
+        ];
 
         $is_processed = DTRFinal::whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->first();
@@ -415,11 +416,10 @@ class DisciplinaryActionCtrl extends Controller
         $no_finalized_data = TempDTRFinal::whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
             ->first();
 
-
         $table = 'tempDtrFinal';
 
         if (empty($is_processed) && empty($no_finalized_data)) {
-            $table = 'tDtrBranch';
+            return response()->json(['message' => 'No Finalized data yet, please try a different period.'], 400);
         }
 
         if (!empty($is_processed)) {
@@ -452,9 +452,78 @@ class DisciplinaryActionCtrl extends Controller
         return response()->json($data);
     }
 
-    public function getTardiness($details)
+    public function printForDA(Request $request)
     {
-        $select_cols = $details?->table . "trdate,
+        set_time_limit(0);
+
+        $validator = Validator::make(
+            $request->all(),
+            ['dateFrom' => 'required', 'dateTo' => 'required', 'type' => 'required'],
+            ['dateFrom.required' => 'Please complete data period.', 'dateTo.required' => 'Please complete data period.', 'type.required' => 'Please select a type.']
+        );
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        $date_periods = (object) [
+            'start_period' => date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $request->dateFrom))),
+            'end_period' => date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $request->dateTo))),
+        ];
+
+        $is_processed = DTRFinal::whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->first();
+
+        $no_finalized_data = TempDTRFinal::whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
+            ->first();
+
+        $table = 'tempDtrFinal';
+
+        if (empty($is_processed) && empty($no_finalized_data)) {
+            return response()->json(['message' => 'No Finalized data yet, please try a different period.'], 400);
+        }
+
+        if (!empty($is_processed)) {
+            $table = 'DtrFinal';
+        };
+
+        $details = (object) [
+            'start_period' => $date_periods->start_period,
+            'end_period' => $date_periods->end_period,
+            'pay_freq' => $request->pay_freq,
+            'table' => $table,
+            'type' => $request->type,
+            'category' => $request->category,
+            'type_meaning' => $request->type_meaning,
+            'query_mode' => $request->query_mode,
+        ];
+
+        //late filing
+        if ($request->category == 'LATE') {
+            $data = $this->getLateFilings($details);
+        } else if ($request->category == 'TARDINESS') {
+            $data = $this->getTardiness($details);
+        } else if ($request->category == 'NON') {
+            //non filing
+            $data = $this->getNonFilings($details);
+        } else {
+            //habitual
+            $data = $this->getHabitual($details);
+        }
+
+        $signatories = (object) [
+            'preparedBy' => app(EmployeeLookupService::class)->getPrintSignatoryDetails($request->userID),
+        ];
+
+        $pdf = Pdf::loadView('DisciplinaryAction.print_extracted_da_report', ['head' => $details, 'details' => $data,  'signatories' => $signatories,])->setPaper('portrait', 'landscape');
+        return $pdf->stream("EXTRACTED_DISCIPLINARY_ACTION_REPORT" . ".pdf");
+    }
+
+    private function getTardiness($details)
+    {
+        $with_violations = array();
+
+        $select_cols = $details?->table . ".trdate,
                 COALESCE(" . $details?->table . ".late, 0) as late,
                 COALESCE(" . $details?->table . ".sus, 0) as sus,
                 COALESCE(" . $details?->table . ".absent, 0) as absent,
@@ -476,28 +545,44 @@ class DisciplinaryActionCtrl extends Controller
               ON " . $details?->table . ".empid = tEmployee.EmpID
               WHERE " . $details?->table . ".trdate between ? and ? ) as unique_entries"));
 
-        $query->selectRaw("tEmployee.EmpID, RTRIM(tEmployee.Lname) + ', ' + RTRIM(tEmployee.Fname) as Wname, SUM(late) as total_late, count(late) late_freq");
+        $query->selectRaw("tEmployee.EmpID, RTRIM(tEmployee.Lname) + ', ' + RTRIM(tEmployee.Fname) as Wname, tEmployee.Division, SUM(late) as total_late, count(late) late_freq, CONCAT('Total tardiness of ', SUM(late), ' minutes across ', count(late), ' instances.') as particulars");
 
-        $lates = $query->setBindings([$details->start_period, $details->end_period])
+        $query->setBindings([$details->start_period, $details->end_period])
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'unique_entries.empid')
             ->where(DB::raw('CAST(late as float)'), '>', 0)
             ->where('tEmployee.eRem', '=', 'Active')
-            ->whereIn('tEmployee.LevelID', [3, 4])
-            ->where('tEmployee.PayFreq', '=', $details?->pay_freq)
-            ->groupBy('tEmployee.EmpID', 'tEmployee.Lname', 'tEmployee.Fname')
+            ->whereIn('tEmployee.LevelID', [3, 4]);
+
+        if ($details?->pay_freq) {
+            $query->where('tEmployee.PayFreq', '=', $details?->pay_freq);
+        }
+
+        $lates = $query->groupBy('tEmployee.EmpID', 'tEmployee.Lname', 'tEmployee.Fname', 'tEmployee.Division')
             ->orderBy('tEmployee.Lname', 'asc')
             ->get();
 
-        foreach ($lates as $key => $late) {
-            if ($late->total_late < 60 && $late->late_freq < 7) {
-                unset($lates[$key]);
+        foreach ($lates as $late) {
+            if ($late->total_late > 60 || $late->late_freq > 7) {
+
+                $with_violations[] = [
+                    'EmpID' => $late->EmpID,
+                    'Wname' => $late->Wname,
+                    'Division' => $late->Division,
+                    'particulars' => $late->particulars,
+                    'type' => 'emp',
+                    'year' => date('Y', strtotime('+1 month ' . $details->start_period)),
+                    'month' => date('m', strtotime('+1 month ' . $details->start_period))
+                ];
             }
         }
 
-        return $lates;
+        return $with_violations;
     }
 
-    public function getNonFilings($details)
+    private function getNonFilings($details)
     {
+        $with_violations = array();
+
         $col = (array) [
             'LV' => 'absent',
             'UT' => 'ut',
@@ -509,42 +594,69 @@ class DisciplinaryActionCtrl extends Controller
         ];
 
         $query = (array) [
-            'LV' => " between StartDate and EndDate",
+            'LV' => " between CAST(StartDate as date) and CAST(EndDate as date)",
             'UT' => " = CAST(UtDate as date)",
         ];
 
-        $employees = EmployeeInformation::selectRaw(
+        $ee_query = EmployeeInformation::selectRaw(
             "RTRIM(tEmployee.Lname) + ', ' + RTRIM(tEmployee.Fname) as Wname,
             tEmployee.EmpID,
             RTRIM(tEmployee.Division) as Division,
             CAST(dHired as DATE) as date_hired"
-        )
-            ->where('PayFreq', '=', $details->pay_freq)
-            ->where('eRem', '=', 'Active')
+        );
+
+        if ($details->pay_freq) {
+            $ee_query->where('PayFreq', '=', $details->pay_freq);
+        }
+
+        $employees = $ee_query->where('eRem', '=', 'Active')
             ->whereIn('LevelID', [3, 4])
             ->orderBy('tEmployee.Division')
             ->orderBy('tEmployee.Wname')
             ->get();
 
         foreach ($employees as $key => &$emp) {
-            $hire_date = date('Y-m-d', strtotime($emp->date_hired));
-            $start_date = ($hire_date > $details->start_period) ? $hire_date : $details->start_period;
+            $hireDate = Carbon::parse(str_replace([':AM', ':PM'], '', $emp->date_hired))->startOfDay();
+            $startPeriod = Carbon::parse(str_replace([':AM', ':PM'], '', $details->start_period))->startOfDay();
+            $endPeriod = Carbon::parse(str_replace([':AM', ':PM'], '', $details->end_period))->startOfDay();
 
-            $non_filing = DB::connection('sqlsrv')
+            //check if resigned or awol
+
+            $start_date = $hireDate->greaterThan($startPeriod)
+                ? $hireDate
+                : $startPeriod;
+
+            $end_period = $endPeriod;
+
+            $start_date = $start_date->format('Y-m-d');
+            $end_period = $end_period->format('Y-m-d');
+
+            $main_query = DB::connection('sqlsrv')
                 ->table($details?->table)
                 ->select($details?->table . ".trdate")
                 ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', $details?->table . '.empid')
-                ->whereBetween($details?->table . '.trdate', [$start_date, $details->end_period])
-                ->where(DB::raw('CAST(' . $col[$details->type] . ' as float)'), '>', 0)
+                ->whereBetween($details?->table . '.trdate', [$start_date, $end_period])
+                ->where(DB::raw('CAST(' . $col[$details->type] . ' as float)'), '>=', 0.5)
                 ->where('tEmployee.eRem', '=', 'Active')
-                ->whereIn('tEmployee.LevelID', [3, 4])
-                ->where('tEmployee.PayFreq', '=', $details?->pay_freq)
-                ->groupBy('tEmployee.EmpID', 'tEmployee.Lname', 'tEmployee.Fname', 'trdate')
+                ->where('tEmployee.EmpID', $emp->EmpID)
+                ->whereIn('tEmployee.LevelID', [3, 4]);
+
+            if ($details?->pay_freq) {
+                $main_query->where('tEmployee.PayFreq', '=', $details?->pay_freq);
+            }
+
+            $non_filing = $main_query->groupBy('tEmployee.EmpID', 'tEmployee.Lname', 'tEmployee.Fname', 'trdate')
                 ->orderBy('tEmployee.Lname', 'asc')
                 ->get();
 
+            if (count($non_filing) == 0) {
+                continue;
+            }
+
             $no_filings = 0;
             $particulars = '';
+            $dates = [];
+
             foreach ($non_filing as $row) {
                 $date = date('Y-m-d', strtotime($row->trdate));
 
@@ -552,64 +664,89 @@ class DisciplinaryActionCtrl extends Controller
                     ->table($tables[$details->type])
                     ->select("EmpId")
                     ->where('EmpId', '=', $emp->EmpID)
-                    ->whereRaw("'" . $date . "'" . $query[$details->type])
+                    ->whereRaw("CAST('" . $date . "' as date)" . $query[$details->type])
+                    ->where('is_deleted', 0)
                     ->get();
 
-                if (count($filing) > 0) {
+                if (count($filing) == 0) {
                     $no_filings++;
-                    $particulars .= $date . '/';
+                    $dates[] = $date;
                 }
             }
 
-            if ($no_filings == 0) {
-                unset($employees[$key]);
-            } else {
-                $emp['details'] = $particulars;
+            if ($no_filings > 0) {
+                $particulars = implode(' / ', $dates);
+
+                $with_violations[] = [
+                    'EmpID' => $emp->EmpID,
+                    'Wname' => $emp->Wname,
+                    'Division' => $emp->Division,
+                    'particulars' => $particulars,
+                    'type' => 'emp',
+                    'year' => date('Y', strtotime('+1 month ' . $details->start_period)),
+                    'month' => date('m', strtotime('+1 month ' . $details->start_period))
+                ];
             }
         }
 
-        return $employees;
+        return $with_violations;
     }
 
-    public function getHabitual($details)
+    private function getHabitual($details)
     {
-        $employees = EmployeeInformation::selectRaw(
+        $with_violations = array();
+
+        $query = EmployeeInformation::selectRaw(
             "RTRIM(tEmployee.Lname) + ', ' + RTRIM(tEmployee.Fname) as Wname,
             tEmployee.EmpID,
             RTRIM(tEmployee.Division) as Division,
             CAST(dHired as DATE) as date_hired"
-        )
-            ->where('PayFreq', '=', $details->pay_freq)
-            ->where('eRem', '=', 'Active')
+        );
+
+        if ($details->pay_freq) {
+            $query->where('PayFreq', '=', $details->pay_freq);
+        }
+
+        $employees = $query->where('eRem', '=', 'Active')
             ->whereIn('LevelID', [3, 4])
             ->orderBy('tEmployee.Division')
             ->orderBy('tEmployee.Wname')
             ->get();
 
         foreach ($employees as $key => &$emp) {
-            $hire_date = date('Y-m-d', strtotime($emp->date_hired));
-            $start_date = ($hire_date > $details->start_period) ? $hire_date : $details->start_period;
+            $hireDate = Carbon::parse(str_replace([':AM', ':PM'], '', $emp->date_hired))->startOfDay();
+            $startPeriod = Carbon::parse(str_replace([':AM', ':PM'], '', $details->start_period))->startOfDay();
+            $endPeriod = Carbon::parse(str_replace([':AM', ':PM'], '', $details->end_period))->startOfDay();
+
+            $start_date = $hireDate->greaterThan($startPeriod)
+                ? $hireDate
+                : $startPeriod;
+
+            $end_period = $endPeriod;
+
+            $start_date = $start_date->format('Y-m-d');
+            $end_period = $end_period->format('Y-m-d');
 
             $absents = DB::connection('sqlsrv')
                 ->table($details?->table)
-                ->selectRaw("STUFF((SELECT CONCAT(CAST(trdate as date), '/') FROM " . $details?->table . " WHERE CAST(absent as float) > 0 and empid = " . $emp->EmpID . " and trdate between '" . $start_date . "' AND '" . $details->end_period . "' FOR XML PATH('')), 1, 2, '') AS details, SUM(cast(absent as float)) as total")
-                ->whereBetween('trdate', [$start_date, $details->end_period])
+                ->selectRaw("STUFF((SELECT CONCAT(CAST(trdate as date), '/') FROM " . $details?->table . " WHERE CAST(absent as float) > 0 and empid = " . $emp->EmpID . " and trdate between '" . $start_date . "' AND '" . $end_period . "' FOR XML PATH('')), 1,0, '') AS details, SUM(cast(absent as float)) as total")
+                ->whereBetween('trdate', [$start_date, $end_period])
                 ->where('EmpID', '=', $emp->EmpID)
-                ->where(DB::raw('CAST(absent as float)'), '>', 0)
+                ->where(DB::raw('CAST(absent as float)'), '>=', 0.5)
                 ->first();
 
-            $sl = LVMgt::selectRaw("STUFF((SELECT CONCAT(CAST(dFrom as date),'/',CAST(dTo as date) , '/') FROM tLvMgt WHERE CAST(NumDays as float) > 0 and LvType = 'SICK LEAVE' and EmpID = " . $emp->EmpID . " and dFrom between '" . $start_date . "' AND '" . $details->end_period . "' FOR XML PATH('')), 1, 2, '') AS details, SUM(cast(NumDays as float)) as total")
-                ->whereBetween('dFrom', [$start_date, $details->end_period])
+            $sl = LVMgt::selectRaw("STUFF((SELECT CONCAT(CAST(dFrom as date),' - ',CAST(dTo as date) , '/') FROM tLvMgt WHERE CAST(NumDays as float) > 0 and LvType = 'SICK LEAVE' and EmpID = " . $emp->EmpID . " and dFrom between '" . $start_date . "' AND '" . $end_period . "' FOR XML PATH('')), 1,0, '') AS details, SUM(cast(NumDays as float)) as total")
+                ->whereBetween('dFrom', [$start_date, $end_period])
                 ->where('EmpID', '=', $emp->EmpID)
-                ->where(DB::raw('CAST(NumDays as float)'), '>', 0)
+                ->where(DB::raw('CAST(NumDays as float)'), '>=', 0.5)
                 ->where('LvType', '=', 'SICK LEAVE')
                 ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
                 ->first();
 
-            $vl = LVMgt::selectRaw("STUFF((SELECT CONCAT(CAST(dFrom as date),'/') FROM tLvMgt WHERE CAST(NumDays as float) > 0 and LvType = 'VACATION LEAVE' and EmpID = " . $emp->EmpID . " and dFrom between '" . $start_date . "' AND '" . $details->end_period . "' FOR XML PATH('')), 1, 2, '') AS details, SUM(cast(NumDays as float)) as total")
-                ->whereBetween('dFrom', [$start_date, $details->end_period])
+            $vl = LVMgt::selectRaw("STUFF((SELECT CONCAT(CAST(dFrom as date),'/') FROM tLvMgt WHERE CAST(NumDays as float) > 0 and LvType = 'VACATION LEAVE' and EmpID = " . $emp->EmpID . " and dFrom between '" . $start_date . "' AND '" . $end_period . "' FOR XML PATH('')), 1,0, '') AS details, SUM(cast(NumDays as float)) as total")
+                ->whereBetween('dFrom', [$start_date, $end_period])
                 ->where('EmpID', '=', $emp->EmpID)
-                ->where(DB::raw('CAST(NumDays as float)'), '>', 0)
+                ->where(DB::raw('CAST(NumDays as float)'), '>=', 0.5)
                 ->where('LvType', '=', 'VACATION LEAVE')
                 ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
                 ->where(function ($query) {
@@ -620,30 +757,36 @@ class DisciplinaryActionCtrl extends Controller
                 })
                 ->first();
 
-            $el = LVMgt::selectRaw("STUFF((SELECT CONCAT(CAST(dFrom as date), '/') FROM tLvMgt WHERE CAST(NumDays as float) > 0 and LvType = 'EMERGENCY LEAVE' and EmpID = " . $emp->EmpID . " and dFrom between '" . $start_date . "' AND '" . $details->end_period . "' FOR XML PATH('')), 1, 2, '') AS details, SUM(cast(NumDays as float)) as total")
-                ->whereBetween('dFrom', [$start_date, $details->end_period])
+            $el = LVMgt::selectRaw("STUFF((SELECT CONCAT(CAST(dFrom as date), '/') FROM tLvMgt WHERE CAST(NumDays as float) > 0 and LvType = 'EMERGENCY LEAVE' and EmpID = " . $emp->EmpID . " and dFrom between '" . $start_date . "' AND '" . $end_period . "' FOR XML PATH('')), 1,0, '') AS details, SUM(cast(NumDays as float)) as total")
+                ->whereBetween('dFrom', [$start_date, $end_period])
                 ->where('EmpID', '=', $emp->EmpID)
-                ->where(DB::raw('CAST(NumDays as float)'), '>', 0)
+                ->where(DB::raw('CAST(NumDays as float)'), '>=', 0.5)
                 ->where('LvType', '=', 'EMERGENCY LEAVE')
                 ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
                 ->first();
 
-            if (($absents->total + $sl->total + $vl->total + $el->total) < 4) {
-                unset($employees[$key]);
-                continue;
-            } else {
-                $emp['awop'] = $absents?->total > 0 ? $absents?->details : '';
-                $emp['sl'] = $sl?->total > 0 ? $sl?->details : '';
-                $emp['vl'] = $vl?->total > 0 ? $vl?->details : '';
-                $emp['el'] = $el?->total > 0 ? $el?->details : '';
+            if (($absents->total + $sl->total + $vl->total + $el->total) > 4) {
+
+                $with_violations[] = [
+                    'EmpID' => $emp->EmpID,
+                    'Wname' => $emp->Wname,
+                    'Division' => $emp->Division,
+                    'particulars' => ($absents?->total > 0 ? 'AWOP: ' . $absents?->details : '') . ($sl?->total > 0 ? ' SL: ' .  $sl?->details : '') . ($vl?->total > 0 ? ' VL: ' .  $vl?->details : '') . ($el?->total > 0 ? ' EL: ' .  $el?->details : ''),
+                    'type' => 'emp',
+                    'year' => date('Y', strtotime('+1 month ' . $start_date)),
+                    'month' => date('m', strtotime('+1 month ' . $start_date)),
+                    'start' => $start_date,
+                    'end' => $end_period,
+                ];
             }
         }
 
-        return $employees;
+        return $with_violations;
     }
 
-    public function getLateFilings($details)
+    private function getLateFilings($details)
     {
+        $with_violations = array();
         //query mode
         // 1 - DateFile > Start
         // 2 - Date File > End Date
@@ -683,12 +826,18 @@ class DisciplinaryActionCtrl extends Controller
             ->where($tables[$details?->type] . '.FinalStatus', '=', 1)
             ->whereIn('tEmployee.LevelID', [3, 4])
             ->where('tEmployee.eRem', '=', 'Active')
-            ->where('tEmployee.PayFreq', '=', $details->pay_freq)
+            ->where($tables[$details?->type] . '.is_deleted', '=', 0)
             ->whereBetween(DB::raw('CAST(' . $tables[$details?->type] . '.' . $where_param[$details?->type] . ' as DATE)'), [date('Y-m-d', strtotime($details?->start_period)), date('Y-m-d', strtotime($details?->end_period))]);
+
+        if ($details->pay_freq) {
+            $query->where('tEmployee.PayFreq', '=', $details->pay_freq);
+        }
 
         //if leave
         if ($details->type == 'LV') {
-            $query->where('tLBT_LvHist.Reason', 'not like', "%refiled%")
+            $query->where('tLBT_LvHist.Reason', 'not like', "%refile%")
+                ->where('tLBT_LvHist.Reason', 'not like', "%refiled%")
+                ->where('tLBT_LvHist.Reason', 'not like', "%re-filed%")
                 ->where('tLBT_LvHist.LeaveType', '=', $details->type_meaning);
         }
 
@@ -701,50 +850,81 @@ class DisciplinaryActionCtrl extends Controller
             ->orderBy('tEmployee.Wname')
             ->get();
 
-        if ($details->query_mode == 2) {
-            foreach ($final as $key => $val) {
+        foreach ($final as $key => $val) {
+
+            $startDate = Carbon::parse(str_replace([':AM', ':PM'], '', $val->start_date))->startOfDay();
+            $endDate = Carbon::parse(str_replace([':AM', ':PM'], '', $val->end_date))->startOfDay();
+            $fileDate = Carbon::parse(str_replace([':AM', ':PM'], '', $val->DateFiled))->startOfDay();
+
+            if ($details->query_mode == 2) {
                 $EmpID = $val->EmpID;
-                $End_Date = date('Y-m-d', strtotime($val->end_date));
-                $File_Date = date('Y-m-d', strtotime($val->DateFiled));
 
                 $dtr = DB::connection('sqlsrv')
                     ->table($details?->table)
-                    ->select('trdate')
-                    ->whereDate('trdate', '>', $End_Date)
-                    ->where('EmpID', '=', $EmpID)
-                    ->where(function ($query) {
-                        $query->whereNotNull('in1')
-                            ->orWhere('in1', '!=', '');
-                    })
-                    ->where('wsus', '=', 0)
+                    ->select('trdate', 'in1')
+                    ->whereDate('trdate', '>', $endDate->format('Y-m-d'))
+                    ->where('EmpID', $EmpID)
+                    ->whereNotNull('in1')
+                    ->where('wsus', 0)
                     ->orderBy('trdate', 'asc')
                     ->first();
 
-                //if SL must check if the difference of the file data and start date is >= 4 before proceeding to other checks
+                // if SL/EL, check if employee filed more than 1 day after returning to office
                 if ($details->type_meaning == 'SL' || $details->type_meaning == 'EL') {
-                    if (!empty($dtr)) {
-                        $Compare_Date = date('Y-m-d', strtotime($dtr->trdate));
 
-                        if ($File_Date <= $Compare_Date) {
-                            unset($final[$key]);
+                    if (!empty($dtr)) {
+                        $returnDate = Carbon::parse(str_replace([':AM', ':PM'], '', $dtr->trdate))->startOfDay();
+                        $filingDate = $fileDate->copy()->startOfDay();
+
+                        // only check if filing date is after return date
+                        if ($filingDate->gt($returnDate)) {
+                            $dayDiff = $returnDate->diffInDays($filingDate);
+
+                            if ($dayDiff > 1) {
+                                $with_violations[] = [
+                                    'EmpID' => $val->EmpID,
+                                    'Wname' => $val->Wname,
+                                    'Division' => $val->Division,
+                                    'particulars' =>
+                                    'Filed Leave: (' . $details->type_meaning . ') ' . $startDate->format('Y-m-d')
+                                        . ' to ' . $endDate->format('Y-m-d')
+                                        . ' | Returned On: ' . $returnDate->format('Y-m-d')
+                                        . ' | Filed On: ' . $filingDate->format('Y-m-d')
+                                        . ' | Late Filing: ' . $dayDiff . ' day(s) ' . ' test',
+                                    'type' => 'emp',
+                                    'year' => date('Y', strtotime('+1 month ' . $details->start_period)),
+                                    'month' => date('m', strtotime('+1 month ' . $details->start_period)),
+                                ];
+                            }
                         }
                     }
                 }
+            } else {
+                //non query mode 2
+                $with_violations[] = [
+                    'EmpID' => $val->EmpID,
+                    'Wname' => $val->Wname,
+                    'Division' => $val->Division,
+                    'particulars' => 'Filed Leave: (' . $details->type_meaning . ') ' . $startDate->format('Y-m-d')
+                        . ' to ' . $endDate->format('Y-m-d')
+                        . ' | Filed On: ' . $fileDate->format('Y-m-d'),
+                    'type' => 'emp',
+                    'year' => date('Y', strtotime('+1 month ' . $details->start_period)),
+                    'month' => date('m', strtotime('+1 month ' . $details->start_period))
+                ];
             }
         }
 
-        return $final;
+        return $with_violations;
     }
 
-    public function fetchEmployeeDAList($empid, $date_from, $date_to, $cancelled = 0)
+    public function fetchEmployeeDAList($empid, $cancelled = 0)
     {
         set_time_limit(0);
 
-        $helper = new HelpersCtrl();
-
         $da = EmployeeViolations::selectRaw("RTRIM(violationtype) as violationtype, RTRIM(description) as description, CAST(vdate as date) as offense_date,penalty, susdates")
             ->where('empid', '=', $empid)
-            ->whereBetween('vdate', [$date_from, $date_to])
+            // ->whereBetween('vdate', [$date_from, $date_to])
             ->where(DB::raw("COALESCE(cancel,0)"), '=', $cancelled)
             ->orderBy('vdate', 'asc')
             ->get();
@@ -753,13 +933,159 @@ class DisciplinaryActionCtrl extends Controller
             return response()->json(['message' => 'No Violations found!'], 400);
         }
 
-        $head = $helper->getEmployeeDetails($empid);
+        $head = app(EmployeeLookupService::class)->getEmployeeDetails($empid);
+
+        $branch_details = BranchLibrary::select('BrLoc', 'Company')
+            ->where('BrLoc', '=', $head->Division)
+            ->first();
 
         if (empty($head)) {
             return response()->json(['message' => 'Employee not found!'], 400);
         }
 
+        $head->branch_details = $branch_details ?? (object) ['BrLoc' => '', 'Company' => ''];
+
         $pdf = Pdf::loadView('DisciplinaryAction.print_summary_of_da', ['head' => $head, 'data' => $da])->setPaper('portrait', 'landscape');
         return $pdf->stream("DISCIPLINARY_ACTION_REPORT_SUMMARY_" . $empid  . ".pdf");
+    }
+
+    public function getFiledApplications(Request $request)
+    {
+        $typeOfExtract = 'single';
+        $final_result = array();
+
+        $types = (array) [
+            'LV',
+            'OBT',
+            'OT',
+            'UT',
+            'CRD',
+            'OBL',
+            'WFH',
+            'LTCONSIDERATION',
+        ];
+
+        $tables = (array) [
+            'LV' => "tLBT_LvHist",
+            'OBT' => "tLBT_ObHist",
+            'OT' => "tLBT_OtHist",
+            'UT' => "tLBT_UtHist",
+            'CRD' => "tLBT_CdrHist",
+            'OBL' => "tLBT_ObLunch",
+            'WFH' => "tLBT_WfhHist",
+            'LTCONSIDERATION' => "tLBT_LateArrivalConsideration",
+        ];
+
+        $employeeIds = [$request->empid];
+
+        $get_ee_details = EmployeeInformation::select('EmpID', 'Wname', 'Division')
+            ->whereIn('EmpID', $employeeIds)
+            ->get()
+            ->keyBy('EmpID');
+
+        if ($get_ee_details->isEmpty()) {
+            return response()->json([
+                'message' => 'Employee does not exist, please try again.'
+            ], 400);
+        }
+
+        foreach ($types as $data) {
+            $col_names = (array) [
+                'LV' => $tables[$data] . ".EmpId, CAST(StartDate as DATE) as first_date, CAST(EndDate as DATE) as second_date, CONCAT(RTRIM(LeaveType), ' ', NoOfDays, ' | ', Reason) as particulars",
+                'OBT' => $tables[$data] . ".EmpId, CAST(DepDate as DATETIME) as first_date, CASE WHEN CAST(Edited as INT) = 0 THEN '' ELSE CAST(ArvDate as DATETIME) END AS second_date, CONCAT('OB ', EstNoDays, ' | ', Purpose) as particulars",
+                'OT' => $tables[$data] . ".EmpId, CAST(StartTime as DATETIME) as first_date, CAST(EndTime as DATETIME) as second_date, Purpose as particulars",
+                'UT' => $tables[$data] . ".EmpId, CAST(UtDate as DATE) as first_date, CAST(UtTime as DATETIME) as second_date, Reason as particulars",
+                'CRD' => $tables[$data] . ".EmpId, CAST(Date1 as DATE) as first_date, CAST(Date2 as DATE) as second_date, Reason as particulars",
+                'OBL' => $tables[$data] . ".EmpId, CAST(OBDate as DATE) as first_date, CAST(OBDate as DATE) as second_date, Purpose as particulars",
+                'WFH' => $tables[$data] . ".EmpId, CAST(StartTime as DATE) as first_date, CAST(EndTime as DATE) as second_date, Reason as particulars",
+                'LTCONSIDERATION' => $tables[$data] . ".EmpId, CAST(trdate as DATE) as first_date, CAST(trdate as DATE) as second_date, reason as particulars",
+            ];
+
+            $where_param = (array) [
+                'LV' => "StartDate",
+                'OBT' => "DepDate",
+                'OT' => "StartTime",
+                'UT' => "UtDate",
+                'CRD' => "Date1",
+                'OBL' => "OBDate",
+                'WFH' => "StartTime",
+                'LTCONSIDERATION' => "trdate",
+            ];
+
+            $query = DB::connection('sqlsrv')
+                ->table($tables[$data])
+                ->leftJoin('tEmployee', 'tEmployee.EmpID', $tables[$data] . '.EmpId')
+                ->selectRaw("
+            '{$data}' as typeOfFiling,
+        CASE
+            WHEN '{$typeOfExtract}' = 'single'
+            THEN CAST(RecordNo AS VARCHAR(20))
+            ELSE RTRIM(tEmployee.Wname)
+        END as Others,
+        RecordNo,
+        DateFiled as date_filed,
+        {$col_names[$data]},
+        CONCAT(Approved1, ' | ', CAST(appr1date as DATE)) as first_approver,
+        CONCAT(Approved2, ' | ', CAST(appr2date as DATE)) as second_approver,
+        CONCAT(Approved3, ' | ', CAST(appr3date as DATE)) as third_approver,
+        CONCAT(Approved4, ' | ', CAST(appr4date as DATE)) as fourth_approver,
+        CONCAT(Approved5, ' | ', CAST(appr5date as DATE)) as fifth_approver,
+        FinalStatus as status,
+        COALESCE(is_deleted,0) as is_deleted
+    ")
+                ->whereBetween(
+                    DB::raw('CAST(' . $where_param[$data] . ' as DATE)'),
+                    [
+                        date('Y-m-d', strtotime($request?->start_date)),
+                        date('Y-m-d', strtotime($request?->end_date))
+                    ]
+                )
+                ->orderBy('DateFiled', 'asc');
+
+            if (!empty($employeeIds)) {
+                $query->whereIn($tables[$data] . '.EmpId', $employeeIds);
+            }
+
+            $final_data = $query->get();
+
+            if ($data == 'LV') {
+
+                foreach ($final_data as &$value) {
+
+                    if (str_contains(trim($value->particulars), 'EL')) {
+
+                        $division = $get_ee_details[$value->EmpId]->Division ?? null;
+
+                        if (!$division) continue;
+
+                        $first_date = new DateTime(
+                            str_replace([':AM', ':PM'], ['', ''], $value->first_date)
+                        );
+
+                        $is_exempted = ELExempt::where('status', 0)
+                            ->whereRaw('? between CAST(fromDate AS DATE) and CAST(toDate AS DATE)', [
+                                $first_date->format('Y-m-d')
+                            ])
+                            ->where(function ($query) use ($division) {
+                                $query->where('divisions', $division)
+                                    ->orWhere('divisions', 'All');
+                            })
+                            ->first();
+
+                        if ($is_exempted) {
+                            $value->particulars = str_replace(
+                                'EL',
+                                '(EL) - Exempted (Paid)',
+                                $value->particulars
+                            );
+                        }
+                    }
+                }
+            }
+
+            $final_result = array_merge($final_result, $final_data->toArray());
+        }
+
+        return response()->json($final_result);
     }
 }

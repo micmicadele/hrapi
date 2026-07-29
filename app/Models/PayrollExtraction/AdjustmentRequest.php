@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class AdjustmentRequest extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+    protected $connection = 'sqlsrv';
     protected $table = 'tAdjRequest';
     protected $primaryKey = 'adjid';
 

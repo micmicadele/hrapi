@@ -5,8 +5,7 @@ namespace App\Http\Controllers\Reports;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\PayrollExtraction\Advances;
-use App\Models\PayrollExtraction\AdvancesHist;
-use App\Models\PayrollExtraction\SMAdvancesHist;
+use App\Services\Reports\FinancialLedgerPrintService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,8 +13,14 @@ use Illuminate\Support\Facades\DB;
 class AdvancesLedgerCtrl extends Controller
 {
     //
-    public function getAdvances(string $EmpID)
+    public function getAdvances(string $EmpID, $userID)
     {
+        $user = EmployeeInformation::select('LevelID')
+            ->where('EmpID', '=', $userID)
+            ->first();
+
+        $level = ($user?->LevelID ?? 4) <= 2 ? [1, 2, 3, 4] : [3, 4];
+
         $adv = Advances::select(
             "tAdvances.*",
             DB::raw("
@@ -27,7 +32,9 @@ class AdvancesLedgerCtrl extends Controller
         (SELECT COUNT(*) FROM tSMAdvanceHist WHERE tSMAdvanceHist.AdvId = tAdvances.AdvNumber) AS no_of_times_deducted
     ")
         )
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tAdvances.empid')
             ->where('tAdvances.empid', '=', $EmpID)
+            ->whereIn('tEmployee.LevelID', $level)
             ->orderBy('tAdvances.advdate', 'desc')
             ->get();
 
@@ -36,71 +43,34 @@ class AdvancesLedgerCtrl extends Controller
 
     public function printAdvances($advances_id, $employee_id, $user_id)
     {
-        $emp_data = EmployeeInformation::select(
-            'tEmployee.PayFreq',
-            'tEmployee.wname',
-            'tEmployee.EmpID',
-            'tAdvances.advamount',
-            'tAdvances.advdate',
-            'tAdvances.advdue',
-            'tAdvances.done',
-            'tAdvances.refno',
-            'tAdvances.AdvNumber',
-            'tAdvances.advdesc',
-            'lbBranch.BrAddress',
-            'lbBranch.BusName'
-        )
-            ->join('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.division')
-            ->join('tAdvances', 'tAdvances.empid', '=', 'tEmployee.EmpID')
-            ->where('tEmployee.empid', '=', $employee_id)
-            ->where('tAdvances.AdvNumber', '=', $advances_id)
-            ->first();
+        return $this->streamAdvancesPdf($advances_id, $employee_id);
+    }
 
-        if (empty($emp_data)) {
-            return response()->json(['message' => 'Invalid Advances ID, no advances data found.']);
+    public function printAdvancesPost(Request $request)
+    {
+        return $this->streamAdvancesPdf(
+            $request->advances_id ?? $request->advance_id ?? $request->AdvNumber,
+            $request->employee_id ?? $request->EmpID ?? $request->empid,
+        );
+    }
+
+    private function streamAdvancesPdf($advancesId, $employeeId)
+    {
+        if (blank($advancesId) || blank($employeeId)) {
+            return response()->json(['message' => 'Advances ID and employee ID are required.'], 400);
         }
 
-        $semi_data = SMAdvancesHist::select(
-            'tSMAdvanceHist.AdvId as AdvNumber',
-            'tSMAdvanceHist.descript',
-            'tSMAdvanceHist.advpay as amount_due',
-            'tSMAdvanceHist.advbal',
-            'tSMAdvanceHist.Remarks',
-            'tSMAdvanceHist.RefDate',
-            'tSMAdvanceHist.endperiod as Date',
-            'tSMAdvanceHist.from_payroll',
-        )
-            ->where('empid', '=', $employee_id)
-            ->where('AdvId', '=', $advances_id)
-            ->orderBy('endperiod', 'asc')
-            ->get()
-            ->toArray();
+        $printData = app(FinancialLedgerPrintService::class)->getAdvancesLedgerPrintData($advancesId, $employeeId);
 
-        $monthly_data = AdvancesHist::select(
-            'tAdvancesHist.AdvId as AdvNumber',
-            'tAdvancesHist.descript',
-            'tAdvancesHist.advdue as amount_due',
-            'tAdvancesHist.advbal',
-            'tAdvancesHist.Remarks',
-            'tAdvancesHist.RefDate',
-            DB::raw("CONCAT(RTRIM(pmonth), ' 15,', pyear) as Date"),
-            'tAdvancesHist.from_payroll',
-        )
-            ->where('empid', '=', $employee_id)
-            ->where('AdvId', '=', $advances_id)
-            ->orderBy('tAdvancesHist.AdvNumber', 'asc')
-            ->get()
-            ->toArray();
+        if (empty($printData)) {
+            return response()->json(['message' => 'Invalid Advances ID, no advances data found.'], 400);
+        }
 
+        $pdf = Pdf::loadView('Reports.AdvancesLedger.print-advances-ledger', [
+            'head' => $printData['head'],
+            'body' => $printData['body'],
+        ])->setPaper('legal', 'portrait');
 
-        //add interest
-        $interest = (float) $emp_data->IntBal - (float) $emp_data->LoanAmt;
-
-        $emp_data->Interest = $interest < 0 ? 0 : $interest;
-
-        $all_advances = array_merge($semi_data, $monthly_data);
-
-        $pdf = Pdf::loadView('Reports.AdvancesLedger.print-advances-ledger', ['head' => $emp_data, 'body' => $all_advances])->setPaper('legal', 'portrait');
-        return $pdf->stream('advances_' . $advances_id . '_empid_' . $employee_id . ".pdf"); // ->download
+        return $pdf->stream($printData['filename']);
     }
 }

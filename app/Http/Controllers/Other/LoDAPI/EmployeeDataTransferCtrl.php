@@ -30,9 +30,9 @@ class EmployeeDataTransferCtrl extends Controller
     {
 
         $branch = BranchLibrary::select(DB::raw("RTRIM(BrLoc) as branch_name"), DB::raw("RTRIM(BrCode) as branch_code"))
-        ->where('BrLoc', 'like', '%' . 'Eternal Gardens' . '%')
-        ->orderBy('BrCode')
-        ->get();
+            ->where('BrLoc', 'like', '%' . 'Eternal Gardens' . '%')
+            ->orderBy('BrCode')
+            ->get();
 
 
         if ($branch) {

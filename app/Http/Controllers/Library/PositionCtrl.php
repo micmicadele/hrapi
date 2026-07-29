@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Library;
 
+use App\Services\Common\ExcelImportService;
+use App\Services\Common\TransactionHistoryService;
+use App\Services\Library\PositionProfileService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EvaluatorBody;
 use App\Models\Employee\EvaluatorHead;
 use App\Models\Libraries\JobDescription;
+use App\Models\Libraries\JobDescriptionHead;
 use App\Models\Libraries\Position;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
@@ -17,6 +20,8 @@ use Illuminate\Support\Facades\Validator;
 
 class PositionCtrl extends Controller
 {
+    private const EVALUATION_HISTORY_PROGRAM_NAME = 'PeopleHub Performance Evaluation';
+
     /**
      * Display a listing of the resource.
      */
@@ -54,7 +59,7 @@ class PositionCtrl extends Controller
         }
 
         try {
-            DB::beginTransaction('sqlsrv');
+            DB::connection('sqlsrv')->beginTransaction();
             $position = Position::create($request->all());
 
             if ($position && ($request?->job_classification != '' || $request?->job_classification != null)) {
@@ -93,11 +98,11 @@ class PositionCtrl extends Controller
                 }
             }
 
-            DB::commit('sqlsrv');
+            DB::connection('sqlsrv')->commit();
             return response()->json(['message' => 'You have successfully added a new position!']);
         } catch (QueryException $e) {
             // Something went wrong with the query
-            DB::rollback('sqlsrv');
+            DB::connection('sqlsrv')->rollback();
             return response()->json([
                 'success' => false,
                 'message' => 'Error: ' . $e->getMessage(),
@@ -111,28 +116,14 @@ class PositionCtrl extends Controller
     public function show(string $id)
     {
         try {
-            $data = Position::find($id);
+            $profileData = app(PositionProfileService::class)->getProfileData($id);
 
-            if (empty($data)) {
+            if (empty($profileData)) {
                 return response()->json(['message' => 'Position not found.'], 400);
             }
 
-            $job_description = JobDescription::where('position_id', '=', $data->PosID)
-                ->where('type', '=', 1)
-                ->orderBy('position_id')
-                ->orderBy('order')
-                ->get();
-
-            foreach ($job_description as &$jd) {
-                $jd->subDescription = JobDescription::where('position_id', '=', $data->PosID)
-                    ->where('head', '=', $jd->id)
-                    ->where('type', '=', 2)
-                    ->orderBy('position_id')
-                    ->orderBy('order')
-                    ->get();
-            }
-
-            $data->job_description = $job_description;
+            $data = $profileData['position'];
+            $data->job_description = $profileData['job_description'];
 
             return response()->json($data);
         } catch (QueryException $ex) {
@@ -159,7 +150,8 @@ class PositionCtrl extends Controller
         }
 
         try {
-            DB::beginTransaction('sqlsrv');
+            DB::connection('sqlsrv')->beginTransaction();
+
             $position = Position::find($id);
 
             $position->update($request->all());
@@ -200,12 +192,14 @@ class PositionCtrl extends Controller
                 }
             }
 
-            DB::commit('sqlsrv');
+            DB::connection('sqlsrv')->commit();
+
             return response()
                 ->json(['message' => "You have successfully updated the position!"]);
         } catch (QueryException $e) {
             // Something went wrong with the query
-            DB::rollback('sqlsrv');
+            DB::connection('sqlsrv')->rollBack();
+
             return response()->json([
                 'success' => false,
                 'message' => 'Error: ' . $e->getMessage()
@@ -228,36 +222,38 @@ class PositionCtrl extends Controller
 
     public function printJobDescription($position_id)
     {
-        $position = Position::find($position_id);
-
-        if (empty($position)) {
-            return response()->json(['message' => 'Position not found.'], 400);
-        }
-
-        $job_description = JobDescription::where('position_id', '=', $position->PosID)
-            ->where('type', '=', 1)
-            ->orderBy('position_id')
-            ->orderBy('order')
-            ->get();
-
-        foreach ($job_description as &$jd) {
-            $jd->subDescription = JobDescription::where('position_id', '=', $position->PosID)
-                ->where('head', '=', $jd->id)
-                ->where('type', '=', 2)
-                ->orderBy('position_id')
-                ->orderBy('order')
-                ->get();
-        }
-
-        $pdf = Pdf::loadView('EmployeeEvaluation.job_description_print', ['head' => $position, 'jd' => $job_description])->setPaper('letter', 'portrait');
-        return $pdf->stream('jobDescription_' . $position_id . '.pdf');
+        return $this->streamJobDescriptionPdf($position_id);
     }
 
+    public function printJobDescriptionPost(Request $request)
+    {
+        $employee = [
+            'id' => $request->input('empid', $request->input('employee_id')),
+            'name' => $request->input('name'),
+            'branch' => $request->input('branch'),
+            'department' => $request->input('department'),
+        ];
+
+        $employee['company'] = $this->resolveEmployeeCompany($employee);
+
+        if ($request->filled('UserID')) {
+            app(TransactionHistoryService::class)->record((object) [
+                'program_name' => self::EVALUATION_HISTORY_PROGRAM_NAME,
+                'action_type' => 'Print Job Description of Employee # ' . $employee['id'],
+                'UserID' => $request->UserID,
+                'employee' => $employee['id'],
+            ]);
+        }
+
+        return $this->streamJobDescriptionPdf(
+            $request->input('position_id', $request->input('id')),
+            $employee,
+            'EmployeeEvaluation.partials.employee_job_description_print'
+        );
+    }
 
     public function loadJD(Request $request)
     {
-        $helper = new HelpersCtrl();
-
         $validator = Validator::make($request->all(), [
             'file' => 'required|mimes:xlsx,xls,csv',
         ]);
@@ -266,7 +262,7 @@ class PositionCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $data_from_excel = $helper->extractExcel($request)->getData();
+        $data_from_excel = app(ExcelImportService::class)->extractRowsFromRequest($request);
 
         $requiredHeaders = [
             'position_id',
@@ -328,18 +324,20 @@ class PositionCtrl extends Controller
         }
     }
 
-    public function loadAllExistingJD()
+    public function loadAllExistingJD($EmpID)
     {
         set_time_limit(0);
-        try {
 
+        JobDescription::truncate();
+
+        try {
             $positions = Position::select(DB::raw("RTRIM(Positn) as Position, PosID"))
                 ->orderBy('Position', 'asc')
                 ->get();
 
             foreach ($positions as $position) {
                 //check if jd is already there
-                $check_jd = JobDescription::select('head')
+                $check_jd = JobDescriptionHead::select('position_id')
                     ->where('position_id', '=', $position->PosID)
                     ->first();
 
@@ -364,10 +362,17 @@ class PositionCtrl extends Controller
                     ->orderBy('uid', 'asc')
                     ->get();
 
+                $jdHead = JobDescriptionHead::create([
+                    'position_id' => $position->PosID,
+                    'brcode' => '',
+                    'job_class' => '',
+                    'added_by' => $EmpID,
+                ]);
+
                 $main_row = 1;
                 foreach ($jd_from_eval as $jd) {
                     $data_to_insert = (array) [
-                        'position_id' => $position->PosID,
+                        'head_id' => $jdHead->id,
                         'head' => '',
                         'type' => '1',
                         'order' => $main_row,
@@ -388,7 +393,7 @@ class PositionCtrl extends Controller
                     foreach ($jd_from_eval_sub as $jd_sub) {
 
                         $data_to_insert_sub = (array) [
-                            'position_id' => $position->PosID,
+                            'head_id' => $jdHead->id,
                             'head' => $jd_main->id,
                             'type' => '2',
                             'order' => $sub_row,
@@ -412,7 +417,6 @@ class PositionCtrl extends Controller
 
     public function uploadPositions(Request $request)
     {
-        $helper = new HelpersCtrl();
 
         $validator = Validator::make($request->all(), [
             'file' => 'required|mimes:xlsx,xls,csv',
@@ -422,7 +426,7 @@ class PositionCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $data_from_excel = $helper->extractExcel($request)->getData();
+        $data_from_excel = app(ExcelImportService::class)->extractRowsFromRequest($request);
 
         $requiredHeaders = [
             'position',
@@ -474,5 +478,43 @@ class PositionCtrl extends Controller
                 Position::create($data_to_save);
             }
         }
+    }
+
+    private function streamJobDescriptionPdf(
+        string|int|null $positionId,
+        array $employee = [],
+        string $view = 'EmployeeEvaluation.partials.job_description_print'
+    ) {
+        $profileData = app(PositionProfileService::class)->getProfileData($positionId);
+
+        if (empty($profileData)) {
+            return response()->json(['message' => 'Position not found.'], 400);
+        }
+
+        $pdf = Pdf::loadView($view, [
+            'head' => $profileData['position'],
+            'jd' => $profileData['job_description'],
+            'employee' => $employee,
+        ])->setPaper('letter', 'portrait');
+
+        return $pdf->stream($profileData['filename']);
+    }
+
+    private function resolveEmployeeCompany(array $employee): string
+    {
+        $query = EmployeeInformation::query()
+            ->from('tEmployee')
+            ->select(DB::raw("RTRIM(ISNULL(lbBranch.Company, '')) as Company"))
+            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division');
+
+        if (filled($employee['id'] ?? null)) {
+            $query->where('tEmployee.EmpID', '=', $employee['id']);
+        } elseif (filled($employee['branch'] ?? null)) {
+            $query->whereRaw('LTRIM(RTRIM(tEmployee.Division)) = ?', [trim($employee['branch'])]);
+        } else {
+            return '';
+        }
+
+        return trim((string) ($query->first()?->Company ?? ''));
     }
 }

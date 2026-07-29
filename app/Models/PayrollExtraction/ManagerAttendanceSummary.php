@@ -35,6 +35,8 @@ class ManagerAttendanceSummary extends Model
         'total_rendered_hours',
         'hol',
         'rd',
+        'awop',
+        'mcl',
     ];
 
     public $timestamps = false;

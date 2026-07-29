@@ -101,8 +101,10 @@
         <div class="note">
             (This report shall be submitted by the employer to the DOLE every 30th of the month, with or without any
             accidents or
-            reportable work-related illness, including COVID cases, through the DOLE Establishment Report System (ERS).
-            This <span style="font-weight: bold;">WAIR</span> Form may also be used as a supporting document for filing
+            reportable work-related illness, including COVID cases, through the DOLE Establishment Report System
+            (ERS).
+            This <span style="font-weight: bold;">WAIR</span> Form may also be used as a supporting document for
+            filing
             of claims.)
         </div>
 
@@ -120,27 +122,31 @@
                         <tr>
                             <td width="29%">1. Establishment</td>
                             <td width="1%">:</td>
-                            <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                            <td width="70%" style="border-bottom: 1px solid black;">{{ $data->establishment }}
+                            </td>
                         </tr>
                         <tr>
                             <td width="29%">2. Address</td>
                             <td width="1%">:</td>
-                            <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                            <td width="70%" style="border-bottom: 1px solid black;">{{ $data->address }}</td>
                         </tr>
                         <tr>
                             <td width="29%">&nbsp;&nbsp;&nbsp;Nature of Business</td>
                             <td width="1%">:</td>
-                            <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                            <td width="70%" style="border-bottom: 1px solid black;">
+                                {{ $data->nature_of_business }}
+                            </td>
                         </tr>
                         <tr>
                             <td width="29%">3. Name of Employer</td>
                             <td width="1%">:</td>
-                            <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                            <td width="70%" style="border-bottom: 1px solid black;">{{ $data->name_of_employer }}
+                            </td>
                         </tr>
                         <tr>
                             <td width="29%">&nbsp;&nbsp;&nbsp;Nationality</td>
                             <td width="1%">:</td>
-                            <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                            <td width="70%" style="border-bottom: 1px solid black;">{{ $data->nationality }}</td>
                         </tr>
                         <tr>
                             <td width="29%">4. No. of Employees</td>
@@ -150,13 +156,13 @@
                                     <tr>
                                         <td width="7%">Male: </td>
                                         <td width="26.3%" style="text-align:center; border-bottom: 1px solid black;">
-                                            &nbsp;</td>
+                                            {{ $data->no_of_male_employees }}</td>
                                         <td width="7%">Female: </td>
                                         <td width="26.3%" style="text-align:center; border-bottom: 1px solid black;">
-                                            &nbsp;</td>
+                                            {{ $data->no_of_female_employees }}</td>
                                         <td width="7%">Total: </td>
                                         <td width="26.3%" style="text-align:center; border-bottom: 1px solid black;">
-                                            &nbsp;</td>
+                                            {{ $data->no_of_male_employees + $data->no_of_female_employees }}</td>
                                     </tr>
                                 </table>
                             </td>
@@ -174,7 +180,9 @@
                         <tr>
                             <td width="29%">5. Name</td>
                             <td width="1%">:</td>
-                            <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                            <td width="70%" style="border-bottom: 1px solid black;">
+                                {{ $data->body[0]->name }}
+                            </td>
                         </tr>
                         <tr>
                             <td width="29%">&nbsp;</td>
@@ -182,20 +190,15 @@
                             <td width="70%">
                                 <table style="justify-content: space-between; width: 100%;">
                                     <tr>
-                                        <td width="7%">Age:
-                                        </td>
+                                        <td width="7%">Age: </td>
                                         <td width="26.3%" style="text-align:center; border-bottom: 1px solid black;">
-                                            &nbsp;</td>
-
-                                        <td width="7%">Sex:
-                                        </td>
+                                            {{ $data->body[0]->age }}</td>
+                                        <td width="7%">Sex: </td>
                                         <td width="26.3%" style="text-align:center; border-bottom: 1px solid black;">
-                                            &nbsp;</td>
-
+                                            {{ $data->body[0]->sex }}</td>
                                         <td width="7%">Civil Status:</td>
                                         <td width="26.3%" style="text-align:center; border-bottom: 1px solid black;">
-                                            &nbsp;</td>
-
+                                            {{ $data->body[0]->civil_status }}</td>
                                     </tr>
                                 </table>
                             </td>
@@ -203,27 +206,32 @@
                         <tr>
                             <td width="29%">6. Address</td>
                             <td width="1%">:</td>
-                            <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                            <td width="70%" style="border-bottom: 1px solid black;">
+                                {{ $data->body[0]->address }}</td>
                         </tr>
                         <tr>
                             <td width="29%">7. Average Weekly Wage</td>
                             <td width="1%">:</td>
-                            <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                            <td width="70%" style="border-bottom: 1px solid black;">
+                                {{ $data->body[0]->avg_weekly_wage }}</td>
                         </tr>
                         <tr>
                             <td width="29%">8. Length of Service prior to accident or illness</td>
                             <td width="1%">:</td>
-                            <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                            <td width="70%" style="border-bottom: 1px solid black;">
+                                {{ $data->body[0]->length_of_service }}</td>
                         </tr>
                         <tr>
                             <td width="29%">9. Employment Status</td>
                             <td width="1%">:</td>
-                            <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                            <td width="70%" style="border-bottom: 1px solid black;">
+                                {{ $data->body[0]->employment_status }}</td>
                         </tr>
                         <tr>
                             <td width="29%">10. Occupation</td>
                             <td width="1%">:</td>
-                            <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                            <td width="70%" style="border-bottom: 1px solid black;">
+                                {{ $data->body[0]->occupation }}</td>
                         </tr>
                         <tr>
                             <td width="29%">11. Work Shift Start</td>
@@ -235,14 +243,11 @@
                                             &nbsp;</td>
                                         <td width="14.2%">Work Shift End:
                                         </td>
-
                                         <td width="14.2%" style="text-align:center; border-bottom: 1px solid black;">
                                             &nbsp;</td>
-                                        <td width="14.2%">Hours of work/day:
-                                        </td>
+                                        <td width="14.2%">Hours of work/day: </td>
                                         <td width="14.2%" style="text-align:center; border-bottom: 1px solid black;">
-                                            &nbsp;</td>
-
+                                            {{ $data->body[0]->hours_worked_per_day }}</td>
                                         <td width="14.2%">Day/Week:</td>
                                         <td width="14.2%" style="text-align:center; border-bottom: 1px solid black;">
                                             &nbsp;</td>
@@ -264,7 +269,8 @@
                         <tr>
                             <td width="29%">12. Reportable illness</td>
                             <td width="1%">:</td>
-                            <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                            <td width="70%" style="border-bottom: 1px solid black;">
+                                {{ $data->body[0]->reportable_illness }}</td>
                         </tr>
 
                         <td width="29%">If reported illness is COVID-19, was it fatal?</td>
@@ -324,11 +330,12 @@
                                 <table style="width: 100%; align-items:left;">
                                     <tr>
                                         <td width="33%" style="text-align:center; border-bottom: 1px solid black;">
-                                            &nbsp;</td>
+                                            {{ date('m/d/Y', strtotime($data->body[0]->date_of_illness)) }}</td>
                                         <td width="33%" style="text-align:right;">Date Returned to Work:
                                         </td>
                                         <td width="33%" style="text-align:center; border-bottom: 1px solid black;">
-                                            &nbsp;</td>
+                                            {{ date('m/d/Y', strtotime($data->body[0]->date_returned_to_work_due_to_illness)) }}
+                                        </td>
                                     </tr>
                                 </table>
                             </td>
@@ -340,11 +347,11 @@
                                 <table style="width: 100%; align-items:left;">
                                     <tr>
                                         <td width="33%" style="text-align:center; border-bottom: 1px solid black;">
-                                            &nbsp;</td>
+                                            {{ $data->body[0]->days_lost_due_to_illness }}</td>
                                         <td width="33%" style="text-align:right;">and/or Days Charged:
                                         </td>
                                         <td width="33%" style="text-align:center; border-bottom: 1px solid black;">
-                                            &nbsp;</td>
+                                            {{ $data->body[0]->days_charged_due_to_illness }}</td>
                                     </tr>
                                 </table>
                             </td>
@@ -363,7 +370,8 @@
                         <tr>
                             <td width="29%">16. Date of accident</td>
                             <td width="1%">:</td>
-                            <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                            <td width="70%" style="border-bottom: 1px solid black;">
+                                {{ date('m/d/Y', strtotime($data->date_of_incident)) }}</td>
                         </tr>
 
                         <td width="29%">17. The accident involved</td>
@@ -389,7 +397,8 @@
                         </td>
 
                         <tr>
-                            <td colspan="3">18. Description of accident (Give full details on how accident occured)
+                            <td colspan="3">18. Description of accident (Give full details on how accident
+                                occured)
                             </td>
 
                         </tr>
@@ -414,7 +423,8 @@
                                                 <td width="10%">
                                                     If not, why?
                                                 </td>
-                                                <td width="90%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                                <td width="90%" style="border-bottom: 1px solid black;">&nbsp;
+                                                </td>
                                             </table>
                                         </td>
                                     </tr>
@@ -667,11 +677,12 @@
                                 <table style="width: 100%; align-items:left;">
                                     <tr>
                                         <td width="33%" style="text-align:center; border-bottom: 1px solid black;">
-                                            &nbsp;</td>
+                                            {{ $data->body[0]->days_lost_due_to_disability }}</td>
                                         <td width="33%" style="text-align:right;">Date Returned to Work:
                                         </td>
                                         <td width="33%" style="text-align:center; border-bottom: 1px solid black;">
-                                            &nbsp;</td>
+                                            {{ date('m/d/Y', strtotime($data->body[0]->date_returned_to_work_due_to_disability)) }}
+                                        </td>
                                     </tr>
                                 </table>
                             </td>
@@ -683,11 +694,11 @@
                                 <table style="width: 100%; align-items:left;">
                                     <tr>
                                         <td width="33%" style="text-align:center; border-bottom: 1px solid black;">
-                                            &nbsp;</td>
+                                            {{ $data->body[0]->days_lost_due_to_disability }}</td>
                                         <td width="33%" style="text-align:right;"> and/or Days Charged:
                                         </td>
                                         <td width="33%" style="text-align:center; border-bottom: 1px solid black;">
-                                            &nbsp;</td>
+                                            {{ $data->body[0]->days_charged_due_to_disability }}</td>
                                     </tr>
                                 </table>
                             </td>
@@ -707,41 +718,45 @@
                             <td width="29%">24. The Agency Involved</td>
                             <td width="1%">:</td>
                             <td width="70%" style="border-bottom: 1px solid black;">(i.e Machine, equipment,
-                                chemical) </td>
+                                chemical) {{ $data->agency_involved }}</td>
                         </tr>
 
                         <tr>
                             <td width="29%">25. The Agency part involved</td>
                             <td width="1%">:</td>
                             <td width="70%" style="border-bottom: 1px solid black;">(Specific part of
-                                equipment/machine)</td>
+                                equipment/machine) {{ $data->agency_part_involved }}</td>
                         </tr>
 
                         <tr>
                             <td width="29%">26. Accident Type</td>
                             <td width="1%">:</td>
-                            <td width="70%" style="border-bottom: 1px solid black;">(see ILO reference tab)</td>
+                            <td width="70%" style="border-bottom: 1px solid black;">(see ILO reference tab)
+                                {{ $data->accident_type }}
+                            </td>
                         </tr>
 
 
                         <tr>
                             <td width="29%">27. Unsafe Mechanical of Physical Condition</td>
                             <td width="1%">:</td>
-                            <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                            <td width="70%" style="border-bottom: 1px solid black;">{{ $data->unsafe_condition }}
+                            </td>
                         </tr>
 
 
                         <tr>
                             <td width="29%">28. The unsafe act</td>
                             <td width="1%">:</td>
-                            <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                            <td width="70%" style="border-bottom: 1px solid black;">{{ $data->unsafe_act }}</td>
                         </tr>
 
 
                         <tr>
                             <td width="29%">29. Contributing Factor</td>
                             <td width="1%">:</td>
-                            <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                            <td width="70%" style="border-bottom: 1px solid black;">
+                                {{ $data->contributing_factor }}</td>
                         </tr>
                     </table>
                 </td>
@@ -767,14 +782,16 @@
                             <tr>
                                 <td width="29%">30. Preventive measures (taken or recommended)</td>
                                 <td width="1%">:</td>
-                                <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                <td width="70%" style="border-bottom: 1px solid black;">
+                                    {{ $data->preventive_measures }}</td>
                             </tr>
 
                             <tr>
                                 <td width="29%">31. Mechanical guards, personal protective equipment and other
                                     safeguards</td>
                                 <td width="1%">:</td>
-                                <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                <td width="70%" style="border-bottom: 1px solid black;">
+                                    {{ $data->protective_equipment }}</td>
                             </tr>
 
                             <tr>
@@ -812,9 +829,11 @@
                                 <td width="70%">
                                     <table style="width: 100%; align-items:left;">
                                         <tr>
-                                            <td width="60%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                            <td width="60%" style="border-bottom: 1px solid black;">
+                                                {{ $data->control_measures_engineering }}</td>
                                             <td width="10%" style="text-align: right;">Cost</td>
-                                            <td width="30%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                            <td width="30%" style="border-bottom: 1px solid black;">
+                                                {{ $data->control_measures_cost_engineering }}</td>
                                         </tr>
                                     </table>
                                 </td>
@@ -825,9 +844,11 @@
                                 <td width="70%">
                                     <table style="width: 100%; align-items:left;">
                                         <tr>
-                                            <td width="60%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                            <td width="60%" style="border-bottom: 1px solid black;">
+                                                {{ $data->control_measures_administrative }}</td>
                                             <td width="10%" style="text-align: right;">Cost</td>
-                                            <td width="30%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                            <td width="30%" style="border-bottom: 1px solid black;">
+                                                {{ $data->control_measures_cost_administrative }}</td>
                                         </tr>
                                     </table>
                                 </td>
@@ -838,9 +859,11 @@
                                 <td width="70%">
                                     <table style="width: 100%; align-items:left;">
                                         <tr>
-                                            <td width="60%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                            <td width="60%" style="border-bottom: 1px solid black;">
+                                                {{ $data->control_measures_others }}</td>
                                             <td width="10%" style="text-align: right;">Cost</td>
-                                            <td width="30%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                            <td width="30%" style="border-bottom: 1px solid black;">
+                                                {{ $data->control_measures_cost_others }}</td>
                                         </tr>
                                     </table>
                                 </td>
@@ -859,17 +882,20 @@
                             <tr>
                                 <td width="29%">34. Compensation</td>
                                 <td width="1%">:</td>
-                                <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                <td width="70%" style="border-bottom: 1px solid black;">{{ $data->compensation }}
+                                </td>
                             </tr>
                             <tr>
                                 <td width="29%">35. Medical and Hospitalization</td>
                                 <td width="1%">:</td>
-                                <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                <td width="70%" style="border-bottom: 1px solid black;">
+                                    {{ $data->medical_and_hospitalization }}</td>
                             </tr>
                             <tr>
                                 <td width="29%">36. Burial</td>
                                 <td width="1%">:</td>
-                                <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                <td width="70%" style="border-bottom: 1px solid black;">
+                                    {{ $data->burial_expenses }}</td>
                             </tr>
                             <tr>
                                 <td width="29%">37. Time lost on day of injury</td>
@@ -881,11 +907,13 @@
                                             <td width="15%" style="text-align: right;">
                                                 Hours:
                                             </td>
-                                            <td width="35%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                            <td width="35%" style="border-bottom: 1px solid black;">
+                                                {{ $data->time_lost_on_day_of_accident_hours }}</td>
                                             <td width="15%" style="text-align: right;">
                                                 Mins:
                                             </td>
-                                            <td width="35%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                            <td width="35%" style="border-bottom: 1px solid black;">
+                                                {{ $data->time_lost_on_day_of_accident_mins }}</td>
                                         </tr>
 
                                     </table>
@@ -893,7 +921,8 @@
                                 </td>
                             </tr>
                             <tr>
-                                <td width="29%">38. Time lost on Subsequent days (treatment or other reasons)</td>
+                                <td width="29%">38. Time lost on Subsequent days (treatment or other reasons)
+                                </td>
                                 <td width="1%">:</td>
                                 <td width="70%">
                                     <table style="width: 100%; align-items:left;">
@@ -902,11 +931,13 @@
                                             <td width="15%" style="text-align: right;">
                                                 Hours:
                                             </td>
-                                            <td width="35%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                            <td width="35%" style="border-bottom: 1px solid black;">
+                                                {{ $data->time_lost_on_subsequent_days_hours }}</td>
                                             <td width="15%" style="text-align: right;">
                                                 Mins:
                                             </td>
-                                            <td width="35%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                            <td width="35%" style="border-bottom: 1px solid black;">
+                                                {{ $data->time_lost_on_subsequent_days_mins }}</td>
                                         </tr>
 
                                     </table>
@@ -927,7 +958,8 @@
                                             <td width="15%" style="text-align: right;">
                                                 Day (s):
                                             </td>
-                                            <td width="35%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                            <td width="35%" style="border-bottom: 1px solid black;">
+                                                {{ $data->time_on_light_work_days }}</td>
                                         </tr>
 
                                     </table>
@@ -943,7 +975,8 @@
                                             <td width="25%" style="text-align: right;">
                                                 Percent Output:
                                             </td>
-                                            <td width="65%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                            <td width="65%" style="border-bottom: 1px solid black;">
+                                                {{ $data->time_on_light_work_percentage }}</td>
                                         </tr>
 
                                     </table>
@@ -965,7 +998,8 @@
                             <tr>
                                 <td width="29%">40. Damage to Machinery and Tools (Describe)</td>
                                 <td width="1%">:</td>
-                                <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                <td width="70%" style="border-bottom: 1px solid black;">
+                                    {{ $data->damage_on_machinery }}</td>
                             </tr>
 
                             <tr style="border-bottom: 1px solid black; height:25px;">
@@ -975,7 +1009,8 @@
                             <tr>
                                 <td width="29%">41. Cost of repair or replacement</td>
                                 <td width="1%">:</td>
-                                <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                <td width="70%" style="border-bottom: 1px solid black;">
+                                    {{ $data->cost_of_materials }}</td>
                             </tr>
                             <tr>
                                 <td width="29%">42. Lost Production Time</td>
@@ -986,13 +1021,14 @@
 
                                             <td colspan="2" width="50%"
                                                 style="text-align: right;border-bottom: 1px solid black;">
-                                                &nbsp;
+                                                {{ $data->lost_production }}
                                             </td>
 
                                             <td width="15%" style="text-align: right;">
                                                 Cost
                                             </td>
-                                            <td width="35%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                            <td width="35%" style="border-bottom: 1px solid black;">
+                                                {{ $data->lost_production_cost }}</td>
                                         </tr>
 
                                     </table>
@@ -1014,7 +1050,8 @@
                             <tr>
                                 <td width="29%">43. Damage to Materials (Describe)</td>
                                 <td width="1%">:</td>
-                                <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                <td width="70%" style="border-bottom: 1px solid black;">
+                                    {{ $data->damage_to_materials }}</td>
                             </tr>
 
                             <tr style="border-bottom: 1px solid black; height:25px;">
@@ -1023,7 +1060,8 @@
                             <tr>
                                 <td width="29%">44. Cost of repair or replacement</td>
                                 <td width="1%">:</td>
-                                <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                <td width="70%" style="border-bottom: 1px solid black;">
+                                    {{ $data->cost_of_materials }}</td>
                             </tr>
                             <tr>
                                 <td width="29%">45. Lost Production Time</td>
@@ -1034,13 +1072,14 @@
 
                                             <td colspan="2" width="50%"
                                                 style="text-align: right;border-bottom: 1px solid black;">
-                                                &nbsp;
+                                                {{ $data->lost_production_materials }}
                                             </td>
 
                                             <td width="15%" style="text-align: right;">
                                                 Cost
                                             </td>
-                                            <td width="35%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                            <td width="35%" style="border-bottom: 1px solid black;">
+                                                {{ $data->lost_production_materials_cost }}</td>
                                         </tr>
 
                                     </table>
@@ -1060,7 +1099,8 @@
                             <tr>
                                 <td width="29%">46. Damage to Equipment (Describe)</td>
                                 <td width="1%">:</td>
-                                <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                <td width="70%" style="border-bottom: 1px solid black;">
+                                    {{ $data->damage_to_equipment }}</td>
                             </tr>
 
                             <tr style="border-bottom: 1px solid black; height:25px;">
@@ -1080,13 +1120,14 @@
 
                                             <td colspan="2" width="50%"
                                                 style="text-align: right;border-bottom: 1px solid black;">
-                                                &nbsp;
+                                                {{ $data->lost_production_equipment }}
                                             </td>
 
                                             <td width="15%" style="text-align: right;">
                                                 Cost
                                             </td>
-                                            <td width="35%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                            <td width="35%" style="border-bottom: 1px solid black;">
+                                                {{ $data->lost_production_equipment_cost }}</td>
                                         </tr>
 
                                     </table>
@@ -1100,7 +1141,8 @@
                 <tr>
                     <td colspan="2"
                         style="padding-top:5mm; font-size:13px; justify-content: center; text-align: center;">
-                        I/We hereby certify that the information above is accurate to the best of our knowledge. I/We
+                        I/We hereby certify that the information above is accurate to the best of our knowledge.
+                        I/We
                         understand that the data contained herein is protecteed by R.A 10173 or the Data Privacy of
                         2012.
                     </td>
@@ -1114,6 +1156,7 @@
                         <br />
                         <br />
                         <br />
+                        {{ date('m/d/Y', strtotime($data->date_of_incident)) }}
                         <hr />
                         Date
                     </td>
@@ -1130,6 +1173,7 @@
                         <br />
                         <br />
                         <br />
+                        {{ $data->safety_officer }}
                         <hr />
                         OH Personnel/Safety Officer
                     </td>
@@ -1140,6 +1184,7 @@
                         <br />
                         <br />
                         <br />
+                        {{ $data->representative }}
                         <hr />
                         Employer Representative
                     </td>
@@ -1150,7 +1195,6 @@
                 </tr>
             </table>
         </div>
-
 
     </div>
 </body>

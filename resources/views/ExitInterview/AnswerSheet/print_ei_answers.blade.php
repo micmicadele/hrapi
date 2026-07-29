@@ -9,8 +9,21 @@
 
     <style>
         /** Define the margins of your page **/
+        /** Define the margins of your page **/
         @page {
-            margin: 70px 25px;
+            margin: 15px 15px;
+        }
+
+        footer {
+            position: fixed;
+            bottom: 0px;
+            left: 0px;
+            right: 0px;
+            height: 80px;
+        }
+
+        .page-number:before {
+            content: "Page: " counter(page);
         }
 
         .answers {
@@ -22,24 +35,12 @@
             font-size: 16px;
         }
 
-        header {
-            position: fixed;
-            top: -60px;
-            left: 0px;
-            right: 0px;
-            height: 50px;
-        }
-
         footer {
             position: fixed;
-            bottom: -60px;
+            bottom: 0px;
             left: 0px;
             right: 0px;
             height: 50px;
-        }
-
-        .page-number:before {
-            content: "Page: " counter(page) " / " attr(data-total-pages);
         }
 
         hr {
@@ -145,18 +146,21 @@
             // initialize
             date_default_timezone_set('Asia/Hong_Kong');
         @endphp
-        <header>
-            @include('ExitInterview.AnswerSheet.components.header')
-        </header>
 
-        <div width=100% style="margin-top: 10mm;">
-            <table width=100%>
-                {{-- Initial --}}
+        <table width=100%>
+            <thead>
+                <tr>
+                    <td colspan="2" align="left">
+                        @include('ExitInterview.AnswerSheet.components.header')</td>
+                </tr>
+            </thead>
+            <tbody>
                 <tr>
                     <td width="50%" align="left">
                         <table width="100%">
                             <tr>
-                                <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->name }}</td>
+                                <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->name }}
+                                </td>
                                 <td width="2%" style="font-size: 11px;">:</td>
                                 <td width="65%" style="font-size: 11px;">{{ $head->Wname }}</td>
                             </tr>
@@ -167,29 +171,36 @@
                                 <td width="65%" style="font-size: 11px;">{{ trim($head->Division) }}</td>
                             </tr>
                             <tr>
-                                <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->pos1 }}</td>
+                                <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->pos1 }}
+                                </td>
                                 <td width="2%" style="font-size: 11px;">:</td>
                                 <td width="65%" style="font-size: 11px;">{{ $head->entry_position }}</td>
                             </tr>
                             <tr>
-                                <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->hire }}</td>
+                                <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->hire }}
+                                </td>
                                 <td width="2%" style="font-size: 11px;">:</td>
                                 <td width="65%" style="font-size: 11px;">
-                                    {{ $head->dHired ? date('F d, Y', strtotime($head->dHired)) : '' }}</td>
+                                    {{ str_replace([':AM', ':PM'], '', $head->dHired) ? date('F d, Y', strtotime(str_replace([':AM', ':PM'], '', $head->dHired))) : '' }}
+                                </td>
                             </tr>
                             <tr>
-                                <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->year }}</td>
+                                <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->year }}
+                                </td>
                                 <td width="2%" style="font-size: 11px;">:</td>
                                 <td width="65%" style="font-size: 11px;">{{ $head->lengthofservice }}</td>
                             </tr>
                             <tr>
-                                <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->sal1 }}</td>
+                                <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->sal1 }}
+                                </td>
                                 <td width="2%" style="font-size: 11px;">:</td>
-                                <td width="65%" style="font-size: 11px;">{{ number_format($head->entry_salary, 2) }}
+                                <td width="65%" style="font-size: 11px;">
+                                    {{ number_format($head->entry_salary, 2) }}
                                 </td>
                             </tr>
                             <tr>
-                                <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->sup }}</td>
+                                <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->sup }}
+                                </td>
                                 <td width="2%" style="font-size: 11px;">:</td>
                                 <td width="65%" style="font-size: 11px;">{{ $head->Supervisor }}</td>
                             </tr>
@@ -204,27 +215,32 @@
                     <td width="50%" align="right">
                         <table width="100%">
                             <tr>
-                                <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->gender }}</td>
+                                <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->gender }}
+                                </td>
                                 <td width="2%" style="font-size: 11px;">:</td>
                                 <td width="65%" style="font-size: 11px;">{{ $head->Sex }}</td>
                             </tr>
                             <tr>
-                                <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->rank }}</td>
+                                <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->rank }}
+                                </td>
                                 <td width="2%" style="font-size: 11px;">:</td>
                                 <td width="65%" style="font-size: 11px;">{{ $level[(int) $head->levelid] }}</td>
                             </tr>
                             <tr>
-                                <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->dept }}</td>
+                                <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->dept }}
+                                </td>
                                 <td width="2%" style="font-size: 11px;">:</td>
                                 <td width="65%" style="font-size: 11px;">{{ $head->Department }}</td>
                             </tr>
                             <tr>
-                                <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->pos2 }}</td>
+                                <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->pos2 }}
+                                </td>
                                 <td width="2%" style="font-size: 11px;">:</td>
                                 <td width="65%" style="font-size: 11px;">{{ $head->Positn }}</td>
                             </tr>
                             <tr>
-                                <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->separate }}
+                                <td width="33%" style="font-size: 11px;">
+                                    {{ $header[$head->language]->separate }}
                                 </td>
                                 <td width="2%" style="font-size: 11px;">:</td>
                                 <td width="65%" style="font-size: 11px;">
@@ -232,12 +248,15 @@
                                 </td>
                             </tr>
                             <tr>
-                                <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->sal2 }}</td>
+                                <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->sal2 }}
+                                </td>
                                 <td width="2%" style="font-size: 11px;">:</td>
-                                <td width="65%" style="font-size: 11px;">{{ number_format($head->bsamt, 2) }}</td>
+                                <td width="65%" style="font-size: 11px;">{{ number_format($head->bsamt, 2) }}
+                                </td>
                             </tr>
                             <tr>
-                                <td width="33%" style="font-size: 11px;">{{ $header[$head->language]->manager }}
+                                <td width="33%" style="font-size: 11px;">
+                                    {{ $header[$head->language]->manager }}
                                 </td>
                                 <td width="2%" style="font-size: 11px;">:</td>
                                 <td width="65%" style="font-size: 11px;">{{ $head->Manager }}</td>
@@ -265,100 +284,67 @@
                         <hr />
                     </td>
                 </tr>
-            </table>
 
-            {{-- start of questions --}}
-            <table width=100%>
                 {{-- Initial --}}
                 <tr>
                     <td colspan=2 align="left" class='questions'>
                         {{ $questions['1'] }}
                     </td>
                 </tr>
+                @php
+                    $leftItems = [
+                        1 => 'Career',
+                        2 => 'Salary',
+                        3 => 'Management',
+                        4 => 'Health',
+                        9 => 'End of Contract',
+                        10 => 'Drug Test Positive',
+                        11 => 'AWOL',
+                    ];
+
+                    $rightItems = [
+                        5 => 'Family Matters',
+                        6 => 'Further Studies',
+                        7 => 'Relocation/Migration/Work Abroad',
+                        8 => 'Retirement',
+                        12 => 'Terminated',
+                        13 => 'Deceased',
+                        14 => 'Others',
+                    ];
+                @endphp
+
                 <tr>
-                    <td width="50%" align="left">
-                        <table width="100%" cellspacing='0' cellpadding='0'>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" @checked(trim($head->check1) == 1 ? true : false) />
-
-                                </td>
-                                <td>
-                                    Health Reason/s
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" @checked(trim($head->check2) == 1 ? true : false) />
-                                </td>
-                                <td>
-                                    Another Job/s
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" @checked(trim($head->check3) == 1 ? true : false) />
-                                </td>
-                                <td>
-                                    Retirement
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" @checked(trim($head->check4) == 1 ? true : false) />
-                                </td>
-                                <td>
-                                    Lack of promotion
-                                </td>
-                            </tr>
+                    <td width="50%" style="vertical-align: top; padding-right: 20px;">
+                        <table width="100%" cellspacing="0" cellpadding="0">
+                            @foreach ($leftItems as $value => $label)
+                                <tr style="align-items: center;">
+                                    <td style="width: 22px;">
+                                        <input type="checkbox" @checked(trim($head->check1) == $value) />
+                                    </td>
+                                    <td style="vertical-align: top; text-align: left;">
+                                        {{ $label }}
+                                    </td>
+                                </tr>
+                            @endforeach
                         </table>
                     </td>
-                    <td width="50%" align="right">
-                        <table width="100%" cellspacing='0' cellpadding='0'>
-                            <tr>
-                                <td>
 
-                                    <input type="checkbox" @checked(trim($head->check5) == 1 ? true : false) />
-                                </td>
-                                <td>
-                                    Further Studies
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" @checked(trim($head->check6) == 1 ? true : false) />
-                                </td>
-                                <td>
-                                    Transportation Difficulties
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" @checked(trim($head->check7) == 1 ? true : false) />
-                                </td>
-                                <td>
-                                    Dissatisfied with pay
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-
-                                    <input type="checkbox" @checked(trim($head->check8) == 1 ? true : false) />
-                                </td>
-                                <td>
-                                    Others: Please specify
-                                </td>
-                            </tr>
+                    <td width="50%" style="vertical-align: top; padding-left: 20px;">
+                        <table width="100%" cellspacing="0" cellpadding="0">
+                            @foreach ($rightItems as $value => $label)
+                                <tr style="align-items: center;">
+                                    <td style="width: 22px;">
+                                        <input type="checkbox" @checked(trim($head->check1) == $value) />
+                                    </td>
+                                    <td style="vertical-align: top; text-align: left;">
+                                        {{ $label }}
+                                    </td>
+                                </tr>
+                            @endforeach
                         </table>
                     </td>
                 </tr>
-                @if ($head->check8 == 1)
+                @if ($head->check1 == 14)
                     <tr>
                         <td colspan="2" class="answers">- {{ $head->question1 }}</td>
                     </tr>
@@ -514,27 +500,8 @@
                         - {{ $head->radio12 }}
                     </td>
                 </tr>
-            </table>
-        </div>
-        <footer>
-            <table class='page_footer' style='width: 100%; font-size:15px; '>
-                <tr style="border-top: solid 1px #A7A7A7;">
-                    <td style='text-align: left; width: 50%; font-size:9px;'><b>HRv2 | Run date:<?php
-                    echo date('j-F Y h:i a'); ?> |
-                            Exit Interview</b></td>
-                    <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
-                            data-total-pages={{ 3 }}></strong>
-                    </td>
-                </tr>
-            </table>
-        </footer>
-        <div style="page-break-after: always;"></div>
-        <header>
-            @include('ExitInterview.AnswerSheet.components.header')
-        </header>
 
-        <div width=100% style="margin-top: 10mm;">
-            <table width=100%>
+
                 {{-- question 13 --}}
                 <tr>
                     <td colspan=2 align="left" class='questions'>
@@ -679,7 +646,7 @@
                 </tr>
                 {{-- 25 part 2 --}}
                 <tr>
-                    <td width="100%" align="right">
+                    <td width="100%" align="right" colspan="2">
                         <table width="100%" cellspacing='0' cellpadding='0'>
                             <tr>
                                 <td align="left" width="35%" class='questions'>
@@ -698,11 +665,11 @@
                                     {{ $question25opts[$head->language]->work }}
                                 </td>
                                 <td width="2%">:</td>
-                                <input type="checkbox" @checked($head->work25 == $options[$head->language]->vg || $head->work25 == 'Very Good') />
+                                <input type="checkbox" @checked($head->work25 == $options[$head->language]->vg || $head->work25 == 'High') />
                                 <td>{{ $options[$head->language]->vg }}</td>
                                 <input type="checkbox" @checked($head->work25 == $options[$head->language]->ad || $head->work25 == 'Adequate') />
                                 <td>{{ $options[$head->language]->ad }}</td>
-                                <input type="checkbox" @checked($head->work25 == $options[$head->language]->la || $head->work25 == 'Lacking') />
+                                <input type="checkbox" @checked($head->work25 == $options[$head->language]->la || $head->work25 == 'Poor') />
                                 <td>{{ $options[$head->language]->la }}</td>
                             </tr>
                             <tr>
@@ -722,7 +689,7 @@
                                     {{ $question25opts[$head->language]->worker }}
                                 </td>
                                 <td width="2%">:</td>
-                                <input type="checkbox" @checked($head->worker25 == $options[$head->language]->vg || $head->worker25 == 'Very Good') />
+                                <input type="checkbox" @checked($head->worker25 == $options[$head->language]->vg || $head->worker25 == 'High') />
                                 <td>{{ $options[$head->language]->vg }}</td>
                                 <input type="checkbox" @checked($head->worker25 == $options[$head->language]->ad || $head->worker25 == 'Adequate') />
                                 <td>{{ $options[$head->language]->ad }}</td>
@@ -790,27 +757,6 @@
                         - {{ $head->radio27 }}
                     </td>
                 </tr>
-            </table>
-        </div>
-        <footer>
-            <table class='page_footer' style='width: 100%; font-size:15px; '>
-                <tr style="border-top: solid 1px #A7A7A7;">
-                    <td style='text-align: left; width: 50%; font-size:9px;'><b>HRv2 | Run date:<?php
-                    echo date('j-F Y h:i a'); ?> |
-                            Exit Interview</b></td>
-                    <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
-                            data-total-pages={{ 3 }}></strong>
-                    </td>
-                </tr>
-            </table>
-        </footer>
-        <div style="page-break-after: always;"></div>
-        <header>
-            @include('ExitInterview.AnswerSheet.components.header')
-        </header>
-
-        <div width=100% style="margin-top: 10mm;">
-            <table width=100%>
 
                 {{-- question 28 --}}
                 <tr>
@@ -942,22 +888,20 @@
                         - {{ $head->question39 }}
                     </td>
                 </tr>
-            </table>
-        </div>
+            </tbody>
+        </table>
+
 
         <footer>
             <table class='page_footer' style='width: 100%; font-size:15px; '>
                 <tr style="border-top: solid 1px #A7A7A7;">
-                    <td style='text-align: left; width: 50%; font-size:9px;'><b>HRv2 | Run date:<?php
-                    echo date('j-F Y h:i a'); ?> |
+                    <td colspan="2" style='text-align: left; width: 100%; font-size:9px;'><b>PeopleHub | Run
+                            date:<?php
+                            echo date('j-F Y h:i a'); ?> |
                             Exit Interview</b></td>
-                    <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"
-                            data-total-pages={{ 3 }}></strong>
-                    </td>
                 </tr>
             </table>
         </footer>
-
     </page>
 </body>
 

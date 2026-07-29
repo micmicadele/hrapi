@@ -14,13 +14,12 @@ class JobDescription extends Model
     protected $primaryKey = "id";
 
     protected $fillable = [
-        'position_id',
+        'head_id',
         'head',
         'type',
         'order',
         'desc',
         'remarks',
-        'added_by'
     ];
 
     public $timestamps = false;

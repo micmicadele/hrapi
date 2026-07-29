@@ -11,6 +11,7 @@ class EvaluatorBody extends Model
 
     protected $table = 'tEvaluatorbody';
     protected $connection = 'sqlsrv';
+    protected $primaryKey = 'uid';
 
     protected $fillable = [
         'empid',
@@ -27,6 +28,7 @@ class EvaluatorBody extends Model
         'ordinal',
         'evaluatorremarks',
         'na',
+        'headuid',
     ];
 
     public $timestamps = false;

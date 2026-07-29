@@ -87,6 +87,8 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                     'UT' => (object) ['minday' => 0, 'freq' => 0],
                     'VL' => (object) ['minday' => 0, 'freq' => 0],
                     'EL' => (object) ['minday' => 0, 'freq' => 0],
+                    'MCL' => (object) ['minday' => 0, 'freq' => 0],
+                    'PML' => (object) ['minday' => 0, 'freq' => 0],
                     'SL' => (object) ['minday' => 0, 'freq' => 0],
                     'OB' => (object) ['minday' => 0, 'freq' => 0],
                     'OT1' => (object) ['minday' => 0, 'freq' => 0],
@@ -139,8 +141,8 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                         <tr>
                             <td width="13mm">ID</td>
                             <td width="2mm">:</td>
-                            <td width="55mm" style="font-weight:bold">{{ $head->EmpID }}</td>
-                            <td width="100mm">&nbsp;</td>
+                            <td width="85mm" style="font-weight:bold">{{ $head->EmpID }}</td>
+                            <td width="70mm">&nbsp;</td>
                             <td width="13mm">From</td>
                             <td width="2mm">:</td>
                             <td width="15mm" style="font-weight:bold">{{ $head->start_period }}</td>
@@ -148,8 +150,8 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                         <tr>
                             <td width="13mm">Name</td>
                             <td width="2mm">:</td>
-                            <td width="55mm" style="font-weight:bold">{{ $head->Wname }}</td>
-                            <td width="100mm">&nbsp;</td>
+                            <td width="85mm" style="font-weight:bold">{{ $head->Wname }}</td>
+                            <td width="70mm">&nbsp;</td>
                             <td width="13mm">To</td>
                             <td width="2mm">:</td>
                             <td width="15mm" style="font-weight:bold">{{ $head->end_period }}</td>
@@ -158,7 +160,7 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                     </table>
                 </div>
 
-                <div style='position:absolute; width:205mm; height:7mm; left:0mm; top:30mm;'>
+                <div style='position:absolute; width:205mm; height:7mm; left:0mm; top:32mm;'>
                     <table cellspacing='0' cellpadding='0' style='border:1px solid #7e7e7e; font-size:11px;'
                         width="100%">
                         <tr>
@@ -234,12 +236,15 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                                 align='center' bgcolor='E3E3E3'>
                                 <b>PML</b>
                             </th>
-
+                            <th width="5mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                                align='center' bgcolor='E3E3E3'>
+                                <b>MCL</b>
+                            </th>
                             <th width="5mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                                 align='center' bgcolor='E3E3E3'>
                                 <b>WFH</b>
                             </th>
-                            <th width="10mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
+                            <th width="5mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
                                 align='center' bgcolor='E3E3E3'>
                                 <b>TID</b>
                             </th>
@@ -273,6 +278,13 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                                 //SL
                                 $summ_of_data['SL']->minday += (float) $row['sl'];
                                 $summ_of_data['SL']->freq += (float) $row['sl'] >= 0.5 ? 1 : 0;
+                                //MCL
+                                $summ_of_data['MCL']->minday += (float) $row['mcl'];
+                                $summ_of_data['MCL']->freq += (float) $row['mcl'] >= 0.5 ? 1 : 0;
+                                //pml
+                                $summ_of_data['PML']->minday += (float) (float) $row['pl'] + (float) $row['ml'];
+                                $summ_of_data['PML']->freq +=
+                                    (float) (float) $row['pl'] + (float) $row['ml'] >= 0.5 ? 1 : 0;
                                 //OB
                                 $summ_of_data['OB']->minday += (float) $row['ob'];
                                 $summ_of_data['OB']->freq += (float) $row['ob'] >= 0.5 ? 1 : 0;
@@ -384,12 +396,15 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                                     style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
                                     {{ (float) $row['pl'] + (float) $row['ml'] >= 0.5 ? (float) $row['pl'] + (float) $row['ml'] : '-' }}
                                 </td>
-
+                                <td width="5mm" align="center"
+                                    style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
+                                    {{ (float) $row['mcl'] >= 0.5 ? (float) $row['mcl'] : '-' }}
+                                </td>
                                 <td width="5mm" align="center"
                                     style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
                                     {{ (float) $row['wfh'] >= 0.5 ? (float) $row['wfh'] : '-' }}
                                 </td>
-                                <td width="10mm" align="center"
+                                <td width="5mm" align="center"
                                     style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
                                     {{ (int) $row['timeid'] }}
                                 </td>
@@ -413,7 +428,6 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                         @endforeach
                     </table>
                 </div>
-
             </header>
 
             <div id="table-container" style="position: relative; top:175mm; bottom:0mm; width:205mm; ">
@@ -491,6 +505,27 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
                                         </th>
                                         <th style="width: 20mm; text-align: left; padding: 1mm;">
                                             {{ $summ_of_data['SL']->freq }}
+                                        </th>
+                                    </tr>
+
+                                    <tr>
+                                        <th style="width: 55mm; text-align: left; padding: 1mm;">Magna Carta Leave</th>
+                                        <th style="width: 25MM; text-align: left; padding: 1mm;">
+                                            {{ $summ_of_data['MCL']->minday }}
+                                        </th>
+                                        <th style="width: 20mm; text-align: left; padding: 1mm;">
+                                            {{ $summ_of_data['MCL']->freq }}
+                                        </th>
+                                    </tr>
+
+                                    <tr>
+                                        <th style="width: 55mm; text-align: left; padding: 1mm;">Paternity/Maternity
+                                            Leave</th>
+                                        <th style="width: 25MM; text-align: left; padding: 1mm;">
+                                            {{ $summ_of_data['PML']->minday }}
+                                        </th>
+                                        <th style="width: 20mm; text-align: left; padding: 1mm;">
+                                            {{ $summ_of_data['PML']->freq }}
                                         </th>
                                     </tr>
 
@@ -769,7 +804,8 @@ function toHoursAndMinutes($totalMinutes, $is_summary)
             <table class='page_footer' style='width: 100%; font-size:15px; '>
                 <tr style="border-top: solid 1px #A7A7A7;">
                     <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
-                    echo date('j-F Y h:i a'); ?> | HRv2
+                    echo date('j-F Y h:i a'); ?> |
+                            PeopleHub
                             |
                             Finalized DTR</b></td>
                     <td style='text-align: right; width: 50%; font-size:9px;'><strong class="page-number"

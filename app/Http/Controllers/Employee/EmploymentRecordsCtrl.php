@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers\Employee;
 
+use App\Services\Common\ExcelImportService;
+use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Utilities\HelpersCtrl;
-use App\Models\Employee\EmployeeEducation;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EmploymentRecords;
-use App\Models\Employee\RecognitionsAndAwards;
-use App\Models\Tasks\TrainingBond;
+use App\Services\Employee\EmployeeDocumentPrintService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -42,27 +41,40 @@ class EmploymentRecordsCtrl extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index($EmpID)
+    public function index($EmpID, $UserID)
     {
+
+        $user = EmployeeInformation::select('LevelID')
+            ->where('EmpID', '=', $UserID)
+            ->first();
+
         $data = EmploymentRecords::selectRaw(
             "
                 tEmployment.uid,
                 tEmployment.EmpId,
+                tEmployee.LevelID,
                 CAST(tEmployment.dFrom as date) as dFrom,
                 RTRIM(tEmployment.CoName) as CoName,
-                RTRIM(tEmployment.division) as division,
+                COALESCE(RTRIM(tEmployment.division), 'Not Indicated') as division,
                 RTRIM(tEmployment.Department) as Department,
                 RTRIM(tEmployment.Positn) as Positn,
                 RTRIM(tEmployment.Remarks) as Remarks,
-                CASE
-                WHEN tEmployee.LevelID >= 3 THEN tEmployment.Salary
-                ELSE 0 END as Salary_to_Show"
+                tEmployment.Salary as Salary_to_Show"
         )
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tEmployment.EmpId')
             ->where('tEmployment.EmpId', '=', $EmpID)
             ->where('tEmployment.edited', '=', '0')
             ->orderBy('tEmployment.uid', 'desc')
             ->get();
+
+        foreach ($data as $val) {
+
+            $levelIDtoUse = (int) $user?->LevelID == 4 ? 3 : (int) $user?->LevelID;
+
+            if ($levelIDtoUse > (int) $val->LevelID) {
+                $val->Salary_to_Show = 0;
+            }
+        }
 
         return response()->json($data);
     }
@@ -93,7 +105,7 @@ class EmploymentRecordsCtrl extends Controller
     {
         //save
         $history_data = (object) [
-            'program_name' => 'HRv2',
+            'program_name' => 'PeopleHub',
             'action_type' => 'Employment Record Entry for ID # ' . $request->EmpId,
             'UserID' => $request->UserID,
         ];
@@ -114,9 +126,7 @@ class EmploymentRecordsCtrl extends Controller
                 ]
             );
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             DB::commit();
 
@@ -150,14 +160,12 @@ class EmploymentRecordsCtrl extends Controller
             ]);
 
             $history_data = (object) [
-                'program_name' => 'HRv2',
+                'program_name' => 'PeopleHub',
                 'action_type' => 'Employment Record Removal for ID # ' . $record?->EmpId . ' and UID # ' . $id,
                 'UserID' => $UserID,
             ];
 
-            $helper = new HelpersCtrl();
-
-            $helper->saveTransactionHistory($history_data);
+            app(TransactionHistoryService::class)->record($history_data);
 
             return response()->json(['message' => 'Deleted the record successfully!']);
         }
@@ -165,94 +173,46 @@ class EmploymentRecordsCtrl extends Controller
         return response()->json(['message' => 'Record was not found, failed to remove record!'], 400);
     }
 
-    public function print($EmpID)
+    public function print($EmpID, $UserID)
     {
-        $data = EmployeeInformation::selectRaw(
-            '
-            tEmployee.EmpID,
-            RTRIM(tEmployee.Wname) as FullName,
-            RTRIM(lbBranch.Company) as CoName,
-            RTRIM(lbBranch.Add1) as Address,
-            RTRIM(tEmployee.Division) as Division,
-            RTRIM(tEmployee.Department) as Department,
-            RTRIM(tEmployee.Positn) as Position,
-            tEmployee.HAddr,
-            tEmployee.PAddr,
-            tEmployee.HTelno as TelNum,
-            tEmployee.Email as EmailAddress,
-            tEmployee.DOB,
-            tEmployee.POB,
-            tEmployee.Sex,
-            tEmployee.CStatus,
-            tEmployee.eStatus,
-            tEmployee.LevelID,
-            tEmployee.dHired,
-            DATEDIFF(YEAR,tEmployee.DOB,getdate()) as Age,
-            tEmployee.SSSNo,
-            tEmployee.TIN,
-            tEmployee.PAGNo,
-            tEmployee.PhilHealthID,
-            tEmployee.permanency,
-            tEmployee.separatedate,
-            tEmployee.img_src
-            '
-        )
-            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
-            ->where('tEmployee.EmpID', '=', $EmpID)
-            ->first();
-
-        if (empty($data)) {
-            return response()->json(['message' => 'No Employee data was found!'], 400);
-        }
-
-        //educational and awards
-        $education = EmployeeEducation::find($EmpID);
-
-        $this->checkHighestEducAtt($data, $education);
-
-        $records = EmploymentRecords::where('EmpId', '=', $EmpID)
-            ->where('edited', '=', '0')
-            ->orderBy('dFrom', 'desc')
-            ->get();
-
-        $seminars_attended = TrainingBond::select('SemDateFrom', 'SemDateTo', 'SemTitle', 'Speaker')
-            ->where('EmpID', '=', $EmpID)
-            ->orderBy('SemDateFrom', 'desc')
-            ->get();
-
-        $recognition = RecognitionsAndAwards::where('EmpID', '=', $EmpID)
-            ->orderBy('Date', 'desc')
-            ->get();
-
-        $pdf = Pdf::loadView('InfoSheet.Personnel_Record', ['head' => $data, 'records' => (array) ['promotion' => $records, 'seminars' => $seminars_attended, 'recognition' => $recognition]])->setPaper('legal', 'portrait');
-        return $pdf->stream('Personnel_Record_Emp#_' . $EmpID . '.pdf');
+        return $this->streamEmploymentRecordPdf($EmpID, $UserID);
     }
 
-    public function checkHighestEducAtt(&$data, $schools)
+    public function printPost(Request $request)
     {
-        $educationLevels = [
-            ['school' => 'GradSchool2', 'course' => 'GradCourse2', 'yearGrad' => 'GradTo2'],
-            ['school' => 'GradSchool1', 'course' => 'GradCourse1', 'yearGrad' => 'GradTo1'],
-            ['school' => 'CSchool', 'course' => 'CCourse', 'yearGrad' => 'CTo'],
-            ['school' => 'VSchool', 'course' => 'VCourse', 'yearGrad' => 'VTo'],
-            ['school' => 'HSchool', 'course' => '-', 'yearGrad' => 'HTo'],
-            ['school' => 'ESchool', 'course' => '-', 'yearGrad' => 'ETo']
-        ];
+        return $this->streamEmploymentRecordPdf(
+            $request->EmpID ?? $request->empid ?? $request->employee_id,
+            $request->UserID
+        );
+    }
 
-        foreach ($educationLevels as $level) {
-            $col_name = $level['school'];
-            if (!is_null($schools->$col_name) && trim($schools->$col_name) != '') {
-                $data->School = $schools->$col_name ?  trim($schools->$col_name) : '-';
-                $data->Course = $level['course'] ? $schools->{$level['course']} : '-';
-                $data->YearGrad = $schools->{$level['yearGrad']};
-                return;
-            }
+    private function streamEmploymentRecordPdf($employeeId, $UserID)
+    {
+        if (blank($employeeId)) {
+            return response()->json(['message' => 'Employee ID is required.'], 400);
         }
+
+        set_time_limit(0);
+
+        ini_set('memory_limit', '2G');
+
+        $printData = app(EmployeeDocumentPrintService::class)->getEmploymentRecordPrintData($employeeId, $UserID);
+
+        if (isset($printData['message'])) {
+            return response()->json(['message' => $printData['message']], $printData['status']);
+        }
+
+        $pdf = Pdf::loadView('InfoSheet.Personnel_Record', [
+            'head' => $printData['head'],
+            'user' => $printData['user'],
+            'records' => $printData['records'],
+        ])->setPaper('legal', 'portrait');
+
+        return $pdf->stream($printData['filename']);
     }
 
     public function uploadRecords(Request $request)
     {
-        $helper = new HelpersCtrl();
 
         $validator = Validator::make($request->all(), [
             'file' => 'required|mimes:xlsx,xls,csv',
@@ -263,7 +223,7 @@ class EmploymentRecordsCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $data_from_excel = $helper->extractExcel($request)->getData();
+        $data_from_excel = app(ExcelImportService::class)->extractRowsFromRequest($request);
 
         $requiredHeaders = [
             'empid',
@@ -316,15 +276,19 @@ class EmploymentRecordsCtrl extends Controller
                 $EmpID = $data_array['EmpId'];
 
                 if ($EmpID != null) {
-                    EmploymentRecords::create($data_array + [
-                        'lastupdated' => $request->UserID,
-                        'lastupdatedon' => date('Y-m-d H:i:s'),
-                        'edited' => '0',
-                    ]);
+                    if ($request->action == 'save') {
+                        EmploymentRecords::create($data_array + [
+                            'lastupdated' => $request->UserID,
+                            'lastupdatedon' => date('Y-m-d H:i:s'),
+                            'edited' => '0',
+                        ]);
+                    }
+
+                    $final_arr[] = $data_array;
                 }
             }
 
-            return response()->json(['message' => 'Employment Records has been successfully uploaded!']);
+            return response()->json($final_arr);
         } else {
             // Handle empty or invalid data
             return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
