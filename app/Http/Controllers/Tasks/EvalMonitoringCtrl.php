@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 
 class EvalMonitoringCtrl extends Controller
 {
@@ -2747,13 +2748,28 @@ ORDER BY tEmployee.Wname", $params);
             ->where('code', $code)
             ->get(['accuracy']);
 
-        $totalCode = $rows->sum(fn($row) => $this->ratingWeight($row->accuracy));
+        // $totalCode = $rows->sum(fn($row) => $this->ratingWeight($row->accuracy));
 
-        $score = round($totalCode * 0.2, 2);
-        $scoreDivided = round($score / 90, 2);
-        $totalScore = $scoreDivided * 100;
+        // $score = round($totalCode * 0.2, 2);
+        // $scoreDivided = round($score / 90, 2);
+        // $totalScore = $scoreDivided * 100;
+
+        $totalScore = $this->computeWeightedScore($rows, 20); // 20%
 
         return $this->roundScore($totalScore);
+    }
+
+    private function computeWeightedScore(Collection $rows, float $sectionWeight): float
+    {
+        $totalScore = $rows->sum(
+            fn($row) => $this->ratingWeight($row->accuracy)
+        );
+
+        $maxScore = $rows->count() * 10;
+
+        return $maxScore > 0
+            ? round(($totalScore / $maxScore) * $sectionWeight, 2)
+            : 0;
     }
 
     private function calculateEvaluationScores(int $headId): array
