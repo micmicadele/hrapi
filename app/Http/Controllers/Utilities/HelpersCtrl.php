@@ -535,7 +535,7 @@ class HelpersCtrl extends Controller
                 $earnedVL = (float)$row['VL EARNED'];
                 $earnedSL = (float) $row['SL EARNED'];
 
-                $emp_info = EmployeeInformation::select('Wname', 'Positn', 'Division')
+                $emp_info = EmployeeInformation::select('Wname', 'PayFreq', 'Division')
                     ->where('EmpID', '=', $empid)
                     ->first();
 
@@ -551,6 +551,9 @@ class HelpersCtrl extends Controller
 
                 if (empty($attendance)) {
                     $data[] = [
+                        'name' => trim($emp_info?->Wname),
+                        'payfreq' => trim($emp_info?->PayFreq),
+                        'division' => trim($emp_info?->Division),
                         'empid' => $empid,
                         'vl_earned' =>  $earnedVL,
                         'vl_used' => 0,
@@ -566,6 +569,8 @@ class HelpersCtrl extends Controller
 
                 $data[] = [
                     'name' => trim($emp_info?->Wname),
+                    'payfreq' => trim($emp_info?->PayFreq),
+                    'division' => trim($emp_info?->Division),
                     'empid' => $empid,
                     'vl_earned' =>  $earnedVL,
                     'vl_used' => round($usedVL, 2),
