@@ -60,13 +60,13 @@ header('Content-Type: text/html; charset=ISO-8859-1');
         // Replace peso symbol with P
         $description = str_replace('₱', 'P', $description);
         // Strip Word/Outlook XML namespace artifacts
-        $description = preg_replace('/<\/?o:p>/', '', $description);
+        // $description = preg_replace('/<\/?o:p>/', '', $description);
         // Reduce excessive Word paragraph margins (e.g. margin: 0cm 0px 16px) to compact spacing
-        $description = preg_replace('/margin:\s*[^;"]+/', 'margin: 0 0 6px 0', $description);
+        // $description = preg_replace('/margin:\s*[^;"]+/', 'margin: 0 0 6px 0', $description);
         // Strip font-family overrides so the document font applies uniformly
-        $description = preg_replace('/font-family:\s*[^;"]+;?\s*/', '', $description);
+        // $description = preg_replace('/font-family:\s*[^;"]+;?\s*/', '', $description);
         // make font-size consistent
-        $description = preg_replace('/font-size:\s*[\d.]+/', 'font-size: 13', $description);
+        $description = preg_replace('/font-size:\s*[\d.]+/', 'font-size: 10', $description);
 
         return str_replace(array_keys($replacements), array_values($replacements), trim($description));
     }
