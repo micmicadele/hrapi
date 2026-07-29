@@ -2697,7 +2697,7 @@ ORDER BY tEmployee.Wname", $params);
 
     private function wholeScore(float|int $value): int
     {
-        return (int) round((float) $value);
+        return (int) $value;
     }
 
     private function calculateProfessionalScore(int $headId): float
@@ -2735,7 +2735,7 @@ ORDER BY tEmployee.Wname", $params);
 
         $score = round($totalCode * 0.6, 2);
         $scoreDivided = round($score / $scoreBase, 2);
-        $totalScore = round($scoreDivided * 100, 2);
+        $totalScore = $scoreDivided * 100;
 
         return $this->roundScore($totalScore);
     }
@@ -2751,7 +2751,7 @@ ORDER BY tEmployee.Wname", $params);
 
         $score = round($totalCode * 0.2, 2);
         $scoreDivided = round($score / 90, 2);
-        $totalScore = round($scoreDivided * 100, 2);
+        $totalScore = $scoreDivided * 100;
 
         return $this->roundScore($totalScore);
     }
