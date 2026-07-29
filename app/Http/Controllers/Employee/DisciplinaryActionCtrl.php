@@ -192,6 +192,7 @@ class DisciplinaryActionCtrl extends Controller
             ->whereDate('vdate', '=', $violation->vdate)
             ->where('vid', '=', $violation->vid)
             ->where('penalty', '=', $violation->penalty)
+            ->where('cancel', '!=', 1)
             ->where('UniqueId', '!=', $id)
             ->first();
 

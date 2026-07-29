@@ -623,6 +623,10 @@ class HelpersCtrl extends Controller
                         continue; //skip if existing
                     }
 
+                    if (in_array($EmpID, [1470, 1253, 997, 1253])) {
+                        $data_array['VLLeftLastYear'] += 7;
+                    }
+
                     $name = tEmployee::select(DB::raw("CONCAT(RTRIM(Lname), ', ',RTRIM(Fname)) as Name"), 'Division')
                         ->where('EmpID', '=', $EmpID)
                         ->first();
@@ -641,7 +645,7 @@ class HelpersCtrl extends Controller
                     //will be deducted from earned because this is the actual used to date after april pmonth
                     $used_to_date = AttendanceSummary::selectRaw('empid, COALESCE(SUM(vacation_leave + emergency_leave),0) as used_vl')
                         ->where('empid', '=', $EmpID)
-                        ->whereIn('pmonth', ['May', 'June', 'July', 'August'])
+                        ->whereIn('pmonth', ['May', 'June', 'July', 'August', 'September'])
                         ->where('pyear', '=', '2025')
                         ->groupBy('empid')
                         ->first();
@@ -650,12 +654,13 @@ class HelpersCtrl extends Controller
 
                     $data_array['VLUsedJanFebMar'] = $used_first_quarter?->used_vl ?? 0;
                     $data_array['VLUsedToDate'] = $used_to_date?->used_vl ?? 0;
+                    $carried_over = 0;
 
                     if ($data_array['VLLeftLastYear'] >= 0.5) {
                         if ($data_array['VLLeftLastYear'] >= $data_array['VLUsedJanFebMar']) {
                             // deduct all used credits from last year (in .5 increments)
                             $deduct = $this->roundToHalf($data_array['VLUsedJanFebMar']);
-                            $data_array['VLLeftLastYear'] = $data_array['VLLeftLastYear'] - $deduct;
+                            $data_array['VLLeftLastYear'] -= $deduct;
                         } else {
                             // deduct the remaining credits from earned
                             $deduct = $this->roundToHalf($data_array['VLLeftLastYear']);
@@ -665,6 +670,13 @@ class HelpersCtrl extends Controller
                             $data_array['VLLeftLastYear'] = 0;
                             $data_array['VLUsedJanFebMar'] = $this->roundToHalf($data_array['VLUsedJanFebMar'] - $excess);
                         }
+                    } elseif ($data_array['VLLeftLastYear'] < 0) {
+                        // if last year is negative, deduct that from final later
+                        $carried_over = abs($data_array['VLLeftLastYear']);
+                        $deduct = $this->roundToHalf($data_array['VLUsedJanFebMar']);
+                        $data_array['VLUsedToDate'] += $deduct + $carried_over;
+                        $data_array['VLLeftLastYear'] = 0;
+                        $data_array['VLUsedJanFebMar'] = 0;
                     } else {
                         // deduct all used credits to earned
                         $deduct = $this->roundToHalf($data_array['VLUsedJanFebMar']);
@@ -673,8 +685,7 @@ class HelpersCtrl extends Controller
                     }
 
                     // final balance in .5 increments
-                    $data_array['VLFinal'] =
-                        $data_array['VLEarned'] - $data_array['VLUsedToDate'];
+                    $data_array['VLFinal'] = $data_array['VLEarned'] - $data_array['VLUsedToDate'];
 
                     $final[] = $data_array;
                 }
