@@ -2733,7 +2733,11 @@ ORDER BY tEmployee.Wname", $params);
             fn($row) => $this->ratingWeight($row->punctual) + $this->ratingWeight($row->accuracy)
         );
 
-        return $this->roundScore((($totalCode * 0.6) / $scoreBase) * 100);
+        $score = round($totalCode * 0.6, 2);
+        $scoreDivided = round($score / $scoreBase, 2);
+        $totalScore = round($scoreDivided * 100, 2);
+
+        return $this->roundScore($totalScore);
     }
 
     private function calculateAttributeScore(int $headId, int $code): float
@@ -2775,6 +2779,7 @@ ORDER BY tEmployee.Wname", $params);
 
         $affected = EvaluatorHead::select('HeadID')
             ->where('PerAttrib', '>', 20)
+            ->orderBy('HeadID', 'desc')
             ->get();
 
         foreach ($affected as $row) {
