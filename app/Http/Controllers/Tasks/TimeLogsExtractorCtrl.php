@@ -104,8 +104,8 @@ class TimeLogsExtractorCtrl extends Controller
                             'UserID' => $empId,
                             'TransactionTime' => $time,
                             'ServerRecordTime' => $dateNow,
-                            'TerminalID' => 0,
-                            'AuthType' => 0,
+                            'TerminalID' => $terminalId ?? 0,
+                            'AuthType' => $authType ?? 0,
                             'AuthResult' => 0,
                             'FunctionKey' => 0,
                             'Reserved' => 0,
@@ -118,7 +118,7 @@ class TimeLogsExtractorCtrl extends Controller
                             'DateTime' => $time,
                             'Wname' => $Wname ?? '',
                         ];
-                        // $nitgenModel::create($save);
+                        $nitgenModel::create($save);
                         DB::connection('sqlsrv')->commit();
                     } catch (\Exception $e) {
                         DB::connection('sqlsrv')->rollBack();
@@ -205,17 +205,17 @@ class TimeLogsExtractorCtrl extends Controller
                     'posted' => 0,
                     'modified' => 0,
                 ];
-                // try {
-                //     DB::connection('sqlsrv')->beginTransaction();
+                try {
+                    DB::connection('sqlsrv')->beginTransaction();
 
-                //     $dtrBrnachmodel::create($record);
+                    $dtrBrnachmodel::create($record);
 
-                //     DB::connection('sqlsrv')->commit();
+                    DB::connection('sqlsrv')->commit();
 
-                // } catch (\Exception $e) {
-                //     DB::connection('sqlsrv')->rollBack();
-                //     \Log::error("Failed to insert DTR record for EmpID {$empId} on {$transDate}: " . $e->getMessage());
-                // }
+                } catch (\Exception $e) {
+                    DB::connection('sqlsrv')->rollBack();
+                    \Log::error("Failed to insert DTR record for EmpID {$empId} on {$transDate}: " . $e->getMessage());
+                }
             }
         }
 
@@ -257,18 +257,18 @@ class TimeLogsExtractorCtrl extends Controller
                             'Wname' => $Wname,
                         ];
 
-                        // DB::connection('sqlsrv')->beginTransaction();
+                        DB::connection('sqlsrv')->beginTransaction();
 
-                        // $nitgenModel::create([
-                        //     'UserIDIndex' => $userIdIndex,
-                        //     'TransactionTime' => $dateTime,
-                        //     'UserID' => $userId,
-                        //     'TerminalID' => $terminalId,
-                        //     'AuthType' => $authType,
-                        //     'AuthResult' => 0,
-                        // ]);
+                        $nitgenModel::create([
+                            'UserIDIndex' => $userIdIndex,
+                            'TransactionTime' => $dateTime,
+                            'UserID' => $userId,
+                            'TerminalID' => $terminalId,
+                            'AuthType' => $authType,
+                            'AuthResult' => 0,
+                        ]);
 
-                        // DB::connection('sqlsrv')->commit();
+                        DB::connection('sqlsrv')->commit();
 
                     } catch (\Exception $e) {
                         DB::connection('sqlsrv')->rollBack();
