@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 
 class EvalMonitoringCtrl extends Controller
 {
@@ -1906,8 +1907,7 @@ ORDER BY tEmployee.Wname", $params);
         EvaluatorHead $head,
         int $parentUid,
         array $parentUidByClientKey = []
-    ): void
-    {
+    ): void {
         foreach ($children as $index => $row) {
             $notApplicable = !empty($row['na']);
             $attribute = trim((string) ($row['attribute'] ?? $row['title'] ?? ''));
@@ -2347,10 +2347,10 @@ ORDER BY tEmployee.Wname", $params);
         $employees = $employeeIds === []
             ? collect()
             : EmployeeInformation::query()
-                ->select('EmpID', DB::raw('RTRIM(Wname) as Wname'))
-                ->whereIn('EmpID', $employeeIds)
-                ->get()
-                ->keyBy(fn($employee) => (int) $employee->EmpID);
+            ->select('EmpID', DB::raw('RTRIM(Wname) as Wname'))
+            ->whereIn('EmpID', $employeeIds)
+            ->get()
+            ->keyBy(fn($employee) => (int) $employee->EmpID);
 
         $formatSlot = function (string $label, int $employeeId) use ($employees): string {
             if ($employeeId <= 0) {
@@ -2698,7 +2698,7 @@ ORDER BY tEmployee.Wname", $params);
 
     private function wholeScore(float|int $value): int
     {
-        return (int) round((float) $value);
+        return (int) $value;
     }
 
     private function calculateProfessionalScore(int $headId): float
@@ -2734,7 +2734,11 @@ ORDER BY tEmployee.Wname", $params);
             fn($row) => $this->ratingWeight($row->punctual) + $this->ratingWeight($row->accuracy)
         );
 
-        return $this->roundScore((($totalCode * 0.6) / $scoreBase) * 100);
+        $score = round($totalCode * 0.6, 2);
+        $scoreDivided = round($score / $scoreBase, 2);
+        $totalScore = $scoreDivided * 100;
+
+        return $this->roundScore($totalScore);
     }
 
     private function calculateAttributeScore(int $headId, int $code): float
@@ -2744,9 +2748,29 @@ ORDER BY tEmployee.Wname", $params);
             ->where('code', $code)
             ->get(['accuracy']);
 
-        $totalCode = $rows->sum(fn($row) => $this->ratingWeight($row->accuracy));
+        // $totalCode = $rows->sum(fn($row) => $this->ratingWeight($row->accuracy));
 
-        return $this->roundScore((($totalCode * 0.2) / 90) * 100);
+        //di ko gets why divided by 90 pa, this is very weird.
+        // $score = round($totalCode * 0.2, 2);
+        // $scoreDivided = round($score / 90, 2);
+        // $totalScore = $scoreDivided * 100;
+
+        $totalScore = $this->computeWeightedScoreForWorkAndPersonalAttrib($rows, 20); // 20% ung cap
+
+        return $this->roundScore($totalScore);
+    }
+
+    private function computeWeightedScoreForWorkAndPersonalAttrib(Collection $rows, float $sectionWeight = 20): float
+    {
+        $totalScore = $rows->sum(
+            fn($row) => $this->ratingWeight($row->accuracy)
+        ); // convert scores muna into their respective rating na tunay
+
+        $maxScore = $rows->count() * 10; // assume the perfect score. so 10 naman yung max rating multiplied by dami ng questions para makuha perfect na score
+
+        return $maxScore > 0
+            ? round(($totalScore / $maxScore) * $sectionWeight, 2) // tapos score na nakuha divided by the perfect multiplied by 20% para makuha ung tama.
+            : 0;
     }
 
     private function calculateEvaluationScores(int $headId): array
@@ -2764,6 +2788,41 @@ ORDER BY tEmployee.Wname", $params);
                 100
             ),
         ];
+    }
+
+    public function computeEvaluationScores()
+    {
+        $data = [];
+
+        $affected = EvaluatorHead::select('HeadID')
+            ->where('PerAttrib', '>', 20)
+            ->orderBy('HeadID', 'desc')
+            ->get();
+
+        foreach ($affected as $row) {
+
+            $scores = $this->calculateEvaluationScores($row->HeadID);
+
+            $data[] =
+                array_merge([
+                    'headid' => $row->HeadID,
+
+                ], (array) $scores);
+
+            $fixer = (array) $scores;
+            //fix scores on head id.
+            // EvaluatorHead::where('HeadID', $row->HeadID)
+            //     ->update(
+            //         [
+            //             'ProfAttrib' => $fixer['professional'],
+            //             'WorkAttrib' => $fixer['work'],
+            //             'PerAttrib' => $fixer['personal'],
+            //             'TotalRate' => $fixer['total'],
+            //         ]
+            //     );
+        }
+
+        return response()->json($data);
     }
 
     private function buildEvaluators(object $head, ?object $remarks): array
@@ -3282,19 +3341,3 @@ ORDER BY tEmployee.Wname", $params);
         ];
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
