@@ -350,14 +350,14 @@ class PositionCtrl extends Controller
                 $pos = Position::create(['Positn' => $position?->Position]);
 
 
-                //check if jd is already there
-                $check_jd = JobDescriptionHead::select('position_id')
-                    ->where('position_id', '=', $pos->PosID)
-                    ->first();
+                // //check if jd is already there
+                // $check_jd = JobDescriptionHead::select('position_id')
+                //     ->where('position_id', '=', $pos->PosID)
+                //     ->first();
 
-                if (!empty($check_jd)) {
-                    continue;
-                }
+                // if (!empty($check_jd)) {
+                //     continue;
+                // }
 
                 //first set
                 $eval_head = EvaluatorHead::select('HeadID')
