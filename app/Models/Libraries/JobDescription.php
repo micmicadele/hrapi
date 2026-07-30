@@ -14,7 +14,7 @@ class JobDescription extends Model
     protected $primaryKey = "id";
 
     protected $fillable = [
-        'head_id',
+        'position_id',
         'head',
         'type',
         'order',

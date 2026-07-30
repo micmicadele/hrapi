@@ -324,21 +324,35 @@ class PositionCtrl extends Controller
         }
     }
 
-    public function loadAllExistingJD($EmpID)
+    public function loadAllExistingJD()
     {
         set_time_limit(0);
 
-        JobDescription::truncate();
+        // JobDescription::truncate();
 
         try {
-            $positions = Position::select(DB::raw("RTRIM(Positn) as Position, PosID"))
-                ->orderBy('Position', 'asc')
+            $missing_positions = EvaluatorHead::selectRaw('DISTINCT RTRIM(Position) as Position')
+                ->whereNotIn(DB::raw('RTRIM(Position)'), function ($query) {
+                    $query->selectRaw('RTRIM(Positn)')
+                        ->from((new Position)->getTable());
+                })
                 ->get();
 
-            foreach ($positions as $position) {
+            foreach ($missing_positions as $position) {
+
+                $check_if_existing = Position::where(DB::raw('RTRIM(Positn)'), '=', $position?->Position)
+                    ->first();
+
+                if (!empty($check_if_existing)) {
+                    continue;
+                }
+
+                $pos = Position::create(['Positn' => $position?->Position]);
+
+
                 //check if jd is already there
                 $check_jd = JobDescriptionHead::select('position_id')
-                    ->where('position_id', '=', $position->PosID)
+                    ->where('position_id', '=', $pos->PosID)
                     ->first();
 
                 if (!empty($check_jd)) {
@@ -362,17 +376,18 @@ class PositionCtrl extends Controller
                     ->orderBy('uid', 'asc')
                     ->get();
 
-                $jdHead = JobDescriptionHead::create([
-                    'position_id' => $position->PosID,
-                    'brcode' => '',
-                    'job_class' => '',
-                    'added_by' => $EmpID,
-                ]);
+                // $jdHead = JobDescriptionHead::create([
+                //     'position_id' => $position->PosID,
+                //     'brcode' => '',
+                //     'job_class' => '',
+                //     'added_by' => 1483,
+                // ]);
 
                 $main_row = 1;
                 foreach ($jd_from_eval as $jd) {
                     $data_to_insert = (array) [
-                        'head_id' => $jdHead->id,
+                        'position_id' => $pos->PosID,
+                        // 'head_id' => $jdHead->id,
                         'head' => '',
                         'type' => '1',
                         'order' => $main_row,
@@ -393,7 +408,7 @@ class PositionCtrl extends Controller
                     foreach ($jd_from_eval_sub as $jd_sub) {
 
                         $data_to_insert_sub = (array) [
-                            'head_id' => $jdHead->id,
+                            'position_id' => $pos->PosID,
                             'head' => $jd_main->id,
                             'type' => '2',
                             'order' => $sub_row,

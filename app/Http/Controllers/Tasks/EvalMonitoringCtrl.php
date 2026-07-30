@@ -181,7 +181,6 @@ class EvalMonitoringCtrl extends Controller
                 "),
             ])
             ->leftJoin('tEmployee as te', 'te.EmpID', '=', 'eh.EmpID')
-
             ->whereRaw('ISNULL(eh.Forwardto, 0) = ?', [$employeeId])
             ->whereRaw('ISNULL(eh.Posted, 0) = 1')
             ->whereRaw('COALESCE(eh.is_deleted, 0) = ?', [0])
