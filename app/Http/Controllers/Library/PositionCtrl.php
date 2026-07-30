@@ -329,7 +329,7 @@ class PositionCtrl extends Controller
         set_time_limit(0);
 
         // JobDescription::truncate();
-
+        return;
         try {
             $missing_positions = EvaluatorHead::selectRaw('DISTINCT RTRIM(Position) as Position')
                 ->whereNotIn(DB::raw('RTRIM(Position)'), function ($query) {
