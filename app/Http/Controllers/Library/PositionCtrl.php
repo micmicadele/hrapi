@@ -248,7 +248,8 @@ class PositionCtrl extends Controller
         return $this->streamJobDescriptionPdf(
             $request->input('position_id', $request->input('id')),
             $employee,
-            'EmployeeEvaluation.partials.employee_job_description_print'
+            'EmployeeEvaluation.partials.employee_job_description_print',
+            $request->input('HeadID', $request->input('head_id', $request->input('evaluation_id')))
         );
     }
 
@@ -498,9 +499,13 @@ class PositionCtrl extends Controller
     private function streamJobDescriptionPdf(
         string|int|null $positionId,
         array $employee = [],
-        string $view = 'EmployeeEvaluation.partials.job_description_print'
+        string $view = 'EmployeeEvaluation.partials.job_description_print',
+        string|int|null $headId = null
     ) {
-        $profileData = app(PositionProfileService::class)->getProfileData($positionId);
+        $profileData = app(PositionProfileService::class)->getProfileData(
+            $positionId,
+            $headId
+        );
 
         if (empty($profileData)) {
             return response()->json(['message' => 'Position not found.'], 400);

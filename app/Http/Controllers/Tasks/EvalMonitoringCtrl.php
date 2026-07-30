@@ -65,6 +65,8 @@ class EvalMonitoringCtrl extends Controller
 
                 'te.Division',
                 DB::raw('RTRIM(te.Positn) as Positn'),
+                DB::raw('lp.PosID as PosID'),
+                DB::raw('lp.PosID as PositionID'),
                 DB::raw('RTRIM(te.Department) as Department'),
                 DB::raw('RTRIM(te.PayFreq) as PayFreq'),
                 'te.EmpID as EmployeeEmpID',
@@ -701,6 +703,7 @@ ORDER BY tEmployee.Wname", $params);
                 'eh.ProfAttrib',
                 'eh.ApprLevel',
                 DB::raw("RTRIM(eh.Position) as Position"),
+                DB::raw("previousPosition.PosID as PositionID"),
                 DB::raw("RTRIM(eh.Type) as Type"),
                 'eh.Startperiod',
                 'eh.Endperiod',
@@ -713,6 +716,7 @@ ORDER BY tEmployee.Wname", $params);
                 'te.erem',
                 DB::raw("RTRIM(ISNULL(te.Wname, '')) as Wname"),
                 DB::raw("RTRIM(ISNULL(te.Positn, eh.Position)) as CurrentPosition"),
+                DB::raw("currentPosition.PosID as CurrentPositionID"),
                 DB::raw("RTRIM(ISNULL(te.Department, '')) as Department"),
                 DB::raw("RTRIM(ISNULL(te.Division, '')) as Branch"),
                 DB::raw("RTRIM(ISNULL(lb.Company, '')) as Company"),
@@ -731,10 +735,16 @@ ORDER BY tEmployee.Wname", $params);
             ])
             ->leftJoin('tEmployee as te', 'te.EmpID', '=', 'eh.EmpID')
             ->leftJoin(
-                'lbPositn as lp',
-                DB::raw('LTRIM(RTRIM(lp.Positn))'),
+                'lbPositn as currentPosition',
+                DB::raw('LTRIM(RTRIM(currentPosition.Positn))'),
                 '=',
                 DB::raw('LTRIM(RTRIM(ISNULL(te.Positn, eh.Position)))')
+            )
+            ->leftJoin(
+                'lbPositn as previousPosition',
+                DB::raw('LTRIM(RTRIM(previousPosition.Positn))'),
+                '=',
+                DB::raw('LTRIM(RTRIM(eh.Position))')
             )
             ->leftJoin('lbBranch as lb', 'lb.BrLoc', '=', 'te.Division')
             ->leftJoin('tEmployee as firstEvaluator', 'firstEvaluator.EmpID', '=', 'eh.Firstevaluate')
@@ -799,41 +809,68 @@ ORDER BY tEmployee.Wname", $params);
             ], 409);
         }
 
-        $rows = JobDescription::query()
-            ->select([
-                'id',
-                'head',
-                'type',
-                'order',
-                DB::raw("RTRIM(ISNULL([desc], '')) as [desc]"),
-            ])
-            ->where('position_id', '=', $employee->PosID)
-            ->orderByRaw('CASE WHEN head = 0 THEN [order] ELSE (SELECT [order] FROM lb_jobDescription parent WHERE parent.id = lb_jobDescription.head) END ASC')
-            ->orderBy('type', 'asc')
-            ->orderBy('order', 'asc')
-            ->orderBy('id', 'asc')
-            ->get();
+        $resolved = $this->resolvePositionJobDescription(
+            (int) $employee->PosID,
+            $this->clean($employee->Positn)
+        );
 
-        if ($rows->isNotEmpty()) {
-            return response()->json([
-                'source' => 'position',
-                'data' => $this->buildJobDescriptionTree($rows),
-            ]);
-        }
-
-        $fallbackRows = $this->getLatestEvaluationJobDescriptionRows($employee->Positn);
-
-        if ($fallbackRows->isNotEmpty()) {
-            return response()->json([
-                'source' => 'latest_evaluation',
-                'data' => $this->buildEvaluatorBodyJobDescriptionTree($fallbackRows),
-            ]);
+        if (!empty($resolved['data'])) {
+            return response()->json($resolved);
         }
 
         return response()->json([
             'data' => [],
             'should_encode_job_description' => true,
             'message' => 'No job description found for this position.',
+        ]);
+    }
+
+    public function getPositionJobDescription(Request $request)
+    {
+        $validated = $request->validate([
+            'position_id' => ['nullable', 'integer'],
+            'position' => ['nullable', 'string'],
+        ]);
+
+        $position = $this->resolvePositionProfile(
+            $validated['position_id'] ?? null,
+            $validated['position'] ?? null
+        );
+
+        if (!$position) {
+            $positionName = $this->clean($validated['position'] ?? null);
+            $fallbackRows = $positionName !== ''
+                ? $this->getLatestEvaluationJobDescriptionRowsForPositionAliases($positionName)
+                : collect();
+
+            return response()->json([
+                'position_id' => null,
+                'position' => $positionName,
+                'source' => $fallbackRows->isNotEmpty() ? 'latest_evaluation' : null,
+                'data' => $fallbackRows->isNotEmpty()
+                    ? $this->buildEvaluatorBodyJobDescriptionTree($fallbackRows)
+                    : [],
+                'should_encode_job_description' => $fallbackRows->isEmpty(),
+                'message' => $fallbackRows->isEmpty()
+                    ? 'No job description found for this position.'
+                    : null,
+            ]);
+        }
+
+        $resolved = $this->resolvePositionJobDescription(
+            (int) $position->PosID,
+            $this->clean($position->Positn)
+        );
+
+        return response()->json([
+            'position_id' => (int) $position->PosID,
+            'position' => $this->clean($position->Positn),
+            'source' => $resolved['source'],
+            'data' => $resolved['data'],
+            'should_encode_job_description' => empty($resolved['data']),
+            'message' => empty($resolved['data'])
+                ? 'No job description found for this position.'
+                : null,
         ]);
     }
 
@@ -938,12 +975,19 @@ ORDER BY tEmployee.Wname", $params);
                 'e.EmpID',
                 DB::raw("RTRIM(e.Wname) as Wname"),
                 DB::raw("RTRIM(e.Positn) as Position"),
+                DB::raw("p.PosID as PositionID"),
                 DB::raw("RTRIM(e.Division) as Branch"),
                 DB::raw("RTRIM(e.Department) as Department"),
                 DB::raw("CAST(NULL AS varchar(50)) as SourceEvaluationType"),
                 DB::raw("CAST(NULL AS varchar(20)) as SourceStartPeriod"),
                 DB::raw("CAST(NULL AS varchar(20)) as SourceEndPeriod"),
             ])
+            ->leftJoin(
+                'lbPositn as p',
+                DB::raw('LTRIM(RTRIM(p.Positn))'),
+                '=',
+                DB::raw('LTRIM(RTRIM(e.Positn))')
+            )
             ->whereRaw('LTRIM(RTRIM(e.Division)) = ?', [$branch])
             ->whereRaw('LTRIM(RTRIM(e.Department)) = ?', [$department])
             ->whereRaw("LOWER(LTRIM(RTRIM(ISNULL(e.erem, '')))) = 'active'")
@@ -969,6 +1013,7 @@ ORDER BY tEmployee.Wname", $params);
                 'e.EmpID',
                 'e.Wname',
                 'e.Positn',
+                'p.PosID',
                 'e.Division',
                 'e.Department',
             ])
@@ -3258,6 +3303,64 @@ ORDER BY tEmployee.Wname", $params);
             ->all();
     }
 
+    private function resolvePositionProfile($positionId = null, ?string $positionName = null)
+    {
+        $query = Position::query();
+
+        if (filled($positionId)) {
+            $query->where('PosID', '=', $positionId);
+        } else {
+            $positionName = $this->clean($positionName);
+
+            if ($positionName === '') {
+                return null;
+            }
+
+            $query->whereRaw('LTRIM(RTRIM(Positn)) = ?', [$positionName]);
+        }
+
+        return $query->first();
+    }
+
+    private function resolvePositionJobDescription(int $positionId, string $positionName): array
+    {
+        $profileRows = JobDescription::query()
+            ->select([
+                'id',
+                'head',
+                'type',
+                'order',
+                DB::raw("RTRIM(ISNULL([desc], '')) as [desc]"),
+            ])
+            ->where('position_id', '=', $positionId)
+            ->orderByRaw('CASE WHEN head = 0 THEN [order] ELSE (SELECT [order] FROM lb_jobDescription parent WHERE parent.id = lb_jobDescription.head) END ASC')
+            ->orderBy('type', 'asc')
+            ->orderBy('order', 'asc')
+            ->orderBy('id', 'asc')
+            ->get();
+
+        if ($profileRows->isNotEmpty()) {
+            return [
+                'source' => 'position_profile',
+                'data' => $this->buildJobDescriptionTree($profileRows),
+            ];
+        }
+
+        $fallbackRows = $this->getLatestEvaluationJobDescriptionRowsForPositionAliases($positionName);
+
+        if ($fallbackRows->isNotEmpty()) {
+            return [
+                'source' => 'latest_evaluation',
+                'data' => $this->buildEvaluatorBodyJobDescriptionTree($fallbackRows),
+            ];
+        }
+
+        return [
+            'source' => null,
+            'data' => [],
+        ];
+    }
+
     private function getLatestEvaluationJobDescriptionRows(string $position)
     {
         $latestEvaluation = EvaluatorHead::query()
@@ -3286,6 +3389,39 @@ ORDER BY tEmployee.Wname", $params);
             ->orderBy('ordinal', 'asc')
             ->orderBy('uid', 'asc')
             ->get();
+    }
+
+    private function getLatestEvaluationJobDescriptionRowsForPositionAliases(string $position)
+    {
+        foreach ($this->actingPositionAliases($position) as $positionAlias) {
+            $rows = $this->getLatestEvaluationJobDescriptionRows($positionAlias);
+
+            if ($rows->isNotEmpty()) {
+                return $rows;
+            }
+        }
+
+        return collect();
+    }
+
+    private function actingPositionAliases(string $position): array
+    {
+        $position = $this->clean($position);
+
+        if ($position === '') {
+            return [];
+        }
+
+        $withoutActing = preg_replace('/^acting(?:\s*[-\/]\s*|\s+)/i', '', $position);
+        $aliases = [$position];
+
+        if ($withoutActing !== $position) {
+            $aliases[] = $withoutActing;
+        } else {
+            $aliases[] = 'ACTING ' . $position;
+        }
+
+        return array_values(array_unique(array_filter($aliases)));
     }
 
     private function buildEvaluatorBodyJobDescriptionTree($rows): array
