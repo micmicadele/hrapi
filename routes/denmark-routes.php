@@ -219,9 +219,11 @@ Route::group(
 Route::group(
     ['prefix' => 'employee/exit-interview'],
     function () {
+        Route::get('/posted-interviews/{EmpID}', [ExitInterviewCtrl::class, 'getPostedExitInterviews']);
         Route::get('/{year}', [ExitInterviewCtrl::class, 'index']);
         Route::get('/tagInterviewAsFinished/{headid}/{empid}', [ExitInterviewCtrl::class, 'tagInterviewAsFinished']);
         Route::get('/show/{headid}/{empid}', [ExitInterviewCtrl::class, 'show']);
+        Route::post('/mark-interviews-as-read', [ExitInterviewCtrl::class, 'markInterviewAsRead']);
         Route::post('/print-summary-report', [ExitInterviewCtrl::class, 'getSummaryReportOfReasons']);
         Route::post('/print-blank', [ExitInterviewCtrl::class, 'printBlank']);
         Route::post('/print', [ExitInterviewCtrl::class, 'print']);
