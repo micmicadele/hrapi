@@ -17,7 +17,13 @@ class Contractuals extends Model
     protected $fillable = [
         'empid',
         'fullname',
+        'firstname',
+        'middlename',
+        'lastname',
         'birthdate',
+        'contactnumber',
+        'email',
+        'address',
         'added_on',
         'updated_on',
         'type',

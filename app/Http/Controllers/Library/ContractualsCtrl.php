@@ -77,7 +77,11 @@ class ContractualsCtrl extends Controller
 
             Contractuals::updateOrCreate(
                 ['empid' => $employee_id],
-                $request->all(),
+                $request->all()
+                    +
+                    [
+                        'updated_on' => date('Y-m-d')
+                    ],
             );
 
             DB::commit();
