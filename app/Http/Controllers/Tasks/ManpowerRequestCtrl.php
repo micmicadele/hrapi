@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Tasks;
 
+use App\Http\Controllers\Library\PositionCtrl;
 use App\Services\Common\ExcelImportService;
 use App\Services\Common\EmployeeLookupService;
 use App\Services\Common\TransactionHistoryService;
 use App\Services\Tasks\ManpowerRequestPrintService;
 use App\Http\Controllers\Controller;
 use App\Models\Libraries\BranchLibrary;
+use App\Models\Libraries\Position;
 use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
 use App\Models\Tasks\ApplicantMonitoring;
@@ -43,9 +45,9 @@ class ManpowerRequestCtrl extends Controller
      */
     public function index()
     {
-        $ManpowerRequests = ManpowerRequest::select(DB::raw('COUNT(tApplicant.mrfID) as applicants'), DB::raw("STUFF((SELECT ', ' + RTRIM(firstName) + ' ' + RTRIM(lastName) FROM tApplicant where tApplicant.mrfid = tmrf.rsno FOR XML PATH('') ), 1, 2, '') AS applicant_names"), 'tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno', 'tMrf.rsdate', 'tMrf.active')
+        $ManpowerRequests = ManpowerRequest::select(DB::raw('COUNT(tApplicant.mrfID) as applicants'), DB::raw("STUFF((SELECT ', ' + RTRIM(firstName) + ' ' + RTRIM(lastName) FROM tApplicant where tApplicant.mrfid = tmrf.rsno FOR XML PATH('') ), 1, 2, '') AS applicant_names"), 'tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno',  'tMrf.PosID', 'tMrf.rsdate', 'tMrf.active')
             ->leftJoin('tApplicant', 'tApplicant.mrfID', '=', 'tMrf.rsno')
-            ->groupBy('tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno', 'tMrf.rsdate', 'tMrf.active')
+            ->groupBy('tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno', 'tMrf.PosID', 'tMrf.rsdate', 'tMrf.active')
             // ->where('active', 1)
             ->orderBy('rsno', 'desc')
             ->get();
@@ -217,7 +219,7 @@ class ManpowerRequestCtrl extends Controller
             ]);
 
             DB::commit();
-            return response()->json(['message' => 'MRF has been saved']);
+            return response()->json(['message' => 'MRF has been saved', 'rsno' => $rsnumber]);
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();
@@ -350,7 +352,6 @@ class ManpowerRequestCtrl extends Controller
      */
     public function destroy(string $id)
     {
-
         $rsNo = str_pad($id, 8, '0', STR_PAD_LEFT);
 
         $ManpowerRequest = ManpowerRequest::where('rsno', $rsNo)->first();
@@ -1102,5 +1103,39 @@ END AS label")
         ])->setPaper('letter', 'portrait');
 
         return $pdf->stream($printData['filename']);
+    }
+
+    private PositionCtrl $positionctrl;
+    public function __construct()
+    {
+        $this->positionctrl = new PositionCtrl();
+    }
+
+    public function printJobDescription($id, $posid)
+    {
+        if ($posid == 0 || !$posid) {
+
+            $mrfID = str_pad($id, 8, '0', STR_PAD_LEFT);
+
+            $mrf = ManpowerRequest::find($mrfID);
+
+            if (empty($mrf)) {
+                return response()->json(['message' => 'Invalid references, please try again.'], 422);
+            }
+
+            $position = Position::selectRaw("PosID")
+                ->where('Positn', trim($mrf->position))
+                ->first();
+
+            if (empty($position)) {
+                return response()->json(['message' => 'Position does not exist in the library, please double check and try again.'], 422);
+            }
+
+            $mrf->update(['PosID' =>  $position?->PosID]);
+
+            $posid = $position?->PosID;
+        }
+
+        return $this->positionctrl->streamJobDescriptionPdf($posid);
     }
 }

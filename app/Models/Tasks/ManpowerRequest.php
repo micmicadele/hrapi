@@ -13,6 +13,7 @@ class ManpowerRequest extends Model
     protected $table = 'tmrf';
     protected $primaryKey = "rsno";
     protected $fillable = [
+        'PosID',
         'brcode',
         'branch',
         'reqbrcode',

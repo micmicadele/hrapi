@@ -538,6 +538,7 @@ Route::group(
         Route::get('/branch-list/{company}', [ManpowerRequestCtrl::class, 'getBranches']);
         Route::get('/company-list', [ManpowerRequestCtrl::class, 'getCompanies']);
         //   end
+        Route::get('/print-jd/{id}/{posid}', [ManpowerRequestCtrl::class, 'printJobDescription']);
         Route::get('/print/{id}', [ManpowerRequestCtrl::class, 'printManpowerRequest']);
         Route::post('/print', [ManpowerRequestCtrl::class, 'printManpowerRequestPost']);
         Route::get('/for-pool', [ManpowerRequestCtrl::class, 'getApplicantsPool']);
