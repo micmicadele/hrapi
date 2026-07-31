@@ -835,8 +835,8 @@ class ManpowerRequestCtrl extends Controller
                 'firstname',
                 'middlename',
                 'lastname',
-                'status',
                 'source',
+                'status',
             ];
 
             // Check if data is an array and has at least one row
@@ -875,8 +875,8 @@ class ManpowerRequestCtrl extends Controller
                     'firstName' => is_array($val) ? $val['firstname'] : $val->firstname,
                     'middleName' => is_array($val) ? $val['middlename'] : $val->middlename,
                     'lastName' => is_array($val) ? $val['lastname'] : $val->lastname,
-                    'statusOfEmployment' => is_array($val) ? $val['status'] : $val->status,
-                    'applicantSource' => is_array($val) ? $val['source'] : $val->source,
+                    'applicantSource' => is_array($val) ? (isset($val['source']) ? $val['source']  : '') : $val?->source,
+                    'applicationStatus' => is_array($val) ? $val['status'] : $val->status,
                 ];
 
                 if ($request->action === 'save') {
