@@ -810,7 +810,7 @@ ORDER BY tEmployee.Wname", $params);
             ], 409);
         }
 
-        $resolved = $this->resolvePositionJobDescription(
+        $resolved = $this->getPositionJd(
             (int) $employee->PosID,
             $this->clean($employee->Positn)
         );
@@ -833,7 +833,7 @@ ORDER BY tEmployee.Wname", $params);
             'position' => ['nullable', 'string'],
         ]);
 
-        $position = $this->resolvePositionProfile(
+        $position = $this->findPosition(
             $validated['position_id'] ?? null,
             $validated['position'] ?? null
         );
@@ -841,7 +841,7 @@ ORDER BY tEmployee.Wname", $params);
         if (!$position) {
             $positionName = $this->clean($validated['position'] ?? null);
             $fallbackRows = $positionName !== ''
-                ? $this->getLatestEvaluationJobDescriptionRowsForPositionAliases($positionName)
+                ? $this->getJdByActingTitle($positionName)
                 : collect();
 
             return response()->json([
@@ -858,7 +858,7 @@ ORDER BY tEmployee.Wname", $params);
             ]);
         }
 
-        $resolved = $this->resolvePositionJobDescription(
+        $resolved = $this->getPositionJd(
             (int) $position->PosID,
             $this->clean($position->Positn)
         );
@@ -3304,7 +3304,7 @@ ORDER BY tEmployee.Wname", $params);
             ->all();
     }
 
-    private function resolvePositionProfile($positionId = null, ?string $positionName = null)
+    private function findPosition($positionId = null, ?string $positionName = null)
     {
         $query = Position::query();
 
@@ -3323,7 +3323,7 @@ ORDER BY tEmployee.Wname", $params);
         return $query->first();
     }
 
-    private function resolvePositionJobDescription(int $positionId, string $positionName): array
+    private function getPositionJd(int $positionId, string $positionName): array
     {
         $profileRows = JobDescription::query()
             ->select([
@@ -3347,7 +3347,7 @@ ORDER BY tEmployee.Wname", $params);
             ];
         }
 
-        $fallbackRows = $this->getLatestEvaluationJobDescriptionRowsForPositionAliases($positionName);
+        $fallbackRows = $this->getJdByActingTitle($positionName);
 
         if ($fallbackRows->isNotEmpty()) {
             return [
@@ -3362,7 +3362,7 @@ ORDER BY tEmployee.Wname", $params);
         ];
     }
 
-    private function getLatestEvaluationJobDescriptionRows(string $position)
+    private function getLatestEvalJdRows(string $position)
     {
         $latestEvaluation = EvaluatorHead::query()
             ->select('HeadID')
@@ -3392,10 +3392,10 @@ ORDER BY tEmployee.Wname", $params);
             ->get();
     }
 
-    private function getLatestEvaluationJobDescriptionRowsForPositionAliases(string $position)
+    private function getJdByActingTitle(string $position)
     {
-        foreach ($this->actingPositionAliases($position) as $positionAlias) {
-            $rows = $this->getLatestEvaluationJobDescriptionRows($positionAlias);
+        foreach ($this->getActingTitleNames($position) as $positionAlias) {
+            $rows = $this->getLatestEvalJdRows($positionAlias);
 
             if ($rows->isNotEmpty()) {
                 return $rows;
@@ -3405,7 +3405,7 @@ ORDER BY tEmployee.Wname", $params);
         return collect();
     }
 
-    private function actingPositionAliases(string $position): array
+    private function getActingTitleNames(string $position): array
     {
         $position = $this->clean($position);
 
@@ -3477,3 +3477,4 @@ ORDER BY tEmployee.Wname", $params);
         ];
     }
 }
+

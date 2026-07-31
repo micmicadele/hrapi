@@ -26,14 +26,14 @@ class PositionProfileService
             return null;
         }
 
-        $jobDescription = $this->getProfileJobDescription((int) $position->PosID);
+        $jobDescription = $this->getProfileJd((int) $position->PosID);
 
         if ($jobDescription->isEmpty() && filled($headId)) {
-            $jobDescription = $this->getEvaluationJobDescription((int) $headId);
+            $jobDescription = $this->getEvalJd((int) $headId);
         }
 
         if ($jobDescription->isEmpty()) {
-            $jobDescription = $this->getLatestEvaluationJobDescription(
+            $jobDescription = $this->getLatestEvalJd(
                 trim((string) $position->Positn)
             );
         }
@@ -65,7 +65,7 @@ class PositionProfileService
         return $position ? (int) $position->PosID : null;
     }
 
-    private function getProfileJobDescription(int $positionId)
+    private function getProfileJd(int $positionId)
     {
         $jobDescription = JobDescription::where('position_id', '=', $positionId)
             ->where('type', '=', 1)
@@ -85,7 +85,7 @@ class PositionProfileService
         return $jobDescription;
     }
 
-    private function getEvaluationJobDescription(int $headId)
+    private function getEvalJd(int $headId)
     {
         $rows = EvaluatorBody::query()
             ->select([
@@ -103,16 +103,16 @@ class PositionProfileService
             ->orderBy('uid', 'asc')
             ->get();
 
-        return $this->buildEvaluationJobDescriptionHierarchy($rows);
+        return $this->buildEvalJdTree($rows);
     }
 
-    private function getLatestEvaluationJobDescription(string $position)
+    private function getLatestEvalJd(string $position)
     {
         if ($position === '') {
             return collect();
         }
 
-        foreach ($this->actingPositionAliases($position) as $positionAlias) {
+        foreach ($this->getActingTitleNames($position) as $positionAlias) {
             $latestEvaluation = EvaluatorHead::query()
                 ->select('HeadID')
                 ->whereRaw('LTRIM(RTRIM(Position)) = ?', [$positionAlias])
@@ -124,7 +124,7 @@ class PositionProfileService
                 continue;
             }
 
-            $jobDescription = $this->getEvaluationJobDescription(
+            $jobDescription = $this->getEvalJd(
                 (int) $latestEvaluation->HeadID
             );
 
@@ -136,7 +136,7 @@ class PositionProfileService
         return collect();
     }
 
-    private function buildEvaluationJobDescriptionHierarchy($rows)
+    private function buildEvalJdTree($rows)
     {
         $parents = $rows
             ->filter(fn($row) => (int) $row->code === 1 || (int) $row->head === 0)
@@ -177,7 +177,7 @@ class PositionProfileService
         });
     }
 
-    private function actingPositionAliases(string $position): array
+    private function getActingTitleNames(string $position): array
     {
         $position = trim($position);
 
@@ -197,3 +197,4 @@ class PositionProfileService
         return array_values(array_unique(array_filter($aliases)));
     }
 }
+
