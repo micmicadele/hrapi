@@ -1071,16 +1071,14 @@ END AS label")
             $query->where('lbBranch.Company', $params->company);
         }
 
-        $sourceQuery = $statusQuery = (clone $query);
-
         if ($type == 'source') {
-            $data = $sourceQuery->whereNotNull('tApplicant.applicantSource')
+            $data = $query->whereNotNull('tApplicant.applicantSource')
                 ->selectRaw("COUNT(tApplicant.applicantSource) as count, tApplicant.applicantSource as label")
                 ->groupBy('tApplicant.applicantSource')
                 ->orderBy('tApplicant.applicantSource', 'asc')
                 ->get();
         } else {
-            $data = $statusQuery->whereIn('tApplicant.applicationStatus', ['For Pool', 'Hired', 'Ongoing', 'Unresponsive', 'Withdrawn'])
+            $data = $query->whereIn('tApplicant.applicationStatus', ['For Pool', 'Hired', 'Ongoing', 'Unresponsive', 'Withdrawn'])
                 ->whereNotNull('tApplicant.applicationStatus')
                 ->selectRaw("COUNT(tApplicant.applicationStatus) as count, tApplicant.applicationStatus as label")
                 ->groupBy('tApplicant.applicationStatus')
