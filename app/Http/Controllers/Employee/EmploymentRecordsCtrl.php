@@ -7,6 +7,7 @@ use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EmploymentRecords;
+use App\Models\Employee\ProRate;
 use App\Services\Employee\EmployeeDocumentPrintService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
@@ -152,6 +153,14 @@ class EmploymentRecordsCtrl extends Controller
         $record = EmploymentRecords::find($id);
 
         if (!empty($record)) {
+
+            if (!is_null($record?->prorateid)) {
+                $check = ProRate::find($record?->prorateid);
+
+                if (!empty($check)) {
+                    return response()->json(['message' => 'Removal of employment record was cancelled, detected pro rated data.'], 422);
+                }
+            }
 
             $record->update([
                 'edited' => 'DELETED',
