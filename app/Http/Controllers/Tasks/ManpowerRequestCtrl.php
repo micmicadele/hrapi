@@ -913,64 +913,56 @@ class ManpowerRequestCtrl extends Controller
 
         $requestRate = $this->extractMRFRequestRateData((object) $request->all());
 
-        return response()->json(['mrf' => $mrfStatus, 'appStat' => $applicantStatus, 'appSrc' => $applicantSource, 'requestRate' => [], 'hireRate' => []]);
+        return response()->json(['mrf' => $mrfStatus, 'appStat' => $applicantStatus, 'appSrc' => $applicantSource, 'requestRate' => $requestRate, 'hireRate' => []]);
     }
-
-
 
     private function extractMRFRequestRateData($params)
     {
         //
-        $query = ManpowerRequest::selectRaw("COUNT(tMrf.status) as count, CASE
-    WHEN tMrf.status = 0 THEN 'Sourcing'
-    WHEN tMrf.status = 1 THEN 'Interview'
-    WHEN tMrf.status = 3 THEN 'Pre-Employment'
-    WHEN tMrf.status = 4 THEN 'Hired'
-    WHEN tMrf.status = 5 THEN 'For Approval'
-    ELSE 'Not Defined'
-END AS label")
+        $query = ManpowerRequest::selectRaw("
+        MONTH(tMrf.rsdate) as month_num,
+        DATENAME(MONTH, tMrf.rsdate) as month_name,
+        COUNT(*) as count
+    ")
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tMrf.branch')
-            ->where('tMrf.active', 1)
-            ->whereNotNull('tMrf.status');
+            ->where('tMrf.active', 1);
 
+        // Get only the selected year
         if (!empty($params->date_period)) {
-            $query->whereBetween(
-                DB::raw('CAST(tMrf.rsdate as date)'),
-                [
-                    $params->date_period['start_date'],
-                    $params->date_period['end_date']
-                ]
-            );
+            $year = date('Y', strtotime($params->date_period['start_date']));
+
+            $query->whereYear('tMrf.rsdate', $year);
         }
 
-        // if with branchcle
+        // branch
         if (isset($params->branch) && $params->branch && $params->branch != 'all') {
             $query->where('tMrf.branch', $params->branch);
         }
 
-        // if with department
+        // department
         if (isset($params->department) && $params->department && $params->department != 'all') {
             $query->where('tMrf.department', $params->department);
         }
 
-        // if with company
+        // company
         if (isset($params->company) && $params->company && $params->company != 'all') {
             $query->where('lbBranch.Company', $params->company);
         }
 
         // mrf
-        $data = $query->groupBy('tMrf.status')
-            ->orderBy('tMrf.status', 'asc')
+        $data = $query
+            ->groupByRaw('YEAR(tMrf.rsdate), MONTH(tMrf.rsdate), DATENAME(MONTH, tMrf.rsdate)')
+            ->orderBy('month_num')
             ->get();
 
         $pieData = $data->map(function ($item) {
             return [
                 'value' => $item->count,
-                'name'  => $item->label,
+                'name'  => $item->month_name,
             ];
         });
 
-        $labels = $data->pluck('label');
+        $labels = $data->pluck('month_name');
         $values = $data->pluck('count');
 
         return [
@@ -992,7 +984,7 @@ END AS label")
     WHEN tMrf.status = 3 THEN 'Pre-Employment'
     WHEN tMrf.status = 4 THEN 'Hired'
     WHEN tMrf.status = 5 THEN 'For Approval'
-    ELSE 'Not Defined'
+    ELSE 'No Status'
 END AS label")
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tMrf.branch')
             ->where('tMrf.active', 1)
