@@ -166,8 +166,9 @@ class ProRateComputationCtrl extends Controller
             return response()->json(['message' => $validate->errors()->first()], 422);
         }
 
-        $details = ProRate::selectRaw('RTRIM(tEmployee.Wname) as Wname, RTRIM(tEmployee.Division) as Division, tEmployee.PayCo, tEmployee.LevelID, RTRIM(tEmployee.eRem) as eRem, tEmployee.PayFreq, tProRate.*')
+        $details = ProRate::selectRaw('RTRIM(tEmployee.Wname) as Wname, RTRIM(tEmployee.Division) as Division, tEmployee.PayCo, tEmployee.LevelID, RTRIM(tEmployee.eRem) as eRem, tEmployee.PayFreq, tProRate.*, tEmployee.Department, tEmployee.Positn, lbBranch.Company')
             ->leftJoin('tEmployee', 'tProRate.EmpID', '=', 'tEmployee.EmpID')
+            ->leftJoin('lbBranch', 'tEmployee.Division', '=', 'lbBranch.BrLoc')
             ->where('tProRate.uid', $request->uid)
             ->first();
 
@@ -196,6 +197,12 @@ class ProRateComputationCtrl extends Controller
             $details->OldSalary = 0; //hide salary info
             $details->NewSalary = 0; //hide salary info
         }
+
+        $employeeRecords = EmploymentRecords::where('prorateid', $request->uid)
+            ->first();
+
+        $details->recordsuid = $employeeRecords?->uid ?? null;
+        $details->Remarks =  $employeeRecords?->Remarks ?? null;
 
         //format date to proper
         $details->EffectiveDate = date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $details->EffectiveDate)));
@@ -318,7 +325,7 @@ class ProRateComputationCtrl extends Controller
             //generate report
             $this->generateReport($request);
 
-            //add employment record
+            //add employment recordw
             EmploymentRecords::updateOrCreate(
                 [
                     'uid' => $request->recordsuid ?? null
@@ -332,7 +339,7 @@ class ProRateComputationCtrl extends Controller
                     'Positn' => $request->Positn,
                     'Salary' => $request->NewSalary,
                     'Remarks' => $request->Remarks,
-                    'lastudated' => $request->UserID,
+                    'lastupdated' => $request->UserID,
                     'lastupdatedon' => date('Y-m-d H:i:s'),
                     'prorateid' => $request->uid,
                 ]
@@ -486,11 +493,11 @@ class ProRateComputationCtrl extends Controller
         $periods = [];
 
         $current = DateTime::createFromFormat('Y-m-d', str_replace([":AM", ":PM"], '', $startDate));
-
+        $current->setTime(0, 0, 0, 0);
         $current->modify('first day of this month');
 
         $end = DateTime::createFromFormat('Y-m-d', str_replace([":AM", ":PM"], '', $endDate));
-
+        $end->setTime(0, 0, 0, 0);
         $end->modify('first day of this month');
 
         while ($current <= $end) {
