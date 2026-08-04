@@ -52,6 +52,7 @@ class TimeLogsExtractorCtrl extends Controller
             ->whereNotNull('out1')
             ->whereNotNull('in2')
             ->whereNotNull('out2')
+            ->where('empid', '>', 0)
             ->where('posted', '!=', 1)
             ->orderBy('trdate')
             ->orderBy('empid')
@@ -250,12 +251,13 @@ class TimeLogsExtractorCtrl extends Controller
 
                 if (!$authLogRecord) {
                     try {
-
-                        $wRecord[] = [
-                            'UserID' => $userId,
-                            'DateTime' => $dateTime,
-                            'Wname' => $Wname,
-                        ];
+                        if ($userId > 0) {
+                            $wRecord[] = [
+                                'UserID' => $userId,
+                                'DateTime' => $dateTime,
+                                'Wname' => $Wname,
+                            ];
+                        }
 
                         DB::connection('sqlsrv')->beginTransaction();
 
