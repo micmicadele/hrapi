@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Payroll;
 use App\Services\Common\ExcelImportService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Employee\EmploymentRecords;
 use App\Models\Employee\ProRate;
 use App\Models\Employee\ProRateDetails;
 use App\Models\Employee\ProRateOvertime;
@@ -218,8 +219,9 @@ class ProRateComputationCtrl extends Controller
             return response()->json(['message' => $validate->errors()->first()], 422);
         }
 
-        $eeDetails = EmployeeInformation::selectRaw('RTRIM(tEmployee.Wname) as Wname, RTRIM(tEmployee.Division) as Division, tEmployee.PayCo, RTRIM(tEmployee.eRem) as eRem, tEmployee.LevelID, tEmployee.PayFreq, zxBSAmt.BSAmt as OldSalary')
+        $eeDetails = EmployeeInformation::selectRaw('RTRIM(tEmployee.Wname) as Wname, RTRIM(tEmployee.Division) as Division, tEmployee.PayCo, RTRIM(tEmployee.eRem) as eRem, tEmployee.LevelID, tEmployee.PayFreq, zxBSAmt.BSAmt as OldSalary, tEmployee.Department, tEmployee.Positn, lbBranch.Company')
             ->leftJoin('zxBSAmt', 'tEmployee.EmpID', '=', 'zxBSAmt.EmpID')
+            ->leftJoin('lbBranch', 'tEmployee.Division', '=', 'lbBranch.BrLoc')
             ->where('tEmployee.EmpID', $request->EmpID)
             ->first();
 
@@ -241,7 +243,7 @@ class ProRateComputationCtrl extends Controller
         }
 
         //if level id of current user is less than or equal to employee level id lower is the higher rank ($currentUser?->LevelID == $eeDetails->LevelID) ||
-        if (($eeDetails->LevelID == 1 && $request->UserID != 350)) {
+        if (($eeDetails->LevelID == 1 && $request->UserID != 350) && ($eeDetails->LevelID < $currentUser->LevelID)) {
             $eeDetails->OldSalary = 0; //hide salary info
         }
 
@@ -287,6 +289,9 @@ class ProRateComputationCtrl extends Controller
         $effectiveDate = Carbon::parse(str_replace([':AM', ':PM'], '', $request->EffectiveDate));
         $cutoffDate = Carbon::parse(str_replace([':AM', ':PM'], '', $request->CutoffDate));
 
+        $effectiveDate->setTime(0, 0, 0, 0);
+        $cutoffDate->setTime(0, 0, 0, 0);
+
         // Check if cutoff date is after effective date
         if ($cutoffDate <= $effectiveDate) {
             return response()->json(['message' => 'Cutoff date must be after effective date.'], 422);
@@ -312,6 +317,26 @@ class ProRateComputationCtrl extends Controller
 
             //generate report
             $this->generateReport($request);
+
+            //add employment record
+            EmploymentRecords::updateOrCreate(
+                [
+                    'uid' => $request->recordsuid ?? null
+                ],
+                [
+                    'EmpId' => $request->EmpID,
+                    'dFrom' => $request->EffectiveDate,
+                    'CoName' => $request->Company,
+                    'division' => $request->Division,
+                    'Department' => $request->Department,
+                    'Positn' => $request->Positn,
+                    'Salary' => $request->NewSalary,
+                    'Remarks' => $request->Remarks,
+                    'lastudated' => $request->UserID,
+                    'lastupdatedon' => date('Y-m-d H:i:s'),
+                    'prorateid' => $request->uid,
+                ]
+            );
 
             DB::connection('sqlsrv')->commit();
             return response()->json(['message' => 'Data saved successfully'], 200);

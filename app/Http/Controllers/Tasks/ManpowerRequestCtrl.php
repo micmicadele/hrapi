@@ -911,8 +911,77 @@ class ManpowerRequestCtrl extends Controller
 
         $applicantStatus = $this->extractApplicantData((object) $request->all(), 'status');
 
-        return response()->json(['mrf' => $mrfStatus, 'appStat' => $applicantStatus, 'appSrc' => $applicantSource]);
+        $requestRate = $this->extractMRFRequestRateData((object) $request->all());
+
+        return response()->json(['mrf' => $mrfStatus, 'appStat' => $applicantStatus, 'appSrc' => $applicantSource, 'requestRate' => [], 'hireRate' => []]);
     }
+
+
+
+    private function extractMRFRequestRateData($params)
+    {
+        //
+        $query = ManpowerRequest::selectRaw("COUNT(tMrf.status) as count, CASE
+    WHEN tMrf.status = 0 THEN 'Sourcing'
+    WHEN tMrf.status = 1 THEN 'Interview'
+    WHEN tMrf.status = 3 THEN 'Pre-Employment'
+    WHEN tMrf.status = 4 THEN 'Hired'
+    WHEN tMrf.status = 5 THEN 'For Approval'
+    ELSE 'Not Defined'
+END AS label")
+            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tMrf.branch')
+            ->where('tMrf.active', 1)
+            ->whereNotNull('tMrf.status');
+
+        if (!empty($params->date_period)) {
+            $query->whereBetween(
+                DB::raw('CAST(tMrf.rsdate as date)'),
+                [
+                    $params->date_period['start_date'],
+                    $params->date_period['end_date']
+                ]
+            );
+        }
+
+        // if with branchcle
+        if (isset($params->branch) && $params->branch && $params->branch != 'all') {
+            $query->where('tMrf.branch', $params->branch);
+        }
+
+        // if with department
+        if (isset($params->department) && $params->department && $params->department != 'all') {
+            $query->where('tMrf.department', $params->department);
+        }
+
+        // if with company
+        if (isset($params->company) && $params->company && $params->company != 'all') {
+            $query->where('lbBranch.Company', $params->company);
+        }
+
+        // mrf
+        $data = $query->groupBy('tMrf.status')
+            ->orderBy('tMrf.status', 'asc')
+            ->get();
+
+        $pieData = $data->map(function ($item) {
+            return [
+                'value' => $item->count,
+                'name'  => $item->label,
+            ];
+        });
+
+        $labels = $data->pluck('label');
+        $values = $data->pluck('count');
+
+        return [
+            'pieChart' => $pieData,
+            'barChart' => [
+                'labels' => $labels,
+                'values' => $values
+            ]
+        ];
+    }
+
 
     private function extractMRFData($params)
     {

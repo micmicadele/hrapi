@@ -16,12 +16,14 @@ use Illuminate\Support\Facades\Validator;
 class ContractualsCtrl extends Controller
 {
     protected $rules = [
-        'fullname' => ['required', 'string'],
+        'firstname' => ['required', 'string'],
+        'lastname' => ['required', 'string'],
         'type' => ['required'],
     ];
 
     protected $messages = [
-        'fullname.required' => 'Please indicate full name!',
+        'firstname.required' => 'Please indicate first name!',
+        'lastname.required' => 'Please indicate last name!',
         'type.required' => 'Please indicate type!',
     ];
 
@@ -65,12 +67,13 @@ class ContractualsCtrl extends Controller
 
         $employee_id = is_null($request?->empid) ? $this->determineEmployeeID($request->type, $range) : $request?->empid;
 
-        $is_existing = $this->checkIfDuplicate($request->fullname, $request->type, $employee_id);
+        $is_existing = $this->checkIfDuplicate($request->firstname, $request->lastname, $request->type, $employee_id);
 
         if ($is_existing) {
             return response()->json(['message' => 'Employee has already been profiled.'], 400);
         }
 
+        DB::connection('sqlsrv')->beginTransaction();
         try {
             //set empid
             $request['empid'] = $employee_id;
@@ -84,11 +87,11 @@ class ContractualsCtrl extends Controller
                     ],
             );
 
-            DB::commit();
+            DB::connection('sqlsrv')->commit();
             return response()->json(['message' => 'Saving successful!']);
         } catch (QueryException $e) {
             // Something went wrong with the query
-            DB::rollback();
+            DB::connection('sqlsrv')->rollback();
             return response()->json([
                 'success' => false,
                 'message' => 'Error: ' . $e->getMessage(),
@@ -119,12 +122,13 @@ class ContractualsCtrl extends Controller
         }
     }
 
-    public function checkIfDuplicate(string $fullname, $type, $empid = 0)
+    public function checkIfDuplicate(string $firstname, string $lastname, $type, $empid = 0)
     {
         $is_duplicate = false;
 
         $contractuals = Contractuals::select('empid')
-            ->where('fullname', $fullname)
+            ->where('firstname', $firstname)
+            ->where('lastname', $lastname)
             ->where('type', $type)
             ->where('empid', '!=', $empid)
             ->where('is_active', 1)
@@ -212,9 +216,9 @@ class ContractualsCtrl extends Controller
 
             $logs = $query->get();
 
-            if (count($logs) == 0) {
-                return response()->json(['message' => 'No logs found, please try a different date period.'], 400);
-            }
+            // if (count($logs) == 0) {
+            //     return response()->json(['message' => 'No logs found, please try a different date period.'], 400);
+            // }
 
             $signatories = (object) [
                 'preparedBy' => app(EmployeeLookupService::class)->getPrintSignatoryDetails($request->prepBy),
@@ -230,10 +234,9 @@ class ContractualsCtrl extends Controller
                 ])->setPaper('legal', 'portrait');
 
                 return $pdf->stream("DTR_" . $request->empid . "_" . $request->dateFrom . "_" . $request->dateTo . ".pdf");
-            } else {
-
-                return response()->json(['head' => $contractuals, 'logs' => $logs]);
             }
+
+            return response()->json(['head' => $contractuals, 'logs' => $logs]);
         } catch (QueryException $ex) {
             return response()->json(['message' => $ex->getMessage()], 400);
             // Note any method of class PDOException can be called on $ex.

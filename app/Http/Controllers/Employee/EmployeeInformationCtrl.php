@@ -37,6 +37,7 @@ class EmployeeInformationCtrl extends Controller
         'Department' => ['required'],
         'Division' => ['required'],
         'Positn' => ['required'],
+        'job_classification' => ['required'],
     ];
 
     protected $tEmployee_messages = [
@@ -56,6 +57,8 @@ class EmployeeInformationCtrl extends Controller
         'PAGNo.unique' => 'PAG-IBIG number already exists, please check and try again.',
         'pagIBIGMP2acctno.unique' => 'PAG-IBIG MP2 number already exists, please check and try again.',
         'PhilHealthID.unique' => 'Philhealth number already exists, please check and try again.',
+        'job_classification.required' => 'Please indicate job class.',
+
     ];
 
     public function index()
