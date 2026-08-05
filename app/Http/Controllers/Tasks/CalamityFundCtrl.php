@@ -14,6 +14,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Exception;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
@@ -22,6 +23,9 @@ class CalamityFundCtrl extends Controller
 {
     //
     private const FIRST_APPROVER = 350;
+    private const OVERDUE_FORWARD_APPROVER = 413;
+    private const FINAL_APPROVER = 5;
+    private const OVERDUE_APPROVAL_DAYS = 2;
     private const ENROLLMENT_VERIFIER_MODULE = 'calamity_fund_enrollment';
     private const ENROLLMENT_VERIFIER_ACTION = 'verification';
     private const DISMEMBERMENT_NOTIFICATION_TYPE = 7;
@@ -122,6 +126,8 @@ class CalamityFundCtrl extends Controller
 
     public function enrollmentIndex()
     {
+        $this->processOverdueEnrollmentApprovals();
+
         $data = $this->enrollmentBaseQuery()
             ->get();
 
@@ -130,6 +136,8 @@ class CalamityFundCtrl extends Controller
 
     public function getEnrollment($empid)
     {
+        $this->processOverdueEnrollmentApprovals();
+
         $data = $this->enrollmentBaseQuery()
             ->where('tEmployee.EmpID', '=', $empid)
             ->get();
@@ -139,6 +147,8 @@ class CalamityFundCtrl extends Controller
 
     public function enrollmentForApproval($empid)
     {
+        $this->processOverdueEnrollmentApprovals();
+
         $data = $this->enrollmentBaseQuery()
             ->where('tCfdEnrollment.approved', '=', $empid)
             ->where('tCfdEnrollment.status', '=', 0)
@@ -353,6 +363,8 @@ class CalamityFundCtrl extends Controller
 
     public function getEnrollmentStatus($empid)
     {
+        $this->processOverdueEnrollmentApprovals();
+
         $pending = CalamityFundEnrollment::where('empId', '=', $empid)
             ->where('status', '=', 0)
             ->exists();
@@ -567,13 +579,83 @@ class CalamityFundCtrl extends Controller
                         ->update(['EmpID' => $approver]);
                 }
 
-                $enrollment->update(['approved' => $approver] + ['status' => $status]);
+                $updateData = [
+                    'approved' => $approver,
+                    'status' => $status,
+                ];
+
+                if ($status === 1 && $this->hasEnrollmentColumn('approved_at')) {
+                    $updateData['approved_at'] = Carbon::now();
+                }
+
+                $enrollment->update($updateData);
             }
 
             return response()->json(['message' => 'Calamity fund enrollment request has been ' . $request->action]);
         } catch (Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
+    }
+
+    public function processOverdueEnrollmentApprovals(): array
+    {
+        $cutoff = Carbon::now()->subDays(self::OVERDUE_APPROVAL_DAYS);
+        $processed = [
+            'forwarded' => 0,
+            'approved' => 0,
+        ];
+
+        try {
+            DB::connection('sqlsrv')->beginTransaction();
+
+            CalamityFundEnrollment::where('status', '=', 0)
+                ->where('approved', '=', self::OVERDUE_FORWARD_APPROVER)
+                ->where('updated_at', '<=', $cutoff)
+                ->chunkById(100, function ($enrollments) use (&$processed) {
+                    foreach ($enrollments as $enrollment) {
+                        $enrollment->update(['approved' => self::FINAL_APPROVER]);
+
+                        Notification::where('transaction_type', '=', self::ENROLLMENT_NOTIFICATION_TYPE)
+                            ->where('transaction_id', '=', $enrollment->id)
+                            ->where('status', '=', 0)
+                            ->update(['EmpID' => self::FINAL_APPROVER]);
+
+                        $processed['forwarded']++;
+                    }
+                });
+
+            CalamityFundEnrollment::where('status', '=', 0)
+                ->where('approved', '=', self::FINAL_APPROVER)
+                ->where('updated_at', '<=', $cutoff)
+                ->chunkById(100, function ($enrollments) use (&$processed) {
+                    foreach ($enrollments as $enrollment) {
+                        $employee = tEmployee::find($enrollment->empId);
+
+                        if ($employee) {
+                            $employee->update(['BSalary' => 20]);
+                        }
+
+                        $updateData = [
+                            'status' => 1,
+                            'approved' => self::FINAL_APPROVER,
+                        ];
+
+                        if ($this->hasEnrollmentColumn('approved_at')) {
+                            $updateData['approved_at'] = Carbon::now();
+                        }
+
+                        $enrollment->update($updateData);
+                        $this->disableEnrollmentNotif($enrollment->id);
+                        $processed['approved']++;
+                    }
+                });
+
+            DB::connection('sqlsrv')->commit();
+        } catch (Exception $e) {
+            DB::connection('sqlsrv')->rollBack();
+        }
+
+        return $processed;
     }
 
     private function recordEnrollmentVerifierHistory($userId, $employeeId, string $actionType): void
@@ -706,6 +788,7 @@ class CalamityFundCtrl extends Controller
             END as status"),
             DB::raw('tCfdEnrollment.created_at as created_at'),
             DB::raw('tCfdEnrollment.updated_at as updated_at'),
+            $this->enrollmentApprovedAtSelect(),
             DB::raw('RTRIM(tEmployee.Wname) as name'),
             DB::raw('RTRIM(tEmployee.Positn) as position'),
             DB::raw('RTRIM(tEmployee.Division) as branch'),
@@ -805,6 +888,13 @@ class CalamityFundCtrl extends Controller
     private function hasEnrollmentColumn(string $column): bool
     {
         return Schema::connection('sqlsrv')->hasColumn('tCfdEnrollment', $column);
+    }
+
+    private function enrollmentApprovedAtSelect()
+    {
+        return $this->hasEnrollmentColumn('approved_at')
+            ? DB::raw('tCfdEnrollment.approved_at as approved_at')
+            : DB::raw('NULL as approved_at');
     }
 
     private function enrollmentAddressColumns(): array
