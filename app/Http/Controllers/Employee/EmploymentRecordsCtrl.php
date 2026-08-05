@@ -44,7 +44,6 @@ class EmploymentRecordsCtrl extends Controller
      */
     public function index($EmpID, $UserID)
     {
-
         $user = EmployeeInformation::select('LevelID')
             ->where('EmpID', '=', $UserID)
             ->first();
@@ -60,7 +59,8 @@ class EmploymentRecordsCtrl extends Controller
                 RTRIM(tEmployment.Department) as Department,
                 RTRIM(tEmployment.Positn) as Positn,
                 RTRIM(tEmployment.Remarks) as Remarks,
-                tEmployment.Salary as Salary_to_Show"
+                tEmployment.Salary as Salary_to_Show
+            "
         )
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tEmployment.EmpId')
             ->where('tEmployment.EmpId', '=', $EmpID)
@@ -117,6 +117,7 @@ class EmploymentRecordsCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
+        DB::connection('sqlsrv')->beginTransaction();
         try {
 
             EmploymentRecords::updateOrCreate(
@@ -129,13 +130,12 @@ class EmploymentRecordsCtrl extends Controller
 
             app(TransactionHistoryService::class)->record($history_data);
 
-            DB::commit();
-
+            DB::connection('sqlsrv')->commit();
             return response()
                 ->json(['message' => "You have successfully saved the employee record!"]);
         } catch (QueryException $e) {
             // Something went wrong with the query
-            DB::rollback();
+            DB::connection('sqlsrv')->rollback();
 
             return response()->json([
                 'success' => false,
@@ -149,11 +149,14 @@ class EmploymentRecordsCtrl extends Controller
      */
     public function destroy(string $id, $UserID)
     {
-        //
         $record = EmploymentRecords::find($id);
 
-        if (!empty($record)) {
+        if (empty($record)) {
+            return response()->json(['message' => 'Record was not found, failed to remove record!'], 400);
+        }
 
+        DB::connection('sqlsrv')->beginTransaction();
+        try {
             if (!is_null($record?->prorateid)) {
                 $check = ProRate::find($record?->prorateid);
 
@@ -176,10 +179,12 @@ class EmploymentRecordsCtrl extends Controller
 
             app(TransactionHistoryService::class)->record($history_data);
 
+            DB::connection('sqlsrv')->commit();
             return response()->json(['message' => 'Deleted the record successfully!']);
+        } catch (QueryException $e) {
+            DB::connection('sqlsrv')->rollBack();
+            return response()->json(['message' => $e->getMessage()], 500);
         }
-
-        return response()->json(['message' => 'Record was not found, failed to remove record!'], 400);
     }
 
     public function print($EmpID, $UserID)
