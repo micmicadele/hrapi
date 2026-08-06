@@ -10,8 +10,10 @@ use App\Models\Employee\ProRate;
 use App\Models\Employee\ProRateDetails;
 use App\Models\Employee\ProRateOvertime;
 use App\Models\Employee\ProRateSalary;
+use App\Models\Employee\SalaryHistory;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\OTDetails;
+use App\Models\PayrollExtraction\ZXBSAmt;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use DateTime;
@@ -386,6 +388,39 @@ class ProRateComputationCtrl extends Controller
                     'prorateid' => $request->uid,
                 ]
             );
+
+            if ((float) $request->NewSalary > 0) {
+                $current = ZXBSAmt::select('BSAmt')
+                    ->where('EmpID', $request->EmpId)
+                    ->first();
+
+                ZXBSAmt::updateOrCreate(
+                    ['EmpID' => $request->EmpId],
+                    [
+                        'BSAmt' => $request->NewSalary,
+                        'UserID' => $request->UserID,
+                        'UserDate' => date('Y-m-d H:i:s')
+                    ]
+                );
+
+                if (!empty($current)) {
+                    SalaryHistory::create(
+                        [
+                            'EmpID' => $current->EmpID,
+                            'BSAmt' => $current->BSAmt,
+                            'ECOLA' => $current->ECOLA,
+                            'AllowT' => $current->AllowT,
+                            'TShield' => $current->TShield,
+                            'GPTD' => $current->GPTD,
+                            'GROSS' => $current->GROSS,
+                            'WTTD' => $current->WTTD,
+                            'DWTD' => $current->DWTD,
+                            'UserID' => $request->UserID,
+                            'UserDate' => date('Y-m-d H:i:s')
+                        ]
+                    );
+                }
+            }
 
             DB::connection('sqlsrv')->commit();
             return response()->json(['message' => 'Data saved successfully'], 200);
