@@ -13,17 +13,15 @@ use Illuminate\Support\Facades\Validator;
 
 class TimeAdjustmentReportCtrl extends Controller
 {
-
     public function extractData(Request $request)
     {
-
         try {
             //
             $query = ApprovedTimeAdjustment::select('tEmployee.Division', 'tEmployee.Wname', 'tDtrAdj.*')
                 ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tDtrAdj.empid');
 
             if ($request->Employee) {
-                $query->where('tEmployee.EmpID', '=', $request->Employee);
+                $query->where('tDtrAdj.empid', '=', $request->Employee);
             }
 
             $data = $query->orderBy('tDtrAdj.adjno', 'asc')

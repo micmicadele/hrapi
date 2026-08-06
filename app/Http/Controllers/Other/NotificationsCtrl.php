@@ -71,11 +71,7 @@ class NotificationsCtrl extends Controller
             ->where('status', '=', 0)
             ->get();
 
-        if (count($data) > 0) {
-            return response()->json($data);
-        }
-
-        return response()->json([]);
+        return response()->json($data);
     }
 
     public function syncFinalizedEvaluations(Request $request)
@@ -128,5 +124,28 @@ class NotificationsCtrl extends Controller
             'finalized_count' => $finalizedEvaluations->count(),
             'created_count' => $created,
         ]);
+    }
+
+    public function markNotificationAsRead(Request $request)
+    {
+        try {
+            foreach ($request->Data as $value) {
+
+                $request->validate([
+                    'Data' => 'required',
+                    'action' => 'required',
+                ]);
+
+                $id = $value['id'];
+
+                Notification::where('transaction_type', '=', $request->type)
+                    ->where('transaction_id', '=', $id)
+                    ->update(['status' => 1]);
+            }
+
+            return response()->json(['message' => 'Notifications has been marked as read']);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
     }
 }

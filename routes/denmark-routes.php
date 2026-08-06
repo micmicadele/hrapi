@@ -236,17 +236,20 @@ Route::group(
 Route::group(
     ['prefix' => 'employee/suspension-entry'],
     function () {
-        Route::get('/', [SuspensionEntryCtrl::class, 'index']);
         Route::get('/extract-rendered-suspensions/{UniqueId}', [SuspensionEntryCtrl::class, 'extractRenderedDates']);
+        Route::get('/unrendered-suspensions/{empid}', [SuspensionEntryCtrl::class, 'fetchUnrenderedSuspensions']);
         Route::get('/for-approval-staff/{empid}', [SuspensionEntryCtrl::class, 'hrStaffNotif']);
+        Route::get('/employees-with-violations', [SuspensionEntryCtrl::class, 'getEmployeesWithViolation']);
+        Route::get('/fetch-suspensions/{EmpID}', [SuspensionEntryCtrl::class, 'getViolationOfEmployee']);
+        Route::get('/removal-requests/{empid}', [SuspensionEntryCtrl::class, 'showForApproval']);
         Route::get('/for-approval/{empid}', [SuspensionEntryCtrl::class, 'forApproval']);
         Route::get('/details/{headuid}', [SuspensionEntryCtrl::class, 'getSuspensionDetails']);
         Route::get('/non-hr/{empid}', [SuspensionEntryCtrl::class, 'getSusAppr']);
-        Route::get('/employees-with-violations', [SuspensionEntryCtrl::class, 'getEmployeesWithViolation']);
-        Route::get('/fetch-suspensions/{EmpID}', [SuspensionEntryCtrl::class, 'getViolationOfEmployee']);
+        Route::get('/', [SuspensionEntryCtrl::class, 'index']);
         Route::post('/extract-unrendered-suspensions', [SuspensionEntryCtrl::class, 'extractUnrenderedDates']);
         Route::post('/remove-suspension-date', [SuspensionEntryCtrl::class, 'removeSusDate']);
         Route::post('/tag-suspension/{id}', [SuspensionEntryCtrl::class, 'tagSuspension']);
+        Route::post('/approve-requests', [SuspensionEntryCtrl::class, 'approveRemovalOfSuspension']);
         Route::post('/save-suspensions', [SuspensionEntryCtrl::class, 'store']);
         Route::patch('/mark-as-read', [SuspensionEntryCtrl::class, 'markHrStaffNotifAsRead']);
         Route::patch('/approve', [SuspensionEntryCtrl::class, 'approveSuspensionEntry']);
@@ -1038,7 +1041,7 @@ Route::group(
     function () {
         //extract coolumns
         Route::get('/extract-columns', [LibraryCtrl::class, 'getExtractColumns']);
-
+        Route::post('/mark-notifications-as-read', [NotificationsCtrl::class, 'markNotificationAsRead']);
         //notif db
         Route::get('/notifications/dashboard/{empid}/{type}', [NotificationsCtrl::class, 'index']);
         //training and eval
