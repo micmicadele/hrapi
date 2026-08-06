@@ -41,7 +41,7 @@ class ProRateComputationCtrl extends Controller
 
         $query = ProRate::selectRaw('RTRIM(tEmployee.Wname) as Wname, RTRIM(tEmployee.Division) as Division, tEmployee.PayCo, tProRate.*')
             ->leftJoin('tEmployee', 'tProRate.EmpID', '=', 'tEmployee.EmpID')
-            ->where('tEmployee.eRem', 'Active');
+            ->where('tProRate.posted', '!=', 3);
 
         if (!empty($request->dateFrom) && !empty($request->dateTo)) {
             $query->whereBetween(DB::raw('CAST(tProRate.EffectiveDate AS DATE)'), [$request->dateFrom, $request->dateTo]);
@@ -51,6 +51,48 @@ class ProRateComputationCtrl extends Controller
             ->get();
 
         return response()->json($data);
+    }
+
+    public function removeProRate(Request $request)
+    {
+        $validate = Validator::make($request->all(), [
+            'UserID' => 'required',
+            'uid' => 'required',
+
+        ], [
+            'UserID.required' => 'You are not authorized, please try logging in again.',
+            'uid.required' => 'Reference not found, please try again.',
+        ]);
+
+        if ($validate->fails()) {
+            return response()->json(['message' => $validate->errors()->first()], 422);
+        }
+
+        DB::connection('sqlsrv')->beginTransaction();
+        try {
+            $prorate = ProRate::find($request->uid);
+
+            if (empty($prorate)) {
+                return response()->json(['message' => 'Reference not found, please try again.'], 422);
+            }
+
+            if ($prorate->posted == 3) {
+                return response()->json(['message' => 'This data has already been removed.'], 422);
+            }
+
+            if ($prorate->posted == 2) {
+                return response()->json(['message' => 'This data has already been posted.'], 422);
+            }
+
+            $prorate->update(['posted' => 3]);
+            EmploymentRecords::where('prorateid', $prorate->uid)->update(['edited' => 'DELETED']);
+
+            DB::connection('sqlsrv')->commit();
+            return response()->json(['message' => 'Removed Pro Rated Entry.'], 200);
+        } catch (\Exception $e) {
+            DB::connection('sqlsrv')->rollBack();
+            return response()->json(['message' => $e->getMessage()], 500);
+        }
     }
 
     public function extractExcelFile(Request $request)
