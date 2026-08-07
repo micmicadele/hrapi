@@ -2929,7 +2929,11 @@ class ComputationCtrl extends Controller
                                     // late ob and overtime
                                     if ($maxRenderedLogs < $requiredMaxLog) {
                                         if ($ob_time2 > $requiredMaxLog) {
-                                            $date2 = $ob_time1;
+                                            $date2 = $ob_time2;
+
+                                            if ($maxRenderedLogs < $ob_time2) {
+                                                $date2 = $maxRenderedLogs;
+                                            }
                                         }
                                         $date1 = $minRenderedLogs;
                                     }
