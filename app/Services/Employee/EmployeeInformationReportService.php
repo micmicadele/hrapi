@@ -116,6 +116,10 @@ class EmployeeInformationReportService
     {
         $columns = implode(',', $filters['columns'] ?? []);
 
+        if ($userLevel == 4) {
+            $userLevel = 3;
+        }
+
         if ($filters['includeSalary'] ?? false) {
             if ($columns !== '') {
                 $columns .= ',';
