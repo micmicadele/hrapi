@@ -138,6 +138,7 @@ class EmploymentRecordsCtrl extends Controller
                 ZXBSAmt::updateOrCreate(
                     ['EmpID' => $request->EmpId],
                     [
+                        'EmpID' => $request->EmpId,
                         'BSAmt' => $request->Salary,
                         'UserID' => $request->UserID,
                         'UserDate' => date('Y-m-d H:i:s')
