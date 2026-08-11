@@ -27,7 +27,13 @@ class Contractuals extends Model
         'added_on',
         'updated_on',
         'type',
-        'is_active'
+        'is_active',
+        'timeschedule',
+        'required_hours',
+        'allowance',
+        'division',
+        'department',
+        'role',
     ];
 
     public $timestamps = false;

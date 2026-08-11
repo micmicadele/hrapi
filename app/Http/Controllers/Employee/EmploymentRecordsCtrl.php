@@ -8,6 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EmploymentRecords;
 use App\Models\Employee\ProRate;
+use App\Models\Employee\SalaryHistory;
+use App\Models\PayrollExtraction\ZXBSAmt;
 use App\Services\Employee\EmployeeDocumentPrintService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
@@ -127,6 +129,40 @@ class EmploymentRecordsCtrl extends Controller
                     'lastupdatedon' => date('Y-m-d H:i:s'),
                 ]
             );
+
+            if ((float) $request->Salary > 0) {
+                $current = ZXBSAmt::select('BSAmt')
+                    ->where('EmpID', $request->EmpId)
+                    ->first();
+
+                ZXBSAmt::updateOrCreate(
+                    ['EmpID' => $request->EmpId],
+                    [
+                        'EmpID' => $request->EmpId,
+                        'BSAmt' => $request->Salary,
+                        'UserID' => $request->UserID,
+                        'UserDate' => date('Y-m-d H:i:s')
+                    ]
+                );
+
+                if (!empty($current)) {
+                    SalaryHistory::create(
+                        [
+                            'EmpID' => $current->EmpID,
+                            'BSAmt' => $current->BSAmt,
+                            'ECOLA' => $current->ECOLA,
+                            'AllowT' => $current->AllowT,
+                            'TShield' => $current->TShield,
+                            'GPTD' => $current->GPTD,
+                            'GROSS' => $current->GROSS,
+                            'WTTD' => $current->WTTD,
+                            'DWTD' => $current->DWTD,
+                            'UserID' => $request->UserID,
+                            'UserDate' => date('Y-m-d H:i:s')
+                        ]
+                    );
+                }
+            }
 
             app(TransactionHistoryService::class)->record($history_data);
 
@@ -296,6 +332,39 @@ class EmploymentRecordsCtrl extends Controller
                             'lastupdatedon' => date('Y-m-d H:i:s'),
                             'edited' => '0',
                         ]);
+
+                        if ((float) $data_array['Salary'] > 0) {
+                            $current = ZXBSAmt::select('BSAmt')
+                                ->where('EmpID', $data_array['EmpId'])
+                                ->first();
+
+                            ZXBSAmt::updateOrCreate(
+                                ['EmpID' =>  $data_array['EmpId']],
+                                [
+                                    'BSAmt' => $data_array['Salary'],
+                                    'UserID' => $request->UserID,
+                                    'UserDate' => date('Y-m-d H:i:s')
+                                ]
+                            );
+
+                            if (!empty($current)) {
+                                SalaryHistory::create(
+                                    [
+                                        'EmpID' => $current->EmpID,
+                                        'BSAmt' => $current->BSAmt,
+                                        'ECOLA' => $current->ECOLA,
+                                        'AllowT' => $current->AllowT,
+                                        'TShield' => $current->TShield,
+                                        'GPTD' => $current->GPTD,
+                                        'GROSS' => $current->GROSS,
+                                        'WTTD' => $current->WTTD,
+                                        'DWTD' => $current->DWTD,
+                                        'UserID' => $request->UserID,
+                                        'UserDate' => date('Y-m-d H:i:s')
+                                    ]
+                                );
+                            }
+                        }
                     }
 
                     $final_arr[] = $data_array;

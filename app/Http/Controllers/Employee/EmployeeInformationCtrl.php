@@ -50,15 +50,14 @@ class EmployeeInformationCtrl extends Controller
         'Department.required' => 'Please indicate Department',
         'Division.required' => 'Please indicate Division',
         'Positn.required' => 'Please indicate Position',
-        'EmpID.unique' => 'Employee ID already exists, please check and try again.',
-        'atmAcctNum.unique' => 'ATM account number already exists, please check and try again.',
-        'SSSNo.unique' => 'SSS number already exists, please check and try again.',
-        'TIN.unique' => 'TIN number already exists, please check and try again.',
-        'PAGNo.unique' => 'PAG-IBIG number already exists, please check and try again.',
-        'pagIBIGMP2acctno.unique' => 'PAG-IBIG MP2 number already exists, please check and try again.',
-        'PhilHealthID.unique' => 'Philhealth number already exists, please check and try again.',
         'job_classification.required' => 'Please indicate job class.',
-
+        // 'EmpID.unique' => 'Employee ID already exists, please check and try again.',
+        // 'atmAcctNum.unique' => 'ATM account number already exists, please check and try again.',
+        // 'SSSNo.unique' => 'SSS number already exists, please check and try again.',
+        // 'TIN.unique' => 'TIN number already exists, please check and try again.',
+        // 'PAGNo.unique' => 'PAG-IBIG number already exists, please check and try again.',
+        // 'pagIBIGMP2acctno.unique' => 'PAG-IBIG MP2 number already exists, please check and try again.',
+        // 'PhilHealthID.unique' => 'Philhealth number already exists, please check and try again.',
     ];
 
     public function index()

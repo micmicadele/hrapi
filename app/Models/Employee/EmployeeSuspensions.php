@@ -20,6 +20,7 @@ class EmployeeSuspensions extends Model
         'remarks',
         'done',
         'headuid',
+        'otherda',
     ];
 
     public $timestamps = false;

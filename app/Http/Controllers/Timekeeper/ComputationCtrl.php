@@ -23,6 +23,7 @@ use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\Libraries\EarlyDismissal;
 use App\Models\Libraries\LateArrivalConsiderationHist;
+use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\TKRemarks;
 use App\Services\Common\TimeScheduleService;
 use Carbon\Carbon;
@@ -198,9 +199,24 @@ class ComputationCtrl extends Controller
                         ->orderBy('trdate')
                         ->first();
 
-                    EmployeeSuspensions::where('empid', '=', $value['empid'])
-                        ->whereDate('dFrom', '=', $value['trdate'])
-                        ->update(['done' => 1]);
+                    $susQuery =  EmployeeSuspensions::where('empid', '=', $value['empid'])
+                        ->whereDate('dFrom', '=', $value['trdate']);
+
+                    $suspension_details = (clone $susQuery)->first();
+
+                    if (!empty($suspension_details)) {
+                        if ((int) $value['sus'] > 0) {
+                            (clone $susQuery)->update(['done' => 1]);
+                        } else {
+                            Notification::create([
+                                'EmpID' => 1521,
+                                'transaction_id' => $suspension_details->uid,
+                                'transaction_type' => '24',
+                                'remarks' => 'Unrendered Suspension!',
+                                'status' => 0,
+                            ]);
+                        }
+                    }
 
                     if (empty($check_if_existing)) {
                         TempDTRFinal::create($dtr);
@@ -2913,7 +2929,11 @@ class ComputationCtrl extends Controller
                                     // late ob and overtime
                                     if ($maxRenderedLogs < $requiredMaxLog) {
                                         if ($ob_time2 > $requiredMaxLog) {
-                                            $date2 = $ob_time1;
+                                            $date2 = $ob_time2;
+
+                                            if ($maxRenderedLogs < $ob_time2) {
+                                                $date2 = $maxRenderedLogs;
+                                            }
                                         }
                                         $date1 = $minRenderedLogs;
                                     }
