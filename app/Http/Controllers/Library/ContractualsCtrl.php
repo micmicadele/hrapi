@@ -210,7 +210,7 @@ class ContractualsCtrl extends Controller
                     ->orderBy('TransactionTime');
             } else {
                 $query = TDTRBranch::selectRaw('trdate, in1, out1, in2, out2, in1brcode, out1brcode, in2brcode, out2brcode')
-                    ->where('empid', '=', 1347)
+                    ->where('empid', '=', $request->Employee)
                     ->whereBetween(DB::raw('CAST(trdate as date)'), [$request->dateFrom, $request->dateTo])
                     ->whereNotNull('in1')
                     ->orderBy('trdate');
@@ -218,9 +218,9 @@ class ContractualsCtrl extends Controller
 
             $logs = $query->get();
 
-            // if (count($logs) == 0) {
-            //     return response()->json(['message' => 'No logs found, please try a different date period.'], 400);
-            // }
+            if (count($logs) == 0) {
+                return response()->json(['message' => 'No logs found, please try a different date period.'], 400);
+            }
 
             if ($contractuals->type == 'intern') {
                 // $sched = TimeSchedLibrary::where()
