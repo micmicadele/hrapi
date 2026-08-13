@@ -390,7 +390,7 @@ class ProRateComputationCtrl extends Controller
             );
 
             if ((float) $request->NewSalary > 0) {
-                $current = ZXBSAmt::select('BSAmt')
+                $current = ZXBSAmt::select('*')
                     ->where('EmpID', $request->EmpId)
                     ->first();
 

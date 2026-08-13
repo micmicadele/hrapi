@@ -181,7 +181,7 @@ class TimekeepingAttendanceContextService
     {
         $punches = array_filter(
             [$dtrInfo->in1 ?? null, $dtrInfo->out1 ?? null, $dtrInfo->in2 ?? null, $dtrInfo->out2 ?? null],
-            fn ($value) => !empty($value)
+            fn($value) => !empty($value)
         );
 
         if (count($punches) < 2) {
