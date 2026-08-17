@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Library;
 use App\Services\Common\EmployeeLookupService;
 use App\Http\Controllers\Controller;
 use App\Models\Libraries\Contractuals;
+use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\Tasks\TimeLogsNitGen;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -70,7 +71,7 @@ class ContractualsCtrl extends Controller
         $is_existing = $this->checkIfDuplicate($request->firstname, $request->lastname, $request->type, $employee_id);
 
         if ($is_existing) {
-            return response()->json(['message' => 'Employee has already been profiled.'], 400);
+            return response()->json(['message' => 'Personnel has already been profiled.'], 400);
         }
 
         DB::connection('sqlsrv')->beginTransaction();
@@ -108,11 +109,11 @@ class ContractualsCtrl extends Controller
             $data = Contractuals::find($id);
 
             if (empty($data)) {
-                return response()->json(['message' => 'Employee not found.'], 400);
+                return response()->json(['message' => 'Personnel not found.'], 400);
             }
 
             if ($data->is_active == 0) {
-                return response()->json(['message' => 'Employee is inactive.'], 400);
+                return response()->json(['message' => 'Personnel is inactive.'], 400);
             }
 
             return response()->json($data);
@@ -160,14 +161,14 @@ class ContractualsCtrl extends Controller
             $contractuals = Contractuals::find($id);
 
             if (empty($contractuals)) {
-                return response()->json(['message' => 'Employee not found.'], 400);
+                return response()->json(['message' => 'Personnel not found.'], 400);
             }
 
             $contractuals->update([
                 'is_active' => 0,
             ]);
 
-            return response()->json(['message' => 'Employee has been tagged as inactive.']);
+            return response()->json(['message' => 'Personnel has been tagged as inactive.']);
         } catch (QueryException $ex) {
             return response()->json(['message' => $ex->getMessage()], 400);
             // Note any method of class PDOException can be called on $ex.
@@ -184,7 +185,7 @@ class ContractualsCtrl extends Controller
                 'dateTo' => ['required'],
             ],
             messages: [
-                'Employee.required' => 'Please indicate employee!',
+                'Employee.required' => 'Please indicate personnel!',
                 'dateFrom.required' => 'Please indicate complete date period!',
                 'dateTo.required' => 'Please indicate complete date period!',
             ]
@@ -199,7 +200,7 @@ class ContractualsCtrl extends Controller
             $contractuals = Contractuals::find($request->Employee);
 
             if (empty($contractuals)) {
-                return response()->json(['message' => 'Employee not found, please try again!'], 400);
+                return response()->json(['message' => 'Personnel not found, please try again!'], 400);
             }
 
             if ($contractuals->type == 'sec') {
@@ -211,14 +212,26 @@ class ContractualsCtrl extends Controller
                 $query = TDTRBranch::selectRaw('trdate, in1, out1, in2, out2, in1brcode, out1brcode, in2brcode, out2brcode')
                     ->where('empid', '=', $request->Employee)
                     ->whereBetween(DB::raw('CAST(trdate as date)'), [$request->dateFrom, $request->dateTo])
+                    ->whereNotNull('in1')
                     ->orderBy('trdate');
             }
 
             $logs = $query->get();
 
-            // if (count($logs) == 0) {
-            //     return response()->json(['message' => 'No logs found, please try a different date period.'], 400);
-            // }
+            if (count($logs) == 0) {
+                return response()->json(['message' => 'No logs found, please try a different date period.'], 400);
+            }
+
+            if ($contractuals->type == 'intern') {
+                // $sched = TimeSchedLibrary::where()
+                // $contractuals->schedule
+
+                foreach ($logs as &$log) {
+                    $allowance = (float) $contractuals->allowance; //daily so /8/60
+
+                    $log->allowance = $allowance;
+                }
+            }
 
             $signatories = (object) [
                 'preparedBy' => app(EmployeeLookupService::class)->getPrintSignatoryDetails($request->prepBy),

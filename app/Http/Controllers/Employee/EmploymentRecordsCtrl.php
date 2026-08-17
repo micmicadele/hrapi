@@ -131,7 +131,7 @@ class EmploymentRecordsCtrl extends Controller
             );
 
             if ((float) $request->Salary > 0) {
-                $current = ZXBSAmt::select('BSAmt')
+                $current = ZXBSAmt::select('*')
                     ->where('EmpID', $request->EmpId)
                     ->first();
 
@@ -334,7 +334,7 @@ class EmploymentRecordsCtrl extends Controller
                         ]);
 
                         if ((float) $data_array['Salary'] > 0) {
-                            $current = ZXBSAmt::select('BSAmt')
+                            $current = ZXBSAmt::select('*')
                                 ->where('EmpID', $data_array['EmpId'])
                                 ->first();
 
