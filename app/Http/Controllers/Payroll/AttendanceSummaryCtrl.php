@@ -384,16 +384,26 @@ class AttendanceSummaryCtrl extends Controller
                         $total_rest_days -= 1;
                     }
 
+                    $holidates = [];
+
                     //check holiday type
                     if (!empty($holiday)) {
                         //loop through holidays and check if local or national
                         foreach ($holiday as $data) {
                             if (trim($data->Branch) == trim($employee_details->division) || $data->Branch == null) {
                                 $holiday_type = trim($data->HolType);
+                                $holidate = date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $data->CalDate)));
 
                                 if ($sus > 0) {
                                     continue;
                                 }
+
+                                //check if date was ran down, avoid double
+                                if (in_array($holidate, $holidates)) {
+                                    continue;
+                                }
+
+                                $holidates[] = $holidate;
 
                                 if ($holiday_type == "Legal") {
                                     $legal_holiday += 1;
