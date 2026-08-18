@@ -34,7 +34,8 @@ class Contractuals extends Model
         'division',
         'department',
         'role',
+        'rendered_hours',
     ];
 
-    public $timestamps = false;
+    public $timestamps = true;
 }
