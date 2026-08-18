@@ -10,6 +10,7 @@ use App\Models\Tasks\TimeLogsNitGen;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class TimeLogsExtractorCtrl extends Controller
 {
@@ -212,10 +213,9 @@ class TimeLogsExtractorCtrl extends Controller
                     $dtrBrnachmodel::create($record);
 
                     DB::connection('sqlsrv')->commit();
-
                 } catch (\Exception $e) {
                     DB::connection('sqlsrv')->rollBack();
-                    \Log::error("Failed to insert DTR record for EmpID {$empId} on {$transDate}: " . $e->getMessage());
+                    Log::error("Failed to insert DTR record for EmpID {$empId} on {$transDate}: " . $e->getMessage());
                 }
             }
         }
@@ -271,7 +271,6 @@ class TimeLogsExtractorCtrl extends Controller
                         ]);
 
                         DB::connection('sqlsrv')->commit();
-
                     } catch (\Exception $e) {
                         DB::connection('sqlsrv')->rollBack();
                         return response()->json([
@@ -280,13 +279,11 @@ class TimeLogsExtractorCtrl extends Controller
                     }
                 }
             }
-
         }
         if (empty($wRecord)) {
             return response()->json(['message' => 'No new record found on the selected date range!'], 404);
         }
         return response()->json(array_values($wRecord), 200);
-
     }
     public function index()
     {

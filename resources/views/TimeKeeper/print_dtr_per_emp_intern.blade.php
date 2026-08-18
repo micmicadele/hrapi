@@ -55,34 +55,35 @@
                     <th colspan="6">
                         <table width="100%">
                             <tr style=" font-size:11px;">
-                                <th width="13%" style="padding:1mm; text-align: left;">Name</th>
+                                <th width="14%" style="padding:1mm; text-align: left;">Name</th>
                                 <th colspan="4" style="padding:1mm; padding-left: 2px;">{{ $head->fullname }}</th>
                             </tr>
 
                             <tr style=" font-size:11px;">
-                                <th width="13%" style="padding:1mm; text-align: left;">Position</th>
+                                <th width="14%" style="padding:1mm; text-align: left;">Position</th>
                                 <th colspan="4" style="padding:1mm; padding-left: 2px;">ON-THE-JOB-TRAINEE/S (OJT)
                                     {{ $head->role ? '[' . $head->role . ']' : '' }}</th>
                             </tr>
 
                             <tr style=" font-size:11px;">
-                                <th width="13%" style="padding:1mm; text-align: left;">Company</th>
+                                <th width="14%" style="padding:1mm; text-align: left;">Company</th>
                                 <th colspan="4" style="padding:1mm; padding-left: 2px;">{{ $head->division }}</th>
                             </tr>
 
                             <tr style=" font-size:11px;">
-                                <th width="13%" style="padding:1mm; text-align: left;">Department</th>
+                                <th width="14%" style="padding:1mm; text-align: left;">Department</th>
                                 <th colspan="4" style="padding:1mm; padding-left: 2px;">{{ $head->department }}</th>
                             </tr>
 
                             {{-- section 2 --}}
                             <tr style=" font-size:11px;">
-                                <th width="13%" style="padding:1mm; text-align: left;">Schedule</th>
-                                <th width="36%" style="padding:1mm; padding-left: 2px;"></th>
-                                <th width="25%" style="padding:1mm; text-align: left;">Target Hours to Render:
+                                <th width="14%" style="padding:1mm; text-align: left;">Schedule</th>
+                                <th width="46%" style="padding:1mm; padding-left: 2px;">{{ $head?->schedule ?? '' }}
+                                </th>
+                                <th width="20%" style="padding:1mm; text-align: left;">Target Hours:
                                     {{ $head->required_hours }}
                                 </th>
-                                <th width="25%" style="padding:1mm; text-align: left;">Remaining Hours:
+                                <th width="20%" style="padding:1mm; text-align: left;">Remaining Hours:
                                     {{ $head?->remaining_hours ? $head?->remaining_hours : 0 }} </th>
                             </tr>
 
@@ -137,10 +138,12 @@
                         </td>
 
                         <td align="center" style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7">
+                            {{ $dt->late_minutes > 0 ? '(LT: ' . (int) $dt->late_minutes . ')' : '' }}
                             {{ $dt->in1 ? date('h:i A', strtotime($dt->in1)) : '-- : --' }}
                         </td>
                         <td align="center" style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
                             {{ $dt->out1 ? date('h:i A', strtotime($dt->out1)) : '-- : --' }}
+                            {{ $dt->undertime_minutes > 0 ? '(UT: ' . (int) $dt->undertime_minutes . ')' : '' }}
                         </td>
                         <td align="center" style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
                             {{ $dt?->rendered_hours ? $dt->rendered_hours : 0 }}
@@ -160,7 +163,7 @@
                         <th style=" font-size:11px; padding-right:1mm; text-align: right;">
                             {{ number_format($total_allowance, 2) }}
                         </th>
-                        <th style=" font-size:11px; text-align:center;" colspan="3">Total Hours and Minutes Rendered
+                        <th style=" font-size:11px; text-align:right;" colspan="3">Total Hours and Minutes Rendered
                             for chosen
                             period:
                         </th>
