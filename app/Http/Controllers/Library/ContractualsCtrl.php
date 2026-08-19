@@ -434,4 +434,6 @@ class ContractualsCtrl extends Controller
             // Note any method of class PDOException can be called on $ex.
         }
     }
+
+    public function printCOC(Request $request) {}
 }

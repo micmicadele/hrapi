@@ -226,7 +226,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
     <div style="position: fixed; bottom: -44mm; left: 0px; right: 0px;">
 
         @if (str_contains($head->penalty, 'SUSPENSION'))
-            <font style='font-size:15px;'>
+            <font style='font-size:13px;'>
                 <b>*Policy Reminder:</b> <span style="font-style:italic;">It is stated in our policy that
                     unserved suspension of resigned employees will be treated as accountability and deducted from their
                     final pay.</span>
