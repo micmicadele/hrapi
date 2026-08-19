@@ -233,7 +233,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
             </font>
         @endif
 
-        <font style='font-size:12px; font-weight:bolder;'>CC:
+        <font style='font-size:11px; font-weight:bolder;'>CC:
             {{ ucwords(strtolower(str_replace('Ñ', 'ñ', $head->Wname))) }}
             <div style="margin-left:6mm;">201 File</div>
             <div style="margin-left:6mm;">Supervisor/BM </div>
@@ -241,16 +241,16 @@ header('Content-Type: text/html; charset=ISO-8859-1');
 
         <table width="100%" style="font-size:12px;">
             <tr style="border: 1px solid #7e7e7e">
-                <td width="25%" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
+                <td width="25%" style="height:4mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
                     <b>PREPARED BY</b>
                 </td>
-                <td width="25%" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
+                <td width="25%" style="height:4mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
                     <b>NOTED BY</b>
                 </td>
-                <td width="25%" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
+                <td width="25%" style="height:4mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
                     <b>APPROVED BY</b>
                 </td>
-                <td width="25%" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
+                <td width="25%" style="height:4mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
                     <b>RECEIVED BY</b>
                 </td>
             </tr>
