@@ -216,24 +216,11 @@ class WAIRCtrl extends Controller
         return $pdf->stream($filenamePrefix . date('mdY') . '.pdf');
     }
 
-    public function getAccidentTypes()
+    public function getAccidentTypes(string|int $type)
     {
-        $types = AccidentType::all();
-
-        if (count($types) == 0) {
-            $types = [
-                'Fall from Height',
-                'Slip, Trip or Fall on Same Level',
-                'Struck by Moving Object',
-                'Caught In-Between Objects',
-                'Motor Vehicle Accident',
-                'Fire or Explosion',
-                'Exposure to Harmful Substances or Environments',
-                'Overexertion or Bodily Reaction',
-                'Repetitive Motion Injury',
-                'Other',
-            ];
-        }
+        $types = AccidentType::where('type', (int) $type)
+            ->orderBy('code', 'asc')
+            ->get();
 
         return response()->json($types);
     }

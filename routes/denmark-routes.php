@@ -501,7 +501,7 @@ Route::group(
         Route::delete('/delete/{id}', [WAIRCtrl::class, 'delete']);
         Route::post('/save', [WAIRCtrl::class, 'store']);
         // fetch
-        Route::get('/accident-types', [WAIRCtrl::class, 'getAccidentTypes']);
+        Route::get('/accident-types/{type}', [WAIRCtrl::class, 'getAccidentTypes']);
         Route::get('/personnels', [WAIRCtrl::class, 'getPersonnels']);
         Route::get('/employees', [WAIRCtrl::class, 'getEmployees']);
         Route::get('/personnel-involved-count/{id}', [WAIRCtrl::class, 'getPersonnelInvolvedCount']);

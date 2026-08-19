@@ -50,17 +50,17 @@ class AccidentTypeCtrl extends Controller
         }
 
         try {
-            DB::beginTransaction('sqlsrv');
+            DB::connection('sqlsrv')->beginTransaction();
 
             AccidentType::create(
                 $request->all(),
             );
 
-            DB::commit();
+            DB::connection('sqlsrv')->commit();
             return response()->json(['message' => 'You have successfully added a new accident type!']);
         } catch (QueryException $e) {
             // Something went wrong with the query
-            DB::rollback();
+            DB::connection('sqlsrv')->rollback();
             return response()->json([
                 'success' => false,
                 'message' => 'Error: ' . $e->getMessage(),
@@ -75,9 +75,11 @@ class AccidentTypeCtrl extends Controller
     {
         try {
             $data = AccidentType::find($id);
+
             if (empty($data)) {
                 return response()->json(['message' => 'Accident type not found!'], 404);
             }
+
             return response()->json($data);
         } catch (QueryException $ex) {
             return response()->json(['message' => $ex->getMessage()], 400);
@@ -100,18 +102,22 @@ class AccidentTypeCtrl extends Controller
         }
 
         try {
+            DB::connection('sqlsrv')->beginTransaction();
+
             $accident_type = AccidentType::find($id);
+
             if (empty($accident_type)) {
                 return response()->json(['message' => 'Accident type not found!'], 404);
             }
+
             $accident_type->update($request->all());
 
-            DB::commit();
+            DB::connection('sqlsrv')->commit();
             return response()
                 ->json(['message' => "You have successfully updated the Accident type!"]);
         } catch (QueryException $e) {
             // Something went wrong with the query
-            DB::rollback();
+            DB::connection('sqlsrv')->rollback();
             return response()->json([
                 'success' => false,
                 'message' => 'Error: ' . $e->getMessage()
@@ -122,15 +128,18 @@ class AccidentTypeCtrl extends Controller
     public function destroy(string $id)
     {
         try {
+            DB::connection('sqlsrv')->beginTransaction();
             $data = AccidentType::find($id);
+
             if (empty($data)) {
                 return response()->json(['message' => 'Accident type not found!'], 404);
             }
 
             $data->delete();
-
+            DB::connection('sqlsrv')->commit();
             return response()->json(['message' => 'Accident type has been removed!']);
         } catch (QueryException $ex) {
+            DB::connection('sqlsrv')->rollback();
             return response()->json(['message' => $ex->getMessage()], 400);
             // Note any method of class PDOException can be called on $ex.
         }
@@ -139,13 +148,14 @@ class AccidentTypeCtrl extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function checkIfDuplicate(string $code, string $accident, $id = 0)
+    public function checkIfDuplicate(string $code, string $accident, int $type, $id = 0)
     {
         $is_duplicate = false;
 
         $accident_type = AccidentType::select('code')
             ->where('code', '=', $code)
             ->where('accident_type', '=', $accident)
+            ->where('type', '=', $type,)
             ->where('uid', '!=', $id)
             ->first();
 
