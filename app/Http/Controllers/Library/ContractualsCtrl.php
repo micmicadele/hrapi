@@ -231,6 +231,9 @@ class ContractualsCtrl extends Controller
 
                     $logs = $query->get();
 
+                    //change report type;
+                    $contractuals->type = 'fav';
+
                     if (count($logs) == 0) {
                         return response()->json(['message' => 'No logs found, please try a different date period.'], 400);
                     }
