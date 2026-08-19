@@ -230,7 +230,9 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                 <b>*Policy Reminder:</b> <span style="font-style:italic;">It is stated in our policy that
                     unserved suspension of resigned employees will be treated as accountability and deducted from their
                     final pay.</span>
+
             </font>
+            <br />
         @endif
 
         <font style='font-size:11px; font-weight:bolder;'>CC:
