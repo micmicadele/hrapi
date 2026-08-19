@@ -223,7 +223,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
 
     </div>{{-- end body wrapper --}}
 
-    <div style="position: fixed; bottom: -44mm; left: 0px; right: 0px;">
+    <div style="position: fixed; bottom: -42mm; left: 0px; right: 0px;">
 
         @if (str_contains($head->penalty, 'SUSPENSION'))
             <font style='font-size:13px;'>
