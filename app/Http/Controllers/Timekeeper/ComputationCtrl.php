@@ -662,6 +662,7 @@ class ComputationCtrl extends Controller
 
                 if (!empty($work_suspension) || $holiday['is_holiday']) {
                     $hired = new DateTime($date_hired);
+
                     if ($hired->format('Y-m-d') > $tr_date) {
                         $absent = 1;
                     } else {
