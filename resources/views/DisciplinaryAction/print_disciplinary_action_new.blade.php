@@ -12,7 +12,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css">
     <style>
         @page {
-            margin: 50mm 5mm 52mm 5mm;
+            margin: 50mm 5mm 46mm 5mm;
         }
 
         header {
@@ -224,7 +224,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
 
     </div>{{-- end body wrapper --}}
 
-    <div style="position: fixed; bottom: -50mm; left: 0px; right: 0px;">
+    <div style="position: fixed; bottom: -40mm; left: 0px; right: 0px;">
 
         @if (str_contains($head->penalty, 'SUSPENSION'))
             <font style='font-size:12.5px;'>
