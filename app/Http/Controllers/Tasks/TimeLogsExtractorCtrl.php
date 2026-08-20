@@ -30,7 +30,7 @@ class TimeLogsExtractorCtrl extends Controller
             return response()->json(['message' => 'Failed to establish connection with server, please try again. If issue persists please contact MIS'], 400);
         }
 
-        if (config("database.connections.$brcode")) {
+        if (array_key_exists($brcode, config('database.connections'))) {
             $connection = DB::connection($brcode);
             $connection->getPdo();
         } else {
@@ -38,7 +38,13 @@ class TimeLogsExtractorCtrl extends Controller
                 new TimeLogsNitGen()
             );
 
-            $connection = $nitgenModel::query()->getConnection();
+            if (!$nitgenModel) {
+                return response()->json([
+                    'message' => 'Failed to establish connection with Nitgen database.'
+                ], 400);
+            }
+
+            $connection = $nitgenModel->getConnection();
         }
         // $nitgenModel = $this->db_conn->checkDatabaseConnection(new TimeLogsNitGen());
 
@@ -127,7 +133,7 @@ class TimeLogsExtractorCtrl extends Controller
                             'FunctionKey' => 0,
                             'Reserved' => 0,
                             'LogType' => 1,
-                            'TempVal' => 0,
+                            'TempValue' => 0,
                             'MinIndex' => 0,
                         ];
                         $wRecord[] = [
@@ -260,7 +266,7 @@ class TimeLogsExtractorCtrl extends Controller
 
 
             if (!$branchRecord) {
-                $authLogRecord = $$connection->table('NGAC_AUTHLOG')
+                $authLogRecord = $connection->table('NGAC_AUTHLOG')
                     ->where('UserID', $userId)
                     ->where('TransactionTime', $dateTime)
                     ->first();
