@@ -30,12 +30,33 @@ class TimeLogsExtractorCtrl extends Controller
             return response()->json(['message' => 'Failed to establish connection with server, please try again. If issue persists please contact MIS'], 400);
         }
 
-        $nitgenModel = $this->db_conn->checkDatabaseConnection(new TimeLogsNitGen());
+        if (array_key_exists($brcode, config('database.connections'))) {
+            $connection = DB::connection($brcode);
+            $connection->getPdo();
+        } else {
+            $nitgenModel = $this->db_conn->checkDatabaseConnection(
+                new TimeLogsNitGen()
+            );
+
+            if (!$nitgenModel) {
+                return response()->json([
+                    'message' => 'Failed to establish connection with Nitgen database.'
+                ], 400);
+            }
+
+            $connection = $nitgenModel->getConnection();
+        }
+        // $nitgenModel = $this->db_conn->checkDatabaseConnection(new TimeLogsNitGen());
 
         $dtrBrnachmodel = $this->db_conn->checkDatabaseConnection(new TDTRBranch());
         $tEmployeeModel = $this->db_conn->checkDatabaseConnection(new tEmployee());
         $dateNow = Carbon::now()->format('Y-m-d 00:00:00.000');
-        $transactTime = $nitgenModel::select('TransactionTime')
+        // $transactTime = $nitgenModel::select('TransactionTime')
+        // ->whereRaw('CAST(TransactionTime AS date) <= ?', [$dateTo])
+        // ->orderBy('TransactionTime', 'desc')
+        // ->first();
+        $transactTime = $connection->table('NGAC_AUTHLOG')
+            ->select('TransactionTime')
             ->whereRaw('CAST(TransactionTime AS date) <= ?', [$dateTo])
             ->orderBy('TransactionTime', 'desc')
             ->first();
@@ -90,7 +111,7 @@ class TimeLogsExtractorCtrl extends Controller
                     // skip if null
                     continue;
 
-                $logExists = $nitgenModel::where('UserID', $empId)
+                $logExists = $connection->table('NGAC_AUTHLOG')->where('UserID', $empId)
                     ->where('TransactionTime', $time)
                     ->select('UserIDIndex', 'TerminalID', 'AuthType')
                     ->exists();
@@ -112,7 +133,7 @@ class TimeLogsExtractorCtrl extends Controller
                             'FunctionKey' => 0,
                             'Reserved' => 0,
                             'LogType' => 1,
-                            'TempVal' => 0,
+                            'TempValue' => 0,
                             'MinIndex' => 0,
                         ];
                         $wRecord[] = [
@@ -120,7 +141,7 @@ class TimeLogsExtractorCtrl extends Controller
                             'DateTime' => $time,
                             'Wname' => $Wname ?? '',
                         ];
-                        $nitgenModel::create($save);
+                        $connection->table('NGAC_AUTHLOG')->insert($save);
                         DB::connection('sqlsrv')->commit();
                     } catch (\Exception $e) {
                         DB::connection('sqlsrv')->rollBack();
@@ -131,13 +152,14 @@ class TimeLogsExtractorCtrl extends Controller
                 }
             }
         }
-        $records = $nitgenModel::select(
-            'UserIDIndex',
-            'TransactionTime',
-            'UserID',
-            'TerminalID',
-            'AuthType'
-        )
+        $records = $connection->table('NGAC_AUTHLOG')
+            ->select(
+                'UserIDIndex',
+                'TransactionTime',
+                'UserID',
+                'TerminalID',
+                'AuthType'
+            )
             ->whereRaw('CAST(TransactionTime AS date) >= ?', [$dateFrom])
             ->whereRaw('CAST(TransactionTime AS date) <= ?', [$dateTo])
             ->orderBy('UserID')
@@ -244,7 +266,8 @@ class TimeLogsExtractorCtrl extends Controller
 
 
             if (!$branchRecord) {
-                $authLogRecord = $nitgenModel::where('UserID', $userId)
+                $authLogRecord = $connection->table('NGAC_AUTHLOG')
+                    ->where('UserID', $userId)
                     ->where('TransactionTime', $dateTime)
                     ->first();
 
@@ -261,14 +284,15 @@ class TimeLogsExtractorCtrl extends Controller
 
                         DB::connection('sqlsrv')->beginTransaction();
 
-                        $nitgenModel::create([
-                            'UserIDIndex' => $userIdIndex,
-                            'TransactionTime' => $dateTime,
-                            'UserID' => $userId,
-                            'TerminalID' => $terminalId,
-                            'AuthType' => $authType,
-                            'AuthResult' => 0,
-                        ]);
+                        $connection->table('NGAC_AUTHLOG')
+                            ->insert([
+                                'UserIDIndex' => $userIdIndex,
+                                'TransactionTime' => $dateTime,
+                                'UserID' => $userId,
+                                'TerminalID' => $terminalId,
+                                'AuthType' => $authType,
+                                'AuthResult' => 0,
+                            ]);
 
                         DB::connection('sqlsrv')->commit();
                     } catch (\Exception $e) {
