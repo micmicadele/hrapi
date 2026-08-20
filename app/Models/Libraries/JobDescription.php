@@ -20,7 +20,6 @@ class JobDescription extends Model
         'order',
         'desc',
         'remarks',
-        'added_by'
     ];
 
     public $timestamps = false;

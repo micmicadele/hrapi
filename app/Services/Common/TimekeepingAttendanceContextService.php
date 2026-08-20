@@ -62,6 +62,21 @@ class TimekeepingAttendanceContextService
             $noOfLogs += (is_null($value)) ? 0 : 1;
         }
 
+        $isStandardDayShift = $noOfLogs === 4 && (int) $schedule->NextDayLogOut === 0;
+
+        $isHalfDayLeave = app(TimekeepingRecordLookupService::class)
+            ->hasApprovedHalfDayLeave($employeeInfo->EmpID, $date->format('Y-m-d'));
+
+        if (
+            $date->format('N') === '5'
+            && $isStandardDayShift
+            && ($isHalfDayLeave || $this->hasHalfDayRenderedLogs($dtrInfo))
+            && in_array((int) $dtrInfo->timeid, [1], true)
+        ) {
+            $requiredLogs['LOG2']->setTime('12', '30');
+            $requiredLogs['LOG3']->setTime('13', '30');
+        }
+
         $dismissal = $this->getDismissal($date->format('Y-m-d'), $employeeInfo->Division);
 
         if ($dismissal && $schedule->NextDayLogOut == 0) {
@@ -160,6 +175,30 @@ class TimekeepingAttendanceContextService
                     ->update(['ExecArvDate' => date('Y-m-d', strtotime($officialBusiness['dArvDate']))]);
             }
         }
+    }
+
+    private function hasHalfDayRenderedLogs(object $dtrInfo): bool
+    {
+        $punches = array_filter(
+            [$dtrInfo->in1 ?? null, $dtrInfo->out1 ?? null, $dtrInfo->in2 ?? null, $dtrInfo->out2 ?? null],
+            fn($value) => !empty($value)
+        );
+
+        if (count($punches) < 2) {
+            return false;
+        }
+
+        $pivot = 13 * 60;
+        $minutes = array_map(function ($raw) {
+            $time = new DateTime($raw);
+
+            return (int) $time->format('H') * 60 + (int) $time->format('i');
+        }, $punches);
+
+        $allMorning = max($minutes) <= $pivot;
+        $allAfternoon = min($minutes) >= $pivot;
+
+        return $allMorning || $allAfternoon;
     }
 
     private function emptyRequiredLogsPayload(array $requiredLogs): array

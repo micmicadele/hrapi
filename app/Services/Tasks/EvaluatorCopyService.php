@@ -61,6 +61,7 @@ class EvaluatorCopyService
                 ->table('tEvaluatorhead')
                 ->where('EmpID', $data['empid'])
                 ->whereRaw('LTRIM(RTRIM(Position)) = ?', [$position])
+                ->whereRaw('COALESCE(is_deleted, 0) = ?', [0])
                 ->exists();
 
             if ($hasExistingEvaluationForPosition) {
@@ -90,6 +91,7 @@ class EvaluatorCopyService
                     'Posted' => $this->initialPostedStatus($data),
                     'postdate' => $data['post'],
                     'Forwardto' => $forwardTo,
+                    'is_deleted' => 0,
                     'monthyear' => $data['to'],
                     'brcode' => $employee->branchacct ?? null,
                     'lastupdate' => now(),
@@ -115,6 +117,7 @@ class EvaluatorCopyService
                     "LOWER(REPLACE(LTRIM(RTRIM(type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))",
                     [$data['prevtype']]
                 )
+                ->whereRaw('COALESCE(is_deleted, 0) = ?', [0])
                 ->first();
 
             if (!$previous) {
@@ -154,6 +157,7 @@ class EvaluatorCopyService
                     'Posted' => $this->initialPostedStatus($data),
                     'postdate' => $data['post'],
                     'Forwardto' => $forwardTo,
+                    'is_deleted' => 0,
                     'monthyear' => $data['to'],
                     'brcode' => $employee->Division ?? null,
                     'lastupdate' => now(),
@@ -161,7 +165,7 @@ class EvaluatorCopyService
                 ], 'HeadID');
 
             $this->copyBodyRows($data, $headId);
-            $this->fixBodyHierarchy($headId);
+            $this->fixBodyHierarchy($headId, $data);
 
             return (int) $headId;
         });
@@ -245,14 +249,14 @@ class EvaluatorCopyService
                 headuid
             )
             SELECT
-                empid,
-                head,
-                code,
+                source.empid,
+                source.head,
+                source.code,
                 CASE
-                    WHEN NULLIF(LTRIM(RTRIM(CAST(sub AS varchar(50)))), '') IS NULL THEN '0'
-                    ELSE sub
+                    WHEN NULLIF(LTRIM(RTRIM(CAST(source.sub AS varchar(50)))), '') IS NULL THEN '0'
+                    ELSE source.sub
                 END,
-                attribute,
+                source.attribute,
                 '',
                 ?,
                 0,
@@ -260,18 +264,55 @@ class EvaluatorCopyService
                 ?,
                 ?,
                 CASE
-                    WHEN code IN (2, 3) AND ISNULL(ordinal, 0) = 0
-                        THEN ROW_NUMBER() OVER (PARTITION BY code ORDER BY uid)
-                    ELSE ordinal
+                    WHEN source.code IN (2, 3) AND ISNULL(source.ordinal, 0) = 0
+                        THEN ROW_NUMBER() OVER (PARTITION BY source.code ORDER BY source.uid)
+                    ELSE source.ordinal
                 END,
-                '',
+                CASE
+                    WHEN source.code IN (0, 1) THEN CONCAT('__recopy_source_uid:', source.uid, '__')
+                    ELSE ''
+                END,
                 0,
                 ?
-            FROM tEvaluatorbody
-            WHERE empid = ?
-              AND startperiod = ?
-              AND endperiod = ?
-              AND LOWER(REPLACE(LTRIM(RTRIM(type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))
+            FROM tEvaluatorbody as source
+            WHERE source.empid = ?
+              AND source.startperiod = ?
+              AND source.endperiod = ?
+              AND LOWER(REPLACE(LTRIM(RTRIM(source.type)), '-', ' ')) = LOWER(REPLACE(?, '-', ' '))
+              AND NOT (
+                  source.code = 0
+                  AND ISNULL(source.na, 0) = 1
+              )
+              AND NOT (
+                  source.code = 1
+                  AND ISNULL(source.na, 0) = 1
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM tEvaluatorbody as child
+                      WHERE child.headuid = source.headuid
+                        AND child.head = source.uid
+                        AND child.code = 0
+                        AND ISNULL(child.na, 0) <> 1
+                  )
+              )
+              AND NOT (
+                  source.code = 1
+                  AND EXISTS (
+                      SELECT 1
+                      FROM tEvaluatorbody as child
+                      WHERE child.headuid = source.headuid
+                        AND child.head = source.uid
+                        AND child.code = 0
+                  )
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM tEvaluatorbody as child
+                      WHERE child.headuid = source.headuid
+                        AND child.head = source.uid
+                        AND child.code = 0
+                        AND ISNULL(child.na, 0) <> 1
+                  )
+              )
             ",
             [
                 $data['etype'],
@@ -286,23 +327,58 @@ class EvaluatorCopyService
         );
     }
 
-    private function fixBodyHierarchy(int $headId): void
+    private function fixBodyHierarchy(int $headId, array $data): void
     {
-        $parentRows = DB::connection('sqlsrv')
+        $copiedParents = DB::connection('sqlsrv')
             ->table('tEvaluatorbody')
-            ->select('uid', 'ordinal')
+            ->select('uid', 'evaluatorremarks')
             ->where('headuid', $headId)
-            ->where('head', 0)
+            ->where('code', 1)
+            ->where('evaluatorremarks', 'like', '__recopy_source_uid:%')
             ->get();
 
-        foreach ($parentRows as $parent) {
+        foreach ($copiedParents as $copiedParent) {
+            $sourceParentUid = $this->sourceUidFromRecopyMarker($copiedParent->evaluatorremarks ?? '');
+
+            if (!$sourceParentUid) {
+                continue;
+            }
+
             DB::connection('sqlsrv')
                 ->table('tEvaluatorbody')
                 ->where('headuid', $headId)
-                ->where('head', '<>', 0)
-                ->where('ordinal', $parent->ordinal)
-                ->update(['head' => $parent->uid]);
+                ->where('uid', $copiedParent->uid)
+                ->update([
+                    'head' => 0,
+                    'code' => 1,
+                    'evaluatorremarks' => '',
+                ]);
+
+            DB::connection('sqlsrv')
+                ->table('tEvaluatorbody')
+                ->where('headuid', $headId)
+                ->where('head', $sourceParentUid)
+                ->where('code', 0)
+                ->update([
+                    'head' => $copiedParent->uid,
+                    'evaluatorremarks' => '',
+                ]);
         }
+
+        DB::connection('sqlsrv')
+            ->table('tEvaluatorbody')
+            ->where('headuid', $headId)
+            ->where('evaluatorremarks', 'like', '__recopy_source_uid:%')
+            ->update(['evaluatorremarks' => '']);
+    }
+
+    private function sourceUidFromRecopyMarker(string $marker): ?int
+    {
+        if (preg_match('/__recopy_source_uid:(\d+)__/', $marker, $matches) !== 1) {
+            return null;
+        }
+
+        return (int) $matches[1];
     }
 
     private function insertJobDescriptionBodyRows(array $data, object $employee, int $headId): void
@@ -418,13 +494,13 @@ class EvaluatorCopyService
         int $positionId,
         string $position,
         int $excludeHeadId
-    ): void
-    {
+    ): void {
         $latestEvaluation = DB::connection('sqlsrv')
             ->table('tEvaluatorhead')
             ->select('HeadID')
             ->whereRaw('LTRIM(RTRIM(Position)) = ?', [$position])
             ->where('HeadID', '<>', $excludeHeadId)
+            ->whereRaw('COALESCE(is_deleted, 0) = ?', [0])
             ->orderByDesc('HeadID')
             ->first();
 

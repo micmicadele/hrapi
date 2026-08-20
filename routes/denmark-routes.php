@@ -69,6 +69,7 @@ use App\Http\Controllers\Tasks\TrainingAndEvaluation;
 use App\Http\Controllers\Timekeeper\UtilityCtrl;
 use App\Http\Controllers\Utilities\HelpersCtrl;
 use App\Http\Controllers\Library\EarlyDismissalController;
+use App\Http\Controllers\Library\RetroactiveDateCtrl;
 use App\Http\Controllers\Payroll\ProRateComputationCtrl;
 use App\Http\Controllers\Reports\HealthDeclarationCtrl;
 use App\Http\Controllers\Reports\PayrollAdjustmentsCtrl;
@@ -155,9 +156,9 @@ Route::group(
 Route::group(
     ['prefix' => 'employee/records'],
     function () {
-        Route::get('/{EmpID}', [EmploymentRecordsCtrl::class, 'index']);
+        Route::get('/get-dashboard/{EmpID}/{UserID}', [EmploymentRecordsCtrl::class, 'index']);
+        Route::get('/print/{EmpID}/{UserID}', [EmploymentRecordsCtrl::class, 'print']);
         Route::get('/show/{EmpID}', [EmploymentRecordsCtrl::class, 'show']);
-        Route::get('/print/{EmpID}', [EmploymentRecordsCtrl::class, 'print']);
         Route::post('/print', [EmploymentRecordsCtrl::class, 'printPost']);
         Route::post('/save', [EmploymentRecordsCtrl::class, 'store']);
         Route::post('/upload-excel-file', [EmploymentRecordsCtrl::class, 'uploadRecords']);
@@ -218,9 +219,11 @@ Route::group(
 Route::group(
     ['prefix' => 'employee/exit-interview'],
     function () {
+        Route::get('/posted-interviews/{EmpID}', [ExitInterviewCtrl::class, 'getPostedExitInterviews']);
         Route::get('/{year}', [ExitInterviewCtrl::class, 'index']);
         Route::get('/tagInterviewAsFinished/{headid}/{empid}', [ExitInterviewCtrl::class, 'tagInterviewAsFinished']);
         Route::get('/show/{headid}/{empid}', [ExitInterviewCtrl::class, 'show']);
+        Route::post('/mark-interviews-as-read', [ExitInterviewCtrl::class, 'markInterviewAsRead']);
         Route::post('/print-summary-report', [ExitInterviewCtrl::class, 'getSummaryReportOfReasons']);
         Route::post('/print-blank', [ExitInterviewCtrl::class, 'printBlank']);
         Route::post('/print', [ExitInterviewCtrl::class, 'print']);
@@ -233,17 +236,20 @@ Route::group(
 Route::group(
     ['prefix' => 'employee/suspension-entry'],
     function () {
-        Route::get('/', [SuspensionEntryCtrl::class, 'index']);
         Route::get('/extract-rendered-suspensions/{UniqueId}', [SuspensionEntryCtrl::class, 'extractRenderedDates']);
+        Route::get('/unrendered-suspensions/{empid}', [SuspensionEntryCtrl::class, 'fetchUnrenderedSuspensions']);
         Route::get('/for-approval-staff/{empid}', [SuspensionEntryCtrl::class, 'hrStaffNotif']);
+        Route::get('/employees-with-violations', [SuspensionEntryCtrl::class, 'getEmployeesWithViolation']);
+        Route::get('/fetch-suspensions/{EmpID}', [SuspensionEntryCtrl::class, 'getViolationOfEmployee']);
+        Route::get('/removal-requests/{empid}', [SuspensionEntryCtrl::class, 'showForApproval']);
         Route::get('/for-approval/{empid}', [SuspensionEntryCtrl::class, 'forApproval']);
         Route::get('/details/{headuid}', [SuspensionEntryCtrl::class, 'getSuspensionDetails']);
         Route::get('/non-hr/{empid}', [SuspensionEntryCtrl::class, 'getSusAppr']);
-        Route::get('/employees-with-violations', [SuspensionEntryCtrl::class, 'getEmployeesWithViolation']);
-        Route::get('/fetch-suspensions/{EmpID}', [SuspensionEntryCtrl::class, 'getViolationOfEmployee']);
+        Route::get('/', [SuspensionEntryCtrl::class, 'index']);
         Route::post('/extract-unrendered-suspensions', [SuspensionEntryCtrl::class, 'extractUnrenderedDates']);
         Route::post('/remove-suspension-date', [SuspensionEntryCtrl::class, 'removeSusDate']);
         Route::post('/tag-suspension/{id}', [SuspensionEntryCtrl::class, 'tagSuspension']);
+        Route::post('/approve-requests', [SuspensionEntryCtrl::class, 'approveRemovalOfSuspension']);
         Route::post('/save-suspensions', [SuspensionEntryCtrl::class, 'store']);
         Route::patch('/mark-as-read', [SuspensionEntryCtrl::class, 'markHrStaffNotifAsRead']);
         Route::patch('/approve', [SuspensionEntryCtrl::class, 'approveSuspensionEntry']);
@@ -316,6 +322,7 @@ Route::group(
 Route::group(
     ['prefix' => 'employee/pro-rate'],
     function () {
+        Route::post('/remove-data', [ProRateComputationCtrl::class, 'removeProRate']);
         Route::post('/upload-excel', [ProRateComputationCtrl::class, 'extractExcelFile']);
         Route::post('/dashboard', [ProRateComputationCtrl::class, 'index']);
         Route::post('/print', [ProRateComputationCtrl::class, 'printDetails']);
@@ -494,7 +501,7 @@ Route::group(
         Route::delete('/delete/{id}', [WAIRCtrl::class, 'delete']);
         Route::post('/save', [WAIRCtrl::class, 'store']);
         // fetch
-        Route::get('/accident-types', [WAIRCtrl::class, 'getAccidentTypes']);
+        Route::get('/accident-types/{type}', [WAIRCtrl::class, 'getAccidentTypes']);
         Route::get('/personnels', [WAIRCtrl::class, 'getPersonnels']);
         Route::get('/employees', [WAIRCtrl::class, 'getEmployees']);
         Route::get('/personnel-involved-count/{id}', [WAIRCtrl::class, 'getPersonnelInvolvedCount']);
@@ -535,6 +542,7 @@ Route::group(
         Route::get('/branch-list/{company}', [ManpowerRequestCtrl::class, 'getBranches']);
         Route::get('/company-list', [ManpowerRequestCtrl::class, 'getCompanies']);
         //   end
+        Route::get('/print-jd/{id}/{posid}', [ManpowerRequestCtrl::class, 'printJobDescription']);
         Route::get('/print/{id}', [ManpowerRequestCtrl::class, 'printManpowerRequest']);
         Route::post('/print', [ManpowerRequestCtrl::class, 'printManpowerRequestPost']);
         Route::get('/for-pool', [ManpowerRequestCtrl::class, 'getApplicantsPool']);
@@ -593,6 +601,18 @@ Route::group(
     ['prefix' => 'tasks/cfd'],
     function () {
         Route::get('/', [CalamityFundCtrl::class, 'index']);
+        Route::get('/enrollment', [CalamityFundCtrl::class, 'enrollmentIndex']);
+        Route::get('/enrollment/employees', [CalamityFundCtrl::class, 'getEnrollmentEmployees']);
+        Route::get('/enrollment/employee/{empid}', [CalamityFundCtrl::class, 'getEnrollmentEmployee']);
+        Route::get('/enrollment/status/{empid}', [CalamityFundCtrl::class, 'getEnrollmentStatus']);
+        Route::get('/enrollment/verifier', [CalamityFundCtrl::class, 'getEnrollmentVerifier']);
+        Route::get('/enrollment/verifier/assignments', [CalamityFundCtrl::class, 'getEnrollmentVerifierAssignments']);
+        Route::patch('/enrollment/verifier', [CalamityFundCtrl::class, 'updateEnrollmentVerifier']);
+        Route::patch('/enrollment/verifier/assignments/{id}/status', [CalamityFundCtrl::class, 'updateEnrollmentVerifierAssignmentStatus']);
+        Route::get('/enrollment/for-approval/{empid}', [CalamityFundCtrl::class, 'enrollmentForApproval']);
+        Route::get('/enrollment/requestor/{empid}', [CalamityFundCtrl::class, 'getEnrollment']);
+        Route::post('/enrollment/save', [CalamityFundCtrl::class, 'storeEnrollment']);
+        Route::patch('/enrollment/approve', [CalamityFundCtrl::class, 'approveEnrollmentRequest']);
         Route::get('/members', [CalamityFundCtrl::class, 'getCFDMembers']);
         Route::get('/for-approval/{empid}', [CalamityFundCtrl::class, 'forApproval']);
         Route::get('/requestor/{empid}', [CalamityFundCtrl::class, 'getCFD']);
@@ -759,17 +779,22 @@ Route::group(
 Route::group(
     ['prefix' => 'tasks/evaluation-monitoring'],
     function () {
+        Route::get('/check-calculated-scores', [EvalMonitoringCtrl::class, 'computeEvaluationScores']);
         Route::get('/employee-history/{empid}', [EvalMonitoringCtrl::class, 'getEvaluationHistory']);
         Route::get('/form/{head_id}/{empid}', [EvalMonitoringCtrl::class, 'showEvaluationForm']);
         Route::get('/form/{head_id}', [EvalMonitoringCtrl::class, 'showEvaluationForm']);
         Route::post('/form/{head_id}/autosave', [EvalMonitoringCtrl::class, 'autosaveEvaluationForm']);
         Route::post('/form/{head_id}', [EvalMonitoringCtrl::class, 'saveEvaluationForm']);
         Route::post('/delete-evaluation', [EvalMonitoringCtrl::class, 'deleteEvaluation']);
+        Route::post('/delete-request', [EvalMonitoringCtrl::class, 'requestDeleteEvaluation']);
+        Route::get('/delete-request/for-approval/{empid}', [EvalMonitoringCtrl::class, 'getDeleteRequestsForApproval']);
+        Route::post('/delete-request/approve', [EvalMonitoringCtrl::class, 'approveDeleteEvaluationRequests']);
         Route::post('/extract-excel', [EvalMonitoringCtrl::class, 'extractExcel']);
         Route::post('/extract-pdf', [EvalMonitoringCtrl::class, 'extractPdf']);
         Route::get('/print-evaluation-form/{head_id}', [EvalMonitoringCtrl::class, 'printEvaluationForm']);
         Route::get('/post-due-evaluations', [EvalMonitoringCtrl::class, 'postDueEvaluations']);
         Route::post('/post-evaluation', [EvalMonitoringCtrl::class, 'postEvaluation']);
+        Route::post('/reassign-evaluators', [EvalMonitoringCtrl::class, 'reassignEvaluators']);
         Route::get('/print-job-description/{position_id}', [PositionCtrl::class, 'printJobDescription']);
         Route::get('/pending-assessments/{empid}', [EvalMonitoringCtrl::class, 'pendingAssessments']);
         Route::get('/{year}', [EvalMonitoringCtrl::class, 'index']);
@@ -782,6 +807,7 @@ Route::group(
     function () {
         Route::get('/employees', [EvalMonitoringCtrl::class, 'getRecopyEmployees']);
         Route::get('/job-description/{empid}', [EvalMonitoringCtrl::class, 'getJobDescriptionHierarchy']);
+        Route::get('/position-job-description', [EvalMonitoringCtrl::class, 'getPositionJobDescription']);
         Route::post('/create-single', [EvalMonitoringCtrl::class, 'createSingle']);
         Route::post('/recopy-single', [EvalMonitoringCtrl::class, 'recopySingle']);
     }
@@ -821,7 +847,7 @@ Route::group(
     ['prefix' => 'tasks/payroll-adjustment'],
     function () {
         Route::get('/{EmpID}', [PayrollAdjustmentCtrl::class, 'getAdjustments']);
-        Route::get('/get-employee-details/{EmpID}', [PayrollAdjustmentCtrl::class, 'getEmployeeDetails']);
+        Route::get('/get-employee-details/{EmpID}/{UserID}', [PayrollAdjustmentCtrl::class, 'getEmployeeDetails']);
         Route::get('/get-adjustment-details/{adjid}', [PayrollAdjustmentCtrl::class, 'showAdjustmentRequest']);
         Route::post('/upload-adjustments', [PayrollAdjustmentCtrl::class, 'uploadAdjustments']);
         Route::post('/save-request', [PayrollAdjustmentCtrl::class, 'saveAdjustmentRequest']);
@@ -903,6 +929,20 @@ Route::group(
     }
 );
 
+//retroactive date
+Route::group(
+    ['prefix' => 'libraries/retroactive-dates'],
+    function () {
+        Route::get('/for-approval/{EmpID}', [RetroactiveDateCtrl::class, 'fetchNotification']);
+        Route::get('/dates-open', [RetroactiveDateCtrl::class, 'getAll']);
+        Route::get('', [RetroactiveDateCtrl::class, 'index']);
+        Route::get('/{id}', [RetroactiveDateCtrl::class, 'show']);
+        Route::post('/save', [RetroactiveDateCtrl::class, 'store']);
+        Route::post('/cancel', [RetroactiveDateCtrl::class, 'cancel']);
+        Route::post('/approval-of-requests', [RetroactiveDateCtrl::class, 'approveRetroactiveDates']);
+    }
+);
+
 //logs-encoder
 Route::group(
     ['prefix' => 'libraries/logs-encoder'],
@@ -935,6 +975,7 @@ Route::group(
         Route::patch('/change-status/{id}', [ContractualsCtrl::class, 'tagAsInactive']);
     }
 );
+
 //trainor
 Route::resource('libraries/trainors', TrainingDirectoryCtrl::class);
 
@@ -1001,7 +1042,7 @@ Route::group(
     function () {
         //extract coolumns
         Route::get('/extract-columns', [LibraryCtrl::class, 'getExtractColumns']);
-
+        Route::post('/mark-notifications-as-read', [NotificationsCtrl::class, 'markNotificationAsRead']);
         //notif db
         Route::get('/notifications/dashboard/{empid}/{type}', [NotificationsCtrl::class, 'index']);
         //training and eval
@@ -1054,8 +1095,10 @@ Route::group(
         Route::get('/trainors', [TrainingDirectoryCtrl::class, 'index']);
         //notif
         Route::get('/notifications/{empid}', [NotificationsCtrl::class, 'index']);
+        Route::post('/notifications/finalized-evaluations', [NotificationsCtrl::class, 'syncFinalizedEvaluations']);
         //mark notif as read
         Route::get('/notifications/read/{empid}', [NotificationsCtrl::class, 'seenNotif']);
+        Route::post('/notifications/read-transaction', [NotificationsCtrl::class, 'seenTransaction']);
         //disciplinary action
         Route::get('/da-violations', [LibraryCtrl::class, 'getViolationTypes']);
         Route::get('/da-penalties', [LibraryCtrl::class, 'getDAPenalties']);
@@ -1087,6 +1130,6 @@ Route::group(
 Route::group(
     ['prefix' => 'excel'],
     function () {
-        Route::post('/extract-job-class', [UtilityCtrl::class, 'uploadExcelTest']);
+        Route::post('/extract', [HelpersCtrl::class, 'evaluateUploadedExcel']);
     }
 );

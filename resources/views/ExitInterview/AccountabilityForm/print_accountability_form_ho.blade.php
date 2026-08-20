@@ -41,7 +41,7 @@
 </head>
 
 @php
-    $departments = (array) ['admin', 'hr', 'finance', 'legal', 'chrd', 'ktf', 'treasury', 'audit', 'marketing'];
+    $departments = (array) ['admin', 'hr', 'finance', 'legal', 'chrd', 'ktf', 'treasury', 'marketing'];
 
     $total_pages = count($departments);
 @endphp

@@ -9,6 +9,7 @@ use App\Models\Employee\EmploymentHistory;
 use App\Models\Employee\ExitInterview;
 use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
+use App\Services\Common\TransactionHistoryService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -185,6 +186,53 @@ class ExitInterviewCtrl extends Controller
 
             return response()->json(['message' => 'Exit Interview answers has been successfully saved'], 200);
         } catch (Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function getPostedExitInterviews($EmpID)
+    {
+        $data = Notification::select('notifications.id', 'tEmployee_exit.Empid', 'tEmployee.Wname', 'tEmployee.Positn', 'tEmployee.Division', 'tEmployee.separatedate', 'tEmployee.separatereason')
+            ->leftJoin('tEmployee_exit', 'notifications.transaction_id', '=', 'tEmployee_exit.Empid')
+            ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tEmployee_exit.Empid')
+            ->where('notifications.transaction_type', 6)
+            ->where('notifications.EmpID', $EmpID)
+            ->where('notifications.status', 0)
+            ->get();
+
+        return response()->json($data);
+    }
+
+    public function markInterviewAsRead(Request $request)
+    {
+        try {
+            foreach ($request->Data as $value) {
+
+                $request->validate([
+                    'Data' => 'required',
+                    'action' => 'required',
+                ]);
+
+                $history_data = (object) [
+                    'program_name' => 'PeopleHub Exit Interview',
+                    'action_type' => $value['action'] . ' of exit interview notifications ' . date('Y-m-d H:i A'),
+                    'UserID' => $request->UserID,
+                    'employee' => null,
+                ];
+
+                app(TransactionHistoryService::class)->record($history_data);
+
+                $id = $value['id'];
+
+                $notif = Notification::find($id);
+
+                $status = 1;
+
+                $notif->update(['status' => $status]);
+            }
+
+            return response()->json(['message' => 'Interviews has been marked as ' . $request->action]);
+        } catch (QueryException $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
     }

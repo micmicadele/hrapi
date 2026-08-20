@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Library;
 use App\Services\Common\EmployeeLookupService;
 use App\Http\Controllers\Controller;
 use App\Models\Libraries\Contractuals;
+use App\Models\Libraries\ContracualOvertime;
+use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\Tasks\TimeLogsNitGen;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,12 +19,14 @@ use Illuminate\Support\Facades\Validator;
 class ContractualsCtrl extends Controller
 {
     protected $rules = [
-        'fullname' => ['required', 'string'],
+        'firstname' => ['required', 'string'],
+        'lastname' => ['required', 'string'],
         'type' => ['required'],
     ];
 
     protected $messages = [
-        'fullname.required' => 'Please indicate full name!',
+        'firstname.required' => 'Please indicate first name!',
+        'lastname.required' => 'Please indicate last name!',
         'type.required' => 'Please indicate type!',
     ];
 
@@ -55,30 +60,41 @@ class ContractualsCtrl extends Controller
             $request['updated_on'] = date('Y-m-d');
         }
 
-        $range = ($request?->type == 'fav' ? [6000, 7000] : [8000, 9000]);
+        $ranges = (array) [
+            'fav' => [6000, 7000],
+            'sec' => [8000, 9000],
+            'intern' => [5000, 5999],
+        ];
+
+        $range = $ranges[($request?->type)];
 
         $employee_id = is_null($request?->empid) ? $this->determineEmployeeID($request->type, $range) : $request?->empid;
 
-        $is_existing = $this->checkIfDuplicate($request->fullname, $request->type, $employee_id);
+        $is_existing = $this->checkIfDuplicate($request->firstname, $request->lastname, $request->type, $employee_id);
 
         if ($is_existing) {
-            return response()->json(['message' => 'Employee has already been profiled.'], 400);
+            return response()->json(['message' => 'Personnel has already been profiled.'], 400);
         }
 
+        DB::connection('sqlsrv')->beginTransaction();
         try {
             //set empid
             $request['empid'] = $employee_id;
 
             Contractuals::updateOrCreate(
                 ['empid' => $employee_id],
-                $request->all(),
+                $request->all()
+                    +
+                    [
+                        'updated_on' => date('Y-m-d')
+                    ],
             );
 
-            DB::commit();
+            DB::connection('sqlsrv')->commit();
             return response()->json(['message' => 'Saving successful!']);
         } catch (QueryException $e) {
             // Something went wrong with the query
-            DB::rollback();
+            DB::connection('sqlsrv')->rollback();
             return response()->json([
                 'success' => false,
                 'message' => 'Error: ' . $e->getMessage(),
@@ -95,11 +111,11 @@ class ContractualsCtrl extends Controller
             $data = Contractuals::find($id);
 
             if (empty($data)) {
-                return response()->json(['message' => 'Employee not found.'], 400);
+                return response()->json(['message' => 'Personnel not found.'], 400);
             }
 
             if ($data->is_active == 0) {
-                return response()->json(['message' => 'Employee is inactive.'], 400);
+                return response()->json(['message' => 'Personnel is inactive.'], 400);
             }
 
             return response()->json($data);
@@ -109,12 +125,13 @@ class ContractualsCtrl extends Controller
         }
     }
 
-    public function checkIfDuplicate(string $fullname, $type, $empid = 0)
+    public function checkIfDuplicate(string $firstname, string $lastname, $type, $empid = 0)
     {
         $is_duplicate = false;
 
         $contractuals = Contractuals::select('empid')
-            ->where('fullname', $fullname)
+            ->where('firstname', $firstname)
+            ->where('lastname', $lastname)
             ->where('type', $type)
             ->where('empid', '!=', $empid)
             ->where('is_active', 1)
@@ -129,9 +146,13 @@ class ContractualsCtrl extends Controller
 
     public function determineEmployeeID(string $type, array $id_range)
     {
-        $Employee_ID = Contractuals::where('type', $type)
+        $Employee_ID = Contractuals::where('type', '=', $type)
             ->whereBetween('empid', $id_range)
             ->max(DB::raw('CAST(empid as int)'));
+
+        if ($Employee_ID == 0) {
+            return $id_range[0] + 1;
+        }
 
         return floatval($Employee_ID) + 1;
     }
@@ -142,14 +163,14 @@ class ContractualsCtrl extends Controller
             $contractuals = Contractuals::find($id);
 
             if (empty($contractuals)) {
-                return response()->json(['message' => 'Employee not found.'], 400);
+                return response()->json(['message' => 'Personnel not found.'], 400);
             }
 
             $contractuals->update([
                 'is_active' => 0,
             ]);
 
-            return response()->json(['message' => 'Employee has been tagged as inactive.']);
+            return response()->json(['message' => 'Personnel has been tagged as inactive.']);
         } catch (QueryException $ex) {
             return response()->json(['message' => $ex->getMessage()], 400);
             // Note any method of class PDOException can be called on $ex.
@@ -166,7 +187,7 @@ class ContractualsCtrl extends Controller
                 'dateTo' => ['required'],
             ],
             messages: [
-                'Employee.required' => 'Please indicate employee!',
+                'Employee.required' => 'Please indicate personnel!',
                 'dateFrom.required' => 'Please indicate complete date period!',
                 'dateTo.required' => 'Please indicate complete date period!',
             ]
@@ -181,7 +202,7 @@ class ContractualsCtrl extends Controller
             $contractuals = Contractuals::find($request->Employee);
 
             if (empty($contractuals)) {
-                return response()->json(['message' => 'Employee not found, please try again!'], 400);
+                return response()->json(['message' => 'Personnel not found, please try again!'], 400);
             }
 
             if ($contractuals->type == 'sec') {
@@ -193,13 +214,202 @@ class ContractualsCtrl extends Controller
                 $query = TDTRBranch::selectRaw('trdate, in1, out1, in2, out2, in1brcode, out1brcode, in2brcode, out2brcode')
                     ->where('empid', '=', $request->Employee)
                     ->whereBetween(DB::raw('CAST(trdate as date)'), [$request->dateFrom, $request->dateTo])
+                    ->whereNotNull('in1')
                     ->orderBy('trdate');
             }
 
             $logs = $query->get();
 
             if (count($logs) == 0) {
-                return response()->json(['message' => 'No logs found, please try a different date period.'], 400);
+
+                if ($contractuals->type == 'sec') {
+                    $query = TDTRBranch::selectRaw('trdate, in1, out1, in2, out2, in1brcode, out1brcode, in2brcode, out2brcode')
+                        ->where('empid', '=', $request->Employee)
+                        ->whereBetween(DB::raw('CAST(trdate as date)'), [$request->dateFrom, $request->dateTo])
+                        ->whereNotNull('in1')
+                        ->orderBy('trdate');
+
+                    $logs = $query->get();
+
+                    //change report type;
+                    $contractuals->type = 'fav';
+
+                    if (count($logs) == 0) {
+                        return response()->json(['message' => 'No logs found, please try a different date period.'], 400);
+                    }
+                } else {
+                    return response()->json(['message' => 'No logs found, please try a different date period.'], 400);
+                }
+            }
+
+            if ($contractuals->type == 'intern') {
+                $sched = TimeSchedLibrary::where('timeid', $contractuals->timeschedule ?? 1)->first();
+
+                $contractuals->schedule = $sched?->descript;
+
+                $ot_qualified = [];
+
+                foreach ($logs as &$log) {
+
+                    $allowance = (float) $contractuals->allowance;
+
+                    $logDate = Carbon::parse($log->trdate);
+
+                    $dayMap = [
+                        'Monday'    => ['timein1', 'timeout1', 'timein2', 'timeout2'],
+                        'Tuesday'   => ['timeintue1', 'timeouttue1', 'timeintue2', 'timeouttue2'],
+                        'Wednesday' => ['timeinwed1', 'timeoutwed1', 'timeinwed2', 'timeoutwed2'],
+                        'Thursday'  => ['timeinthu1', 'timeoutthu1', 'timeinthu2', 'timeoutthu2'],
+                        'Friday'    => ['timeinfri1', 'timeoutfri1', 'timeinfri2', 'timeoutfri2'],
+                        'Saturday'  => ['timeinsat1', 'timeoutsat1', 'timeinsat2', 'timeoutsat2'],
+                        'Sunday'    => ['timeinsun1', 'timeoutsun1', 'timeinsun2', 'timeoutsun2'],
+                    ];
+
+                    [$in1Col, $out1Col, $in2Col, $out2Col] = $dayMap[$logDate->format('l')];
+
+                    $schedIn1 = $sched->{$in1Col};
+                    $schedOut1 = $sched->{$out1Col};
+                    $schedIn2 = $sched->{$in2Col};
+                    $schedOut2 = $sched->{$out2Col};
+
+                    // Rest day
+                    if (
+                        empty($schedIn1) &&
+                        empty($schedOut1) &&
+                        empty($schedIn2) &&
+                        empty($schedOut2)
+                    ) {
+                        $log->rendered_hours = 0;
+                        $log->allowance = 0;
+                        $log->late_minutes = 0;
+                        $log->undertime_minutes = 0;
+                        $log->deduction = 0;
+
+                        continue;
+                    }
+
+                    $scheduleIns = collect([$schedIn1, $schedIn2])
+                        ->filter()
+                        ->map(function ($time) use ($logDate) {
+
+                            $timeOnly = Carbon::parse($time)->format('H:i:s');
+
+                            return Carbon::parse(
+                                $logDate->format('Y-m-d') . ' ' . $timeOnly
+                            );
+                        });
+
+                    $scheduleOuts = collect([$schedOut1, $schedOut2])
+                        ->filter()
+                        ->map(function ($time) use ($logDate) {
+
+                            $timeOnly = Carbon::parse($time)->format('H:i:s');
+
+                            return Carbon::parse(
+                                $logDate->format('Y-m-d') . ' ' . $timeOnly
+                            );
+                        });
+
+                    $scheduledStart = $scheduleIns->min();
+                    $scheduledEnd = $scheduleOuts->max();
+
+
+                    $scheduled_hours = ($scheduledStart->diffInHours($scheduledEnd) - 1);
+
+                    if ($scheduled_hours <= 0) {
+                        $log->rendered_hours = 0;
+                        $log->allowance = 0;
+                        $log->late_minutes = 0;
+                        $log->undertime_minutes = 0;
+                        $log->deduction = 0;
+
+                        continue;
+                    }
+
+                    $actualIns = collect([$log->in1, $log->in2])
+                        ->filter()
+                        ->map(function ($time) use ($logDate) {
+
+                            $timeOnly = Carbon::parse($time)->format('H:i:s');
+
+                            return Carbon::parse(
+                                $logDate->format('Y-m-d') . ' ' . $timeOnly
+                            );
+                        });
+
+                    $actualOuts = collect([$log->out1, $log->out2])
+                        ->filter()
+                        ->map(function ($time) use ($logDate) {
+
+                            $timeOnly = Carbon::parse($time)->format('H:i:s');
+
+                            return Carbon::parse(
+                                $logDate->format('Y-m-d') . ' ' . $timeOnly
+                            );
+                        });
+
+                    $actualStart = $actualIns->count() ? $actualIns->min() : null;
+                    $actualEnd = $actualOuts->count() ? $actualOuts->max() : null;
+
+                    $lateMinutes = 0;
+
+                    if ($actualStart && $actualStart->gt($scheduledStart)) {
+                        $lateMinutes = $scheduledStart->diffInMinutes($actualStart);
+                    }
+
+                    $undertimeMinutes = 0;
+
+                    if ($actualEnd && $actualEnd->lt($scheduledEnd)) {
+                        $undertimeMinutes = $actualEnd->diffInMinutes($scheduledEnd);
+                    }
+
+                    $rendered_hours = $actualStart->diffInHours($actualEnd);
+
+                    if ($rendered_hours > 6) {
+                        $rendered_hours -= 1;
+                    }
+
+                    $totalMinutesLost = $lateMinutes + $undertimeMinutes;
+
+                    $perMinuteRate = $allowance / (8 * 60);
+
+                    $deduction = round($totalMinutesLost * $perMinuteRate, 2);
+
+                    $log->rendered_hours = $rendered_hours;
+                    $log->late_minutes = $lateMinutes;
+                    $log->undertime_minutes = $undertimeMinutes;
+                    $log->allowance = $allowance > 0 ? ($allowance - $deduction) : 0;
+                    $log->overtime_status = 0;
+                    //check if with overtime
+
+                    // if ($scheduled_hours < $rendered_hours) {
+
+                    //     $overtime = ContracualOvertime::whereDate('trdate', $logDate->format('Y-m-d'))
+                    //         ->where('EmpID', $request->Employee)
+                    //         ->whereIn('status', [0, 1])
+                    //         ->orderBy('id', 'desc')
+                    //         ->first();
+
+                    //     if (!empty($overtime)) {
+                    //         $overtimeStatus = [
+                    //             0 => 'Pending Approval',
+                    //             1 => 'Approved',
+                    //             2 => 'Disapproved'
+                    //         ];
+
+                    //         $log->overtime_status = $overtimeStatus[(int) $overtime->status];
+
+                    //         continue;
+                    //     }
+
+                    //     $ot_qualified[] = [
+                    //         'EmpID' => $request->Employee,
+                    //         'trdate' => $logDate->format('Y-m-d'),
+                    //         'hours_rendered' => $rendered_hours,
+                    //         'excess' =>  $rendered_hours - $scheduled_hours,
+                    //     ];
+                    // }
+                }
             }
 
             $signatories = (object) [
@@ -216,13 +426,14 @@ class ContractualsCtrl extends Controller
                 ])->setPaper('legal', 'portrait');
 
                 return $pdf->stream("DTR_" . $request->empid . "_" . $request->dateFrom . "_" . $request->dateTo . ".pdf");
-            } else {
-
-                return response()->json(['head' => $contractuals, 'logs' => $logs]);
             }
+
+            return response()->json(['head' => $contractuals, 'logs' => $logs]);
         } catch (QueryException $ex) {
             return response()->json(['message' => $ex->getMessage()], 400);
             // Note any method of class PDOException can be called on $ex.
         }
     }
+
+    public function printCOC(Request $request) {}
 }

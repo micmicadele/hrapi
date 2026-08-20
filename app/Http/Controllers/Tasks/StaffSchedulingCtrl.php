@@ -549,9 +549,7 @@ class StaffSchedulingCtrl extends Controller
                     $restDays = array_map('intval', array_filter(explode(',', (string) $sched->rd)));
 
                     // Initialize the new schedule
-                    $newSchedule = [
-                        'NextDayLogOut' => $sched->is_next_day == '1' ? 1 : 0,
-                    ];
+                    $newSchedule = [];
 
                     $time_is_set = false;
                     $double_check_next_day = false;
@@ -602,6 +600,10 @@ class StaffSchedulingCtrl extends Controller
                                     if ($double_check_next_day) {
                                         $next_day_is_checked = true;
                                         $sched->is_next_day = 1;
+
+                                        $newSchedule = [
+                                            'NextDayLogOut' => $sched->is_next_day == '1' ? 1 : 0,
+                                        ];
                                     }
                                 }
                             }

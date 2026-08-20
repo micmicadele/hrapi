@@ -291,15 +291,19 @@
                 </tr>
                 @foreach ($records['promotion'] as $record)
                     <tr>
-                        <td style="text-align:center;"> {{ $row_count }}
+                        <td style="text-align:center;">
                             {{ $record->dFrom ? date('m/d/Y', strtotime($record->dFrom)) : '' }}
                         </td>
                         <td style="text-align:left;">{{ $record->Positn ? trim($record->Positn) : '' }}</td>
                         <td style="text-align:left;">{{ $record->division ? trim($record->division) : '' }}</td>
                         <td style="text-align:left;">{{ $record->Department ? trim($record->Department) : '' }}</td>
                         <td style="text-align:left;">{{ $record->Remarks ? trim($record->Remarks) : '' }}</td>
+                        @php
+                            $userLevel = $user ? ((int) $user->LevelID === 4 ? 3 : (int) $user->LevelID) : 4;
+                        @endphp
+
                         <td style="text-align:right;">
-                            {{ $record->Salary && $head->LevelID >= 3 ? number_format($record?->Salary, 2) : '0.00' }}
+                            {{ $record->Salary && (int) $userLevel > $head->LevelID ? '0.00' : number_format($record->Salary, 2) }}
                         </td>
                     </tr>
 

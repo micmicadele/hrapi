@@ -10,6 +10,9 @@ use App\Models\Employee\TemporaryBranchAssignment;
 use App\Models\Libraries\LeaveHistory;
 use App\Models\Libraries\Position;
 use App\Models\Other\Notification;
+use App\Models\PayrollExtraction\DTRFinal;
+use App\Models\PayrollExtraction\TDTRBranch;
+use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\PayrollExtraction\ZXBSAmt;
 use App\Services\Common\DateDifferenceService;
 use App\Services\Common\TransactionHistoryService;
@@ -262,6 +265,10 @@ class EmployeeInformationService
                 return null;
             }
 
+            if ($employee->TimeID != $attributes['TimeID']) {
+                $this->updateTimeIDinTK($employeeId, $attributes['TimeID']);
+            }
+
             $employee->PayrollCutoff = date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $employee->PayrollCutoff)));
 
             $this->createPreviousEmployeeRecord($employee->getAttributes());
@@ -281,6 +288,31 @@ class EmployeeInformationService
 
             return $employee->fresh();
         });
+    }
+
+    private function updateTimeIDinTK($empid, $TimeID)
+    {
+        $date_to_use = null;
+
+        $lastFinalizedDate = TempDTRFinal::where('empid', $empid)
+            ->orderBy('trdate', 'desc')
+            ->first();
+
+        if (!empty($date_to_use)) {
+            $date_to_use = $lastFinalizedDate?->trdate;
+        }
+
+        // Only update records after the latest posted date.
+        $lastPostedDate = DTRFinal::where('empid', $empid)
+            ->max('trdate');
+
+        $date_to_use = $lastPostedDate;
+
+        TDTRBranch::where('empid', $empid)
+            ->where('trdate', '>', $date_to_use)
+            ->update([
+                'timeid' => $TimeID
+            ]);
     }
 
     public function getEmployeeProfile(string $employeeId, string $hrId): ?object

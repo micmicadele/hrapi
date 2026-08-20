@@ -5,12 +5,15 @@ namespace App\Http\Controllers\Payroll;
 use App\Services\Common\ExcelImportService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Employee\EmploymentRecords;
 use App\Models\Employee\ProRate;
 use App\Models\Employee\ProRateDetails;
 use App\Models\Employee\ProRateOvertime;
 use App\Models\Employee\ProRateSalary;
+use App\Models\Employee\SalaryHistory;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\OTDetails;
+use App\Models\PayrollExtraction\ZXBSAmt;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use DateTime;
@@ -40,7 +43,7 @@ class ProRateComputationCtrl extends Controller
 
         $query = ProRate::selectRaw('RTRIM(tEmployee.Wname) as Wname, RTRIM(tEmployee.Division) as Division, tEmployee.PayCo, tProRate.*')
             ->leftJoin('tEmployee', 'tProRate.EmpID', '=', 'tEmployee.EmpID')
-            ->where('tEmployee.eRem', 'Active');
+            ->where('tProRate.posted', '!=', 3);
 
         if (!empty($request->dateFrom) && !empty($request->dateTo)) {
             $query->whereBetween(DB::raw('CAST(tProRate.EffectiveDate AS DATE)'), [$request->dateFrom, $request->dateTo]);
@@ -50,6 +53,48 @@ class ProRateComputationCtrl extends Controller
             ->get();
 
         return response()->json($data);
+    }
+
+    public function removeProRate(Request $request)
+    {
+        $validate = Validator::make($request->all(), [
+            'UserID' => 'required',
+            'uid' => 'required',
+
+        ], [
+            'UserID.required' => 'You are not authorized, please try logging in again.',
+            'uid.required' => 'Reference not found, please try again.',
+        ]);
+
+        if ($validate->fails()) {
+            return response()->json(['message' => $validate->errors()->first()], 422);
+        }
+
+        DB::connection('sqlsrv')->beginTransaction();
+        try {
+            $prorate = ProRate::find($request->uid);
+
+            if (empty($prorate)) {
+                return response()->json(['message' => 'Reference not found, please try again.'], 422);
+            }
+
+            if ($prorate->posted == 3) {
+                return response()->json(['message' => 'This data has already been removed.'], 422);
+            }
+
+            if ($prorate->posted == 2) {
+                return response()->json(['message' => 'This data has already been posted.'], 422);
+            }
+
+            $prorate->update(['posted' => 3]);
+            EmploymentRecords::where('prorateid', $prorate->uid)->update(['edited' => 'DELETED']);
+
+            DB::connection('sqlsrv')->commit();
+            return response()->json(['message' => 'Removed Pro Rated Entry.'], 200);
+        } catch (\Exception $e) {
+            DB::connection('sqlsrv')->rollBack();
+            return response()->json(['message' => $e->getMessage()], 500);
+        }
     }
 
     public function extractExcelFile(Request $request)
@@ -165,8 +210,9 @@ class ProRateComputationCtrl extends Controller
             return response()->json(['message' => $validate->errors()->first()], 422);
         }
 
-        $details = ProRate::selectRaw('RTRIM(tEmployee.Wname) as Wname, RTRIM(tEmployee.Division) as Division, tEmployee.PayCo, tEmployee.LevelID, RTRIM(tEmployee.eRem) as eRem, tEmployee.PayFreq, tProRate.*')
+        $details = ProRate::selectRaw('RTRIM(tEmployee.Wname) as Wname, RTRIM(tEmployee.Division) as Division, tEmployee.PayCo, tEmployee.LevelID, RTRIM(tEmployee.eRem) as eRem, tEmployee.PayFreq, tProRate.*, tEmployee.Department, tEmployee.Positn, lbBranch.Company')
             ->leftJoin('tEmployee', 'tProRate.EmpID', '=', 'tEmployee.EmpID')
+            ->leftJoin('lbBranch', 'tEmployee.Division', '=', 'lbBranch.BrLoc')
             ->where('tProRate.uid', $request->uid)
             ->first();
 
@@ -196,6 +242,12 @@ class ProRateComputationCtrl extends Controller
             $details->NewSalary = 0; //hide salary info
         }
 
+        $employeeRecords = EmploymentRecords::where('prorateid', $request->uid)
+            ->first();
+
+        $details->recordsuid = $employeeRecords?->uid ?? null;
+        $details->Remarks =  $employeeRecords?->Remarks ?? null;
+
         //format date to proper
         $details->EffectiveDate = date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $details->EffectiveDate)));
         $details->CutoffDate = date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $details->CutoffDate)));
@@ -218,8 +270,9 @@ class ProRateComputationCtrl extends Controller
             return response()->json(['message' => $validate->errors()->first()], 422);
         }
 
-        $eeDetails = EmployeeInformation::selectRaw('RTRIM(tEmployee.Wname) as Wname, RTRIM(tEmployee.Division) as Division, tEmployee.PayCo, RTRIM(tEmployee.eRem) as eRem, tEmployee.LevelID, tEmployee.PayFreq, zxBSAmt.BSAmt as OldSalary')
+        $eeDetails = EmployeeInformation::selectRaw('RTRIM(tEmployee.Wname) as Wname, RTRIM(tEmployee.Division) as Division, tEmployee.PayCo, RTRIM(tEmployee.eRem) as eRem, tEmployee.LevelID, tEmployee.PayFreq, zxBSAmt.BSAmt as OldSalary, tEmployee.Department, tEmployee.Positn, lbBranch.Company')
             ->leftJoin('zxBSAmt', 'tEmployee.EmpID', '=', 'zxBSAmt.EmpID')
+            ->leftJoin('lbBranch', 'tEmployee.Division', '=', 'lbBranch.BrLoc')
             ->where('tEmployee.EmpID', $request->EmpID)
             ->first();
 
@@ -241,7 +294,7 @@ class ProRateComputationCtrl extends Controller
         }
 
         //if level id of current user is less than or equal to employee level id lower is the higher rank ($currentUser?->LevelID == $eeDetails->LevelID) ||
-        if (($eeDetails->LevelID == 1 && $request->UserID != 350)) {
+        if (($eeDetails->LevelID == 1 && $request->UserID != 350) && ($eeDetails->LevelID < $currentUser->LevelID)) {
             $eeDetails->OldSalary = 0; //hide salary info
         }
 
@@ -287,6 +340,9 @@ class ProRateComputationCtrl extends Controller
         $effectiveDate = Carbon::parse(str_replace([':AM', ':PM'], '', $request->EffectiveDate));
         $cutoffDate = Carbon::parse(str_replace([':AM', ':PM'], '', $request->CutoffDate));
 
+        $effectiveDate->setTime(0, 0, 0, 0);
+        $cutoffDate->setTime(0, 0, 0, 0);
+
         // Check if cutoff date is after effective date
         if ($cutoffDate <= $effectiveDate) {
             return response()->json(['message' => 'Cutoff date must be after effective date.'], 422);
@@ -312,6 +368,59 @@ class ProRateComputationCtrl extends Controller
 
             //generate report
             $this->generateReport($request);
+
+            //add employment recordw
+            EmploymentRecords::updateOrCreate(
+                [
+                    'uid' => $request->recordsuid ?? null
+                ],
+                [
+                    'EmpId' => $request->EmpID,
+                    'dFrom' => $request->EffectiveDate,
+                    'CoName' => $request->Company,
+                    'division' => $request->Division,
+                    'Department' => $request->Department,
+                    'Positn' => $request->Positn,
+                    'Salary' => $request->NewSalary,
+                    'Remarks' => $request->Remarks,
+                    'lastupdated' => $request->UserID,
+                    'lastupdatedon' => date('Y-m-d H:i:s'),
+                    'prorateid' => $request->uid,
+                ]
+            );
+
+            if ((float) $request->NewSalary > 0) {
+                $current = ZXBSAmt::select('*')
+                    ->where('EmpID', $request->EmpId)
+                    ->first();
+
+                ZXBSAmt::updateOrCreate(
+                    ['EmpID' => $request->EmpId],
+                    [
+                        'BSAmt' => $request->NewSalary,
+                        'UserID' => $request->UserID,
+                        'UserDate' => date('Y-m-d H:i:s')
+                    ]
+                );
+
+                if (!empty($current)) {
+                    SalaryHistory::create(
+                        [
+                            'EmpID' => $current->EmpID,
+                            'BSAmt' => $current->BSAmt,
+                            'ECOLA' => $current->ECOLA,
+                            'AllowT' => $current->AllowT,
+                            'TShield' => $current->TShield,
+                            'GPTD' => $current->GPTD,
+                            'GROSS' => $current->GROSS,
+                            'WTTD' => $current->WTTD,
+                            'DWTD' => $current->DWTD,
+                            'UserID' => $request->UserID,
+                            'UserDate' => date('Y-m-d H:i:s')
+                        ]
+                    );
+                }
+            }
 
             DB::connection('sqlsrv')->commit();
             return response()->json(['message' => 'Data saved successfully'], 200);
@@ -460,8 +569,13 @@ class ProRateComputationCtrl extends Controller
     {
         $periods = [];
 
-        $current = DateTime::createFromFormat('Y-m-01', str_replace([":AM", ":PM"], '', $startDate));
-        $end = DateTime::createFromFormat('Y-m-01', str_replace([":AM", ":PM"], '', $endDate));
+        $current = DateTime::createFromFormat('Y-m-d', str_replace([":AM", ":PM"], '', $startDate));
+        $current->setTime(0, 0, 0, 0);
+        $current->modify('first day of this month');
+
+        $end = DateTime::createFromFormat('Y-m-d', str_replace([":AM", ":PM"], '', $endDate));
+        $end->setTime(0, 0, 0, 0);
+        $end->modify('first day of this month');
 
         while ($current <= $end) {
             $periods[] = ['period' => (object) ['start' => $current->format('Y-m-01'), 'end' => $current->format('Y-m-t')], 'month' => $current->format('F'), 'year' => $current->format('Y')];

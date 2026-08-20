@@ -103,6 +103,7 @@ class PreviousEmployeeRecord extends Model
         "pcity",
         "pbrgy",
         "PayrollCutoff",
+        'sourceOfRecruitment',
     ];
     public $timestamps = false;
 }

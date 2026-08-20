@@ -7,6 +7,9 @@ use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EmploymentRecords;
+use App\Models\Employee\ProRate;
+use App\Models\Employee\SalaryHistory;
+use App\Models\PayrollExtraction\ZXBSAmt;
 use App\Services\Employee\EmployeeDocumentPrintService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
@@ -41,27 +44,40 @@ class EmploymentRecordsCtrl extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index($EmpID)
+    public function index($EmpID, $UserID)
     {
+        $user = EmployeeInformation::select('LevelID')
+            ->where('EmpID', '=', $UserID)
+            ->first();
+
         $data = EmploymentRecords::selectRaw(
             "
                 tEmployment.uid,
                 tEmployment.EmpId,
+                tEmployee.LevelID,
                 CAST(tEmployment.dFrom as date) as dFrom,
                 RTRIM(tEmployment.CoName) as CoName,
-                RTRIM(tEmployment.division) as division,
+                COALESCE(RTRIM(tEmployment.division), 'Not Indicated') as division,
                 RTRIM(tEmployment.Department) as Department,
                 RTRIM(tEmployment.Positn) as Positn,
                 RTRIM(tEmployment.Remarks) as Remarks,
-                CASE
-                WHEN tEmployee.LevelID >= 3 THEN tEmployment.Salary
-                ELSE 0 END as Salary_to_Show"
+                tEmployment.Salary as Salary_to_Show
+            "
         )
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tEmployment.EmpId')
             ->where('tEmployment.EmpId', '=', $EmpID)
             ->where('tEmployment.edited', '=', '0')
             ->orderBy('tEmployment.uid', 'desc')
             ->get();
+
+        foreach ($data as $val) {
+
+            $levelIDtoUse = (int) $user?->LevelID == 4 ? 3 : (int) $user?->LevelID;
+
+            if ($levelIDtoUse > (int) $val->LevelID) {
+                $val->Salary_to_Show = 0;
+            }
+        }
 
         return response()->json($data);
     }
@@ -103,6 +119,7 @@ class EmploymentRecordsCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
+        DB::connection('sqlsrv')->beginTransaction();
         try {
 
             EmploymentRecords::updateOrCreate(
@@ -113,15 +130,48 @@ class EmploymentRecordsCtrl extends Controller
                 ]
             );
 
+            if ((float) $request->Salary > 0) {
+                $current = ZXBSAmt::select('*')
+                    ->where('EmpID', $request->EmpId)
+                    ->first();
+
+                ZXBSAmt::updateOrCreate(
+                    ['EmpID' => $request->EmpId],
+                    [
+                        'EmpID' => $request->EmpId,
+                        'BSAmt' => $request->Salary,
+                        'UserID' => $request->UserID,
+                        'UserDate' => date('Y-m-d H:i:s')
+                    ]
+                );
+
+                if (!empty($current)) {
+                    SalaryHistory::create(
+                        [
+                            'EmpID' => $current->EmpID,
+                            'BSAmt' => $current->BSAmt,
+                            'ECOLA' => $current->ECOLA,
+                            'AllowT' => $current->AllowT,
+                            'TShield' => $current->TShield,
+                            'GPTD' => $current->GPTD,
+                            'GROSS' => $current->GROSS,
+                            'WTTD' => $current->WTTD,
+                            'DWTD' => $current->DWTD,
+                            'UserID' => $request->UserID,
+                            'UserDate' => date('Y-m-d H:i:s')
+                        ]
+                    );
+                }
+            }
+
             app(TransactionHistoryService::class)->record($history_data);
 
-            DB::commit();
-
+            DB::connection('sqlsrv')->commit();
             return response()
                 ->json(['message' => "You have successfully saved the employee record!"]);
         } catch (QueryException $e) {
             // Something went wrong with the query
-            DB::rollback();
+            DB::connection('sqlsrv')->rollback();
 
             return response()->json([
                 'success' => false,
@@ -135,10 +185,21 @@ class EmploymentRecordsCtrl extends Controller
      */
     public function destroy(string $id, $UserID)
     {
-        //
         $record = EmploymentRecords::find($id);
 
-        if (!empty($record)) {
+        if (empty($record)) {
+            return response()->json(['message' => 'Record was not found, failed to remove record!'], 400);
+        }
+
+        DB::connection('sqlsrv')->beginTransaction();
+        try {
+            if (!is_null($record?->prorateid)) {
+                $check = ProRate::find($record?->prorateid);
+
+                if (!empty($check)) {
+                    return response()->json(['message' => 'Removal of employment record was cancelled, detected pro rated data.'], 422);
+                }
+            }
 
             $record->update([
                 'edited' => 'DELETED',
@@ -154,25 +215,28 @@ class EmploymentRecordsCtrl extends Controller
 
             app(TransactionHistoryService::class)->record($history_data);
 
+            DB::connection('sqlsrv')->commit();
             return response()->json(['message' => 'Deleted the record successfully!']);
+        } catch (QueryException $e) {
+            DB::connection('sqlsrv')->rollBack();
+            return response()->json(['message' => $e->getMessage()], 500);
         }
-
-        return response()->json(['message' => 'Record was not found, failed to remove record!'], 400);
     }
 
-    public function print($EmpID)
+    public function print($EmpID, $UserID)
     {
-        return $this->streamEmploymentRecordPdf($EmpID);
+        return $this->streamEmploymentRecordPdf($EmpID, $UserID);
     }
 
     public function printPost(Request $request)
     {
         return $this->streamEmploymentRecordPdf(
             $request->EmpID ?? $request->empid ?? $request->employee_id,
+            $request->UserID
         );
     }
 
-    private function streamEmploymentRecordPdf($employeeId)
+    private function streamEmploymentRecordPdf($employeeId, $UserID)
     {
         if (blank($employeeId)) {
             return response()->json(['message' => 'Employee ID is required.'], 400);
@@ -182,7 +246,7 @@ class EmploymentRecordsCtrl extends Controller
 
         ini_set('memory_limit', '2G');
 
-        $printData = app(EmployeeDocumentPrintService::class)->getEmploymentRecordPrintData($employeeId);
+        $printData = app(EmployeeDocumentPrintService::class)->getEmploymentRecordPrintData($employeeId, $UserID);
 
         if (isset($printData['message'])) {
             return response()->json(['message' => $printData['message']], $printData['status']);
@@ -190,6 +254,7 @@ class EmploymentRecordsCtrl extends Controller
 
         $pdf = Pdf::loadView('InfoSheet.Personnel_Record', [
             'head' => $printData['head'],
+            'user' => $printData['user'],
             'records' => $printData['records'],
         ])->setPaper('legal', 'portrait');
 
@@ -267,6 +332,39 @@ class EmploymentRecordsCtrl extends Controller
                             'lastupdatedon' => date('Y-m-d H:i:s'),
                             'edited' => '0',
                         ]);
+
+                        if ((float) $data_array['Salary'] > 0) {
+                            $current = ZXBSAmt::select('*')
+                                ->where('EmpID', $data_array['EmpId'])
+                                ->first();
+
+                            ZXBSAmt::updateOrCreate(
+                                ['EmpID' =>  $data_array['EmpId']],
+                                [
+                                    'BSAmt' => $data_array['Salary'],
+                                    'UserID' => $request->UserID,
+                                    'UserDate' => date('Y-m-d H:i:s')
+                                ]
+                            );
+
+                            if (!empty($current)) {
+                                SalaryHistory::create(
+                                    [
+                                        'EmpID' => $current->EmpID,
+                                        'BSAmt' => $current->BSAmt,
+                                        'ECOLA' => $current->ECOLA,
+                                        'AllowT' => $current->AllowT,
+                                        'TShield' => $current->TShield,
+                                        'GPTD' => $current->GPTD,
+                                        'GROSS' => $current->GROSS,
+                                        'WTTD' => $current->WTTD,
+                                        'DWTD' => $current->DWTD,
+                                        'UserID' => $request->UserID,
+                                        'UserDate' => date('Y-m-d H:i:s')
+                                    ]
+                                );
+                            }
+                        }
                     }
 
                     $final_arr[] = $data_array;

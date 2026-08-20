@@ -17,12 +17,25 @@ class Contractuals extends Model
     protected $fillable = [
         'empid',
         'fullname',
+        'firstname',
+        'middlename',
+        'lastname',
         'birthdate',
+        'contactnumber',
+        'email',
+        'address',
         'added_on',
         'updated_on',
         'type',
-        'is_active'
+        'is_active',
+        'timeschedule',
+        'required_hours',
+        'allowance',
+        'division',
+        'department',
+        'role',
+        'rendered_hours',
     ];
 
-    public $timestamps = false;
+    public $timestamps = true;
 }

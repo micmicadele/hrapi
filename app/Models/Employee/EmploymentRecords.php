@@ -25,6 +25,7 @@ class EmploymentRecords extends Model
         'edited',
         'lastupdated',
         'lastupdatedon',
+        'prorateid',
     ];
 
     public $timestamps = false;

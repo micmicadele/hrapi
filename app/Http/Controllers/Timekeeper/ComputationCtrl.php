@@ -23,6 +23,7 @@ use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\Libraries\EarlyDismissal;
 use App\Models\Libraries\LateArrivalConsiderationHist;
+use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\TKRemarks;
 use App\Services\Common\TimeScheduleService;
 use Carbon\Carbon;
@@ -97,11 +98,9 @@ class ComputationCtrl extends Controller
 
         $is_not_extracted = $this->getUnExtractedEmployees($params);
 
-        if (count($is_not_extracted) > 0) {
-            return response()->json(['message' => 'Some employees has not been extracted yet.', 'employees' => $is_not_extracted]);
-        } else {
-            return response()->json(['message' => 'All Employees are Extracted', 'employees' => []]);
-        }
+        $message = count($is_not_extracted) > 0 ? 'Some employees has not been extracted yet.' : 'All Employees are Extracted';
+
+        return response()->json(['message' => $message, 'employees' => $is_not_extracted]);
     }
 
     public function finalizeData(Request $request)
@@ -198,9 +197,24 @@ class ComputationCtrl extends Controller
                         ->orderBy('trdate')
                         ->first();
 
-                    EmployeeSuspensions::where('empid', '=', $value['empid'])
-                        ->whereDate('dFrom', '=', $value['trdate'])
-                        ->update(['done' => 1]);
+                    $susQuery =  EmployeeSuspensions::where('empid', '=', $value['empid'])
+                        ->whereDate('dFrom', '=', $value['trdate']);
+
+                    $suspension_details = (clone $susQuery)->first();
+
+                    if (!empty($suspension_details)) {
+                        if ((int) $value['sus'] > 0) {
+                            (clone $susQuery)->update(['done' => 1]);
+                        } else {
+                            Notification::create([
+                                'EmpID' => 1521,
+                                'transaction_id' => $suspension_details->uid,
+                                'transaction_type' => '24',
+                                'remarks' => 'Unrendered Suspension!',
+                                'status' => 0,
+                            ]);
+                        }
+                    }
 
                     if (empty($check_if_existing)) {
                         TempDTRFinal::create($dtr);
@@ -648,6 +662,7 @@ class ComputationCtrl extends Controller
 
                 if (!empty($work_suspension) || $holiday['is_holiday']) {
                     $hired = new DateTime($date_hired);
+
                     if ($hired->format('Y-m-d') > $tr_date) {
                         $absent = 1;
                     } else {
@@ -2814,10 +2829,10 @@ class ComputationCtrl extends Controller
                 return 0;
             }
 
-            // check if supervisor or higher rank and ot is less than 3 hrs -kerbs
-            if ($ee_info->LevelID <= 3 && $check_total_ot < 180) {
-                return 0;
-            }
+            // check if supervisor or higher rank and ot is less than 3 hrs -kerbs remove cuz ayaw na nila mag adjustment for promotions, maybe prevent nalang this on filing
+            // if ($ee_info->LevelID <= 3 && $check_total_ot < 180) {
+            //     return 0;
+            // }
 
             $temp_nextday = new DateTime($tr_date);
             $temp_nextday->modify('+1 day');
@@ -2913,7 +2928,11 @@ class ComputationCtrl extends Controller
                                     // late ob and overtime
                                     if ($maxRenderedLogs < $requiredMaxLog) {
                                         if ($ob_time2 > $requiredMaxLog) {
-                                            $date2 = $ob_time1;
+                                            $date2 = $ob_time2;
+
+                                            if ($maxRenderedLogs < $ob_time2) {
+                                                $date2 = $maxRenderedLogs;
+                                            }
                                         }
                                         $date1 = $minRenderedLogs;
                                     }
@@ -3023,7 +3042,7 @@ class ComputationCtrl extends Controller
                                 }
 
                                 // nag overtime ng early/late pero ang break ng required logs is more that 1hr
-                                if ($rendered_logs['no_of_logs'] >= 4) {
+                                if ($rendered_logs['no_of_logs'] >= 4 && count($overtime) == 1) {
                                     // check the breaks of middle logs to see of the ot is separated from required logs
                                     $logs = ['min' => $log2, 'max' => $log3];
 
@@ -3251,7 +3270,7 @@ class ComputationCtrl extends Controller
                             }
 
                             // nag overtime ng early/late pero ang break ng required logs is more that 1hr
-                            if ($rendered_logs['no_of_logs'] >= 4) {
+                            if ($rendered_logs['no_of_logs'] >= 4 && count($overtime) == 1) {
                                 // check the breaks of middle logs to see of the ot is separated from required logs
                                 $logs = ['min' => $log2, 'max' => $log3];
 

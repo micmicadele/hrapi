@@ -886,7 +886,7 @@ class DisciplinaryActionCtrl extends Controller
                                     'Wname' => $val->Wname,
                                     'Division' => $val->Division,
                                     'particulars' =>
-                                    'Filed Leave: (' . $details->type_meaning . ') ' . $startDate->format('Y-m-d')
+                                    'Filing: (' . $details->type_meaning . ') ' . $startDate->format('Y-m-d')
                                         . ' to ' . $endDate->format('Y-m-d')
                                         . ' | Returned On: ' . $returnDate->format('Y-m-d')
                                         . ' | Filed On: ' . $filingDate->format('Y-m-d')
@@ -905,7 +905,7 @@ class DisciplinaryActionCtrl extends Controller
                     'EmpID' => $val->EmpID,
                     'Wname' => $val->Wname,
                     'Division' => $val->Division,
-                    'particulars' => 'Filed Leave: (' . $details->type_meaning . ') ' . $startDate->format('Y-m-d')
+                    'particulars' => 'Filing: (' . $details->type_meaning . ') ' . $startDate->format('Y-m-d')
                         . ' to ' . $endDate->format('Y-m-d')
                         . ' | Filed On: ' . $fileDate->format('Y-m-d'),
                     'type' => 'emp',

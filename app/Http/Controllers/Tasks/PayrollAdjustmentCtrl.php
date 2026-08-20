@@ -71,8 +71,12 @@ class PayrollAdjustmentCtrl extends Controller
         return response()->json($adjustments);
     }
 
-    public function getEmployeeDetails($EmpID)
+    public function getEmployeeDetails($EmpID, $UserID)
     {
+        $user = EmployeeInformation::select('LevelID')
+            ->where('EmpID', '=', $UserID)
+            ->first();
+
         $data = EmployeeInformation::select(
             'ZXBSAmt.EmpID',
             DB::raw("CONCAT(RTRIM(Lname), ', ' ,RTRIM(Fname), ' ',LEFT(Mname,1), '.') as Wname"),
@@ -95,23 +99,19 @@ class PayrollAdjustmentCtrl extends Controller
         //get payroll period
         $date_periods = $this->getPayPeriod();
 
-        if ($data->LevelID >= 3) {
-            if ($data->PayFreq == 'Monthly') {
-                $data->daily_rate = round(($data->BSAmt * 12) / 365, 4);
-                $data->minute_rate = round((($data->daily_rate) / 8) / 60, 4);
-            } else {
-                $data->daily_rate = $data->BSAmt;
-                $data->minute_rate = round(($data->daily_rate) / 8 / 60, 4);
-            }
+        if ($data->PayFreq == 'Monthly') {
+            $data->daily_rate = round(($data->BSAmt * 12) / 365, 4);
+            $data->minute_rate = round((($data->daily_rate) / 8) / 60, 4);
         } else {
-            $data->BSAmt = 0;
-            $data->daily_rate = 0;
-            $data->minute_rate = 0;
+            $data->daily_rate = $data->BSAmt;
+            $data->minute_rate = round(($data->daily_rate) / 8 / 60, 4);
         }
 
         $data->month = $date_periods->month;
         $data->year = $date_periods->year;
         $data->pay_period = $date_periods->pay_period;
+
+        $data->UserLevel = (int) $user?->LevelID ?? 4;
 
         return response()->json($data);
     }

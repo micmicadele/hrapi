@@ -2,6 +2,7 @@
 
 namespace App\Services\Employee;
 
+use App\Models\Employee\EmployeeInformation;
 use App\Services\Common\AttendanceCalendarService;
 use App\Models\Employee\EmployeeSuspensions;
 use App\Models\Employee\NonReportingEmployees;
@@ -307,7 +308,34 @@ class NonReportingService
             $status = 0;
             $approver = $value['approver'];
 
-            if (is_null($next_approver[$approver]) && $value['action'] == 'Approved' && !empty($non_reporting_details)) {
+            $employee_details = EmployeeInformation::select('PayFreq', 'Division')
+                ->where('EmpID', $value['EmpID'])
+                ->first();
+
+            $hr_staff = [
+                1746,
+                1436,
+                1447,
+            ];
+
+            //add hr staff if maam evan is next, also ensure that after the staff final approver is next
+            if (in_array($value['approver'], $hr_staff)) {
+                $next_appr = 350;
+            } else {
+                $next_appr = !is_null($next_approver[$approver]) ? $next_approver[$approver] : null;
+            }
+
+            if (!is_null($next_appr) && $next_appr == 350 && !in_array($value['approver'], $hr_staff) && !in_array($value['EmpID'], $hr_staff)) {
+                if (trim($employee_details?->Division) == 'Eternal Gardens - Head Office' || trim($employee_details?->Division) == 'Eternal Chapels - Head Office') {
+                    $next_appr = 1746;
+                } else if ($employee_details?->PayFreq == 'Monthly') {
+                    $next_appr = 1447;
+                } else {
+                    $next_appr = 1436;
+                }
+            }
+
+            if (is_null($next_appr) && $value['action'] == 'Approved' && !empty($non_reporting_details)) {
                 $status = 1;
                 //update notif
                 $this->disableNotif($id);
@@ -316,8 +344,8 @@ class NonReportingService
 
                 //update notif
                 $this->disableNotif($id);
-            } elseif (!is_null($next_approver[$approver]) && $value['action'] == 'Approved') {
-                $approver = $next_approver[$value['approver']];
+            } elseif (!is_null($next_appr) && $value['action'] == 'Approved') {
+                $approver = $next_appr;
 
                 //update notif
                 Notification::where('transaction_type', '=', 18)

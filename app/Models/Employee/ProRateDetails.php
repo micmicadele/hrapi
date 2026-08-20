@@ -13,6 +13,7 @@ class ProRateDetails extends Model
 
     protected $fillable = [
         'headuid',
+
         'paymonth',
         'payyear',
         'absences',
