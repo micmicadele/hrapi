@@ -660,7 +660,71 @@ class ComputationCtrl extends Controller
                     }
                 }
 
-                if (!empty($work_suspension) || $holiday['is_holiday']) {
+                if (!empty($work_suspension)) {
+                    $hired = new DateTime($date_hired);
+                    $late = 0;
+                    $undertime = 0;
+
+                    if ($hired->format('Y-m-d') > $tr_date) {
+                        $absent = 1;
+                        $vacation_leave = 0;
+                        $sick_leave = 0;
+                        $emergency_leave = 0;
+                        $pm_ternity_leave = 0;
+                        $bereavement_leave = 0;
+                        $magna_carta_leave = 0;
+                        $noSL = 0;
+                        $noVL = 0;
+                        $noEL = 0;
+                    } elseif ($total_hours_rendered <= 4) {
+                        $hasLeave = $sick_leave > 0 || $vacation_leave > 0 || $emergency_leave > 0
+                            || $pm_ternity_leave > 0 || $bereavement_leave > 0 || $magna_carta_leave > 0;
+
+                        if ($hasLeave) {
+                            if ($sick_leave > 0.5) {
+                                $refund = $sick_leave - 0.5;
+                                $total_sick_leave += $refund;
+                                $placeholder_for_total_SL += $refund;
+                                $sick_leave = 0.5;
+                            }
+                            if ($vacation_leave > 0.5) {
+                                $refund = $vacation_leave - 0.5;
+                                $total_vacation_leave += $refund;
+                                $placeholder_for_total_VL += $refund;
+                                $vacation_leave = 0.5;
+                            }
+                            if ($emergency_leave > 0.5) {
+                                $refund = $emergency_leave - 0.5;
+                                $total_vacation_leave += $refund;
+                                $placeholder_for_total_VL += $refund;
+                                $total_emergency_leave -= $refund;
+                                $emergency_leave = 0.5;
+                            }
+                            $absent = 0;
+                        } else {
+                            $absent = 0.5;
+                            $pm_ternity_leave = 0;
+                            $bereavement_leave = 0;
+                            $magna_carta_leave = 0;
+                        }
+                        $noSL = 0;
+                        $noVL = 0;
+                        $noEL = 0;
+                    } else {
+                        $absent = 0;
+                        $vacation_leave = 0;
+                        $sick_leave = 0;
+                        $emergency_leave = 0;
+                        $pm_ternity_leave = 0;
+                        $bereavement_leave = 0;
+                        $magna_carta_leave = 0;
+                        $noSL = 0;
+                        $noVL = 0;
+                        $noEL = 0;
+                    }
+                }
+
+                if ($holiday['is_holiday']) {
                     $hired = new DateTime($date_hired);
 
                     if ($hired->format('Y-m-d') > $tr_date) {
@@ -669,7 +733,6 @@ class ComputationCtrl extends Controller
                         $absent = 0;
                     }
 
-                    // if work suspension, late and undertime is zero -krbs
                     $late = 0;
                     $undertime = 0;
                     $vacation_leave = 0;
@@ -678,7 +741,6 @@ class ComputationCtrl extends Controller
                     $pm_ternity_leave = 0;
                     $bereavement_leave = 0;
                     $magna_carta_leave = 0;
-                    // dtr shows filed leaves even tho its holi -krbs
                     $noSL = 0;
                     $noVL = 0;
                     $noEL = 0;
