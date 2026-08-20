@@ -348,7 +348,6 @@ class LVOBOTWFHCtrl extends Controller
             'LTCONSIDERATION' => "trdate",
         ];
 
-
         $secondary_where_param = (array) [
             'LV' => "EndDate",
             'OBT' => "ArvDate",
@@ -375,30 +374,33 @@ class LVOBOTWFHCtrl extends Controller
         CONCAT(Approved5, ' | ', CAST(appr5date as DATE)) as fifth_approver,
         FinalStatus as status,
         COALESCE(is_deleted,0) as is_deleted
-    ")
-            ->whereBetween(
-                DB::raw('CAST(' . $where_param[$data?->Type] . ' as DATE)'),
+    ");
+        $query->where(function ($q) use ($where_param, $secondary_where_param, $data) {
+
+            $q->whereBetween(
+                DB::raw('CAST(' . $where_param[$data?->Type] . ' AS DATE)'),
                 [
                     date('Y-m-d', strtotime($data?->start_date)),
                     date('Y-m-d', strtotime($data?->end_date))
                 ]
             );
 
-        if (isset($secondary_where_param[$data?->Type])) {
-            $query->orWhereBetween(
-                DB::raw('CAST(' . $secondary_where_param[$data?->Type] . ' as DATE)'),
-                [
-                    date('Y-m-d', strtotime($data?->start_date)),
-                    date('Y-m-d', strtotime($data?->end_date))
-                ]
-            );
-        }
+            if (isset($secondary_where_param[$data?->Type])) {
+                $q->orWhereBetween(
+                    DB::raw('CAST(' . $secondary_where_param[$data?->Type] . ' AS DATE)'),
+                    [
+                        date('Y-m-d', strtotime($data?->start_date)),
+                        date('Y-m-d', strtotime($data?->end_date))
+                    ]
+                );
+            }
+        });
+
+        // if (!empty($employeeIds)) {
+        $query->whereIn($tables[$data?->Type] . '.EmpId', $employeeIds);
+        // }
 
         $query->orderBy('DateFiled', 'asc');
-
-        if (!empty($employeeIds)) {
-            $query->whereIn($tables[$data?->Type] . '.EmpId', $employeeIds);
-        }
 
         $final_data = $query->get();
 
