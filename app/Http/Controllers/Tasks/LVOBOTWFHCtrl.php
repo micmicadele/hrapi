@@ -348,6 +348,14 @@ class LVOBOTWFHCtrl extends Controller
             'LTCONSIDERATION' => "trdate",
         ];
 
+
+        $secondary_where_param = (array) [
+            'LV' => "EndDate",
+            'OBT' => "ArvDate",
+            'OT' => "EndTime",
+            'WFH' => "EndTime",
+        ];
+
         $query = DB::connection('sqlsrv')
             ->table($tables[$data?->Type])
             ->leftJoin('tEmployee', 'tEmployee.EmpID', $tables[$data?->Type] . '.EmpId')
@@ -374,8 +382,19 @@ class LVOBOTWFHCtrl extends Controller
                     date('Y-m-d', strtotime($data?->start_date)),
                     date('Y-m-d', strtotime($data?->end_date))
                 ]
-            )
-            ->orderBy('DateFiled', 'asc');
+            );
+
+        if (isset($secondary_where_param[$data?->Type])) {
+            $query->orWhereBetween(
+                DB::raw('CAST(' . $secondary_where_param[$data?->Type] . ' as DATE)'),
+                [
+                    date('Y-m-d', strtotime($data?->start_date)),
+                    date('Y-m-d', strtotime($data?->end_date))
+                ]
+            );
+        }
+
+        $query->orderBy('DateFiled', 'asc');
 
         if (!empty($employeeIds)) {
             $query->whereIn($tables[$data?->Type] . '.EmpId', $employeeIds);
