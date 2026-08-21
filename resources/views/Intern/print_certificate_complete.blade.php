@@ -2,7 +2,7 @@
 
 <html lang="en">
 <meta charset="UTF-8">
-<title>TRAINING CERTIFICATE</title>
+<title>CERTIFICATE OF COMPLETION</title>
 
 <head>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css">
@@ -54,11 +54,21 @@
 
             <div
                 style='text-align:center; position:absolute; width:270mm; height:12mm; left:0mm; top:70mm; padding-bottom:5px;'>
+                <header>
+                    <div
+                        style='text-align:center; position:absolute; width:270mm; height:12mm; left:0mm; top:0mm; padding-bottom:5px;'>
+                        <img style="margin-bottom:5mm; margin-top:5mm;" src="eg_group.png" width="950"
+                            height="85" />
+                        <p>present this</p>
+                        <img style="margin-bottom:5mm" src="COC_Label.png" width="500" />
+                        <p>to</p>
+                    </div>
+                </header>
 
 
                 <table width="100%"
                     style='margin-top:15mm ;text-align:center; font-size:15px; position:relative; margin-left: 12px;'>
-                    <tr style="background-color: #FFF">
+                    <tr>
                         <td>
                             <p style="font-weight: bold;">
                                 Evan Rojales-Mojica

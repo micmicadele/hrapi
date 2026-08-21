@@ -6,7 +6,7 @@
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>OJT COC Incomplete</title>
+    <title>INTERNSHIP CERTIFICATION</title>
     <style>
         body {
             font-family: 'Arial', sans-serif;
@@ -58,6 +58,23 @@
         }
     </style>
 </head>
+@php
+    $date = $currentDate->day;
+    $lastDigitDate = $date % 10;
+    $daySup =
+        $date >= 11 && $date <= 13
+            ? 'th'
+            : ($lastDigitDate === 1
+                ? 'st'
+                : ($lastDigitDate === 2
+                    ? 'nd'
+                    : ($lastDigitDate === 3
+                        ? 'rd'
+                        : 'th')));
+
+    $month = $currentDate->format('F');
+    $year = $currentDate->year;
+@endphp
 
 <body>
     <div class="content">
@@ -69,10 +86,11 @@
         <div style="margin-top: 1rem; text-align: justify; text-justify: inter-word;">
             <p style="text-indent: 12mm;">
                 This is to certify that
-                <span class="text-bold text-uppercase">{{ $fullName }}</span>
-                has rendered a total of {{ }} hours as an On-the-Job Trainee at <span
-                    class="text-bold text-uppercase">{{ }}</span> from
-                {{ }} up to {{ date('F d, Y') }}
+                <span class="text-bold text-uppercase">{{ $head->fullname }}</span>
+                has rendered a total of {{ $head->rendered_hours }} hours as an On-the-Job Trainee at <span
+                    class="text-bold text-uppercase">{{ $head->division }}</span> from
+                {{ date('F d, Y', strtotime(str_replace([':AM', ':PM'], '', $head->added_on))) }} up to
+                {{ date('F d, Y') }}
 
             </p>
             <p style="text-indent: 12mm;">

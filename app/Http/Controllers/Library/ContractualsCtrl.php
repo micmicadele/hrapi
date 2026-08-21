@@ -211,7 +211,7 @@ class ContractualsCtrl extends Controller
                     ->where('userid', '=', $request->Employee)
                     ->orderBy('TransactionTime');
             } else {
-                $query = TDTRBranch::selectRaw('trdate, in1, out1, in2, out2, in1brcode, out1brcode, in2brcode, out2brcode')
+                $query = TDTRBranch::selectRaw('trdate, in1, out1, in2, out2, in1brcode, out1brcode, in2brcode, out2brcode, uniqueid')
                     ->where('empid', '=', $request->Employee)
                     ->whereBetween(DB::raw('CAST(trdate as date)'), [$request->dateFrom, $request->dateTo])
                     ->whereNotNull('in1')
@@ -223,7 +223,7 @@ class ContractualsCtrl extends Controller
             if (count($logs) == 0) {
 
                 if ($contractuals->type == 'sec') {
-                    $query = TDTRBranch::selectRaw('trdate, in1, out1, in2, out2, in1brcode, out1brcode, in2brcode, out2brcode')
+                    $query = TDTRBranch::selectRaw('trdate, in1, out1, in2, out2, in1brcode, out1brcode, in2brcode, out2brcode, uniqueid')
                         ->where('empid', '=', $request->Employee)
                         ->whereBetween(DB::raw('CAST(trdate as date)'), [$request->dateFrom, $request->dateTo])
                         ->whereNotNull('in1')
@@ -244,10 +244,6 @@ class ContractualsCtrl extends Controller
 
             if ($contractuals->type == 'intern') {
                 $sched = TimeSchedLibrary::where('timeid', $contractuals->timeschedule ?? 1)->first();
-
-                $contractuals->schedule = $sched?->descript;
-
-                $ot_qualified = [];
 
                 foreach ($logs as &$log) {
 
@@ -379,37 +375,22 @@ class ContractualsCtrl extends Controller
                     $log->late_minutes = $lateMinutes;
                     $log->undertime_minutes = $undertimeMinutes;
                     $log->allowance = $allowance > 0 ? ($allowance - $deduction) : 0;
-                    $log->overtime_status = 0;
-                    //check if with overtime
 
-                    // if ($scheduled_hours < $rendered_hours) {
-
-                    //     $overtime = ContracualOvertime::whereDate('trdate', $logDate->format('Y-m-d'))
-                    //         ->where('EmpID', $request->Employee)
-                    //         ->whereIn('status', [0, 1])
-                    //         ->orderBy('id', 'desc')
-                    //         ->first();
-
-                    //     if (!empty($overtime)) {
-                    //         $overtimeStatus = [
-                    //             0 => 'Pending Approval',
-                    //             1 => 'Approved',
-                    //             2 => 'Disapproved'
-                    //         ];
-
-                    //         $log->overtime_status = $overtimeStatus[(int) $overtime->status];
-
-                    //         continue;
-                    //     }
-
-                    //     $ot_qualified[] = [
-                    //         'EmpID' => $request->Employee,
-                    //         'trdate' => $logDate->format('Y-m-d'),
-                    //         'hours_rendered' => $rendered_hours,
-                    //         'excess' =>  $rendered_hours - $scheduled_hours,
-                    //     ];
-                    // }
+                    TDTRBranch::where('uniqueid', $log->uniqueid)
+                        ->update([
+                            'hours_rendered' => $rendered_hours,
+                        ]);
                 }
+
+                //sum hours rendered for the entire period of his/her internship
+                $totalRenderedHours = TDTRBranch::where('empid', $request->Employee)
+                    ->whereBetween(DB::raw('CAST(trdate as date)'), [$request->dateFrom, $request->dateTo])
+                    ->sum('hours_rendered');
+
+                $contractuals->update(['rendered_hours' => $totalRenderedHours]);
+
+                $contractuals->rendered_hours = $totalRenderedHours;
+                $contractuals->schedule = $sched?->descript;
             }
 
             $signatories = (object) [
@@ -435,5 +416,29 @@ class ContractualsCtrl extends Controller
         }
     }
 
-    public function printCOC(Request $request) {}
+    public function printCOC(Request $request)
+    {
+        $contractuals = Contractuals::find($request->Employee);
+
+        if (empty($contractuals)) {
+            return response()->json(['message' => 'Personnel not found, please try again!'], 400);
+        }
+
+        $report_type = 'incomplete';
+        $orientation = 'portrait';
+
+        if (((int) $contractuals->rendered_hours) >= ((int) $contractuals->required_hours)) {
+            $report_type = 'complete';
+            $orientation = 'landscape';
+        }
+
+        $pdf = Pdf::loadView('Intern.print_certificate_' . $report_type, [
+            'head' => $contractuals,
+            'currentDate' => Carbon::now(),
+            'employee' => ['hrmd' => 'MS. EVAN ROJALES MOJICA', 'hrmd_pos' => 'AVP - HRMD'],
+
+        ])->setPaper('a4', $orientation);
+
+        return $pdf->stream("DTR_" . $request->empid . "_" . $request->dateFrom . "_" . $request->dateTo . ".pdf");
+    }
 }

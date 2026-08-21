@@ -84,7 +84,8 @@
                                     {{ $head->required_hours }}
                                 </th>
                                 <th width="20%" style="padding:1mm; text-align: left;">Remaining Hours:
-                                    {{ $head?->remaining_hours ? $head?->remaining_hours : 0 }} </th>
+                                    {{ $head?->rendered_hours ? $head->required_hours - $head->rendered_hours : 0 }}
+                                </th>
                             </tr>
 
                         </table>
@@ -181,23 +182,17 @@
                 <tr style="border: 1px solid #7e7e7e">
                     <td width="50%" colspan="1" style="height:3.5mm; text-align:center; color:#222222;"
                         bgcolor='E3E3E3'>
-                        <b>Certified By</b>
+                        <b>Checked & Prepared By</b>
                     </td>
                     <td width="50%" colspan="1" style="height:3.5mm; text-align:center; color:#222222;"
                         bgcolor='E3E3E3'>
-                        <b>Checked By</b>
+                        <b>Certified By</b>
                     </td>
+
 
                 </tr>
 
                 <tr style="border: 1px solid #7e7e7e">
-                    <td width="50%" colspan="1"
-                        style="border: 1px solid #7e7e7e; height:15mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
-                        <b>{{ $signatories->checkedBy->EmpName }}</b> <br />
-                        <p style="font-size:8px!important;margin-bottom:0;">
-                            {{ $signatories->checkedBy->Position }}
-                        </p>
-                    </td>
                     <td width="50%" colspan="1"
                         style="border: 1px solid #7e7e7e; height:15mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->preparedBy->EmpName }}</b> <br />
@@ -205,6 +200,14 @@
                             {{ $signatories->preparedBy->Position }}
                         </p>
                     </td>
+                    <td width="50%" colspan="1"
+                        style="border: 1px solid #7e7e7e; height:15mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                        <b>{{ $signatories->checkedBy->EmpName }}</b> <br />
+                        <p style="font-size:8px!important;margin-bottom:0;">
+                            {{ $signatories->checkedBy->Position }}
+                        </p>
+                    </td>
+
                 </tr>
 
             </table>
