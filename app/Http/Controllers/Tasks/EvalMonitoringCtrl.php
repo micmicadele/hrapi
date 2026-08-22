@@ -15,6 +15,7 @@ use App\Models\Other\Notification;
 use App\Services\Common\EmployeeLookupService;
 use App\Services\Common\TransactionHistoryService;
 use App\Services\Tasks\EvaluatorCopyService;
+use App\Services\Tasks\EvaluationPostingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -27,6 +28,10 @@ class EvalMonitoringCtrl extends Controller
     private const HISTORY_PROGRAM_NAME = 'PeopleHub Performance Evaluation';
     private const EVALUATION_DELETE_REQUEST_APPROVER = 350;
     private const EVALUATION_DELETE_REQUEST_NOTIFICATION_TYPE = 20;
+
+    public function __construct(private EvaluationPostingService $evaluationPostingService)
+    {
+    }
 
     public function index($year)
     {
@@ -210,28 +215,15 @@ class EvalMonitoringCtrl extends Controller
             'today' => ['nullable', 'date'],
         ]);
 
-        $today = Carbon::parse($validated['today'] ?? now())->toDateString();
-
-        $query = EvaluatorHead::query()
-            ->whereRaw('ISNULL(Final, 0) = 0')
-            ->whereRaw('ISNULL(Posted, 0) = 0')
-            ->whereRaw('COALESCE(is_deleted, 0) = ?', [0])
-            ->whereRaw('CAST(PostDate AS date) <= ?', [$today]);
-
-        if (!empty($validated['year'])) {
-            $query->whereYear('PostDate', (int) $validated['year']);
-        }
-
-        $headIds = (clone $query)->pluck('HeadID')->values();
-        $updated = $query->update([
-            'Posted' => 1,
-            'lastupdate' => now(),
-        ]);
+        $result = $this->evaluationPostingService->postDueEvaluations(
+            isset($validated['year']) ? (int) $validated['year'] : null,
+            $validated['today'] ?? null
+        );
 
         return response()->json([
             'success' => true,
-            'updated' => $updated,
-            'head_ids' => $headIds,
+            'updated' => $result['updated'],
+            'head_ids' => $result['head_ids'],
         ]);
     }
 
@@ -3476,4 +3468,3 @@ ORDER BY tEmployee.Wname", $params);
         ];
     }
 }
-

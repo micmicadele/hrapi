@@ -13,6 +13,7 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule): void
     {
         $schedule->command('cfd:process-overdue-enrollment-approvals')->hourly();
+        $schedule->command('evaluations:post-due')->hourly();
     }
 
     /**
