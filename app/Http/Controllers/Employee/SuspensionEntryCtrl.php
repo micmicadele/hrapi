@@ -254,7 +254,7 @@ class SuspensionEntryCtrl extends Controller
             DB::raw("RTRIM(tEmployee.Wname) as name"),
         )
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'tViolation.empid')
-            ->whereRaw("CAST(SUBSTRING(penalty, 1, PATINDEX('%[^0-9]%', tViolation.penalty + ' ') - 1) AS INT) > ?", [0])
+            // ->whereRaw("CAST(SUBSTRING(penalty, 1, PATINDEX('%[^0-9]%', tViolation.penalty + ' ') - 1) AS INT) > ?", [0])
             ->whereRaw("(tViolation.penalty like '%WDS%' or tViolation.penalty like '%CDS%' or tViolation.penalty like '%Suspension%' or tViolation.penalty like '%Sus%')", [])
             ->where('tViolation.cancel', '=', '0')
             ->where('tViolation.done', '=', 0)

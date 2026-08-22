@@ -66,7 +66,7 @@ class WorkSuspensionCtrl extends Controller
         $is_existing = $this->checkIfDuplicate($request, $request?->recordno);
 
         if ($is_existing) {
-            return response()->json(['message' => 'Work suspension has already been created.'], 400);
+            return response()->json(['message' => 'Work suspension has already been profiled.'], 400);
         }
 
         $is_posted = $this->checkIfDTRPosted($request->dateSuspend);
@@ -165,6 +165,7 @@ class WorkSuspensionCtrl extends Controller
         $is_existing = WorkSuspension::whereDate('dateSuspend', '=', $data->dateSuspend)
             ->where('branch', '=', $data->branch)
             ->where('recordno', '!=', $id)
+            ->where('status', 0)
             ->get();
 
         if (count($is_existing) > 0) {

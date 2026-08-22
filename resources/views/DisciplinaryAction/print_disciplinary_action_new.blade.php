@@ -135,57 +135,58 @@ header('Content-Type: text/html; charset=ISO-8859-1');
 
         <table width="100%" style="border: 1px dotted black; border-bottom: none;">
             <tr>
-                <td width='40mm' style="text-align:left; font-size:13px; font-weight:bold;">Date of Offense</td>
-                <td width='15mm' style="text-align:center; font-size:13px;">:</td>
-                <td width='145mm' style="text-align:justify; font-size:13px; padding-right: 3mm;">
+                <td width='40mm' style="text-align:left; font-size:12.5px; font-weight:bold;">Date of Offense</td>
+                <td width='15mm' style="text-align:center; font-size:12.5px;">:</td>
+                <td width='145mm' style="text-align:justify; font-size:12.5px; padding-right: 3mm;">
                     {{ date('F d, Y', strtotime($head->vdate)) }}
                 </td>
             </tr>
             <tr>
-                <td width='40mm' style="text-align:left; font-size:13px; font-weight:bold;">Particulars</td>
-                <td width='15mm' style="text-align:center; font-size:13px;">:</td>
-                <td width='145mm' style="text-align:justify; font-size:13px; padding-right: 3mm;">
+                <td width='40mm' style="text-align:left; font-size:12.5px; font-weight:bold;">Particulars</td>
+                <td width='15mm' style="text-align:center; font-size:12.5px;">:</td>
+                <td width='145mm' style="text-align:justify; font-size:12.5px; padding-right: 3mm;">
                     {{ $head->detail ? $head->detail : '-' }}
                 </td>
             </tr>
         </table>
 
         <div
-            style="width:99.6%; text-align:justify; font-size:13px; padding: 2mm 3mm 2mm 2mm; text-indent: 5mm;
+            style="width:99.6%; text-align:justify; font-size:12.5px; padding: 0mm 3mm 2mm 2mm; text-indent: 5mm;
                    border-left: 1px dotted black; border-right: 1px dotted black;">
             {!! formatDescriptionForBlade($head->description) !!}
         </div>
 
         <table width="100%" style="border: 1px dotted black; border-top: none;">
             <tr>
-                <td width='40mm' style="text-align:left; font-size:13px; font-weight:bold;">Violation</td>
-                <td width='15mm' style="text-align:center; font-size:13px;">:</td>
+                <td width='40mm' style="text-align:left; font-size:12.5px; font-weight:bold;">Violation</td>
+                <td width='15mm' style="text-align:center; font-size:12.5px;">:</td>
                 <td width='145mm'
-                    style="text-align:justify; font-size:13px; font-style:italic; font-weight:bold; padding-right: 3mm;">
+                    style="text-align:justify; font-size:12.5px; font-style:italic; font-weight:bold; padding-right: 3mm;">
                     {{ $head->violationtype }}
                 </td>
             </tr>
             <tr>
-                <td width='40mm' style="text-align:left; font-size:13px; font-weight:bold;">Penalty</td>
-                <td width='15mm' style="text-align:center; font-size:13px;">:</td>
+                <td width='40mm' style="text-align:left; font-size:12.5px; font-weight:bold;">Penalty</td>
+                <td width='15mm' style="text-align:center; font-size:12.5px;">:</td>
                 <td width='145mm'
-                    style="text-align:justify; font-size:13px; font-weight:bold; font-style:italic; padding-right: 3mm;">
+                    style="text-align:justify; font-size:12.5px; font-weight:bold; font-style:italic; padding-right: 3mm;">
                     {{ $head->penalty }}
                 </td>
             </tr>
             <tr>
-                <td width='40mm' style="text-align:left; font-size:13px; font-weight:bold;">Date(s) of Suspension</td>
-                <td width='15mm' style="text-align:center; font-size:13px;">:</td>
-                <td width='145mm' style="text-align:justify; font-size:13px; padding-right: 3mm;">
+                <td width='40mm' style="text-align:left; font-size:12.5px; font-weight:bold;">Date(s) of Suspension
+                </td>
+                <td width='15mm' style="text-align:center; font-size:12.5px;">:</td>
+                <td width='145mm' style="text-align:justify; font-size:12.5px; padding-right: 3mm;">
                     {{ $head->susdates ? $head->susdates : '-' }}
                 </td>
             </tr>
             <tr>
-                <td width='40mm' style="text-align:left; font-size:13px; font-weight:bold;">
+                <td width='40mm' style="text-align:left; font-size:12.5px; font-weight:bold;">
                     Consequences of further violation(s)
                 </td>
-                <td width='15mm' style="text-align:center; font-size:13px;">:</td>
-                <td width='145mm' style="text-align:justify; font-size:13px; padding-right: 3mm;">
+                <td width='15mm' style="text-align:center; font-size:12.5px;">:</td>
+                <td width='145mm' style="text-align:justify; font-size:12.5px; padding-right: 3mm;">
                     {{ trim($head->remarks) !== '' || $head->remarks ? trim($head->remarks) : '-' }}
                 </td>
             </tr>
@@ -199,23 +200,23 @@ header('Content-Type: text/html; charset=ISO-8859-1');
 
             <table width="100%" style="border: 1px dotted black; border-top: none; border-bottom: none;">
                 <tr>
-                    <td width='40mm' style="text-align:left; font-size:13px; font-weight:bold;">Date of Offense</td>
-                    <td width='15mm' style="text-align:center; font-size:13px;">:</td>
-                    <td width='145mm' style="text-align:justify; font-size:13px; padding-right: 3mm;">
+                    <td width='40mm' style="text-align:left; font-size:12.5px; font-weight:bold;">Date of Offense</td>
+                    <td width='15mm' style="text-align:center; font-size:12.5px;">:</td>
+                    <td width='145mm' style="text-align:justify; font-size:12.5px; padding-right: 3mm;">
                         {{ date('F d, Y', strtotime($second_violation->vdate)) }}
                     </td>
                 </tr>
                 <tr>
-                    <td width='40mm' style="text-align:left; font-size:13px; font-weight:bold;">Particulars</td>
-                    <td width='15mm' style="text-align:center; font-size:13px;">:</td>
-                    <td width='145mm' style="text-align:justify; font-size:13px; padding-right: 3mm;">
+                    <td width='40mm' style="text-align:left; font-size:12.5px; font-weight:bold;">Particulars</td>
+                    <td width='15mm' style="text-align:center; font-size:12.5px;">:</td>
+                    <td width='145mm' style="text-align:justify; font-size:12.5px; padding-right: 3mm;">
                         {{ $second_violation->detail ? $second_violation->details : '-' }}
                     </td>
                 </tr>
             </table>
 
             <div
-                style="text-align:justify; font-size:13px; padding: 2mm 3mm 2mm 2mm; text-indent: 5mm;
+                style="text-align:justify; font-size:12.5px; padding: 2mm 3mm 2mm 2mm; text-indent: 5mm;
                        border-left: 1px dotted black; border-right: 1px dotted black;">
                 {!! formatDescriptionForBlade($second_violation->description) !!}
             </div>
@@ -223,17 +224,19 @@ header('Content-Type: text/html; charset=ISO-8859-1');
 
     </div>{{-- end body wrapper --}}
 
-    <div style="position: fixed; bottom: -44mm; left: 0px; right: 0px;">
+    <div style="position: fixed; bottom: -40mm; left: 0px; right: 0px;">
 
         @if (str_contains($head->penalty, 'SUSPENSION'))
-            <font style='font-size:15px;'>
+            <font style='font-size:12.5px;'>
                 <b>*Policy Reminder:</b> <span style="font-style:italic;">It is stated in our policy that
                     unserved suspension of resigned employees will be treated as accountability and deducted from their
                     final pay.</span>
+
             </font>
+            <br />
         @endif
 
-        <font style='font-size:12px; font-weight:bolder;'>CC:
+        <font style='font-size:11px; font-weight:bolder;'>CC:
             {{ ucwords(strtolower(str_replace('Ñ', 'ñ', $head->Wname))) }}
             <div style="margin-left:6mm;">201 File</div>
             <div style="margin-left:6mm;">Supervisor/BM </div>
@@ -241,37 +244,37 @@ header('Content-Type: text/html; charset=ISO-8859-1');
 
         <table width="100%" style="font-size:12px;">
             <tr style="border: 1px solid #7e7e7e">
-                <td width="25%" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
+                <td width="25%" style="height:4mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
                     <b>PREPARED BY</b>
                 </td>
-                <td width="25%" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
+                <td width="25%" style="height:4mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
                     <b>NOTED BY</b>
                 </td>
-                <td width="25%" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
+                <td width="25%" style="height:4mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
                     <b>APPROVED BY</b>
                 </td>
-                <td width="25%" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
+                <td width="25%" style="height:4mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
                     <b>RECEIVED BY</b>
                 </td>
             </tr>
             <tr style="border: 1px solid #7e7e7e">
                 <td width="25%"
-                    style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                    style="border: 1px solid #7e7e7e; height:14mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                     <b>{{ $signatories->prepared['NameOtherFormat'] }}</b><br />
                     <p style="font-size:8px!important;margin-bottom:0mm;">{{ $signatories->prepared['Positn'] }}</p>
                 </td>
                 <td width="25%"
-                    style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                    style="border: 1px solid #7e7e7e; height:14mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                     <b>{{ $signatories->noted['NameOtherFormat'] }}</b><br />
                     <p style="font-size:8px!important;margin-bottom:0mm;">{{ $signatories->noted['Positn'] }}</p>
                 </td>
                 <td width="25%"
-                    style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                    style="border: 1px solid #7e7e7e; height:14mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                     <b>{{ $signatories->approved['Wname'] }}</b><br />
                     <p style="font-size:8px!important;margin-bottom:0mm;">{{ $signatories->approved['Positn'] }}</p>
                 </td>
                 <td width="25%"
-                    style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                    style="border: 1px solid #7e7e7e; height:14mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                     <b>{{ $signatories->received['NameOtherFormat'] }}</b><br />
                     <p style="font-size:8px!important;margin-bottom:0mm;">{{ $signatories->received['Positn'] }}</p>
                 </td>

@@ -48,7 +48,8 @@ class TDTRBranch extends Model
         'in1brcode',
         'out1brcode',
         'in2brcode',
-        'out2brcode'
+        'out2brcode',
+        'hours_rendered',
     ];
 
     public $timestamps = false;

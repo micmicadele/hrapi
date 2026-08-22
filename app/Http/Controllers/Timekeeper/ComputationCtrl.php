@@ -98,11 +98,9 @@ class ComputationCtrl extends Controller
 
         $is_not_extracted = $this->getUnExtractedEmployees($params);
 
-        if (count($is_not_extracted) > 0) {
-            return response()->json(['message' => 'Some employees has not been extracted yet.', 'employees' => $is_not_extracted]);
-        } else {
-            return response()->json(['message' => 'All Employees are Extracted', 'employees' => []]);
-        }
+        $message = count($is_not_extracted) > 0 ? 'Some employees has not been extracted yet.' : 'All Employees are Extracted';
+
+        return response()->json(['message' => $message, 'employees' => $is_not_extracted]);
     }
 
     public function finalizeData(Request $request)
@@ -664,6 +662,7 @@ class ComputationCtrl extends Controller
 
                 if (!empty($work_suspension) || $holiday['is_holiday']) {
                     $hired = new DateTime($date_hired);
+
                     if ($hired->format('Y-m-d') > $tr_date) {
                         $absent = 1;
                     } else {

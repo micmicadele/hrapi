@@ -501,7 +501,7 @@ Route::group(
         Route::delete('/delete/{id}', [WAIRCtrl::class, 'delete']);
         Route::post('/save', [WAIRCtrl::class, 'store']);
         // fetch
-        Route::get('/accident-types', [WAIRCtrl::class, 'getAccidentTypes']);
+        Route::get('/accident-types/{type}', [WAIRCtrl::class, 'getAccidentTypes']);
         Route::get('/personnels', [WAIRCtrl::class, 'getPersonnels']);
         Route::get('/employees', [WAIRCtrl::class, 'getEmployees']);
         Route::get('/personnel-involved-count/{id}', [WAIRCtrl::class, 'getPersonnelInvolvedCount']);
@@ -971,6 +971,7 @@ Route::group(
     ['prefix' => 'libraries/contractuals'],
     function () {
         Route::resource('', ContractualsCtrl::class);
+        Route::post('/generate-certificates', [ContractualsCtrl::class, 'printCOC']);
         Route::post('/extract-logs', [ContractualsCtrl::class, 'fetchLogs']);
         Route::patch('/change-status/{id}', [ContractualsCtrl::class, 'tagAsInactive']);
     }
