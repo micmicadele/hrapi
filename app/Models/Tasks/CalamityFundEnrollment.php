@@ -41,6 +41,7 @@ class CalamityFundEnrollment extends Model
         'provincialAddressPhoto',
         'addedBy',
         'approved',
+        'approved_at',
         'status',
     ];
 }

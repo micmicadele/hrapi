@@ -95,7 +95,7 @@ class LibraryCtrl extends Controller
         return app(LibraryReferenceService::class)->getBranchByDivisionName($BrLoc);
     }
 
-    public function getActiveEmployees($type)
+    public function getActiveEmployees(Request $request, $type)
     {
         $employees = tEmployee::select(
             DB::raw("CASE WHEN eRem = 'Active' THEN RTRIM(wname) ELSE CONCAT(RTRIM(wname), ' - ', 'Inactive') END as wname"),
@@ -115,6 +115,10 @@ class LibraryCtrl extends Controller
 
         if ($type == 'Active') {
             $employees->where('eRem', '=', 'Active');
+        }
+
+        if ($request->filled('Department')) {
+            $employees->whereRaw('LTRIM(RTRIM(Department)) = ?', [trim($request->Department)]);
         }
 
         $data = $employees->where('EmpID', '<', 4000)
