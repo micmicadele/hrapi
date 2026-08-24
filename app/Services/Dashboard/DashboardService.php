@@ -388,8 +388,9 @@ class DashboardService
             : 0;
 
         //total used EL
-        $usedCredits = AttendanceSummary::selectRaw('SUM(COALESCE(emergency_leave, 0)) as totalEL')
+        $usedCredits = AttendanceSummary::selectRaw('COUNT(emergency_leave) as totalEL')
             ->where('empid', $employeedetails->EmpID)
+            ->where('emergency_leave', '>=', 0.5)
             ->where('pyear', date('Y'))
             ->first();
 
