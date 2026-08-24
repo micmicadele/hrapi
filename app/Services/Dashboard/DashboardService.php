@@ -440,6 +440,10 @@ class DashboardService
             }
         }
 
+        if ($totalEmergencyLeave > 5) {
+            $totalEmergencyLeave = 5;
+        }
+
         $employeedetails->el = 5 - (round($totalEmergencyLeave, 2));
         $employeedetails->elrate = (5 - (round($totalEmergencyLeave, 2))) / 5;
     }
