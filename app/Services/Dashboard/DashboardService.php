@@ -384,12 +384,14 @@ class DashboardService
             )
             ->first();
 
-        $employeedetails->vl = $credits ? round($credits->vlbalance, 2) : 0;
-        $employeedetails->sl = $credits ? round($credits->slbalance, 2) : 0;
+        $employeedetails->vl = $credits ? round($credits->vlearned, 2) : 0;
+        $employeedetails->vlused = $credits ? round($credits->vlused, 2) : 0;
         $employeedetails->vlrate = $credits && $credits->vlearned > 0
             ? ($credits->vlearned - $credits->vlused) / $credits->vlearned
             : 0;
 
+        $employeedetails->sl = $credits ? round($credits->vlearned, 2) : 0;
+        $employeedetails->slused = $credits ? round($credits->slused, 2) : 0;
         $employeedetails->slrate = $credits && $credits->slearned > 0
             ? ($credits->slearned - $credits->slused) / $credits->slearned
             : 0;
@@ -440,12 +442,16 @@ class DashboardService
             }
         }
 
-        if ($totalEmergencyLeave > 5) {
-            $totalEmergencyLeave = 5;
-        }
+        // if ($totalEmergencyLeave > 5) {
+        //     $totalEmergencyLeave = 5;
+        // }
 
-        $employeedetails->el = 5 - (round($totalEmergencyLeave, 2));
-        $employeedetails->elrate = (5 - (round($totalEmergencyLeave, 2))) / 5;
+        $paidAllowance = 5;
+        $used = round($totalEmergencyLeave, 2);
+
+        $employeedetails->el = max($paidAllowance - $used, 0);
+        $employeedetails->elrate = min($used / $paidAllowance, 1);
+        $employeedetails->elused = $used;
     }
 
     private function getDTRDetails(object &$employeedetails, ?Carbon $now = null)
