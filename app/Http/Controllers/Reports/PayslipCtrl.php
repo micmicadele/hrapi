@@ -318,7 +318,7 @@ class PayslipCtrl extends Controller
         $pay_data->late_amt = 0;
         $pay_data->ut_amt = 0;
 
-        if ($employee->LevelID == 3 || $employee->LevelID == 4) {
+        if ($employee->LevelID == 3 || (int) $employee->LevelID == 4) {
             $pay_data->late_amt = floatval($additional_details->late * $minute_rate);
             $pay_data->ut_amt = floatval($additional_details->undertime * $minute_rate);
         }
@@ -502,7 +502,7 @@ class PayslipCtrl extends Controller
             $pay_data->late_amt = 0;
             $pay_data->ut_amt = 0;
 
-            if ($employee->LevelID == 3 || $employee->LevelID == 4) {
+            if ($employee->LevelID == 3 || (int) $employee->LevelID == 4) {
                 $pay_data->late_amt = floatval($additional_details->late * $minute_rate);
                 $pay_data->ut_amt = floatval($additional_details->undertime * $minute_rate);
             }
@@ -595,7 +595,7 @@ class PayslipCtrl extends Controller
             ->orderBy('trdate', 'asc')
             ->get();
 
-        if ($pay_data->levelid == 3 || $pay_data->levelid == 4) {
+        if ($pay_data->levelid == 3 || (int) $pay_data->levelid == 4) {
             foreach ($details as $dtr_details) {
 
                 if ($dtr_details->ot > 0 && $pay_data->ot > 0) {
@@ -837,7 +837,7 @@ class PayslipCtrl extends Controller
         $pay_data->late_amt = 0;
         $pay_data->ut_amt = 0;
 
-        if ($employee->LevelID == 3 || $employee->LevelID == 4) {
+        if ($employee->LevelID == 3 || (int) $employee->LevelID == 4) {
             $pay_data->late_amt = floatval($additional_details->late * $minute_rate);
             $pay_data->ut_amt = floatval($additional_details->undertime * $minute_rate);
         }

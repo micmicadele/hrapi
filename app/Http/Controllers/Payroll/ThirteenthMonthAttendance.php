@@ -53,7 +53,7 @@ class ThirteenthMonthAttendance extends Controller
             $date_hired = $emp['dHired'];
             $payco = (string) $emp['payco'];
             $basic_salary = (float) $emp['bsamt'];
-            $level_id = (int) $emp['LevelID'];
+            $level_id =  $emp['LevelID'];
 
             $total = AttendanceSummaryThirtheent::select(
                 DB::raw('SUM(days_worked) as days_worked'),
@@ -249,7 +249,7 @@ class ThirteenthMonthAttendance extends Controller
             $payco = (string) $emp['payco'];
             $basic_salary = (float) $emp['bsamt'];
 
-            $level_id = (int) $emp['LevelID'];
+            $level_id =  $emp['LevelID'];
 
             $total = AttendanceSummaryThirtheent::select(
                 DB::raw('SUM(days_worked) as days_worked'),

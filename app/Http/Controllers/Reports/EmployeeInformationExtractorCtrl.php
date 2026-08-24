@@ -23,6 +23,7 @@ class EmployeeInformationExtractorCtrl extends Controller
             2 => 'Manager',
             3 => 'Supervisor',
             4 => 'Rank and File',
+            4.1 => 'Consultant',
         ];
 
         $employee_primary_data = EmployeeInformation::select('LevelID', 'Division', 'PayCo', 'wname', 'Positn', 'dHired', 'separatedate', 'TIN', 'HAddr')
@@ -49,7 +50,7 @@ class EmployeeInformationExtractorCtrl extends Controller
                 'Date_Hired' => !empty($value['dHired']) ? date('Y-m-d', strtotime($value['dHired'])) : 'Not Defined',
                 'Separate_Date' => isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : 'Active',
                 'Years_In_Service' => $yearsInService,
-                'Level' => $value['LevelID'] ? $level[(int) $value['LevelID']] : 'Not Defined',
+                'Level' => $value['LevelID'] ? $level[$value['LevelID']] : 'Not Defined',
                 'TIN' => trim($value['TIN']) ? '# - ' . $value['TIN'] : 'Not Defined',
                 'HAddr' => trim($value['HAddr']) ? $value['HAddr'] : 'Not Defined',
             ];
@@ -79,6 +80,7 @@ class EmployeeInformationExtractorCtrl extends Controller
             2 => 'Manager',
             3 => 'Supervisor',
             4 => 'Rank and File',
+            4.1 => 'Consultant',
         ];
 
         $final_array = array();
@@ -123,7 +125,7 @@ class EmployeeInformationExtractorCtrl extends Controller
                     $yearsInService = $years->y . ' year(s) and ' . $years->m . ' month(s).';
                 }
 
-                if ($user->LevelID > $value['LevelID']) {
+                if ((int) $user->LevelID > $value['LevelID']) {
                     $value['BSAmt'] = 0.00;
                 }
 
@@ -135,7 +137,7 @@ class EmployeeInformationExtractorCtrl extends Controller
                     'Date_Hired' => !empty($value['dHired']) ? date('Y-m-d', strtotime($value['dHired'])) : 'Not Defined',
                     'Separate_Date' => isset($value['separatedate']) ? date('Y-m-d', strtotime($value['separatedate'])) : 'Active',
                     'Years_In_Service' => $yearsInService,
-                    'Level' => $value['LevelID'] ? $level[(int) $value['LevelID']] : 'Not Defined',
+                    'Level' => $value['LevelID'] ? $level[$value['LevelID']] : 'Not Defined',
                     'TIN' => trim($value['TIN']) ? '#' . $value['TIN'] : 'Not Defined',
                     'HAddr' => trim($value['HAddr']) ? $value['HAddr'] : 'Not Defined',
                     'Salary' => $request->params == 'With Salary' ? number_format($value['BSAmt'], 2, '.', ',') : 0.00,

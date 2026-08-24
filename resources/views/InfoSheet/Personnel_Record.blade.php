@@ -61,6 +61,7 @@
             '2' => 'Managerial',
             '3' => 'Supervisory',
             '4' => 'Rank & File',
+            '4.1' => 'Consultant',
         ];
 
         function getImage($imgsrc_png)

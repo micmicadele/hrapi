@@ -116,7 +116,7 @@ class EmployeeInformationReportService
     {
         $columns = implode(',', $filters['columns'] ?? []);
 
-        if ($userLevel == 4) {
+        if ((int) $userLevel == 4) {
             $userLevel = 3;
         }
 

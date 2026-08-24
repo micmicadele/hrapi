@@ -124,6 +124,7 @@ class EmployeeSalaryEntryCtrl extends Controller
             2 => 'Manager',
             3 => 'Supervisor',
             4 => 'Rank and File',
+            4.1 => 'Consultant',
         ];
 
         $employee_data = EmployeeInformation::select(

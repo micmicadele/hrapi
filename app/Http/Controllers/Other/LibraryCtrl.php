@@ -102,11 +102,12 @@ class LibraryCtrl extends Controller
             'EmpID',
             DB::raw("
         CASE
+           WHEN LevelID = 4.1 THEN 'Consultant'
             WHEN LevelID = 4 THEN 'Rank & File'
             WHEN LevelID = 3 THEN 'Supervisor'
             WHEN LevelID = 2 THEN 'Manager'
             WHEN LevelID = 1 THEN 'Executive'
-            ELSE 'Unknown'
+            ELSE 'Not Defined'
         END AS LevelID
     "),
             DB::raw('RTRIM(Division) as Division'),
@@ -340,7 +341,7 @@ class LibraryCtrl extends Controller
             $Department = trim($manager->Department);
 
             if ($manager->LevelID == 2) {
-                $level_id = [2, 3, 4];
+                $level_id = [2, 3, 4, 4.1];
             } else if ($manager->LevelID == 1) {
                 $level_id = [1, 2, 3];
             }

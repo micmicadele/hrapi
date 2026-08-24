@@ -253,7 +253,7 @@ class HelpersCtrl extends Controller
         foreach ($employees as $employee) {
             $data = (array) [
                 'Name' => trim($employee->Wname),
-                'Rank' => (int) $employee->LevelID == 3 ? 'Supervisor' : 'Rank & File',
+                'Rank' => (int) $employee->LevelID == 3 ? 'Supervisor' : ($employee->LevelID == 4 ? 'Rank & File' : 'Consultant'),
                 'DateHired' => $employee->dHired ? (new DateTime($employee->dHired))->format('Y-m-d') : 'Not Defined',
                 'Age' => $employee->dob ? (new DateTime($employee->dob))->diff(new DateTime())->y : 0,
                 'LengthOfService' => $employee->dHired ? $this->getInfoBetweenDate($employee->dHired, '2025-06-30')->format('%y years, %m months') : 'Not Defined',

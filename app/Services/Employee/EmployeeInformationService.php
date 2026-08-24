@@ -341,7 +341,7 @@ class EmployeeInformationService
             ->where('EmpID', $hrId)
             ->first();
 
-        if (($hrDetails?->LevelID) > $primaryData->LevelID) {
+        if (((int) $hrDetails?->LevelID) > $primaryData->LevelID) {
             $primaryData->BSAmt = 0;
         }
 

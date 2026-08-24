@@ -94,7 +94,7 @@ class COECtrl extends Controller
                     ->where('EmpID', '=', $request->empId)
                     ->first();
 
-                if (!empty($staffInfo) && $staffInfo?->LevelID <= 2) {
+                if (!empty($staffInfo) && (int) $staffInfo?->LevelID <= 2) {
                     Notification::create([
                         'EmpID' => 350,
                         'transaction_id' => $isCreated->id,

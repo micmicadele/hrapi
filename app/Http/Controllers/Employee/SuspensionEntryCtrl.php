@@ -674,14 +674,14 @@ class SuspensionEntryCtrl extends Controller
             ->whereRaw("(CAST(SUBSTRING(penalty, 1, PATINDEX('%[^0-9]%', tViolation.penalty + ' ') - 1) AS INT) - CAST( (select count(tSuspension.uid) from tSuspension where tSuspension.headuid = tViolation.UniqueId and tSuspension.done = 1) as INT)) > ?", [0]);
 
         if ($request->is_hr == 0) {
-            if ($user_details->LevelID <= 2) {
+            if ((int) $user_details->LevelID <= 2) {
                 if ($user_details->Division == 'Eternal Gardens - Head Office') {
                     $query->where('tEmployee.Division', '=', 'Eternal Gardens - Head Office')
                         ->where('tEmployee.Department', '=', $user_details->Department);
                 } else {
                     $query->where('tEmployee.Division', '=', $user_details->Division);
                 }
-            } else if ($user_details->LevelID == 3) {
+            } else if ((int) $user_details->LevelID == 3) {
                 $query->where('tEmployee.Division', '=', $user_details->Division)
                     // ->where('tEmployee.Department', '=', $user_details->Department)
                     ->whereIn('tEmployee.EmpID', $under);

@@ -218,7 +218,7 @@ class EmployeeDocumentPrintService
             return $employeeLevelId >= 2 && $employeeLevelId <= 4;
         }
 
-        if ($viewerLevelId == 3 || $viewerLevelId == 4) {
+        if ($viewerLevelId == 3 || (int) $viewerLevelId == 4) {
             return $employeeLevelId >= 3 && $employeeLevelId <= 4;
         }
 

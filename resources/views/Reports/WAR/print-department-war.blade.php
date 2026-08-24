@@ -100,6 +100,7 @@
                 '2' => 'Manager',
                 '3' => 'Supervisor',
                 '4' => 'Rank & File',
+                '4.1' => 'Consultant',
             ];
             // initialize
             date_default_timezone_set('Asia/Hong_Kong');

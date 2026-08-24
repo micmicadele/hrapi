@@ -161,6 +161,7 @@
             2 => 'Manager',
             3 => 'Supervisor',
             4 => 'Rank & File',
+            4.1 => 'Consultant',
         ];
 
         // Group employees by rank and job classification, ordered by rank hierarchy

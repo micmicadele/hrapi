@@ -237,7 +237,7 @@ class ProRateComputationCtrl extends Controller
         }
 
         //if level id of current user is less than or equal to employee level id lower is the higher rank
-        if ($currentUser?->LevelID > $details->LevelID) {
+        if ((int) $currentUser?->LevelID > $details->LevelID) {
             $details->OldSalary = 0; //hide salary info
             $details->NewSalary = 0; //hide salary info
         }
@@ -294,7 +294,7 @@ class ProRateComputationCtrl extends Controller
         }
 
         //if level id of current user is less than or equal to employee level id lower is the higher rank ($currentUser?->LevelID == $eeDetails->LevelID) ||
-        if (($eeDetails->LevelID == 1 && $request->UserID != 350) && ($eeDetails->LevelID < $currentUser->LevelID)) {
+        if (($eeDetails->LevelID == 1 && $request->UserID != 350) && ($eeDetails->LevelID < (int) $currentUser->LevelID)) {
             $eeDetails->OldSalary = 0; //hide salary info
         }
 

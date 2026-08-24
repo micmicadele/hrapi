@@ -430,7 +430,7 @@ class EmployeeInformationCtrl extends Controller
             ], 400);
         }
 
-        $userLevel = $user->LevelID;
+        $userLevel = (int) $user->LevelID;
 
         if (count($request->columns) == 0) {
             return response()->json([

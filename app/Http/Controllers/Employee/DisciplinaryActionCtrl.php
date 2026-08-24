@@ -551,7 +551,7 @@ class DisciplinaryActionCtrl extends Controller
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'unique_entries.empid')
             ->where(DB::raw('CAST(late as float)'), '>', 0)
             ->where('tEmployee.eRem', '=', 'Active')
-            ->whereIn('tEmployee.LevelID', [3, 4]);
+            ->whereIn('tEmployee.LevelID', [3, 4, 4.1]);
 
         if ($details?->pay_freq) {
             $query->where('tEmployee.PayFreq', '=', $details?->pay_freq);
@@ -610,7 +610,7 @@ class DisciplinaryActionCtrl extends Controller
         }
 
         $employees = $ee_query->where('eRem', '=', 'Active')
-            ->whereIn('LevelID', [3, 4])
+            ->whereIn('LevelID', [3, 4, 4.1])
             ->orderBy('tEmployee.Division')
             ->orderBy('tEmployee.Wname')
             ->get();
@@ -639,7 +639,7 @@ class DisciplinaryActionCtrl extends Controller
                 ->where(DB::raw('CAST(' . $col[$details->type] . ' as float)'), '>=', 0.5)
                 ->where('tEmployee.eRem', '=', 'Active')
                 ->where('tEmployee.EmpID', $emp->EmpID)
-                ->whereIn('tEmployee.LevelID', [3, 4]);
+                ->whereIn('tEmployee.LevelID', [3, 4, 4.1]);
 
             if ($details?->pay_freq) {
                 $main_query->where('tEmployee.PayFreq', '=', $details?->pay_freq);
@@ -708,7 +708,7 @@ class DisciplinaryActionCtrl extends Controller
         }
 
         $employees = $query->where('eRem', '=', 'Active')
-            ->whereIn('LevelID', [3, 4])
+            ->whereIn('LevelID', [3, 4, 4.1])
             ->orderBy('tEmployee.Division')
             ->orderBy('tEmployee.Wname')
             ->get();
@@ -824,7 +824,7 @@ class DisciplinaryActionCtrl extends Controller
             )
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', $tables[$details?->type] . '.EmpId')
             ->where($tables[$details?->type] . '.FinalStatus', '=', 1)
-            ->whereIn('tEmployee.LevelID', [3, 4])
+            ->whereIn('tEmployee.LevelID', [3, 4, 4.1])
             ->where('tEmployee.eRem', '=', 'Active')
             ->where($tables[$details?->type] . '.is_deleted', '=', 0)
             ->whereBetween(DB::raw('CAST(' . $tables[$details?->type] . '.' . $where_param[$details?->type] . ' as DATE)'), [date('Y-m-d', strtotime($details?->start_period)), date('Y-m-d', strtotime($details?->end_period))]);

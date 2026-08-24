@@ -2750,7 +2750,7 @@ class ComputationCtrl extends Controller
                 }
             }
 
-            if ($rendered_no_of_logs == 3 && $ee_info->LevelID == 4 ||  $formatted_min_rendered == $formatted_max_rendered) {
+            if ($rendered_no_of_logs == 3 && (int) $ee_info->LevelID == 4 ||  $formatted_min_rendered == $formatted_max_rendered) {
                 $isNoLogOut = 1;
             }
         }
@@ -3920,7 +3920,7 @@ class ComputationCtrl extends Controller
                 $incomplete_logs = $rendered_logs['no_of_logs'] != 2;
             }
 
-            if ($ee_info->LevelID == 4) {
+            if ((int) $ee_info->LevelID == 4) {
                 $incomplete_logs = $rendered_logs['no_of_logs'] != 4;
             }
         }

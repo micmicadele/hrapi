@@ -62,7 +62,7 @@ class TimeLogsCtrl extends Controller
                     //compute manager's attendance if == 1 and 2
                     $managers = null;
 
-                    if ($head->LevelID <= 2) {
+                    if ((int) $head->LevelID <= 2) {
                         //
                         $managers = $this->computeManagersHours($data->dtr, $head);
                     }
@@ -88,7 +88,7 @@ class TimeLogsCtrl extends Controller
                 //compute manager's attendance if == 1 and 2
                 $managers = null;
 
-                if ($head->LevelID <= 2) {
+                if ((int) $head->LevelID <= 2) {
                     //
                     $managers = $this->computeManagersHours($data->dtr, $head);
                 }
@@ -150,7 +150,7 @@ class TimeLogsCtrl extends Controller
             //compute manager's attendance if == 1 and 2
             $managers = null;
 
-            if ($head->LevelID <= 2) {
+            if ((int) $head->LevelID <= 2) {
                 //
                 $managers = $this->computeManagersHours($data->dtr, $head);
             }
@@ -206,7 +206,7 @@ class TimeLogsCtrl extends Controller
                     //compute manager's attendance if == 1 and 2
                     $managers = null;
 
-                    if ($head->LevelID <= 2) {
+                    if ((int) $head->LevelID <= 2) {
                         //
                         $managers = $this->computeManagersHours($data->dtr, $head);
                     }
@@ -232,7 +232,7 @@ class TimeLogsCtrl extends Controller
                 //compute manager's attendance if == 1 and 2
                 $managers = null;
 
-                if ($head->LevelID <= 2) {
+                if ((int) $head->LevelID <= 2) {
                     //
                     $managers = $this->computeManagersHours($data->dtr, $head);
                 }
