@@ -7,6 +7,7 @@ use App\Models\Libraries\LeaveHistory;
 use App\Models\Libraries\OBApplications;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TDTRBranch;
+use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\tEmployee;
 use App\Services\Common\DateRangeService;
 use Carbon\Carbon;
@@ -385,6 +386,15 @@ class DashboardService
         $employeedetails->slrate = $credits && $credits->slearned > 0
             ? ($credits->slearned - $credits->slused) / $credits->slearned
             : 0;
+
+        //total used EL
+        $usedCredits = AttendanceSummary::selectRaw('SUM(COALESCE(emergency_leave, 0)) as totalEL')
+            ->where('empid', $employeedetails->EmpID)
+            ->where('pyear', date('Y'))
+            ->first();
+
+        $employeedetails->el = 5 - ($usedCredits ? round($usedCredits->totalEL, 2) : 0);
+        $employeedetails->elrate = (5 - ($usedCredits ? round($usedCredits->totalEL, 2) : 0)) / 5;
     }
 
     private function getDTRDetails(object &$employeedetails, ?Carbon $now = null)

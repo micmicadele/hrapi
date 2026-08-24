@@ -247,11 +247,14 @@ class LVOBOTWFHCtrl extends Controller
                 }
 
                 if (in_array($request->type, (array) ['LV', 'OBT', 'OBL', 'OT', 'WFH', 'UT', 'CRD', 'LTCONSIDERATION'])) {
+
+                    $forwardQuery = $forwardingTable::where('RecordNo', '=', $request->RecordNo);
+
                     if ($request->type == 'OBL') {
-                        $forwardingTable::where('RecordNo', '=', $request->RecordNo)->where('ForLunch', '=', 1)->delete();
-                    } else {
-                        $forwardingTable::where('RecordNo', '=', $request->RecordNo)->delete();
+                        $forwardQuery->where('ForLunch', '=', 1);
                     }
+
+                    $forwardQuery->delete();
                 }
 
                 $hist_data->update(['is_deleted' => 1]);
@@ -465,7 +468,6 @@ class LVOBOTWFHCtrl extends Controller
 
     public function getSignatories($EmpID)
     {
-
         $signatories = array();
         $approvers = app(EmployeeLookupService::class)->getEmployeeApproverDetails($EmpID);
 
@@ -873,7 +875,7 @@ class LVOBOTWFHCtrl extends Controller
                 return response()->json(['message' => 'This application is subject to AWOP, Sick Leave balance is not enough to cover this application.'], 400);
             }
 
-            if (($leave_type == 'VL'  || $leave_type == 'EL') && $VL_BALANCE < $request->NoOfDays) {
+            if (($leave_type == 'VL'  || $leave_type == 'EL') && ($VL_BALANCE < $request->NoOfDays)) {
                 return response()->json(['message' => 'This application is subject to AWOP, Vacation Leave balance is not enough to cover this application.'], 400);
             }
         }
@@ -1476,7 +1478,7 @@ class LVOBOTWFHCtrl extends Controller
                         return response()->json(['message' => 'This Application has already been approved, please check and try again.'], 400);
                     }
 
-                    $hist->forwardto = array_key_last($next_approver);
+                    $hist->forwardto = ($next_approver[$hist->forwardto] ?? 350);
                 }
 
                 if (!isset($next_approver[$hist->forwardto]) && $hist->FinalStatus == 0) {
@@ -1495,7 +1497,7 @@ class LVOBOTWFHCtrl extends Controller
                 //get which level of approver is this in the next approver array
                 $approver_level = array_search($approver, array_keys($next_approver)) + 1;
 
-                $hist->update(['forwardto' => $forwardTo, 'Approved' . $approver_level => $request->UserID, 'appr' . $approver_level . 'date' => date('Y-m-d'), 'LastApprover' => "Forwarded on " . date('F d Y h:iA') . " by " . $request->UserID]);
+                $hist->update(['forwardto' => $forwardTo, ('Approved' . $approver_level) => $request->UserID, ('appr' . $approver_level . 'date') => date('Y-m-d'), 'LastApprover' => "Forwarded on " . date('F d Y h:iA') . " by " . $request->UserID]);
 
                 $approvalModel::where('RecordNo', '=', $id)
                     ->where('EmpId', '=', $value['EmpId'])
