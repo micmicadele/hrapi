@@ -56,6 +56,7 @@ class LeaveLedgerCtrl extends Controller
             DB::raw('RTRIM(tEmployee.wname) as wname'),
             DB::raw('RTRIM(tEmployee.division) as division'),
             DB::raw('RTRIM(tEmployee.department) as department'),
+            DB::raw('RTRIM(tEmployee.Sex) as Sex'),
             DB::raw('RTRIM(tEmployee.PayFreq) as PayFreq'),
             DB::raw("SUM(COALESCE($table.vlearned, 0)) as Earned_VL"),
             DB::raw("SUM(COALESCE($table.slearned, 0)) as Earned_SL"),
@@ -75,7 +76,7 @@ class LeaveLedgerCtrl extends Controller
         }
 
         $data = $query->where('tEmployee.EmpID', '<', 4000)
-            ->groupBy('tEmployee.EmpID', 'tEmployee.wname', 'tEmployee.division', 'tEmployee.department', 'tEmployee.PayFreq', $table . '.remarks')
+            ->groupBy('tEmployee.EmpID', 'tEmployee.wname', 'tEmployee.division', 'tEmployee.department', 'tEmployee.PayFreq', $table . '.remarks', 'tEmployee.Sex')
             ->orderBy('tEmployee.wname', 'asc')
             ->get();
 
