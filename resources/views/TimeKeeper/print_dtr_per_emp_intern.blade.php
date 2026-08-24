@@ -67,7 +67,8 @@
 
                             <tr style=" font-size:11px;">
                                 <th width="14%" style="padding:1mm; text-align: left;">Company</th>
-                                <th colspan="4" style="padding:1mm; padding-left: 2px;">{{ $head->division }}</th>
+                                <th colspan="4" style="padding:1mm; padding-left: 2px;">{{ trim($head->division) }}
+                                </th>
                             </tr>
 
                             <tr style=" font-size:11px;">
@@ -140,10 +141,10 @@
 
                         <td align="center" style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7">
                             {{ $dt->late_minutes > 0 ? '(LT: ' . (int) $dt->late_minutes . ')' : '' }}
-                            {{ $dt->in1 ? date('h:i A', strtotime($dt->in1)) : '-- : --' }}
+                            {{ $dt->LogIn ? $dt->LogIn : '-- : --' }}
                         </td>
                         <td align="center" style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
-                            {{ $dt->out1 ? date('h:i A', strtotime($dt->out1)) : '-- : --' }}
+                            {{ $dt->LogOut ? $dt->LogOut : '-- : --' }}
                             {{ $dt->undertime_minutes > 0 ? '(UT: ' . (int) $dt->undertime_minutes . ')' : '' }}
                         </td>
                         <td align="center" style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">

@@ -88,7 +88,7 @@
                 This is to certify that
                 <span class="text-bold text-uppercase">{{ $head->fullname }}</span>
                 has rendered a total of {{ $head->rendered_hours }} hours as an On-the-Job Trainee at <span
-                    class="text-bold text-uppercase">{{ $head->division }}</span> from
+                    class="text-bold text-uppercase">{{ trim($head->division) }}</span> from
                 {{ date('F d, Y', strtotime(str_replace([':AM', ':PM'], '', $head->added_on))) }} up to
                 {{ date('F d, Y') }}
 

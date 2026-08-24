@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Library;
 
 use App\Services\Common\EmployeeLookupService;
 use App\Http\Controllers\Controller;
+use App\Models\Libraries\BranchLibrary;
 use App\Models\Libraries\Contractuals;
 use App\Models\Libraries\ContracualOvertime;
 use App\Models\Libraries\TimeSchedLibrary;
@@ -375,6 +376,8 @@ class ContractualsCtrl extends Controller
                     $log->late_minutes = $lateMinutes;
                     $log->undertime_minutes = $undertimeMinutes;
                     $log->allowance = $allowance > 0 ? ($allowance - $deduction) : 0;
+                    $log->LogIn = $actualStart?->format('H:i:s');
+                    $log->LogOut = $actualEnd?->format('H:i:s');
 
                     TDTRBranch::where('uniqueid', $log->uniqueid)
                         ->update([
@@ -424,6 +427,12 @@ class ContractualsCtrl extends Controller
             return response()->json(['message' => 'Personnel not found, please try again!'], 400);
         }
 
+        $branch = BranchLibrary::select('BusName')
+            ->where('BrLoc', $contractuals->division)
+            ->first();
+
+        $contractuals->division = $branch?->BusName ?? $contractuals->division;
+
         $report_type = 'incomplete';
         $orientation = 'portrait';
 
@@ -435,10 +444,11 @@ class ContractualsCtrl extends Controller
         $pdf = Pdf::loadView('Intern.print_certificate_' . $report_type, [
             'head' => $contractuals,
             'currentDate' => Carbon::now(),
+            'startDate' => Carbon::parse(str_replace([':AM', ':PM'], '', $contractuals->added_on)),
             'employee' => ['hrmd' => 'MS. EVAN ROJALES MOJICA', 'hrmd_pos' => 'AVP - HRMD'],
 
-        ])->setPaper('a4', $orientation);
+        ])->setPaper('letter', $orientation);
 
-        return $pdf->stream("DTR_" . $request->empid . "_" . $request->dateFrom . "_" . $request->dateTo . ".pdf");
+        return $pdf->stream("COC_" . $request->empid . "_" . $request->dateFrom . "_" . $request->dateTo . ".pdf");
     }
 }
