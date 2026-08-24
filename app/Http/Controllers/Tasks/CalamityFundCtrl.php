@@ -16,6 +16,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 
@@ -597,16 +598,17 @@ class CalamityFundCtrl extends Controller
         }
     }
 
-    public function processOverdueEnrollmentApprovals(): array
+    public function processOverdueEnrollmentApprovals(bool $throwOnFailure = false): array
     {
         $cutoff = Carbon::now()->subDays(self::OVERDUE_APPROVAL_DAYS);
         $processed = [
             'forwarded' => 0,
             'approved' => 0,
         ];
+        $connection = DB::connection('sqlsrv');
 
         try {
-            DB::connection('sqlsrv')->beginTransaction();
+            $connection->beginTransaction();
 
             CalamityFundEnrollment::where('status', '=', 0)
                 ->where('approved', '=', self::OVERDUE_FORWARD_APPROVER)
@@ -650,9 +652,20 @@ class CalamityFundCtrl extends Controller
                     }
                 });
 
-            DB::connection('sqlsrv')->commit();
+            $connection->commit();
         } catch (Exception $e) {
-            DB::connection('sqlsrv')->rollBack();
+            if ($connection->transactionLevel() > 0) {
+                $connection->rollBack();
+            }
+
+            Log::error('Failed to process overdue calamity fund enrollment approvals.', [
+                'message' => $e->getMessage(),
+                'exception' => $e,
+            ]);
+
+            if ($throwOnFailure) {
+                throw $e;
+            }
         }
 
         return $processed;

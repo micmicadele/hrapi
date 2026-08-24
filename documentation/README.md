@@ -13,6 +13,7 @@ Documents:
 - [`printing-standard.md`](./printing-standard.md)
 - [`query-guidelines.md`](./query-guidelines.md)
 - [`adding-new-endpoints.md`](./adding-new-endpoints.md)
+- [`scheduler.md`](./scheduler.md)
 
 Notes:
 - The refactor guide remains the source of truth for completed slices.
