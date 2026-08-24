@@ -394,6 +394,7 @@ class DashboardService
             ? ($credits->slearned - $credits->slused) / $credits->slearned
             : 0;
 
+        $totalEmergencyLeave = 0;
         //total used EL
         $leave = ApprovedLeave::select('dFrom', 'dTo', 'NumDays')
             ->where('EmpID', '=', $employeedetails->EmpID)
