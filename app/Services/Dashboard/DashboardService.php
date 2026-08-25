@@ -385,12 +385,12 @@ class DashboardService
             ->first();
 
         $employeedetails->vl = $credits ? round($credits->vlearned, 2) : 0;
-        $employeedetails->vlused = $credits ? round($credits->vlused, 2) : 0;
+        $employeedetails->vlused = $credits ? round($credits->vlbalance, 2) : 0;
         $employeedetails->vlrate = $credits && $credits->vlearned > 0
             ? ($credits->vlearned - $credits->vlused) / $credits->vlearned
             : 0;
 
-        $employeedetails->sl = $credits ? round($credits->vlearned, 2) : 0;
+        $employeedetails->sl = $credits ? round($credits->slbalance, 2) : 0;
         $employeedetails->slused = $credits ? round($credits->slused, 2) : 0;
         $employeedetails->slrate = $credits && $credits->slearned > 0
             ? ($credits->slearned - $credits->slused) / $credits->slearned
