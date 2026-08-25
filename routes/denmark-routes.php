@@ -77,6 +77,7 @@ use App\Http\Controllers\Reports\TimeAdjustmentReportCtrl;
 use App\Http\Controllers\Reports\TimeAdjustmentsCtrl;
 use App\Http\Controllers\Tasks\ELExemptController;
 use App\Http\Controllers\Tasks\LateArrivalCtrl;
+use App\Http\Controllers\Tasks\ParentalLeaveSharingCtrl;
 use Illuminate\Support\Facades\Route;
 
 // Get Menu
@@ -892,6 +893,17 @@ Route::group(
     function () {
         Route::get('/get/{EmpID}/{UserID}', [EmployeeEnrollmentCtrl::class, 'showApprovers']);
         Route::post('/save/{EmpID}', [EmployeeEnrollmentCtrl::class, 'updateEEApprovers']);
+    }
+);
+
+//parental leave sharing
+Route::group(
+    ['prefix' => 'tasks/parental-leave-sharing'],
+    function () {
+        Route::post('/cancel', [ParentalLeaveSharingCtrl::class, 'cancelFiledParentalLeaveSharing']);
+        Route::post('/show', [ParentalLeaveSharingCtrl::class, 'show']);
+        Route::post('/save', [ParentalLeaveSharingCtrl::class, 'saveData']);
+        Route::get('/all', [ParentalLeaveSharingCtrl::class, 'fetchParentalLeaveSharing']);
     }
 );
 
