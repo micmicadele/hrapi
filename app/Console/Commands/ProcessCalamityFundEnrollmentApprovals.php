@@ -26,7 +26,7 @@ class ProcessCalamityFundEnrollmentApprovals extends Command
      */
     public function handle(): int
     {
-        $processed = app(CalamityFundCtrl::class)->processOverdueEnrollmentApprovals();
+        $processed = app(CalamityFundCtrl::class)->processOverdueEnrollmentApprovals(true);
 
         $this->info(sprintf(
             'Processed calamity fund enrollment approvals. Forwarded: %d. Approved: %d.',

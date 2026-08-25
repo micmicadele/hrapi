@@ -66,3 +66,15 @@ php artisan key:generate --ansi
 ```bash
 php artisan serve
 ```
+
+### 6. Running Scheduled Jobs
+
+Register Laravel's scheduler on the server so jobs such as employee evaluation
+posting can run:
+
+```cron
+* * * * * cd /path/to/hr-api && php artisan schedule:run >> /dev/null 2>&1
+```
+
+See [`documentation/scheduler.md`](documentation/scheduler.md) for verification
+commands and the Windows Task Scheduler equivalent.

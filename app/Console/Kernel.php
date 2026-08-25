@@ -12,8 +12,14 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        $schedule->command('cfd:process-overdue-enrollment-approvals')->hourly();
-        $schedule->command('evaluations:post-due')->hourly();
+        $schedule->command('cfd:process-overdue-enrollment-approvals')
+            ->hourly()
+            ->withoutOverlapping()
+            ->appendOutputTo(storage_path('logs/cfd-enrollment-approvals-schedule.log'));
+        $schedule->command('evaluations:post-due')
+            ->hourly()
+            ->withoutOverlapping()
+            ->appendOutputTo(storage_path('logs/evaluation-posting-schedule.log'));
     }
 
     /**
