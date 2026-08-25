@@ -48,7 +48,7 @@ class TimeLogsExtractorCtrl extends Controller
         }
         // $nitgenModel = $this->db_conn->checkDatabaseConnection(new TimeLogsNitGen());
 
-        $dtrBrnachmodel = $this->db_conn->checkDatabaseConnection(new TDTRBranch());
+        $dtrBranchModel = $this->db_conn->checkDatabaseConnection(new TDTRBranch());
         $tEmployeeModel = $this->db_conn->checkDatabaseConnection(new tEmployee());
         $dateNow = Carbon::now()->format('Y-m-d 00:00:00.000');
         // $transactTime = $nitgenModel::select('TransactionTime')
@@ -69,7 +69,7 @@ class TimeLogsExtractorCtrl extends Controller
             ], 400);
         }
         /// TDTR Branch
-        $tdtRecords = $dtrBrnachmodel::whereBetween('trdate', [$dateFrom, $dateTo])
+        $tdtRecords = $dtrBranchModel::whereBetween('trdate', [$dateFrom, $dateTo])
             ->whereNotNull('in1')
             ->whereNotNull('out1')
             ->whereNotNull('in2')
@@ -78,7 +78,7 @@ class TimeLogsExtractorCtrl extends Controller
             ->where('posted', '!=', 1)
             ->orderBy('trdate')
             ->orderBy('empid')
-            ->select('empid', 'in1', 'out1', 'in2', 'out2', 'trdate', 'uniqueid')
+            ->select('empid', 'in1', 'out1', 'in2', 'out2', 'trdate', 'uniqueid', 'Notes')
             ->get();
         $wRecord = [];
         foreach ($tdtRecords as $records) {
@@ -89,6 +89,8 @@ class TimeLogsExtractorCtrl extends Controller
             $out2 = $records->out2;
             $trdate = $records->trdate;
             $uniqueid = $records->uniqueid;
+            $Notes = $records->Notes;
+
             $authType = $records->AuthType;
             $terminalId = $records->TerminalID;
             $userIdIndex = DB::connection('nitgen')->table('NGAC_USERINFO')->where('ID', $empId)->value('IndexKey') ?? 0;
@@ -118,7 +120,7 @@ class TimeLogsExtractorCtrl extends Controller
 
                 ///Save logs from tdtr into nitgen
 
-                if (!$logExists) {
+                if (!$logExists && $Notes != 'Face Bio Log') {
 
                     try {
                         DB::connection('sqlsrv')->beginTransaction();
@@ -152,6 +154,7 @@ class TimeLogsExtractorCtrl extends Controller
                 }
             }
         }
+
         $records = $connection->table('NGAC_AUTHLOG')
             ->select(
                 'UserIDIndex',
@@ -166,9 +169,10 @@ class TimeLogsExtractorCtrl extends Controller
             ->orderBy('TransactionTime')
             ->get();
 
-        if (empty($records)) {
+        if (count($records) == 0) {
             return response()->json(['message' => 'No record found!'], 400);
         }
+
         $grouped = $records->groupBy(function ($item) {
             return $item->UserID . '_' . date('Y-m-d', strtotime($item->TransactionTime));
         })->map(function ($group) {
@@ -192,7 +196,7 @@ class TimeLogsExtractorCtrl extends Controller
             $pyear = date('Y', strtotime($dateTime));
             $pmonth = Carbon::parse($dateTime)->addMonth()->format('F');
             //Check Data on tdtr
-            $dtrRecord = $dtrBrnachmodel::where('EmpID', $empId)
+            $dtrRecord = $dtrBranchModel::where('EmpID', $empId)
                 ->whereRaw('CAST(trdate AS DATE) = ?', [$transDate])
                 ->orderBy('trdate')
                 ->get();
@@ -232,7 +236,7 @@ class TimeLogsExtractorCtrl extends Controller
                 try {
                     DB::connection('sqlsrv')->beginTransaction();
 
-                    $dtrBrnachmodel::create($record);
+                    $dtrBranchModel::create($record);
 
                     DB::connection('sqlsrv')->commit();
                 } catch (\Exception $e) {
@@ -258,7 +262,7 @@ class TimeLogsExtractorCtrl extends Controller
             }
 
             //Check Data if already posted
-            $branchRecord = $dtrBrnachmodel::where('EmpID', $empId)
+            $branchRecord = $dtrBranchModel::where('EmpID', $empId)
                 ->whereRaw('CAST(trdate AS DATE) = ?', [$dateTime])
                 ->where('posted', 1)
                 ->orderBy('trdate')

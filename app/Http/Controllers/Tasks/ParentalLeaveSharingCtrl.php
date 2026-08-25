@@ -16,7 +16,6 @@ use Illuminate\Support\Facades\Validator;
 class ParentalLeaveSharingCtrl extends Controller
 {
     //
-
     protected $rules = [
         'employee_id' => ['required'],
         'employee_partner_id' => ['required'],
@@ -88,11 +87,12 @@ class ParentalLeaveSharingCtrl extends Controller
         }
 
         DB::connection('sqlsrv')->beginTransaction();
+
         try {
 
-            $leaveSharing = ParentalLeaveSharing::updateOrCreate(['UniqueId' => $request->UniqueID], $request->all());
-
             $approverId = $this->getApprover($ee_details);
+
+            $leaveSharing = ParentalLeaveSharing::updateOrCreate(['UniqueId' => $request->UniqueID], $request->all() + ['forward_to' => $approverId]);
 
             Notification::create([
                 'EmpID' => $approverId,
@@ -129,12 +129,16 @@ class ParentalLeaveSharingCtrl extends Controller
             return response()->json(['message' => 'Record not found.'], 404);
         }
 
+        if ($data->status == 1) {
+            return response()->json(['message' => 'Record has already been Approved.'], 422);
+        }
+
         if ($data->status == 2) {
-            return response()->json(['message' => 'Record has already been disapproved.'], 422);
+            return response()->json(['message' => 'Record has already been Disapproved.'], 422);
         }
 
         if ($data->status == 3) {
-            return response()->json(['message' => 'Record has already been cancelled.'], 422);
+            return response()->json(['message' => 'Record has already been Cancelled.'], 422);
         }
 
         return response()->json($data);
@@ -165,9 +169,7 @@ class ParentalLeaveSharingCtrl extends Controller
                 return response()->json(['message' => 'Can`t cancel parental leave sharing record. The partner has already used the shared leave.'], 422);
             }
 
-            Notification::where('transaction_type', 25)
-                ->where('transaction_id', $data->UniqueID)
-                ->update(['status' => 1]);
+            $this->disableNotif($data->UniqueID);
 
             $history_data = (object) [
                 'program_name' => 'PeopleHub Parental Leave Sharing',
@@ -186,6 +188,15 @@ class ParentalLeaveSharingCtrl extends Controller
             DB::connection('sqlsrv')->rollBack();
             return response()->json(['message' => 'Something went wrong.' .  $e->getMessage()], 500);
         }
+    }
+
+    public function getForApproval(string | int $empid) {}
+
+    private function disableNotif(string | int $UniqueID)
+    {
+        Notification::where('transaction_type', 25)
+            ->where('transaction_id', $UniqueID)
+            ->update(['status' => 1]);
     }
 
     private function getApprover(object $ee_details)

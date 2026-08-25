@@ -242,32 +242,6 @@ class LeaveLedgerCtrl extends Controller
         return $data;
     }
 
-    // public function update(Request $request, string $EmpID)
-    // {
-    //     $validator = Validator::make($request->all(), $this->rules, $this->messages);
-
-    //     if ($validator->fails()) {
-    //         return response()->json(['message' => $validator->errors()->first()], 400);
-    //     }
-
-    //     try {
-    //         $leave = LeaveHistory::find($EmpID);
-
-    //         $leave->update($request->all());
-
-    //         DB::commit();
-    //         return response()
-    //             ->json(['message' => "Leave credits has been successfully updated!"]);
-    //     } catch (QueryException $e) {
-    //         // Something went wrong with the query
-    //         DB::rollback();
-    //         return response()->json([
-    //             'success' => false,
-    //             'message' => 'Error: ' . $e->getMessage()
-    //         ]);
-    //     }
-    // }
-
     public function getAdjustedLeave($empid, $year, $pay_freq)
     {
         $date_periods = app(DateRangeService::class)->monthRange($year, 1);
