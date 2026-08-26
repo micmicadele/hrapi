@@ -203,9 +203,9 @@
                     </td>
                     <td width="50%" colspan="1"
                         style="border: 1px solid #7e7e7e; height:15mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
-                        <b>{{ $signatories->checkedBy->EmpName }}</b> <br />
+                        <b>{{ $signatories->approvedBy->EmpName }}</b> <br />
                         <p style="font-size:8px!important;margin-bottom:0;">
-                            {{ $signatories->checkedBy->Position }}
+                            {{ $signatories->approvedBy->Position }}
                         </p>
                     </td>
 

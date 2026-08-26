@@ -982,9 +982,11 @@ Route::group(
 Route::group(
     ['prefix' => 'libraries/contractuals'],
     function () {
-        Route::resource('', ContractualsCtrl::class);
+        Route::get('/{id}', [ContractualsCtrl::class, 'show']);
+        Route::get('', [ContractualsCtrl::class, 'index']);
         Route::post('/generate-certificates', [ContractualsCtrl::class, 'printCOC']);
         Route::post('/extract-logs', [ContractualsCtrl::class, 'fetchLogs']);
+        Route::post('/save', [ContractualsCtrl::class, 'store']);
         Route::patch('/change-status/{id}', [ContractualsCtrl::class, 'tagAsInactive']);
     }
 );

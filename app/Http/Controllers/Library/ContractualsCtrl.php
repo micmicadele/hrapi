@@ -126,7 +126,7 @@ class ContractualsCtrl extends Controller
         }
     }
 
-    public function checkIfDuplicate(string $firstname, string $lastname, $type, $empid = 0)
+    private function checkIfDuplicate(string $firstname, string $lastname, $type, $empid = 0)
     {
         $is_duplicate = false;
 
