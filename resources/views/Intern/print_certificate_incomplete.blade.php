@@ -74,6 +74,15 @@
 
     $month = $currentDate->format('F');
     $year = $currentDate->year;
+
+    if (!function_exists('numberToWords')) {
+        function numberToWords($number)
+        {
+            $formatter = new \NumberFormatter('en', \NumberFormatter::SPELLOUT);
+
+            return $formatter->format($number);
+        }
+    }
 @endphp
 
 <body>
@@ -87,7 +96,10 @@
             <p style="text-indent: 12mm;">
                 This is to certify that
                 <span class="text-bold text-uppercase">{{ $head->fullname }}</span>
-                has rendered a total of {{ $head->rendered_hours }} hours as an On-the-Job Trainee at <span
+                has rendered a total of
+                {{ numberToWords($head->rendered_hours) }}
+                ({{ fmod($head->rendered_hours, 1) != 0 ? number_format($head->rendered_hours, 2) : (int) $head->rendered_hours }})
+                hours as an On-the-Job Trainee at <span
                     class="text-bold text-uppercase">{{ trim($head->division) }}</span> from
                 {{ date('F d, Y', strtotime(str_replace([':AM', ':PM'], '', $head->added_on))) }} up to
                 {{ date('F d, Y') }}
