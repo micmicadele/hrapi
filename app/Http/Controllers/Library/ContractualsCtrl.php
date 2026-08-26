@@ -360,7 +360,7 @@ class ContractualsCtrl extends Controller
                         $undertimeMinutes = $actualEnd->diffInMinutes($scheduledEnd);
                     }
 
-                    $rendered_hours = $actualStart->diffInHours($actualEnd);
+                    $rendered_hours = ($actualStart->diffInMinutes($actualEnd) / 60);
 
                     if ($rendered_hours > 6) {
                         $rendered_hours -= 1;
@@ -378,6 +378,8 @@ class ContractualsCtrl extends Controller
                     $log->allowance = $allowance > 0 ? ($allowance - $deduction) : 0;
                     $log->LogIn = $actualStart?->format('H:i:s');
                     $log->LogOut = $actualEnd?->format('H:i:s');
+                    $displayHrs = $actualStart->diff($actualEnd);
+                    $log->hr_to_display = $displayHrs->h . ' hour(s) ' . $displayHrs->m . 'minute(s)';
 
                     TDTRBranch::where('uniqueid', $log->uniqueid)
                         ->update([

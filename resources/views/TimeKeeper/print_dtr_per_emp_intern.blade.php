@@ -148,7 +148,7 @@
                             {{ $dt->undertime_minutes > 0 ? '(UT: ' . (int) $dt->undertime_minutes . ')' : '' }}
                         </td>
                         <td align="center" style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
-                            {{ $dt?->rendered_hours ? $dt->rendered_hours : 0 }}
+                            {{ $dt?->hr_to_display ? $dt->hr_to_display : 0 }}
                         </td>
                         <td align="center" style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
 
