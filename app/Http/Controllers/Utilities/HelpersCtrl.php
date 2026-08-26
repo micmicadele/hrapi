@@ -641,7 +641,7 @@ class HelpersCtrl extends Controller
 
                 $data[] = $data_to_save;
 
-                // BonusPayroll::create($data_to_save);
+                BonusPayroll::create($data_to_save);
             }
 
             DB::connection('sqlsrv')->commit();
