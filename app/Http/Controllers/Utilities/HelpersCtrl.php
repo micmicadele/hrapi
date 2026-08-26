@@ -601,7 +601,7 @@ class HelpersCtrl extends Controller
                 $empid = $row['empid'];
                 $gross = (float)$row['gross'];
 
-                $emp_info = EmployeeInformation::select('EmpID', 'Wname', 'PayFreq', 'Division', 'Department', 'hobby', 'Positn', 'dHired', 'LevelID', 'PayCo')
+                $emp_info = EmployeeInformation::select('EmpID', 'Wname', 'PayFreq', 'Division', 'Department', DB::raw("REPLACE(RTRIM(hobby), CHAR(160), '') as hobby"), 'Positn', 'dHired', 'LevelID', 'PayCo')
                     ->where('EmpID', '=', $empid)
                     ->first();
 
