@@ -900,10 +900,12 @@ Route::group(
 Route::group(
     ['prefix' => 'tasks/parental-leave-sharing'],
     function () {
+        Route::get('/get-notifications/{empid}', [ParentalLeaveSharingCtrl::class, 'getForApproval']);
+        Route::post('/approve-request', [ParentalLeaveSharingCtrl::class, 'approveRequest']);
         Route::post('/cancel', [ParentalLeaveSharingCtrl::class, 'cancelFiledParentalLeaveSharing']);
         Route::post('/show', [ParentalLeaveSharingCtrl::class, 'show']);
         Route::post('/save', [ParentalLeaveSharingCtrl::class, 'saveData']);
-        Route::get('/all', [ParentalLeaveSharingCtrl::class, 'fetchParentalLeaveSharing']);
+        Route::post('/all', [ParentalLeaveSharingCtrl::class, 'fetchParentalLeaveSharing']);
     }
 );
 

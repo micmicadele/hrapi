@@ -9,6 +9,7 @@ use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\Tasks\ParentalLeaveSharing;
 use App\Services\Common\TransactionHistoryService;
 use Exception;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -32,9 +33,9 @@ class ParentalLeaveSharingCtrl extends Controller
         'remarks.required' => 'Please indicate remarks.',
     ];
 
-    public function fetchParentalLeaveSharing()
+    public function fetchParentalLeaveSharing(Request $request)
     {
-        $data = ParentalLeaveSharing::selectRaw(
+        $query = ParentalLeaveSharing::selectRaw(
             "
                 UniqueID,
                 (SELECT RTRIM(Wname) from tEmployee where EmpID = employee_id) as employee_name,
@@ -45,8 +46,14 @@ class ParentalLeaveSharingCtrl extends Controller
                 remarks
             "
         )
-            ->where('status', '!=', 3)
-            ->get();
+            ->where('status', '!=', 3);
+
+        if (!$request->is_hr) {
+            $query
+                ->where('employee_id', $request->UserID);
+        }
+
+        $data = $query->get();
 
         return response()->json($data);
     }
@@ -94,13 +101,20 @@ class ParentalLeaveSharingCtrl extends Controller
 
             $leaveSharing = ParentalLeaveSharing::updateOrCreate(['UniqueId' => $request->UniqueID], $request->all() + ['forward_to' => $approverId]);
 
-            Notification::create([
-                'EmpID' => $approverId,
-                'transaction_id' => $leaveSharing->UniqueID,
-                'transaction_type' => '25',
-                'remarks' => 'Parental Leave Sharing Requests for Approval!',
-                'status' => 0,
-            ]);
+            $checkNotif = Notification::where('transaction_type', 25)
+                ->where('transaction_id',  $leaveSharing->UniqueID)
+                ->where('status', 0)
+                ->first();
+
+            if (empty($checkNotif)) {
+                Notification::create([
+                    'EmpID' => $approverId,
+                    'transaction_id' => $leaveSharing->UniqueID,
+                    'transaction_type' => '25',
+                    'remarks' => 'Parental Leave Sharing Requests for Approval!',
+                    'status' => 0,
+                ]);
+            }
 
             $action = $request->UniqueID ? ('Updating Parental Leave Sharing ID # ' . $request->UniqueID) : 'New Parental Leave Sharing';
 
@@ -190,7 +204,90 @@ class ParentalLeaveSharingCtrl extends Controller
         }
     }
 
-    public function getForApproval(string | int $empid) {}
+    public function getForApproval(string | int $empid)
+    {
+        $data =  Notification::selectRaw(
+            "
+                tbl_parental_leave_sharing.UniqueID,
+                tbl_parental_leave_sharing.employee_id,
+                (SELECT RTRIM(tEmployee.Wname) from tEmployee where tEmployee.EmpID = tbl_parental_leave_sharing.employee_id) as employee_name,
+                (SELECT RTRIM(tEmployee.Wname) from tEmployee where tEmployee.EmpID = tbl_parental_leave_sharing.employee_partner_id) as employee_partner_name,
+                tbl_parental_leave_sharing.leave_days_shared,
+                tbl_parental_leave_sharing.year,
+                tbl_parental_leave_sharing.status,
+                tbl_parental_leave_sharing.remarks
+            "
+        )
+            ->leftJoin('tbl_parental_leave_sharing', 'tbl_parental_leave_sharing.UniqueID', 'notifications.transaction_id')
+            ->where('notifications.transaction_type', 25)
+            ->where('notifications.EmpID', $empid)
+            ->where('notifications.status', 0)
+            ->orderBy('notifications.transaction_id', 'desc')
+            ->get();
+
+        return response()->json($data);
+    }
+
+    public function approveRequest(Request $request)
+    {
+        try {
+            foreach ($request->Data as $value) {
+
+                $request->validate([
+                    'Data' => 'required',
+                    'action' => 'required',
+                ]);
+
+                $history_data = (object) [
+                    'program_name' => 'PeopleHub Parental Leave Sharing Request',
+                    'action_type' => $value['action'] . ' of Parental Leave Sharing Requests ' . date('Y-m-d H:i A'),
+                    'UserID' => $request->UserID,
+                    'employee' => $value['EmpID'],
+                ];
+
+                app(TransactionHistoryService::class)->record($history_data);
+
+                $next_approver = [
+                    1436 => 350,
+                    1746 => 350,
+                    1447 => 350,
+                    350 => null
+                ];
+
+                $id = $value['id'];
+
+                $parental_leave_sharing = ParentalLeaveSharing::find($id);
+
+                $status = 0;
+                $approver = $value['approver'];
+
+                if (is_null($next_approver[$approver]) && $value['action'] == 'Approved' && !empty($parental_leave_sharing)) {
+                    $status = 1;
+
+                    //update notif
+                    $this->disableNotif($id);
+                } elseif ($value['action'] == 'Disapproved') {
+                    $status = 2;
+
+                    //update notif
+                    $this->disableNotif($id);
+                } elseif (!is_null($next_approver[$approver]) && $value['action'] == 'Approved') {
+                    $approver = $next_approver[$value['approver']];
+
+                    //update notif
+                    Notification::where('transaction_type', '=', 25)
+                        ->where('transaction_id', '=', $id)
+                        ->update(['EmpID' => $approver]);
+                }
+
+                $parental_leave_sharing->update(['status' => $status]);
+            }
+
+            return response()->json(['message' => 'Parental Leave Sharing Requests has been ' . $request->action]);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
 
     private function disableNotif(string | int $UniqueID)
     {
