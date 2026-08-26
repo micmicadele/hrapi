@@ -87,18 +87,18 @@ header('Content-Type: text/html; charset=ISO-8859-1');
         <div style='position:absolute; width:18mm; height:8mm; right:0mm; top:22mm; background:#7e7e7e;'></div>
 
         <div style='position:absolute; width:200mm; left:5mm; top:32mm;'>
-            <table style='font-size:14px;' width="100%">
+            <table style='font-size:13px;' width="100%">
                 <tr>
                     <td width="100mm" style="text-align:left;">
                         <table>
                             <tr>
                                 <td width="24mm" style="text-align:left;">Name</td>
-                                <td width="2mm">:</td>
+                                <td width="1mm">:</td>
                                 <td width="74mm" style="text-align:left; font-weight:bold;">{{ $head->Wname }}</td>
                             </tr>
                             <tr>
                                 <td width="24mm" style="text-align:left;">Position</td>
-                                <td width="2mm">:</td>
+                                <td width="1mm">:</td>
                                 <td width="74mm" style="text-align:left; font-weight:bold;">{{ $head->Positn }}</td>
                             </tr>
                         </table>
@@ -107,14 +107,14 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                         <table>
                             <tr>
                                 <td width="24mm" style="text-align:left;">Date Served</td>
-                                <td width="2mm">:</td>
+                                <td width="1mm">:</td>
                                 <td width="74mm" style="text-align:left; font-weight:bold;">
                                     {{ $head->memoserved ? date('F d, Y', strtotime($head->memoserved)) : 'Pending' }}
                                 </td>
                             </tr>
                             <tr>
                                 <td width="24mm" style="text-align:left;">Division</td>
-                                <td width="2mm">:</td>
+                                <td width="1mm">:</td>
                                 <td width="74mm" style="text-align:left; font-weight:bold;">
                                     {{ strtoupper($head->Division) }}
                                 </td>
