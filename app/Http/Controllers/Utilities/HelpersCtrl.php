@@ -594,12 +594,10 @@ class HelpersCtrl extends Controller
 
         DB::connection('sqlsrv')->beginTransaction();
         try {
-
             $data = [];
-
             foreach ($data_from_excel as $row) {
                 $empid = $row['empid'];
-                $gross = (float)$row['gross'];
+                $gross = (float) $row['gross'];
 
                 $emp_info = EmployeeInformation::select('EmpID', 'Wname', 'PayFreq', 'Division', 'Department', DB::raw("REPLACE(RTRIM(hobby), CHAR(160), '') as hobby"), 'Positn', 'dHired', 'LevelID', 'PayCo')
                     ->where('EmpID', '=', $empid)
@@ -641,10 +639,12 @@ class HelpersCtrl extends Controller
                     'adjust' => 0,
                 ];
 
-                BonusPayroll::create($data_to_save);
+                $data[] = $data_to_save;
+
+                // BonusPayroll::create($data_to_save);
             }
 
-            return $data;
+            return $data_from_excel;
         } catch (InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 400);
         }
