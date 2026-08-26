@@ -641,11 +641,11 @@ class HelpersCtrl extends Controller
 
                 $data[] = $data_to_save;
 
-                BonusPayroll::create($data_to_save);
+                // BonusPayroll::create($data_to_save);
             }
 
             DB::connection('sqlsrv')->commit();
-            return $data;
+            return [count($data), $data];
         } catch (InvalidArgumentException $e) {
             DB::connection('sqlsrv')->rollBack();
             return response()->json(['message' => $e->getMessage()], 400);
