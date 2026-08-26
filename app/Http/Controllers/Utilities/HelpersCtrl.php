@@ -641,10 +641,10 @@ class HelpersCtrl extends Controller
 
                 $data[] = $data_to_save;
 
-                // BonusPayroll::create($data_to_save);
+                BonusPayroll::create($data_to_save);
             }
 
-            return $data_from_excel;
+            return $data;
         } catch (InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 400);
         }
