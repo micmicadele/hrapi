@@ -85,7 +85,7 @@
                                     {{ $head->required_hours }}
                                 </th>
                                 <th width="20%" style="padding:1mm; text-align: left;">Remaining Hours:
-                                    {{ $head?->rendered_hours ? $head->required_hours - $head->rendered_hours : 0 }}
+                                    {{ $head?->rendered_hours ? round($head->required_hours - $head->rendered_hours, 2) : 0 }}
                                 </th>
                             </tr>
 
@@ -169,7 +169,7 @@
                             for chosen
                             period:
                         </th>
-                        <th style=" font-size:11px; text-align:center;"> {{ $total_hours_on_period }}</th>
+                        <th style=" font-size:11px; text-align:center;"> {{ round($total_hours_on_period, 2) }}</th>
                     </tr>
                 </tfoot>
             @endif

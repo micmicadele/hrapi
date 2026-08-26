@@ -379,7 +379,7 @@ class ContractualsCtrl extends Controller
                     $log->LogIn = $actualStart?->format('H:i:s');
                     $log->LogOut = $actualEnd?->format('H:i:s');
                     $displayHrs = $actualStart->diff($actualEnd);
-                    $log->hr_to_display = $displayHrs->h . ' hour(s) ' . $displayHrs->m . 'minute(s)';
+                    $log->hr_to_display = $displayHrs->h . ':' . $displayHrs->i;
 
                     TDTRBranch::where('uniqueid', $log->uniqueid)
                         ->update([
