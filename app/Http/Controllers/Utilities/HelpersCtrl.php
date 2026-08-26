@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Utilities;
 
+use App\Models\PayrollExtraction\BonusPayroll;
 use App\Services\Common\TransactionHistoryService;
 use App\Services\Common\DateDifferenceService;
 use App\Services\Common\DateRangeService;
@@ -579,6 +580,68 @@ class HelpersCtrl extends Controller
                     'sl_used' => round($usedSL, 2),
                     'sl_remaining' => round($earnedSL - $usedSL, 2),
                 ];
+            }
+
+            return $data;
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 400);
+        }
+    }
+
+    public function uploadBonus(Request $request)
+    {
+        $data_from_excel = $this->validatedExcelRows($request, ['empid', 'gross']);
+
+        DB::connection('sqlsrv')->beginTransaction();
+        try {
+
+            $data = [];
+
+            foreach ($data_from_excel as $row) {
+                $empid = $row['empid'];
+                $gross = (float)$row['gross'];
+
+                $emp_info = EmployeeInformation::select('EmpID', 'Wname', 'PayFreq', 'Division', 'Department', 'hobby', 'Positn', 'dHired', 'LevelID', 'PayCo')
+                    ->where('EmpID', '=', $empid)
+                    ->first();
+
+                if (empty($emp_info)) {
+                    continue;
+                }
+
+                $data_to_save = (array) [
+                    'EmpId' => $emp_info?->EmpID,
+                    'Wname' => $emp_info?->Wname,
+                    'Division' => $emp_info?->Division,
+                    'Department' => $emp_info?->Department,
+                    'Positn' => $emp_info?->Positn,
+                    'dHired' => $emp_info?->dHired,
+                    'BPay' => $gross,
+                    'n100' => 0,
+                    'n75' => 0,
+                    'n50' => 0,
+                    'Gross' => $gross,
+                    'Net' => $gross,
+                    'PMonth' => 'AUGUST',
+                    'PYear' =>  2026,
+                    'LevelId' => $emp_info?->LevelID,
+                    'PayFreq' => $emp_info?->PayFreq,
+                    'AcctCode' => $emp_info?->hobby,
+                    'PayCo' => $emp_info?->PayCo,
+                    'SusDays' => 0,
+                    'SusAmt' => 0,
+                    'AbsDays' => 0,
+                    'AbsAmt' => 0,
+                    'NewDays' => 0,
+                    'NewAmt' => 0,
+                    'Remarks' => 'Auto Loaded by MIS - ' . date('YmdHis'),
+                    'ktfloan' => 0,
+                    'category' => 'BONUS',
+                    'spay' => 0,
+                    'adjust' => 0,
+                ];
+
+                BonusPayroll::create($data_to_save);
             }
 
             return $data;

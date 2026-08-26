@@ -1143,6 +1143,7 @@ Route::group(
 Route::group(
     ['prefix' => 'excel'],
     function () {
+        Route::post('/upload-bonus', [HelpersCtrl::class, 'uploadBonus']);
         Route::post('/extract', [HelpersCtrl::class, 'evaluateUploadedExcel']);
     }
 );
