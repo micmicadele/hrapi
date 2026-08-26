@@ -126,7 +126,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
         </div>
     </header>
 
-    <div style="width: 200mm;">
+    <div style="width: 200mm; top:5mm;">
 
         <div
             style="width: 70mm; border:1px solid black; text-align:center; background-color:#e0dede; font-size:14px; font-weight:bold;">
