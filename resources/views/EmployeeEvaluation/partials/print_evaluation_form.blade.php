@@ -528,16 +528,17 @@
 
                 @if($children->count() > 0)
                 <tr class="professional-section-row">
-                    <td colspan="{{ $professionalColspan }}" class="professional-section-title">
-                        {{ $section['ordinal'] ?? '' }}. {{ $parent['attribute'] }}
+                    <td class="center score-cell">
+                        {{ $loop->iteration }}
+                    </td>
+                    <td colspan="11" class="professional-section-title">
+                        {{ $parent['attribute'] }}
                     </td>
                 </tr>
 
                 @foreach ($children as $item)
                 <tr class="professional-item-row">
-                    <td class="center score-cell">
-                        {{ $loop->iteration }}
-                    </td>
+                    <td class="center score-cell"></td>
 
                     <td class="skill-text"><span class="skill-indent"></span>{{ $item['attribute'] }}</td>
 
@@ -558,7 +559,7 @@
                 @else
                 <tr class="professional-item-row">
                     <td class="center score-cell">
-                        {{ $section['ordinal'] ?? '' }}
+                        {{ $loop->iteration }}
                     </td>
 
                     <td class="skill-text">{{ $parent['attribute'] }}</td>
