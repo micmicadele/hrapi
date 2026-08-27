@@ -422,7 +422,7 @@ class LeaveLedgerCtrl extends Controller
         return response()->json($data);
     }
 
-    public function adjustedLeave($request)
+    private function adjustedLeave(object $request)
     {
         $date_periods = (object) [
             'start_period' => $request->from,
@@ -455,7 +455,7 @@ class LeaveLedgerCtrl extends Controller
         return $data;
     }
 
-    public function totalQuery($request, $type)
+    private function totalQuery(object $request, string $type)
     {
         $date_periods = (object) [
             'start_period' => $request->from,
@@ -582,7 +582,7 @@ class LeaveLedgerCtrl extends Controller
         }
     }
 
-    public function getForApproval(string $empid)
+    public function getForApproval(string | int $empid)
     {
         $currentYear = date('Y');
 
@@ -753,14 +753,14 @@ class LeaveLedgerCtrl extends Controller
         }
     }
 
-    public function disableNotif($id)
+    public function disableNotif(string | int $id)
     {
         Notification::where('transaction_type', '=', 17)
             ->where('transaction_id', '=', $id)
             ->update(['status' => 1]);
     }
 
-    private function checkIfDuplicate($data)
+    private function checkIfDuplicate(object $data)
     {
         $status = false;
 
