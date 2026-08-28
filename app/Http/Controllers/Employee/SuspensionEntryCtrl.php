@@ -339,13 +339,13 @@ class SuspensionEntryCtrl extends Controller
             ->where('UniqueId', '=', $headuid)
             ->first();
 
-        if (empty($data?->filedby)) {
-            $data->filedby = "n/a";
-        } else {
+        if (!empty($data?->filedby)) {
             $data->filedby = EmployeeInformation::select(DB::raw("CONCAT(Lname, ', ', Fname) as fullname"))
                 ->where('EmpID', $data?->filedby)
                 ->first()
                 ?->fullname;
+        } else {
+            $data->filedby = "n/a";
         }
 
         return response()->json($data);
@@ -455,6 +455,11 @@ class SuspensionEntryCtrl extends Controller
     {
         DB::connection('sqlsrv')->beginTransaction();
         try {
+
+            //check if existing
+            $sus = EmployeeSuspensions::where('headuid', $params['uid']);
+
+            return [$params, $sus];
             Notification::create([
                 'EmpID' => 350,
                 'transaction_id' => $params['uid'],
@@ -549,8 +554,7 @@ class SuspensionEntryCtrl extends Controller
 
         $dtr_query = TempDTRFinal::select('empid')
             ->where('empid', '=', $request->empid)
-            ->whereDate('trdate', $susDate)
-            ->first();
+            ->whereDate('trdate', $susDate);
 
         if (!empty((clone $payroll_query)->first())) {
 
