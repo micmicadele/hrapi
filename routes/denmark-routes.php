@@ -936,9 +936,9 @@ Route::group(
     function () {
         Route::get('/{year}', [HolidayCtrl::class, 'index']);
         Route::get('/get-holiday/{id}', [HolidayCtrl::class, 'show']);
-        Route::post('/', [HolidayCtrl::class, 'store']);
+        Route::post('/save', [HolidayCtrl::class, 'store']);
         Route::post('/load-holidays', [HolidayCtrl::class, 'loadLegalHolidays']);
-        Route::patch('/{id}', [HolidayCtrl::class, 'update']);
+        Route::patch('/update/{id}', [HolidayCtrl::class, 'update']);
         Route::delete('/{UserID}/{id}', [HolidayCtrl::class, 'destroy']);
     }
 );
