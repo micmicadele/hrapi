@@ -490,7 +490,7 @@ class DashboardService
             $query->where('Division', '=', $division);
         }
 
-        if ($department) {
+        if ($department && $division == 'Eternal Gardens - Head Office') {
             $query->where('Department', '=', $department);
         }
 
