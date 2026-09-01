@@ -938,7 +938,7 @@ Route::group(
         Route::get('/get-holiday/{id}', [HolidayCtrl::class, 'show']);
         Route::post('/save', [HolidayCtrl::class, 'store']);
         Route::post('/load-holidays', [HolidayCtrl::class, 'loadLegalHolidays']);
-        Route::patch('/update/{id}', [HolidayCtrl::class, 'update']);
+        Route::patch('/{id}', [HolidayCtrl::class, 'update']);
         Route::delete('/{UserID}/{id}', [HolidayCtrl::class, 'destroy']);
     }
 );
