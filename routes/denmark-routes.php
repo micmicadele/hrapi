@@ -936,10 +936,10 @@ Route::group(
 Route::group(
     ['prefix' => 'libraries/holiday'],
     function () {
-        Route::get('/{year}', [HolidayCtrl::class, 'index']);
         Route::get('/get-holiday/{id}', [HolidayCtrl::class, 'show']);
-        Route::post('/save', [HolidayCtrl::class, 'store']);
         Route::post('/load-holidays', [HolidayCtrl::class, 'loadLegalHolidays']);
+        Route::get('/{year}', [HolidayCtrl::class, 'index']);
+        Route::post('', [HolidayCtrl::class, 'store']);
         Route::patch('/{id}', [HolidayCtrl::class, 'update']);
         Route::delete('/{UserID}/{id}', [HolidayCtrl::class, 'destroy']);
     }
@@ -951,11 +951,11 @@ Route::group(
     function () {
         Route::get('/for-approval/{EmpID}', [RetroactiveDateCtrl::class, 'fetchNotification']);
         Route::get('/dates-open', [RetroactiveDateCtrl::class, 'getAll']);
-        Route::get('', [RetroactiveDateCtrl::class, 'index']);
         Route::get('/{id}', [RetroactiveDateCtrl::class, 'show']);
-        Route::post('/save', [RetroactiveDateCtrl::class, 'store']);
-        Route::post('/cancel', [RetroactiveDateCtrl::class, 'cancel']);
+        Route::get('', [RetroactiveDateCtrl::class, 'index']);
         Route::post('/approval-of-requests', [RetroactiveDateCtrl::class, 'approveRetroactiveDates']);
+        Route::post('/cancel', [RetroactiveDateCtrl::class, 'cancel']);
+        Route::post('', [RetroactiveDateCtrl::class, 'store']);
     }
 );
 
@@ -963,10 +963,10 @@ Route::group(
 Route::group(
     ['prefix' => 'libraries/logs-encoder'],
     function () {
-        Route::get('', [LogsEncoderCtrl::class, 'index']);
-        Route::get('/{id}', [LogsEncoderCtrl::class, 'show']);
         Route::get('/fetch-managers/{encoder_id}/{is_hr}', [LogsEncoderCtrl::class, 'fetchManager']);
-        Route::post('/', [LogsEncoderCtrl::class, 'store']);
+        Route::get('/{id}', [LogsEncoderCtrl::class, 'show']);
+        Route::get('', [LogsEncoderCtrl::class, 'index']);
+        Route::post('', [LogsEncoderCtrl::class, 'store']);
         Route::patch('/{id}', [LogsEncoderCtrl::class, 'update']);
         Route::delete('/{id}', [LogsEncoderCtrl::class, 'delete']);
     }
@@ -990,7 +990,7 @@ Route::group(
         Route::get('', [ContractualsCtrl::class, 'index']);
         Route::post('/generate-certificates', [ContractualsCtrl::class, 'printCOC']);
         Route::post('/extract-logs', [ContractualsCtrl::class, 'fetchLogs']);
-        Route::post('/save', [ContractualsCtrl::class, 'store']);
+        Route::post('', [ContractualsCtrl::class, 'store']);
         Route::patch('/change-status/{id}', [ContractualsCtrl::class, 'tagAsInactive']);
     }
 );

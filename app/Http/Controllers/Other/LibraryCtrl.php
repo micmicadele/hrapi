@@ -102,6 +102,7 @@ class LibraryCtrl extends Controller
             'EmpID',
             'Positn',
             'LevelID as Level',
+            (DB::raw('RTRIM(eRem) as eRem')),
             DB::raw("
         CASE
            WHEN LevelID = 4.1 THEN 'Consultant'
