@@ -882,11 +882,47 @@ ORDER BY tEmployee.Wname", $params);
             'second' => ['required', 'integer'],
             'third' => ['required', 'integer', 'min:1'],
             'UserID' => ['required'],
+            'jd_override' => ['nullable', 'array'],
+            'jd_override.responsibilities' => ['nullable', 'array'],
+            'jd_override.responsibilities.*.description' => ['nullable', 'string'],
+            'jd_override.responsibilities.*.attribute' => ['nullable', 'string'],
+            'jd_override.responsibilities.*.title' => ['nullable', 'string'],
+            'jd_override.responsibilities.*.desc' => ['nullable', 'string'],
+            'jd_override.responsibilities.*.order' => ['nullable', 'integer'],
+            'jd_override.responsibilities.*.ordinal' => ['nullable', 'integer'],
+            'jd_override.responsibilities.*.children' => ['nullable', 'array'],
+            'jd_override.responsibilities.*.children.*.description' => ['nullable', 'string'],
+            'jd_override.responsibilities.*.children.*.attribute' => ['nullable', 'string'],
+            'jd_override.responsibilities.*.children.*.title' => ['nullable', 'string'],
+            'jd_override.responsibilities.*.children.*.desc' => ['nullable', 'string'],
+            'jd_override.responsibilities.*.children.*.order' => ['nullable', 'integer'],
+            'jd_override.responsibilities.*.children.*.ordinal' => ['nullable', 'integer'],
+            'jd_responsibilities' => ['nullable', 'array'],
+            'jd_responsibilities.*.description' => ['nullable', 'string'],
+            'jd_responsibilities.*.attribute' => ['nullable', 'string'],
+            'jd_responsibilities.*.title' => ['nullable', 'string'],
+            'jd_responsibilities.*.desc' => ['nullable', 'string'],
+            'jd_responsibilities.*.order' => ['nullable', 'integer'],
+            'jd_responsibilities.*.ordinal' => ['nullable', 'integer'],
+            'jd_responsibilities.*.children' => ['nullable', 'array'],
+            'jd_responsibilities.*.children.*.description' => ['nullable', 'string'],
+            'jd_responsibilities.*.children.*.attribute' => ['nullable', 'string'],
+            'jd_responsibilities.*.children.*.title' => ['nullable', 'string'],
+            'jd_responsibilities.*.children.*.desc' => ['nullable', 'string'],
+            'jd_responsibilities.*.children.*.order' => ['nullable', 'integer'],
+            'jd_responsibilities.*.children.*.ordinal' => ['nullable', 'integer'],
         ]);
 
         try {
             $headId = $copyService->copySingle($validated);
             $head = $this->getEvaluationHeadForHistory($headId);
+
+            if ($head && $this->hasEvaluationJobDescriptionRows($validated)) {
+                $this->replaceEvaluationJobDescriptionRows(
+                    $head,
+                    $this->evaluationJobDescriptionRows($validated)
+                );
+            }
 
             $this->recordHistory(
                 $validated['UserID'],
@@ -1626,28 +1662,45 @@ ORDER BY tEmployee.Wname", $params);
                 'jd_override' => ['nullable', 'array'],
                 'jd_override.update_position_profile' => ['nullable', 'boolean'],
                 'jd_override.responsibilities' => ['nullable', 'array'],
+                'jd_override.responsibilities.*.uid' => ['nullable', 'integer'],
                 'jd_override.responsibilities.*.description' => ['nullable', 'string'],
                 'jd_override.responsibilities.*.attribute' => ['nullable', 'string'],
+                'jd_override.responsibilities.*.title' => ['nullable', 'string'],
+                'jd_override.responsibilities.*.desc' => ['nullable', 'string'],
                 'jd_override.responsibilities.*.client_key' => ['nullable', 'string'],
                 'jd_override.responsibilities.*.order' => ['nullable', 'integer'],
+                'jd_override.responsibilities.*.ordinal' => ['nullable', 'integer'],
                 'jd_override.responsibilities.*.children' => ['nullable', 'array'],
+                'jd_override.responsibilities.*.children.*.uid' => ['nullable', 'integer'],
                 'jd_override.responsibilities.*.children.*.head' => ['nullable', 'integer'],
                 'jd_override.responsibilities.*.children.*.parent_uid' => ['nullable', 'integer'],
                 'jd_override.responsibilities.*.children.*.parent_client_key' => ['nullable', 'string'],
                 'jd_override.responsibilities.*.children.*.description' => ['nullable', 'string'],
                 'jd_override.responsibilities.*.children.*.attribute' => ['nullable', 'string'],
+                'jd_override.responsibilities.*.children.*.title' => ['nullable', 'string'],
+                'jd_override.responsibilities.*.children.*.desc' => ['nullable', 'string'],
                 'jd_override.responsibilities.*.children.*.order' => ['nullable', 'integer'],
+                'jd_override.responsibilities.*.children.*.ordinal' => ['nullable', 'integer'],
                 'jd_responsibilities' => ['nullable', 'array'],
+                'jd_responsibilities.*.uid' => ['nullable', 'integer'],
                 'jd_responsibilities.*.description' => ['nullable', 'string'],
+                'jd_responsibilities.*.attribute' => ['nullable', 'string'],
+                'jd_responsibilities.*.title' => ['nullable', 'string'],
+                'jd_responsibilities.*.desc' => ['nullable', 'string'],
                 'jd_responsibilities.*.client_key' => ['nullable', 'string'],
                 'jd_responsibilities.*.order' => ['nullable', 'integer'],
+                'jd_responsibilities.*.ordinal' => ['nullable', 'integer'],
                 'jd_responsibilities.*.children' => ['nullable', 'array'],
+                'jd_responsibilities.*.children.*.uid' => ['nullable', 'integer'],
                 'jd_responsibilities.*.children.*.head' => ['nullable', 'integer'],
                 'jd_responsibilities.*.children.*.parent_uid' => ['nullable', 'integer'],
                 'jd_responsibilities.*.children.*.parent_client_key' => ['nullable', 'string'],
                 'jd_responsibilities.*.children.*.description' => ['nullable', 'string'],
                 'jd_responsibilities.*.children.*.attribute' => ['nullable', 'string'],
+                'jd_responsibilities.*.children.*.title' => ['nullable', 'string'],
+                'jd_responsibilities.*.children.*.desc' => ['nullable', 'string'],
                 'jd_responsibilities.*.children.*.order' => ['nullable', 'integer'],
+                'jd_responsibilities.*.children.*.ordinal' => ['nullable', 'integer'],
                 'update_position_profile' => ['nullable', 'boolean'],
                 'apply_to_position_profile' => ['nullable', 'boolean'],
                 'UserID' => ['nullable', 'string'],
@@ -1729,6 +1782,13 @@ ORDER BY tEmployee.Wname", $params);
             $remarkFields = $this->evaluatorRemarkFields($evaluatorSlot);
             $isThirdEvaluator = $this->isThirdEvaluatorSlot($evaluatorSlot);
             $parentUidByClientKey = [];
+
+            if (!array_key_exists('professionalSkills', $validated) && $this->hasEvaluationJobDescriptionRows($validated)) {
+                $this->replaceEvaluationJobDescriptionRows(
+                    $head,
+                    $this->evaluationJobDescriptionRows($validated)
+                );
+            }
 
             foreach ($validated['removed_jd_responsibilities'] ?? [] as $row) {
                 if (empty($row['uid'])) {
@@ -1915,6 +1975,104 @@ ORDER BY tEmployee.Wname", $params);
             ], $workflowUpdates);
 
             $head->update($updates);
+        });
+    }
+
+    private function hasEvaluationJobDescriptionRows(array $validated): bool
+    {
+        return array_key_exists('responsibilities', $validated['jd_override'] ?? [])
+            || array_key_exists('jd_responsibilities', $validated);
+    }
+
+    private function evaluationJobDescriptionRows(array $validated): array
+    {
+        $rows = $validated['jd_override']['responsibilities']
+            ?? $validated['jd_responsibilities']
+            ?? [];
+
+        return collect($rows)
+            ->map(function ($row, $index) {
+                $description = $this->extractJobDescriptionText($row);
+
+                if ($description === '') {
+                    return null;
+                }
+
+                $children = collect($row['children'] ?? $row['subDescription'] ?? $row['sub_description'] ?? [])
+                    ->map(function ($child, $childIndex) {
+                        $childDescription = $this->extractJobDescriptionText($child);
+
+                        if ($childDescription === '') {
+                            return null;
+                        }
+
+                        return [
+                            'description' => $childDescription,
+                            'order' => (int) ($child['order'] ?? $child['ordinal'] ?? ($childIndex + 1)),
+                        ];
+                    })
+                    ->filter()
+                    ->values()
+                    ->all();
+
+                return [
+                    'description' => $description,
+                    'order' => (int) ($row['order'] ?? $row['ordinal'] ?? ($index + 1)),
+                    'children' => $children,
+                ];
+            })
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    private function replaceEvaluationJobDescriptionRows(object $head, array $rows): void
+    {
+        DB::connection('sqlsrv')->transaction(function () use ($head, $rows) {
+            EvaluatorBody::query()
+                ->where('headuid', $head->HeadID)
+                ->whereIn('code', [0, 1])
+                ->delete();
+
+            foreach ($rows as $parentIndex => $row) {
+                $parentUid = EvaluatorBody::query()->insertGetId([
+                    'empid' => $head->EmpID,
+                    'headuid' => $head->HeadID,
+                    'head' => 0,
+                    'code' => 1,
+                    'sub' => 0,
+                    'attribute' => $row['description'],
+                    'remarks' => '',
+                    'type' => $head->Type,
+                    'punctual' => 0,
+                    'accuracy' => 0,
+                    'startperiod' => $head->StartPeriod ?? $head->Startperiod,
+                    'endperiod' => $head->EndPeriod ?? $head->Endperiod,
+                    'ordinal' => (int) ($row['order'] ?? ($parentIndex + 1)),
+                    'evaluatorremarks' => '',
+                    'na' => 0,
+                ]);
+
+                foreach ($row['children'] ?? [] as $childIndex => $child) {
+                    EvaluatorBody::query()->create([
+                        'empid' => $head->EmpID,
+                        'headuid' => $head->HeadID,
+                        'head' => $parentUid,
+                        'code' => 0,
+                        'sub' => 0,
+                        'attribute' => $child['description'],
+                        'remarks' => '',
+                        'type' => $head->Type,
+                        'punctual' => 0,
+                        'accuracy' => 0,
+                        'startperiod' => $head->StartPeriod ?? $head->Startperiod,
+                        'endperiod' => $head->EndPeriod ?? $head->Endperiod,
+                        'ordinal' => (int) ($child['order'] ?? ($childIndex + 1)),
+                        'evaluatorremarks' => '',
+                        'na' => 0,
+                    ]);
+                }
+            }
         });
     }
 
