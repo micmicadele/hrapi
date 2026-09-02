@@ -11,6 +11,8 @@ use App\Services\Employee\EmployeeDocumentPrintService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 
 class COECtrl extends Controller
 {
@@ -27,11 +29,7 @@ class COECtrl extends Controller
         'type.required' => 'Please indicate Type!',
 
     ];
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
+
     public function index()
     {
         //
@@ -43,12 +41,6 @@ class COECtrl extends Controller
         return response()->json($data, 200);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
     public function store(Request $request)
     {
         //
@@ -68,12 +60,7 @@ class COECtrl extends Controller
         foreach ($invalid_words as $value) {
             if (str_contains($request->reason, $value)) {
                 return response()->json(['message' => "Your reason is invalid, please try again!"], 400);
-                break;
             }
-        }
-
-        if (str_contains($request->reason, 'Employment') || str_contains($request->reason, 'Work')) {
-            return response()->json(['message' => "Your reason is invalid, please try again!"], 400);
         }
 
         $isCreated = CertificateOfEmployment::create($request->all());
@@ -120,12 +107,6 @@ class COECtrl extends Controller
         }
     }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function show($id)
     {
         $response = CertificateOfEmployment::find($id);
@@ -136,13 +117,6 @@ class COECtrl extends Controller
         return response()->json(['message' => "NO DATA FOUND"], 400);
     }
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function update(Request $request, $id)
     {
         $request->validate([
@@ -186,7 +160,6 @@ class COECtrl extends Controller
 
     public function updateApproval(Request $request)
     {
-
         $request->validate([
             'id' => 'required',
             'status' => 'required',
@@ -249,5 +222,56 @@ class COECtrl extends Controller
         ])->setPaper('letter', 'portrait');
 
         return $pdf->stream($printData['filename']);
+    }
+
+
+
+    public function getForApproval(string $empid)
+    {
+        $data = Notification::select('tCoe.*', 'tEmployee.Wname')
+            ->leftJoin('tCOE', 'notifications.transaction_id', '=', 'tCOE.id')
+            ->leftJoin('tEmployee', 'tCoe.empId', '=', 'tEmployee.EmpID')
+            ->where('notifications.transaction_type', '=', 4)
+            ->where('notifications.status', '=', 0)
+            ->where('notifications.empid', '=', $empid)
+            ->get();
+
+        return response()->json($data);
+    }
+
+    public function approveCOE(Request $request)
+    {
+        try {
+            foreach ($request->Data as $value) {
+
+                $request->validate([
+                    'Data' => 'required',
+                    'action' => 'required',
+                ]);
+
+                $id = $value['id'];
+
+                $coe_details = CertificateOfEmployment::find($id);
+
+                $status = 0;
+                $approver = $value['approver'];
+
+                if ($value['action'] == 'Approved' && !empty($coe_details)) {
+                    $status = 3;
+                } elseif ($value['action'] == 'Disapproved') {
+                    $status = 2;
+                }
+
+                $coe_details->update(['status' => $status, 'approvedBy' => $approver]);
+
+                Notification::where('transaction_type', '=', '4')
+                    ->where('transaction_id', '=', $id)
+                    ->update(['status' => 1]);
+            }
+
+            return response()->json(['message' => 'COE Requests has been ' . $request->action]);
+        } catch (QueryException $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
     }
 }

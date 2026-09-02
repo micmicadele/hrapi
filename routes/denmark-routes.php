@@ -119,6 +119,8 @@ Route::group(
         Route::post('/save', [COECtrl::class, 'store']);
         Route::patch('/update/{id}', [COECtrl::class, 'update']);
         Route::patch('/approval', [COECtrl::class, 'updateApproval']);
+        Route::post('/batch-approval', [COECtrl::class, 'approveCOE']);
+        Route::get('/for-approval/{empid}', [COECtrl::class, 'getForApproval']);
     }
 );
 
