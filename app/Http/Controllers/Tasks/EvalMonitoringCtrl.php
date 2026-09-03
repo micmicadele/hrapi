@@ -15,6 +15,7 @@ use App\Models\Other\Notification;
 use App\Services\Common\EmployeeLookupService;
 use App\Services\Common\TransactionHistoryService;
 use App\Services\Tasks\EvaluatorCopyService;
+use App\Services\Tasks\EvaluationProfessionalSkillDuplicateRemovalService;
 use App\Services\Tasks\EvaluationPostingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,8 +30,10 @@ class EvalMonitoringCtrl extends Controller
     private const EVALUATION_DELETE_REQUEST_APPROVER = 350;
     private const EVALUATION_DELETE_REQUEST_NOTIFICATION_TYPE = 20;
 
-    public function __construct(private EvaluationPostingService $evaluationPostingService)
-    {
+    public function __construct(
+        private EvaluationPostingService $evaluationPostingService,
+        private EvaluationProfessionalSkillDuplicateRemovalService $professionalSkillDuplicateRemoval
+    ) {
     }
 
     public function index($year)
@@ -1889,6 +1892,7 @@ ORDER BY tEmployee.Wname", $params);
             }
 
             $this->pruneOrphanProfessionalSkillChildren($head);
+            $this->professionalSkillDuplicateRemoval->deleteDuplicateParents((int) $head->HeadID);
 
             if (
                 !empty($validated['update_position_profile']) ||
@@ -2012,6 +2016,7 @@ ORDER BY tEmployee.Wname", $params);
                         ];
                     })
                     ->filter()
+                    ->unique(fn($child) => strtolower($child['description']))
                     ->values()
                     ->all();
 
@@ -2022,6 +2027,7 @@ ORDER BY tEmployee.Wname", $params);
                 ];
             })
             ->filter()
+            ->unique(fn($row) => strtolower($row['description']))
             ->values()
             ->all();
     }
