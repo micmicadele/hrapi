@@ -39,6 +39,10 @@ class EvaluatorCopyService
         ],
     ];
 
+    public function __construct(private EvaluationProfessionalSkillDuplicateRemovalService $professionalSkillDuplicateRemoval)
+    {
+    }
+
     public function createSingle(array $data): int
     {
         return DB::connection('sqlsrv')->transaction(function () use ($data) {
@@ -100,6 +104,7 @@ class EvaluatorCopyService
 
             $this->insertJobDescriptionBodyRows($data, $employee, $headId);
             $this->insertDefaultAttributeRows($data, $headId);
+            $this->professionalSkillDuplicateRemoval->deleteDuplicateParents($headId);
 
             return (int) $headId;
         });
@@ -166,6 +171,7 @@ class EvaluatorCopyService
 
             $this->copyBodyRows($data, $headId);
             $this->fixBodyHierarchy($headId, $data);
+            $this->professionalSkillDuplicateRemoval->deleteDuplicateParents($headId);
 
             return (int) $headId;
         });
