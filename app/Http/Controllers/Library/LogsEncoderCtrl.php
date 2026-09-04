@@ -148,10 +148,10 @@ class LogsEncoderCtrl extends Controller
             if (!empty($data)) {
                 $data->update(['status' => 3]);
 
-                return response()->json(['message' => 'Data has been removed!'], 400);
+                return response()->json(['message' => 'Data has been removed!'], 200);
             }
 
-            return response()->json(['message' => 'No data found!'], 400);
+            return response()->json(['message' => 'No data found!'], 422);
         } catch (QueryException $ex) {
             return response()->json(['message' => $ex->getMessage()], 400);
             // Note any method of class PDOException can be called on $ex.
@@ -197,6 +197,7 @@ class LogsEncoderCtrl extends Controller
     {
         $is_existing = LogsEncoders::where('encoder', '=', $data?->encoder)
             ->where('id', '!=', $id)
+            ->where('status', '!=', 3)
             ->get();
 
         if (count($is_existing) > 0) {
