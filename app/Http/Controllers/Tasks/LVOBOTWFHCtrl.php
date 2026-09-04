@@ -93,6 +93,7 @@ class LVOBOTWFHCtrl extends Controller
 
         $managers = LogsEncoders::select('manager_id')
             ->where('lib_log_encoders.encoder', '=', $UserID)
+            ->where('status', '!=', 3)
             ->orderBy('encoder', 'asc')
             ->first();
 

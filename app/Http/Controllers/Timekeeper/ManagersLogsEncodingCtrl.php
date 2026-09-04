@@ -39,6 +39,7 @@ class ManagersLogsEncodingCtrl extends Controller
     public function getManagers($empid, $is_hr)
     {
         $user_details = LogsEncoders::where('encoder', $empid)
+            ->where('status', '!=', 3)
             ->first();
 
         if (empty($user_details) && !$is_hr) {

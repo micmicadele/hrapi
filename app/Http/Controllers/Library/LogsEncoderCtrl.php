@@ -33,6 +33,7 @@ class LogsEncoderCtrl extends Controller
 
         $data = LogsEncoders::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), 'manager_id', 'lib_log_encoders.id')
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'lib_log_encoders.encoder')
+            ->where('lib_log_encoders.status', '!=', 3)
             ->orderBy('encoder', 'asc')
             ->get();
 
@@ -122,6 +123,11 @@ class LogsEncoderCtrl extends Controller
             $data = LogsEncoders::find($id);
 
             if (!empty($data)) {
+
+                if ($data?->status == 3) {
+                    return response()->json(['message' => 'No data found!'], 400);
+                }
+
                 $data->managers = explode(',', $data?->manager_id);
 
                 return response()->json($data);
@@ -140,7 +146,7 @@ class LogsEncoderCtrl extends Controller
             $data = LogsEncoders::find($id);
 
             if (!empty($data)) {
-                $data->delete();
+                $data->update(['status' => 3]);
 
                 return response()->json(['message' => 'Data has been removed!'], 400);
             }
