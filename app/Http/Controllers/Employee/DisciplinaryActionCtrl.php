@@ -879,7 +879,7 @@ class DisciplinaryActionCtrl extends Controller
                     // only check if filing date is after return date
                     if ($filingDate->gt($endDate)) {
                         $dayDiff = $returnDate->diffInDays($filingDate);
-
+                        //check if there are holidays, rest days and work suspension in between before validation of difference.
                         if ($dayDiff > 1) {
                             $with_violations[] = [
                                 'EmpID' => $val->EmpID,
