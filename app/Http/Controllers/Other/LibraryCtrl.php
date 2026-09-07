@@ -100,6 +100,9 @@ class LibraryCtrl extends Controller
         $employees = tEmployee::select(
             DB::raw("CASE WHEN eRem = 'Active' THEN RTRIM(wname) ELSE CONCAT(RTRIM(wname), ' - ', 'Inactive') END as wname"),
             'EmpID',
+            'Positn',
+            'LevelID as Level',
+            (DB::raw('RTRIM(eRem) as eRem')),
             DB::raw("
         CASE
            WHEN LevelID = 4.1 THEN 'Consultant'
