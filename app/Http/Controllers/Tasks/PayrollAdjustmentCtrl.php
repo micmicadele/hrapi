@@ -344,7 +344,7 @@ class PayrollAdjustmentCtrl extends Controller
         try {
             $history_data = (object) [
                 'program_name' => 'PeopleHub',
-                'action_type' => 'Adjustment Request Deletion with ADJ#:' . $adjid,
+                'action_type' => 'Adjustment Request Cancellation with ADJ#:' . $adjid,
                 'UserID' => $UserID,
             ];
 
@@ -352,6 +352,13 @@ class PayrollAdjustmentCtrl extends Controller
 
             //remove
             AdjustmentRequest::where('adjid', '=', $adjid)
+                ->update(['status' => 9]);
+
+            //remove from tadjustment and tsmadjustment
+            Adjustment::where('adjnumber', '=', $adjid)
+                ->delete();
+
+            SMAdjustment::where('adjnumber', '=', $adjid)
                 ->delete();
 
             DB::commit();
