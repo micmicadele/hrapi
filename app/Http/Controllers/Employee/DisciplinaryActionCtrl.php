@@ -880,7 +880,7 @@ class DisciplinaryActionCtrl extends Controller
                     if ($filingDate->gt($endDate)) {
                         $dayDiff = $returnDate->diffInDays($filingDate);
 
-                        if ($dayDiff > 0) {
+                        if ($dayDiff > 1) {
                             $with_violations[] = [
                                 'EmpID' => $val->EmpID,
                                 'Wname' => $val->Wname,
