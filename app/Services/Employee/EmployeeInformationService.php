@@ -303,16 +303,23 @@ class EmployeeInformationService
         }
 
         // Only update records after the latest posted date.
-        $lastPostedDate = DTRFinal::where('empid', $empid)
-            ->max('trdate');
 
-        $date_to_use = $lastPostedDate;
+        $finalQuery = DTRFinal::where('empid', $empid);
 
-        TDTRBranch::where('empid', $empid)
-            ->where('trdate', '>', $date_to_use)
-            ->update([
-                'timeid' => $TimeID
-            ]);
+        if (!empty((clone $finalQuery)->exists())) {
+            $lastPostedDate = (clone $finalQuery)
+                ->max('trdate');
+
+            $date_to_use = $lastPostedDate;
+        }
+
+        if ($date_to_use) {
+            TDTRBranch::where('empid', $empid)
+                ->where('trdate', '>', $date_to_use)
+                ->update([
+                    'timeid' => $TimeID
+                ]);
+        }
     }
 
     public function getEmployeeProfile(string $employeeId, string $hrId): ?object
