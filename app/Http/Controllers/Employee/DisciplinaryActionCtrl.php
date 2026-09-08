@@ -872,32 +872,32 @@ class DisciplinaryActionCtrl extends Controller
                 // if SL/EL, check if employee filed more than 1 day after returning to office
                 if ($details->type_meaning == 'SL' || $details->type_meaning == 'EL') {
 
-                    if (!empty($dtr)) {
-                        $returnDate = Carbon::parse(str_replace([':AM', ':PM'], '', $dtr->trdate))->startOfDay();
-                        $filingDate = $fileDate->copy()->startOfDay();
+                    // if (!empty($dtr)) {
+                    $returnDate = Carbon::parse(str_replace([':AM', ':PM'], '', $endDate))->startOfDay();
+                    $filingDate = $fileDate->copy()->startOfDay();
 
-                        // only check if filing date is after return date
-                        if ($filingDate->gt($returnDate)) {
-                            $dayDiff = $returnDate->diffInDays($filingDate);
-
-                            if ($dayDiff > 1) {
-                                $with_violations[] = [
-                                    'EmpID' => $val->EmpID,
-                                    'Wname' => $val->Wname,
-                                    'Division' => $val->Division,
-                                    'particulars' =>
-                                    'Filing: (' . $details->type_meaning . ') ' . $startDate->format('Y-m-d')
-                                        . ' to ' . $endDate->format('Y-m-d')
-                                        . ' | Returned On: ' . $returnDate->format('Y-m-d')
-                                        . ' | Filed On: ' . $filingDate->format('Y-m-d')
-                                        . ' | Late Filing: ' . $dayDiff . ' day(s) ' . ' test',
-                                    'type' => 'emp',
-                                    'year' => date('Y', strtotime('+1 month ' . $details->start_period)),
-                                    'month' => date('m', strtotime('+1 month ' . $details->start_period)),
-                                ];
-                            }
+                    // only check if filing date is after return date
+                    if ($filingDate->gt($endDate)) {
+                        $dayDiff = $returnDate->diffInDays($filingDate);
+                        //check if there are holidays, rest days and work suspension in between before validation of difference.
+                        if ($dayDiff > 1) {
+                            $with_violations[] = [
+                                'EmpID' => $val->EmpID,
+                                'Wname' => $val->Wname,
+                                'Division' => $val->Division,
+                                'particulars' =>
+                                'Filing: (' . $details->type_meaning . ') ' . $startDate->format('Y-m-d')
+                                    . ' to ' . $endDate->format('Y-m-d')
+                                    . ' | Returned On: ' . $returnDate->format('Y-m-d')
+                                    . ' | Filed On: ' . $filingDate->format('Y-m-d')
+                                    . ' | Late Filing: ' . $dayDiff . ' day(s) ' . ' test',
+                                'type' => 'emp',
+                                'year' => date('Y', strtotime('+1 month ' . $details->start_period)),
+                                'month' => date('m', strtotime('+1 month ' . $details->start_period)),
+                            ];
                         }
                     }
+                    // }
                 }
             } else {
                 //non query mode 2

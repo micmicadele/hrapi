@@ -341,17 +341,35 @@ class PayrollAdjustmentCtrl extends Controller
             return response()->json(['message' => "Payroll Adjustment can't be deleted because payroll is already processed, please check and try again!"]);
         }
 
+        //check if existing
+
+        $data = AdjustmentRequest::find($adjid);
+
+        if (!$data) {
+            return response()->json(['message' => 'Adjustment request not found'], 404);
+        }
+
+        if ($data->status == 9) {
+            return response()->json(['message' => 'Adjustment request is already cancelled'], 400);
+        }
+
         try {
             $history_data = (object) [
                 'program_name' => 'PeopleHub',
-                'action_type' => 'Adjustment Request Deletion with ADJ#:' . $adjid,
+                'action_type' => 'Adjustment Request Cancellation with ADJ#:' . $adjid,
                 'UserID' => $UserID,
             ];
 
             app(TransactionHistoryService::class)->record($history_data);
 
             //remove
-            AdjustmentRequest::where('adjid', '=', $adjid)
+            $data->update(['status' => 9]);
+
+            //remove from tadjustment and tsmadjustment
+            Adjustment::where('adjnumber', '=', $adjid)
+                ->delete();
+
+            SMAdjustment::where('adjnumber', '=', $adjid)
                 ->delete();
 
             DB::commit();

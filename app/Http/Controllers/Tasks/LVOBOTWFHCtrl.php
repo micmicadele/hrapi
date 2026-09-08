@@ -528,13 +528,6 @@ class LVOBOTWFHCtrl extends Controller
     {
         set_time_limit(0);
 
-        $history_data = (object) [
-            'program_name' => 'PeopleHub LVOBOTWFH Monitoring',
-            'action_type' => 'Arrival of OB',
-            'UserID' => $request?->UserID,
-            'employee' => null,
-        ];
-
         //set arrival date to hist and fldwrk
         $today = date('Y-m-d h:i:s');
 
@@ -549,6 +542,13 @@ class LVOBOTWFHCtrl extends Controller
         if (empty($hist_data)) {
             return response()->json(['message' => 'No Filed application found, please try again!'], 400);
         }
+
+        $history_data = (object) [
+            'program_name' => 'PeopleHub LVOBOTWFH Monitoring',
+            'action_type' => 'Editing Arrival of OB',
+            'UserID' => $request?->UserID,
+            'employee' => $hist_data->EmpId,
+        ];
 
         if ($hist_data->FinalStatus != 1) {
             return response()->json(['message' => 'Business Trip application is not approved yet!'], 400);
