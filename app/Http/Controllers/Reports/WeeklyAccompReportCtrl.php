@@ -375,7 +375,7 @@ class WeeklyAccompReportCtrl extends Controller
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tEmployee.Division')
             ->where('Division', $request->Branches)
             ->where('Department', $request->Department)
-            ->whereIn('LevelID', [3, 4])
+            ->whereIn('LevelID', [3, 4, 4.1])
             ->where('eRem', '=', 'Active')
             ->orderBy('Wname')
             ->get();

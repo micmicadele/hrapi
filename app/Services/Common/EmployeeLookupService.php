@@ -3,6 +3,7 @@
 namespace App\Services\Common;
 
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Libraries\Contractuals;
 use App\Models\Libraries\ExecutivePositions;
 use App\Models\Libraries\LBUsers;
 use DateTime;
@@ -204,6 +205,62 @@ class EmployeeLookupService
         $employeeDetails->YearsInService = $service;
         $employeeDetails->VL = $this->roundLeave($employeeDetails->VL, $yearDiff);
         $employeeDetails->SL = $this->roundLeave($employeeDetails->SL, $yearDiff);
+
+        return $employeeDetails;
+    }
+
+    public function getNonRegularPersonnelDetails(string|int|null $employeeId): ?object
+    {
+        if (blank($employeeId)) {
+            return null;
+        }
+
+        $employeeDetails = Contractuals::select(
+            'tContractual.empid as EmpID',
+            'tContractual.firstname as Fname',
+            'tContractual.lastname as Lname',
+            DB::raw("RTRIM(fullname) as Wname"),
+            DB::raw("RTRIM(role) as Positn"),
+            'tContractual.division as Division',
+            'tContractual.timeschedule as TimeID',
+            'tContractual.added_on as dHired',
+            DB::raw("RTRIM(lbBranch.BrCode) as BrCode"),
+            DB::raw("RTRIM(lbBranch.Company) as Company"),
+        )
+            ->leftJoin('lbBranch', 'tContractual.division', '=', 'lbBranch.BrLoc')
+            ->where('tContractual.empid', '=', $employeeId)
+            ->first();
+
+        if (empty($employeeDetails)) {
+            return null;
+        }
+
+        $service = '-';
+        $yearDiff = 0;
+
+        if (!empty($employeeDetails->dHired)) {
+            $dateHired = new DateTime($employeeDetails->dHired);
+            $currentDate = new DateTime(date('Y-m-d'));
+
+            $interval = app(DateDifferenceService::class)->between($dateHired->format('Y-m-d'), $currentDate->format('Y-m-d'));
+
+            $monthDiff = (int) $interval->format('%m');
+            $yearDiff = (int) $interval->format('%y');
+
+            if ($yearDiff === 1) {
+                $service = $yearDiff . ' YEAR IN SERVICE';
+            } elseif ($yearDiff > 1) {
+                $service = $yearDiff . ' YEARS IN SERVICE';
+            } elseif ($monthDiff === 1) {
+                $service = $monthDiff . ' MONTH IN SERVICE';
+            } elseif ($monthDiff > 1) {
+                $service = $monthDiff . ' MONTHS IN SERVICE';
+            }
+        }
+
+        $employeeDetails->YearsInService = $service;
+        $employeeDetails->VL = 0;
+        $employeeDetails->SL = 0;
 
         return $employeeDetails;
     }

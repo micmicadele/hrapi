@@ -136,6 +136,7 @@
         2 => 'Manager',
         3 => 'Supervisor',
         4 => 'Rank and File',
+        4.1 => 'Consultant',
         0 => '',
     ];
 @endphp
@@ -215,7 +216,7 @@
                             <tr>
                                 <td width="33%" style="font-size: 12px;">{{ $header[$head->language]->rank }}</td>
                                 <td width="2%" style="font-size: 12px;">:</td>
-                                <td width="65%" style="font-size: 12px;">{{ $level[(int) $head->levelid] }}</td>
+                                <td width="65%" style="font-size: 12px;">{{ $level[$head->levelid] }}</td>
                             </tr>
                             <tr>
                                 <td width="33%" style="font-size: 12px;">{{ $header[$head->language]->dept }}</td>

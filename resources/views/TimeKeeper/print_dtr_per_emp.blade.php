@@ -77,7 +77,7 @@
                 <strong>{{ strtoupper($head->Division) }}</strong>
             </div>
 
-            <div style='position:absolute; width:205mm; height:7mm; left:0mm; top:20mm;'>
+            <div style='position:absolute; height:7mm; left:0mm; top:20mm;'>
                 <table cellspacing='0' cellpadding='0' style='font-size:11px;' width="100%">
                     <tr>
                         <td width="13mm">ID</td>
@@ -101,7 +101,7 @@
                 </table>
             </div>
 
-            <div style='position:absolute; width:200mm; height:7mm; left:0mm; top:30mm;'>
+            <div style='position:absolute; height:7mm; left:0mm; top:30mm;'>
                 <table cellspacing='0' cellpadding='0' style='border:1px solid #7e7e7e; font-size:11px;' width="100%">
                     <tr>
                         <th width="30mm" style="font-size:11px; height:6mm; text-align:center; color:#222222;"
@@ -172,7 +172,7 @@
 
                             $mcl = trim($row?->mcl);
                             if ((float) $mcl > 0) {
-                                $particulars = $particulars . ' MCL:' . $el;
+                                $particulars = $particulars . ' MCL:' . $mcl;
                             }
 
                             $abs = trim($row?->absent);
@@ -219,31 +219,31 @@
                         @endphp
                         <tr style="border:1px solid #A7A7A7; font-weight:bolder; {{ $style }}">
 
-                            <td width="25mm" align="left"
+                            <td width="30mm" align="left"
                                 style="padding-top:1mm; padding-left:1mm; font-size:9px; border:1px solid #A7A7A7;">
                                 {{ date('m/d-D', strtotime($row->trdate)) }}
                             </td>
-                            <td width="25mm" align="center"
+                            <td width="30mm" align="center"
                                 style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7">
                                 {{ $row->in1 ? date('m/d - h:i A', strtotime($row->in1)) : '-- : --' }} <br />
                                 {{ $row->in1Loc }}
                             </td>
-                            <td width="25mm" align="center"
+                            <td width="30mm" align="center"
                                 style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
                                 {{ $row->out1 ? date('m/d - h:i A', strtotime($row->out1)) : '-- : --' }}<br />
                                 {{ $row->out1Loc }}
                             </td>
-                            <td width="25mm" align="center"
+                            <td width="30mm" align="center"
                                 style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
                                 {{ $row->in2 ? date('m/d - h:i A', strtotime($row->in2)) : '-- : --' }}<br />
                                 {{ $row->in2Loc }}
                             </td>
-                            <td width="25mm" align="center"
+                            <td width="30mm" align="center"
                                 style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
                                 {{ $row->out2 ? date('m/d - h:i A', strtotime($row->out2)) : '-- : --' }}<br />
                                 {{ $row->out2Loc }}
                             </td>
-                            <td width="75mm" align="left"
+                            <td width="50mm" align="left"
                                 style="padding-top:1mm; padding-left:2mm; font-size:9px; border:1px solid #A7A7A7 ">
                                 {{ $particulars }}
                             </td>

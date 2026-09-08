@@ -58,7 +58,8 @@ class EmployeeInformationReportService
         }
 
         $query = EmployeeInformation::selectRaw($this->selectedColumns($filters, $userLevel))
-            ->leftJoin('ZXBSAmt', 'tEmployee.EmpID', '=', 'ZXBSAmt.EmpID');
+            ->leftJoin('ZXBSAmt', 'tEmployee.EmpID', '=', 'ZXBSAmt.EmpID')
+            ->where('tEmployee.EmpID', '<', 4000);
 
         if (!empty($filters['branch'])) {
             $query->where('tEmployee.Division', $filters['branch']);
@@ -114,6 +115,10 @@ class EmployeeInformationReportService
     private function selectedColumns(array $filters, int $userLevel): string
     {
         $columns = implode(',', $filters['columns'] ?? []);
+
+        if ((int) $userLevel == 4) {
+            $userLevel = 3;
+        }
 
         if ($filters['includeSalary'] ?? false) {
             if ($columns !== '') {

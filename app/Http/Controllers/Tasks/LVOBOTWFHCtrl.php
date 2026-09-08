@@ -93,6 +93,7 @@ class LVOBOTWFHCtrl extends Controller
 
         $managers = LogsEncoders::select('manager_id')
             ->where('lib_log_encoders.encoder', '=', $UserID)
+            ->where('status', '!=', 3)
             ->orderBy('encoder', 'asc')
             ->first();
 
@@ -247,11 +248,14 @@ class LVOBOTWFHCtrl extends Controller
                 }
 
                 if (in_array($request->type, (array) ['LV', 'OBT', 'OBL', 'OT', 'WFH', 'UT', 'CRD', 'LTCONSIDERATION'])) {
+
+                    $forwardQuery = $forwardingTable::where('RecordNo', '=', $request->RecordNo);
+
                     if ($request->type == 'OBL') {
-                        $forwardingTable::where('RecordNo', '=', $request->RecordNo)->where('ForLunch', '=', 1)->delete();
-                    } else {
-                        $forwardingTable::where('RecordNo', '=', $request->RecordNo)->delete();
+                        $forwardQuery->where('ForLunch', '=', 1);
                     }
+
+                    $forwardQuery->delete();
                 }
 
                 $hist_data->update(['is_deleted' => 1]);
@@ -348,6 +352,13 @@ class LVOBOTWFHCtrl extends Controller
             'LTCONSIDERATION' => "trdate",
         ];
 
+        $secondary_where_param = (array) [
+            'LV' => "EndDate",
+            'OBT' => "ArvDate",
+            'OT' => "EndTime",
+            'WFH' => "EndTime",
+        ];
+
         $query = DB::connection('sqlsrv')
             ->table($tables[$data?->Type])
             ->leftJoin('tEmployee', 'tEmployee.EmpID', $tables[$data?->Type] . '.EmpId')
@@ -367,19 +378,33 @@ class LVOBOTWFHCtrl extends Controller
         CONCAT(Approved5, ' | ', CAST(appr5date as DATE)) as fifth_approver,
         FinalStatus as status,
         COALESCE(is_deleted,0) as is_deleted
-    ")
-            ->whereBetween(
-                DB::raw('CAST(' . $where_param[$data?->Type] . ' as DATE)'),
+    ");
+        $query->where(function ($q) use ($where_param, $secondary_where_param, $data) {
+
+            $q->whereBetween(
+                DB::raw('CAST(' . $where_param[$data?->Type] . ' AS DATE)'),
                 [
                     date('Y-m-d', strtotime($data?->start_date)),
                     date('Y-m-d', strtotime($data?->end_date))
                 ]
-            )
-            ->orderBy('DateFiled', 'asc');
+            );
 
-        if (!empty($employeeIds)) {
-            $query->whereIn($tables[$data?->Type] . '.EmpId', $employeeIds);
-        }
+            if (isset($secondary_where_param[$data?->Type])) {
+                $q->orWhereBetween(
+                    DB::raw('CAST(' . $secondary_where_param[$data?->Type] . ' AS DATE)'),
+                    [
+                        date('Y-m-d', strtotime($data?->start_date)),
+                        date('Y-m-d', strtotime($data?->end_date))
+                    ]
+                );
+            }
+        });
+
+        // if (!empty($employeeIds)) {
+        $query->whereIn($tables[$data?->Type] . '.EmpId', $employeeIds);
+        // }
+
+        $query->orderBy('DateFiled', 'asc');
 
         $final_data = $query->get();
 
@@ -444,7 +469,6 @@ class LVOBOTWFHCtrl extends Controller
 
     public function getSignatories($EmpID)
     {
-
         $signatories = array();
         $approvers = app(EmployeeLookupService::class)->getEmployeeApproverDetails($EmpID);
 
@@ -504,13 +528,6 @@ class LVOBOTWFHCtrl extends Controller
     {
         set_time_limit(0);
 
-        $history_data = (object) [
-            'program_name' => 'PeopleHub LVOBOTWFH Monitoring',
-            'action_type' => 'Arrival of OB',
-            'UserID' => $request?->UserID,
-            'employee' => null,
-        ];
-
         //set arrival date to hist and fldwrk
         $today = date('Y-m-d h:i:s');
 
@@ -525,6 +542,13 @@ class LVOBOTWFHCtrl extends Controller
         if (empty($hist_data)) {
             return response()->json(['message' => 'No Filed application found, please try again!'], 400);
         }
+
+        $history_data = (object) [
+            'program_name' => 'PeopleHub LVOBOTWFH Monitoring',
+            'action_type' => 'Editing Arrival of OB',
+            'UserID' => $request?->UserID,
+            'employee' => $hist_data->EmpId,
+        ];
 
         if ($hist_data->FinalStatus != 1) {
             return response()->json(['message' => 'Business Trip application is not approved yet!'], 400);
@@ -852,7 +876,7 @@ class LVOBOTWFHCtrl extends Controller
                 return response()->json(['message' => 'This application is subject to AWOP, Sick Leave balance is not enough to cover this application.'], 400);
             }
 
-            if (($leave_type == 'VL'  || $leave_type == 'EL') && $VL_BALANCE < $request->NoOfDays) {
+            if (($leave_type == 'VL'  || $leave_type == 'EL') && ($VL_BALANCE < $request->NoOfDays)) {
                 return response()->json(['message' => 'This application is subject to AWOP, Vacation Leave balance is not enough to cover this application.'], 400);
             }
         }
@@ -1455,7 +1479,7 @@ class LVOBOTWFHCtrl extends Controller
                         return response()->json(['message' => 'This Application has already been approved, please check and try again.'], 400);
                     }
 
-                    $hist->forwardto = array_key_last($next_approver);
+                    $hist->forwardto = ($next_approver[$hist->forwardto] ?? 350);
                 }
 
                 if (!isset($next_approver[$hist->forwardto]) && $hist->FinalStatus == 0) {
@@ -1474,7 +1498,7 @@ class LVOBOTWFHCtrl extends Controller
                 //get which level of approver is this in the next approver array
                 $approver_level = array_search($approver, array_keys($next_approver)) + 1;
 
-                $hist->update(['forwardto' => $forwardTo, 'Approved' . $approver_level => $request->UserID, 'appr' . $approver_level . 'date' => date('Y-m-d'), 'LastApprover' => "Forwarded on " . date('F d Y h:iA') . " by " . $request->UserID]);
+                $hist->update(['forwardto' => $forwardTo, ('Approved' . $approver_level) => $request->UserID, ('appr' . $approver_level . 'date') => date('Y-m-d'), 'LastApprover' => "Forwarded on " . date('F d Y h:iA') . " by " . $request->UserID]);
 
                 $approvalModel::where('RecordNo', '=', $id)
                     ->where('EmpId', '=', $value['EmpId'])

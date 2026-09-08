@@ -106,6 +106,7 @@ class EmployeeInformation extends Model
         'img_src',
         'job_classification',
         'soloParentStatus',
+        'sourceOfRecruitment',
     ];
 
     public $timestamps = false;

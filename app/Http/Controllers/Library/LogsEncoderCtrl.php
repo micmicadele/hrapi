@@ -33,6 +33,7 @@ class LogsEncoderCtrl extends Controller
 
         $data = LogsEncoders::select(DB::raw('RTRIM(tEmployee.Wname) as Wname'), 'manager_id', 'lib_log_encoders.id')
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'lib_log_encoders.encoder')
+            ->where('lib_log_encoders.status', '!=', 3)
             ->orderBy('encoder', 'asc')
             ->get();
 
@@ -122,6 +123,11 @@ class LogsEncoderCtrl extends Controller
             $data = LogsEncoders::find($id);
 
             if (!empty($data)) {
+
+                if ($data?->status == 3) {
+                    return response()->json(['message' => 'No data found!'], 400);
+                }
+
                 $data->managers = explode(',', $data?->manager_id);
 
                 return response()->json($data);
@@ -140,12 +146,12 @@ class LogsEncoderCtrl extends Controller
             $data = LogsEncoders::find($id);
 
             if (!empty($data)) {
-                $data->delete();
+                $data->update(['status' => 3]);
 
-                return response()->json(['message' => 'Data has been removed!'], 400);
+                return response()->json(['message' => 'Data has been removed!'], 200);
             }
 
-            return response()->json(['message' => 'No data found!'], 400);
+            return response()->json(['message' => 'No data found!'], 422);
         } catch (QueryException $ex) {
             return response()->json(['message' => $ex->getMessage()], 400);
             // Note any method of class PDOException can be called on $ex.
@@ -191,6 +197,7 @@ class LogsEncoderCtrl extends Controller
     {
         $is_existing = LogsEncoders::where('encoder', '=', $data?->encoder)
             ->where('id', '!=', $id)
+            ->where('status', '!=', 3)
             ->get();
 
         if (count($is_existing) > 0) {

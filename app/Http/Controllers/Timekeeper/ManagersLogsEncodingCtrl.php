@@ -9,6 +9,7 @@ use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\LogsEncoders;
+use App\Models\Libraries\Contractuals;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\TempDTRFinal;
@@ -38,23 +39,52 @@ class ManagersLogsEncodingCtrl extends Controller
     public function getManagers($empid, $is_hr)
     {
         $user_details = LogsEncoders::where('encoder', $empid)
+            ->where('status', '!=', 3)
             ->first();
 
         if (empty($user_details) && !$is_hr) {
             return response()->json(['message' => 'You do not have access to this feature!'], 400);
         }
 
-        $query = EmployeeInformation::selectRaw('RTRIM(Wname) as Wname, EmpID')
-            ->where('LevelID', '<=', 2);
+        $user_access = EmployeeInformation::select('LevelID', 'Division', 'Department', 'eRem')
+            ->where('EmpID', '=', $empid)
+            ->first();
+
+        if (empty($user_access) || $user_access?->eRem == 'Inactive') {
+            return response()->json(['message' => 'You do not have access to this feature!'], 400);
+        }
+
+        $query = EmployeeInformation::selectRaw('RTRIM(Wname) as Wname, EmpID');
 
         if ($is_hr == 1) {
-            $managers = $query->orderBy('Wname', 'asc')
+
+            if ($empid != 350) {
+                $query->where('Department', '!=', $user_access?->Department)
+                    ->where('EmpID', '!=', $empid);
+            }
+
+            $managers = $query
+                ->orderBy('Wname', 'asc')
                 ->get();
         } else {
-            $managers = $query->whereIn('EmpID', explode(',', $user_details->manager_id))
+            $managers = $query
+                ->whereIn('EmpID', explode(',', $user_details->manager_id))
                 ->orderBy('Wname', 'asc')
                 ->get();
         }
+
+        if ($is_hr == 1) {
+            $non_regular_personnel = Contractuals::selectRaw("UPPER(RTRIM(fullname)) as Wname, empid as EmpID")
+                ->whereIn('type', ['intern'])
+                ->where('is_active', 1)
+                ->get();
+
+            $managers = $managers
+                ->concat($non_regular_personnel)
+                ->sortBy('Wname')
+                ->values();
+        }
+
 
         return response()->json($managers);
     }
@@ -91,7 +121,12 @@ class ManagersLogsEncodingCtrl extends Controller
             $end_period->modify('+1 day'),
         );
 
-        $employee_details = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($request?->EmpID);
+        if ($request?->EmpID < 4000) {
+            $employee_details = app(EmployeeLookupService::class)->getTimekeepingEmployeeDetails($request?->EmpID);
+        } else {
+            $employee_details = app(EmployeeLookupService::class)->getNonRegularPersonnelDetails($request?->EmpID);
+        }
+
 
         if (empty($employee_details)) {
             return response()->json(['message' => 'Employee was not found, please try again!'], 400);
@@ -111,9 +146,11 @@ class ManagersLogsEncodingCtrl extends Controller
 
         //history
         $data = (object) [
-            'program_name' => 'PeopleHub MANAGERS LOGS ENCODING',
-            'action_type' => 'INITIALIZATION OF FORM FOR MANAGERS LOGS ENCODING ID#' . $employee_details->EmpID,
+            'program_name' => 'PeopleHub Time Log Management',
+            'action_type' => 'INITIALIZATION OF FORM FOR Time Log Management ID#' . $employee_details->EmpID,
             'UserID' => $request->UserID,
+            'employee' => $employee_details->EmpID,
+            'transaction_date' => date('Y-m-d H:i:s'),
         ];
 
         app(TransactionHistoryService::class)->record($data);
@@ -147,15 +184,17 @@ class ManagersLogsEncodingCtrl extends Controller
             }
             //history
             $data = (object) [
-                'program_name' => 'PeopleHub MANAGERS LOGS ENCODING',
-                'action_type' => 'SAVING OF MANAGERS LOGS ENCODING ID#' . $request?->EmpID,
+                'program_name' => 'PeopleHub Time Log Management',
+                'action_type' => 'Saving of Logs on Time Log Management with ID#' . $request?->EmpID,
                 'UserID' => $request->UserID,
+                'employee' => $request?->EmpID,
+                'transaction_date' => date('Y-m-d H:i:s', strtotime($log?->trdate)),
             ];
 
             app(TransactionHistoryService::class)->record($data);
 
             DB::commit();
-            return response()->json(['message' => 'Data has been saved!']);
+            return response()->json(['message' => 'Updated Logs saved successfully!']);
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();

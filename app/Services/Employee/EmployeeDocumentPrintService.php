@@ -82,7 +82,7 @@ class EmployeeDocumentPrintService
         ];
     }
 
-    public function getEmploymentRecordPrintData(string|int $employeeId): array
+    public function getEmploymentRecordPrintData(string|int $employeeId, string|int $UserID): array
     {
         $employee = EmployeeInformation::selectRaw(
             '
@@ -125,8 +125,13 @@ class EmployeeDocumentPrintService
         $education = EmployeeEducation::find($employeeId);
         $this->appendHighestEducation($employee, $education);
 
+        $user = EmployeeInformation::select('LevelID')
+            ->where('EmpID', '=', $UserID)
+            ->first();
+
         return [
             'head' => $employee,
+            'user' => $user,
             'records' => [
                 'promotion' => EmploymentRecords::where('EmpId', '=', $employeeId)
                     ->where('edited', '=', '0')
@@ -213,7 +218,7 @@ class EmployeeDocumentPrintService
             return $employeeLevelId >= 2 && $employeeLevelId <= 4;
         }
 
-        if ($viewerLevelId == 3 || $viewerLevelId == 4) {
+        if ($viewerLevelId == 3 || (int) $viewerLevelId == 4) {
             return $employeeLevelId >= 3 && $employeeLevelId <= 4;
         }
 

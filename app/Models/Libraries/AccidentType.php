@@ -12,7 +12,7 @@ class AccidentType extends Model
     protected $table = 'lib_accident_type';
     protected $primaryKey = 'uid';
 
-    protected $fillable = ['code', 'accident_type', 'remarks'];
+    protected $fillable = ['code', 'accident_type', 'remarks', 'type'];
 
     public $timestamps = true;
 }

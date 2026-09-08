@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Utilities;
 
+use App\Models\PayrollExtraction\BonusPayroll;
 use App\Services\Common\TransactionHistoryService;
 use App\Services\Common\DateDifferenceService;
 use App\Services\Common\DateRangeService;
@@ -16,6 +17,7 @@ use App\Models\Libraries\LeaveHistory;
 use App\Models\Others\LBPrivateMessage;
 use App\Models\Others\TBLPrivateMessage;
 use App\Models\PayrollExtraction\Adjustment;
+use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\LVMgt;
 use App\Models\PayrollExtraction\TempDTRFinal;
@@ -252,7 +254,7 @@ class HelpersCtrl extends Controller
         foreach ($employees as $employee) {
             $data = (array) [
                 'Name' => trim($employee->Wname),
-                'Rank' => (int) $employee->LevelID == 3 ? 'Supervisor' : 'Rank & File',
+                'Rank' => (int) $employee->LevelID == 3 ? 'Supervisor' : ($employee->LevelID == 4 ? 'Rank & File' : 'Consultant'),
                 'DateHired' => $employee->dHired ? (new DateTime($employee->dHired))->format('Y-m-d') : 'Not Defined',
                 'Age' => $employee->dob ? (new DateTime($employee->dob))->diff(new DateTime())->y : 0,
                 'LengthOfService' => $employee->dHired ? $this->getInfoBetweenDate($employee->dHired, '2025-06-30')->format('%y years, %m months') : 'Not Defined',
@@ -518,5 +520,135 @@ class HelpersCtrl extends Controller
         }
 
         return $rows;
+    }
+
+    public function evaluateUploadedExcel(Request $request)
+    {
+        $data_from_excel = $this->validatedExcelRows($request, ['EMP ID', 'VL EARNED', 'SL EARNED']);
+
+        DB::connection('sqlsrv')->beginTransaction();
+        try {
+
+            $data = [];
+
+            foreach ($data_from_excel as $row) {
+                $empid = $row['EMP ID'];
+                $earnedVL = (float)$row['VL EARNED'];
+                $earnedSL = (float) $row['SL EARNED'];
+
+                $emp_info = EmployeeInformation::select('Wname', 'PayFreq', 'Division')
+                    ->where('EmpID', '=', $empid)
+                    ->first();
+
+                if (empty($emp_info)) {
+                    continue;
+                }
+
+                $attendance = AttendanceSummary::selectRaw("SUM(vacation_leave + emergency_leave) as vacation_leave, SUM(sick_leave) as sick_leave")
+                    ->where('pyear', '2026')
+                    ->where('pmonth', '!=', 'January')
+                    ->where('empid', $empid)
+                    ->first();
+
+                if (empty($attendance)) {
+                    $data[] = [
+                        'name' => trim($emp_info?->Wname),
+                        'payfreq' => trim($emp_info?->PayFreq),
+                        'division' => trim($emp_info?->Division),
+                        'empid' => $empid,
+                        'vl_earned' =>  $earnedVL,
+                        'vl_used' => 0,
+                        'vl_remaining' => $earnedVL,
+                        'sl_earned' => $earnedSL,
+                        'sl_used' => 0,
+                        'sl_remaining' =>  $earnedSL,
+                    ];
+                }
+
+                $usedVL = (float) $attendance?->vacation_leave;
+                $usedSL = (float) $attendance?->sick_leave;
+
+                $data[] = [
+                    'name' => trim($emp_info?->Wname),
+                    'payfreq' => trim($emp_info?->PayFreq),
+                    'division' => trim($emp_info?->Division),
+                    'empid' => $empid,
+                    'vl_earned' =>  $earnedVL,
+                    'vl_used' => round($usedVL, 2),
+                    'vl_remaining' => round($earnedVL - $usedVL, 2),
+                    'sl_earned' => $earnedSL,
+                    'sl_used' => round($usedSL, 2),
+                    'sl_remaining' => round($earnedSL - $usedSL, 2),
+                ];
+            }
+
+            return $data;
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 400);
+        }
+    }
+
+    public function uploadBonus(Request $request)
+    {
+        $data_from_excel = $this->validatedExcelRows($request, ['empid', 'gross']);
+
+        DB::connection('sqlsrv')->beginTransaction();
+        try {
+            $data = [];
+            foreach ($data_from_excel as $row) {
+                $empid = $row['empid'];
+                $gross = (float) $row['gross'];
+
+                $emp_info = EmployeeInformation::select('EmpID', 'Wname', 'PayFreq', 'Division', 'Department', DB::raw("REPLACE(RTRIM(hobby), CHAR(160), '') as hobby"), 'Positn', 'dHired', 'LevelID', 'PayCo')
+                    ->where('EmpID', '=', $empid)
+                    ->first();
+
+                if (empty($emp_info)) {
+                    continue;
+                }
+
+                $data_to_save = (array) [
+                    'EmpId' => trim($emp_info?->EmpID),
+                    'Wname' => trim($emp_info?->Wname),
+                    'Division' => trim($emp_info?->Division),
+                    'Department' => trim($emp_info?->Department),
+                    'Positn' => trim($emp_info?->Positn),
+                    'dHired' => trim($emp_info?->dHired),
+                    'BPay' => $gross,
+                    'n100' => 0,
+                    'n75' => 0,
+                    'n50' => 0,
+                    'Gross' => $gross,
+                    'Net' => $gross,
+                    'PMonth' => 'AUGUST',
+                    'PYear' =>  2026,
+                    'LevelId' => trim($emp_info?->LevelID),
+                    'PayFreq' => trim($emp_info?->PayFreq),
+                    'AcctCode' => trim($emp_info?->hobby),
+                    'PayCo' => trim($emp_info?->PayCo),
+                    'SusDays' => 0,
+                    'SusAmt' => 0,
+                    'AbsDays' => 0,
+                    'AbsAmt' => 0,
+                    'NewDays' => 0,
+                    'NewAmt' => 0,
+                    'Remarks' => 'Auto Loaded by MIS - ' . date('YmdHis'),
+                    'ktfloan' => 0,
+                    'category' => 'BONUS',
+                    'spay' => 0,
+                    'adjust' => 0,
+                ];
+
+                $data[] = $data_to_save;
+
+                BonusPayroll::create($data_to_save);
+            }
+
+            DB::connection('sqlsrv')->commit();
+            return [count($data), $data];
+        } catch (InvalidArgumentException $e) {
+            DB::connection('sqlsrv')->rollBack();
+            return response()->json(['message' => $e->getMessage()], 400);
+        }
     }
 }

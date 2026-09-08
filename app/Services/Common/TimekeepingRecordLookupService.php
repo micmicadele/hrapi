@@ -52,6 +52,17 @@ class TimekeepingRecordLookupService
             ->get();
     }
 
+    public function hasApprovedHalfDayLeave(string $employeeId, string $transactionDate): bool
+    {
+        $date = new DateTime($transactionDate);
+
+        return ApprovedLeave::where('EmpID', '=', $employeeId)
+            ->whereRaw('? between CAST(dFrom AS DATE) AND CAST(dTo AS DATE)', [$date->format('Y-m-d')])
+            ->where('NumDays', 'LIKE', '%0.5%')
+            ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
+            ->exists();
+    }
+
     public function getTotalEL(string $employeeId, string $startDate, string $division): int|float
     {
         $date = new DateTime($startDate);

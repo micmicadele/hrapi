@@ -95,18 +95,22 @@ class LibraryCtrl extends Controller
         return app(LibraryReferenceService::class)->getBranchByDivisionName($BrLoc);
     }
 
-    public function getActiveEmployees($type)
+    public function getActiveEmployees(Request $request, $type)
     {
         $employees = tEmployee::select(
             DB::raw("CASE WHEN eRem = 'Active' THEN RTRIM(wname) ELSE CONCAT(RTRIM(wname), ' - ', 'Inactive') END as wname"),
             'EmpID',
+            'Positn',
+            'LevelID as Level',
+            (DB::raw('RTRIM(eRem) as eRem')),
             DB::raw("
         CASE
+           WHEN LevelID = 4.1 THEN 'Consultant'
             WHEN LevelID = 4 THEN 'Rank & File'
             WHEN LevelID = 3 THEN 'Supervisor'
             WHEN LevelID = 2 THEN 'Manager'
             WHEN LevelID = 1 THEN 'Executive'
-            ELSE 'Unknown'
+            ELSE 'Not Defined'
         END AS LevelID
     "),
             DB::raw('RTRIM(Division) as Division'),
@@ -115,6 +119,10 @@ class LibraryCtrl extends Controller
 
         if ($type == 'Active') {
             $employees->where('eRem', '=', 'Active');
+        }
+
+        if ($request->filled('Department')) {
+            $employees->whereRaw('LTRIM(RTRIM(Department)) = ?', [trim($request->Department)]);
         }
 
         $data = $employees->where('EmpID', '<', 4000)
@@ -336,7 +344,7 @@ class LibraryCtrl extends Controller
             $Department = trim($manager->Department);
 
             if ($manager->LevelID == 2) {
-                $level_id = [2, 3, 4];
+                $level_id = [2, 3, 4, 4.1];
             } else if ($manager->LevelID == 1) {
                 $level_id = [1, 2, 3];
             }

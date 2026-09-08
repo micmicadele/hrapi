@@ -16,6 +16,7 @@ class LogsEncoders extends Model
     protected $fillable = [
         'encoder',
         'manager_id',
+        'status',
     ];
 
     public $timestamps = true;

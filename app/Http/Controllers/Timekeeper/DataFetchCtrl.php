@@ -33,6 +33,7 @@ class DataFetchCtrl extends Controller
         if (count($time_id) > 0) {
             return response()->json($time_id);
         }
+
         return response()->json([]);
     }
 
@@ -48,6 +49,7 @@ class DataFetchCtrl extends Controller
         if (count($employee_details) > 0) {
             return response()->json($employee_details);
         }
+
         return response()->json([]);
     }
 

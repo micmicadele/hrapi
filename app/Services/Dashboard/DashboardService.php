@@ -3,13 +3,19 @@
 namespace App\Services\Dashboard;
 
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Libraries\ApprovedLeave;
 use App\Models\Libraries\LeaveHistory;
 use App\Models\Libraries\OBApplications;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TDTRBranch;
+use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\tEmployee;
+use App\Models\Tasks\ELExempt;
 use App\Services\Common\DateRangeService;
 use Carbon\Carbon;
+use DateInterval;
+use DatePeriod;
+use DateTime;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -62,12 +68,12 @@ class DashboardService
         if (!$employee) {
             return [
                 'message' => 'Employee record was not found.',
-            'categories' => [],
-            'current' => [],
-            'previous' => [],
-            'improved' => [],
-            'declined' => [],
-        ];
+                'categories' => [],
+                'current' => [],
+                'previous' => [],
+                'improved' => [],
+                'declined' => [],
+            ];
         }
 
         $evaluations = DB::connection('sqlsrv')
@@ -364,6 +370,8 @@ class DashboardService
 
     private function getLeaveCredits(object $employeedetails, ?Carbon $now = null)
     {
+        $division = trim((string) $employeedetails->Division);
+
         $credits = LeaveHistory::where('nyear', '=', ($now)->copy()->format('Y'))
             ->where('empid', '=', $employeedetails->EmpID)
             ->select(
@@ -376,10 +384,74 @@ class DashboardService
             )
             ->first();
 
-        $employeedetails->vl = $credits ? round($credits->vlbalance, 2) : 0;
-        $employeedetails->sl = $credits ? round($credits->slbalance, 2) : 0;
-        $employeedetails->vlrate = $credits ? ($credits->vlused / $credits->vlearned) : 0;
-        $employeedetails->slrate = $credits ? ($credits->slused / $credits->slearned) : 0;
+        $employeedetails->vl = $credits ? round($credits->vlearned, 2) : 0;
+        $employeedetails->vlused = $credits ? round($credits->vlbalance, 2) : 0;
+        $employeedetails->vlrate = $credits && $credits->vlearned > 0
+            ? ($credits->vlearned - $credits->vlused) / $credits->vlearned
+            : 0;
+
+        $employeedetails->sl = $credits ? round($credits->slearned, 2) : 0;
+        $employeedetails->slused = $credits ? round($credits->slbalance, 2) : 0;
+        $employeedetails->slrate = $credits && $credits->slearned > 0
+            ? ($credits->slearned - $credits->slused) / $credits->slearned
+            : 0;
+
+        $totalEmergencyLeave = 0;
+        //total used EL
+        $leave = ApprovedLeave::select('dFrom', 'dTo', 'NumDays')
+            ->where('EmpID', '=', $employeedetails->EmpID)
+            ->where('LvType', 'LIKE', '%EMERGENCY%')
+            ->whereDate('dFrom', '<', date('Y-m-d'))
+            ->whereYear('dTo', '=', date('Y'))
+            ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
+            ->distinct()
+            ->get();
+
+        if (count($leave) === 0) {
+            return 0;
+        }
+
+        foreach ($leave as $leaveRecord) {
+            $startPeriod = new DateTime($leaveRecord['dFrom']);
+            $endPeriod = new DateTime($leaveRecord['dTo']);
+
+            $exempted = ELExempt::where('status', 0)
+                ->whereRaw('? between CAST(fromDate AS DATE) and CAST(toDate AS DATE)', [$startPeriod->format('Y-m-d')])
+                ->where(function ($query) use ($division) {
+                    $query->where('divisions', '=', $division)
+                        ->orWhere('divisions', '=', 'All');
+                })
+                ->first();
+
+            if (!empty($exempted)) {
+                continue;
+            }
+
+            $days = new DatePeriod(
+                $startPeriod,
+                new DateInterval('P1D'),
+                $endPeriod->modify('+1 day'),
+            );
+
+            foreach ($days as $value) {
+                $transactionDate = $value->format('Y-m-d');
+
+                if ($transactionDate < date('Y-m-d')) {
+                    $totalEmergencyLeave += 1;
+                }
+            }
+        }
+
+        // if ($totalEmergencyLeave > 5) {
+        //     $totalEmergencyLeave = 5;
+        // }
+
+        $paidAllowance = 5;
+        $used = round($totalEmergencyLeave, 2);
+
+        $employeedetails->el = max($paidAllowance - $used, 0);
+        $employeedetails->elrate = min($used / $paidAllowance, 1);
+        $employeedetails->elused = $used;
     }
 
     private function getDTRDetails(object &$employeedetails, ?Carbon $now = null)
@@ -418,7 +490,7 @@ class DashboardService
             $query->where('Division', '=', $division);
         }
 
-        if ($department) {
+        if ($department && $division == 'Eternal Gardens - Head Office') {
             $query->where('Department', '=', $department);
         }
 

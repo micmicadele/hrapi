@@ -551,7 +551,7 @@ class DisciplinaryActionCtrl extends Controller
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'unique_entries.empid')
             ->where(DB::raw('CAST(late as float)'), '>', 0)
             ->where('tEmployee.eRem', '=', 'Active')
-            ->whereIn('tEmployee.LevelID', [3, 4]);
+            ->whereIn('tEmployee.LevelID', [3, 4, 4.1]);
 
         if ($details?->pay_freq) {
             $query->where('tEmployee.PayFreq', '=', $details?->pay_freq);
@@ -610,7 +610,7 @@ class DisciplinaryActionCtrl extends Controller
         }
 
         $employees = $ee_query->where('eRem', '=', 'Active')
-            ->whereIn('LevelID', [3, 4])
+            ->whereIn('LevelID', [3, 4, 4.1])
             ->orderBy('tEmployee.Division')
             ->orderBy('tEmployee.Wname')
             ->get();
@@ -639,7 +639,7 @@ class DisciplinaryActionCtrl extends Controller
                 ->where(DB::raw('CAST(' . $col[$details->type] . ' as float)'), '>=', 0.5)
                 ->where('tEmployee.eRem', '=', 'Active')
                 ->where('tEmployee.EmpID', $emp->EmpID)
-                ->whereIn('tEmployee.LevelID', [3, 4]);
+                ->whereIn('tEmployee.LevelID', [3, 4, 4.1]);
 
             if ($details?->pay_freq) {
                 $main_query->where('tEmployee.PayFreq', '=', $details?->pay_freq);
@@ -708,7 +708,7 @@ class DisciplinaryActionCtrl extends Controller
         }
 
         $employees = $query->where('eRem', '=', 'Active')
-            ->whereIn('LevelID', [3, 4])
+            ->whereIn('LevelID', [3, 4, 4.1])
             ->orderBy('tEmployee.Division')
             ->orderBy('tEmployee.Wname')
             ->get();
@@ -824,7 +824,7 @@ class DisciplinaryActionCtrl extends Controller
             )
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', $tables[$details?->type] . '.EmpId')
             ->where($tables[$details?->type] . '.FinalStatus', '=', 1)
-            ->whereIn('tEmployee.LevelID', [3, 4])
+            ->whereIn('tEmployee.LevelID', [3, 4, 4.1])
             ->where('tEmployee.eRem', '=', 'Active')
             ->where($tables[$details?->type] . '.is_deleted', '=', 0)
             ->whereBetween(DB::raw('CAST(' . $tables[$details?->type] . '.' . $where_param[$details?->type] . ' as DATE)'), [date('Y-m-d', strtotime($details?->start_period)), date('Y-m-d', strtotime($details?->end_period))]);
@@ -872,32 +872,32 @@ class DisciplinaryActionCtrl extends Controller
                 // if SL/EL, check if employee filed more than 1 day after returning to office
                 if ($details->type_meaning == 'SL' || $details->type_meaning == 'EL') {
 
-                    if (!empty($dtr)) {
-                        $returnDate = Carbon::parse(str_replace([':AM', ':PM'], '', $dtr->trdate))->startOfDay();
-                        $filingDate = $fileDate->copy()->startOfDay();
+                    // if (!empty($dtr)) {
+                    $returnDate = Carbon::parse(str_replace([':AM', ':PM'], '', $endDate))->startOfDay();
+                    $filingDate = $fileDate->copy()->startOfDay();
 
-                        // only check if filing date is after return date
-                        if ($filingDate->gt($returnDate)) {
-                            $dayDiff = $returnDate->diffInDays($filingDate);
-
-                            if ($dayDiff > 1) {
-                                $with_violations[] = [
-                                    'EmpID' => $val->EmpID,
-                                    'Wname' => $val->Wname,
-                                    'Division' => $val->Division,
-                                    'particulars' =>
-                                    'Filed Leave: (' . $details->type_meaning . ') ' . $startDate->format('Y-m-d')
-                                        . ' to ' . $endDate->format('Y-m-d')
-                                        . ' | Returned On: ' . $returnDate->format('Y-m-d')
-                                        . ' | Filed On: ' . $filingDate->format('Y-m-d')
-                                        . ' | Late Filing: ' . $dayDiff . ' day(s) ' . ' test',
-                                    'type' => 'emp',
-                                    'year' => date('Y', strtotime('+1 month ' . $details->start_period)),
-                                    'month' => date('m', strtotime('+1 month ' . $details->start_period)),
-                                ];
-                            }
+                    // only check if filing date is after return date
+                    if ($filingDate->gt($endDate)) {
+                        $dayDiff = $returnDate->diffInDays($filingDate);
+                        //check if there are holidays, rest days and work suspension in between before validation of difference.
+                        if ($dayDiff > 1) {
+                            $with_violations[] = [
+                                'EmpID' => $val->EmpID,
+                                'Wname' => $val->Wname,
+                                'Division' => $val->Division,
+                                'particulars' =>
+                                'Filing: (' . $details->type_meaning . ') ' . $startDate->format('Y-m-d')
+                                    . ' to ' . $endDate->format('Y-m-d')
+                                    . ' | Returned On: ' . $returnDate->format('Y-m-d')
+                                    . ' | Filed On: ' . $filingDate->format('Y-m-d')
+                                    . ' | Late Filing: ' . $dayDiff . ' day(s) ' . ' test',
+                                'type' => 'emp',
+                                'year' => date('Y', strtotime('+1 month ' . $details->start_period)),
+                                'month' => date('m', strtotime('+1 month ' . $details->start_period)),
+                            ];
                         }
                     }
+                    // }
                 }
             } else {
                 //non query mode 2
@@ -905,7 +905,7 @@ class DisciplinaryActionCtrl extends Controller
                     'EmpID' => $val->EmpID,
                     'Wname' => $val->Wname,
                     'Division' => $val->Division,
-                    'particulars' => 'Filed Leave: (' . $details->type_meaning . ') ' . $startDate->format('Y-m-d')
+                    'particulars' => 'Filing: (' . $details->type_meaning . ') ' . $startDate->format('Y-m-d')
                         . ' to ' . $endDate->format('Y-m-d')
                         . ' | Filed On: ' . $fileDate->format('Y-m-d'),
                     'type' => 'emp',

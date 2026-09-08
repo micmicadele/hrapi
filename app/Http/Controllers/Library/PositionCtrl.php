@@ -10,6 +10,7 @@ use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\EvaluatorBody;
 use App\Models\Employee\EvaluatorHead;
 use App\Models\Libraries\JobDescription;
+use App\Models\Libraries\JobDescriptionHead;
 use App\Models\Libraries\Position;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
@@ -58,7 +59,7 @@ class PositionCtrl extends Controller
         }
 
         try {
-            DB::beginTransaction('sqlsrv');
+            DB::connection('sqlsrv')->beginTransaction();
             $position = Position::create($request->all());
 
             if ($position && ($request?->job_classification != '' || $request?->job_classification != null)) {
@@ -97,11 +98,11 @@ class PositionCtrl extends Controller
                 }
             }
 
-            DB::commit('sqlsrv');
+            DB::connection('sqlsrv')->commit();
             return response()->json(['message' => 'You have successfully added a new position!']);
         } catch (QueryException $e) {
             // Something went wrong with the query
-            DB::rollback('sqlsrv');
+            DB::connection('sqlsrv')->rollback();
             return response()->json([
                 'success' => false,
                 'message' => 'Error: ' . $e->getMessage(),
@@ -149,7 +150,8 @@ class PositionCtrl extends Controller
         }
 
         try {
-            DB::beginTransaction('sqlsrv');
+            DB::connection('sqlsrv')->beginTransaction();
+
             $position = Position::find($id);
 
             $position->update($request->all());
@@ -170,7 +172,7 @@ class PositionCtrl extends Controller
                         continue;
                     }
 
-                    $jd_main = JobDescription::create($jd + ['type' => 1, 'head' => 0, 'order' => $counter_main]);
+                    $jd_main = JobDescription::create(['position_id' => $position->PosID, 'head' => 0, 'type' => 1, 'order' => $counter_main, 'desc' => $jd['desc'], 'remarks' => $jd['remarks']]);
 
                     if ($jd_main && count($jd['subDescription']) > 0) {
                         $counter_sub = 1;
@@ -182,7 +184,7 @@ class PositionCtrl extends Controller
                                 continue;
                             }
 
-                            JobDescription::create($sub + ['type' => 2, 'order' => $counter_sub]);
+                            JobDescription::create(['position_id' => $position->PosID, 'head' => $jd_main->id, 'type' => 2, 'order' => $counter_sub, 'desc' => $sub['desc'], 'remarks' => $sub['remarks']]);
                             $counter_sub++;
                         }
                     }
@@ -190,12 +192,14 @@ class PositionCtrl extends Controller
                 }
             }
 
-            DB::commit('sqlsrv');
+            DB::connection('sqlsrv')->commit();
+
             return response()
                 ->json(['message' => "You have successfully updated the position!"]);
         } catch (QueryException $e) {
             // Something went wrong with the query
-            DB::rollback('sqlsrv');
+            DB::connection('sqlsrv')->rollBack();
+
             return response()->json([
                 'success' => false,
                 'message' => 'Error: ' . $e->getMessage()
@@ -244,13 +248,13 @@ class PositionCtrl extends Controller
         return $this->streamJobDescriptionPdf(
             $request->input('position_id', $request->input('id')),
             $employee,
-            'EmployeeEvaluation.partials.employee_job_description_print'
+            'EmployeeEvaluation.partials.employee_job_description_print',
+            $request->input('HeadID', $request->input('head_id', $request->input('evaluation_id')))
         );
     }
 
     public function loadJD(Request $request)
     {
-
         $validator = Validator::make($request->all(), [
             'file' => 'required|mimes:xlsx,xls,csv',
         ]);
@@ -325,23 +329,36 @@ class PositionCtrl extends Controller
     {
         set_time_limit(0);
 
-        JobDescription::truncate();
-
+        // JobDescription::truncate();
+        return;
         try {
-
-            $positions = Position::select(DB::raw("RTRIM(Positn) as Position, PosID"))
-                ->orderBy('Position', 'asc')
+            $missing_positions = EvaluatorHead::selectRaw('DISTINCT RTRIM(Position) as Position')
+                ->whereNotIn(DB::raw('RTRIM(Position)'), function ($query) {
+                    $query->selectRaw('RTRIM(Positn)')
+                        ->from((new Position)->getTable());
+                })
                 ->get();
 
-            foreach ($positions as $position) {
-                //check if jd is already there
-                $check_jd = JobDescription::select('head')
-                    ->where('position_id', '=', $position->PosID)
+            foreach ($missing_positions as $position) {
+
+                $check_if_existing = Position::where(DB::raw('RTRIM(Positn)'), '=', $position?->Position)
                     ->first();
 
-                if (!empty($check_jd)) {
+                if (!empty($check_if_existing)) {
                     continue;
                 }
+
+                $pos = Position::create(['Positn' => $position?->Position]);
+
+
+                // //check if jd is already there
+                // $check_jd = JobDescriptionHead::select('position_id')
+                //     ->where('position_id', '=', $pos->PosID)
+                //     ->first();
+
+                // if (!empty($check_jd)) {
+                //     continue;
+                // }
 
                 //first set
                 $eval_head = EvaluatorHead::select('HeadID')
@@ -360,10 +377,18 @@ class PositionCtrl extends Controller
                     ->orderBy('uid', 'asc')
                     ->get();
 
+                // $jdHead = JobDescriptionHead::create([
+                //     'position_id' => $position->PosID,
+                //     'brcode' => '',
+                //     'job_class' => '',
+                //     'added_by' => 1483,
+                // ]);
+
                 $main_row = 1;
                 foreach ($jd_from_eval as $jd) {
                     $data_to_insert = (array) [
-                        'position_id' => $position->PosID,
+                        'position_id' => $pos->PosID,
+                        // 'head_id' => $jdHead->id,
                         'head' => '',
                         'type' => '1',
                         'order' => $main_row,
@@ -384,7 +409,7 @@ class PositionCtrl extends Controller
                     foreach ($jd_from_eval_sub as $jd_sub) {
 
                         $data_to_insert_sub = (array) [
-                            'position_id' => $position->PosID,
+                            'position_id' => $pos->PosID,
                             'head' => $jd_main->id,
                             'type' => '2',
                             'order' => $sub_row,
@@ -471,13 +496,16 @@ class PositionCtrl extends Controller
         }
     }
 
-    private function streamJobDescriptionPdf(
+    public function streamJobDescriptionPdf(
         string|int|null $positionId,
         array $employee = [],
-        string $view = 'EmployeeEvaluation.partials.job_description_print'
-    )
-    {
-        $profileData = app(PositionProfileService::class)->getProfileData($positionId);
+        string $view = 'EmployeeEvaluation.partials.job_description_print',
+        string|int|null $headId = null
+    ) {
+        $profileData = app(PositionProfileService::class)->getProfileData(
+            $positionId,
+            $headId
+        );
 
         if (empty($profileData)) {
             return response()->json(['message' => 'Position not found.'], 400);

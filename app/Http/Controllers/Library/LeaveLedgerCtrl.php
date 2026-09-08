@@ -56,6 +56,7 @@ class LeaveLedgerCtrl extends Controller
             DB::raw('RTRIM(tEmployee.wname) as wname'),
             DB::raw('RTRIM(tEmployee.division) as division'),
             DB::raw('RTRIM(tEmployee.department) as department'),
+            DB::raw('RTRIM(tEmployee.Sex) as Sex'),
             DB::raw('RTRIM(tEmployee.PayFreq) as PayFreq'),
             DB::raw("SUM(COALESCE($table.vlearned, 0)) as Earned_VL"),
             DB::raw("SUM(COALESCE($table.slearned, 0)) as Earned_SL"),
@@ -75,7 +76,7 @@ class LeaveLedgerCtrl extends Controller
         }
 
         $data = $query->where('tEmployee.EmpID', '<', 4000)
-            ->groupBy('tEmployee.EmpID', 'tEmployee.wname', 'tEmployee.division', 'tEmployee.department', 'tEmployee.PayFreq', $table . '.remarks')
+            ->groupBy('tEmployee.EmpID', 'tEmployee.wname', 'tEmployee.division', 'tEmployee.department', 'tEmployee.PayFreq', $table . '.remarks', 'tEmployee.Sex')
             ->orderBy('tEmployee.wname', 'asc')
             ->get();
 
@@ -240,32 +241,6 @@ class LeaveLedgerCtrl extends Controller
 
         return $data;
     }
-
-    // public function update(Request $request, string $EmpID)
-    // {
-    //     $validator = Validator::make($request->all(), $this->rules, $this->messages);
-
-    //     if ($validator->fails()) {
-    //         return response()->json(['message' => $validator->errors()->first()], 400);
-    //     }
-
-    //     try {
-    //         $leave = LeaveHistory::find($EmpID);
-
-    //         $leave->update($request->all());
-
-    //         DB::commit();
-    //         return response()
-    //             ->json(['message' => "Leave credits has been successfully updated!"]);
-    //     } catch (QueryException $e) {
-    //         // Something went wrong with the query
-    //         DB::rollback();
-    //         return response()->json([
-    //             'success' => false,
-    //             'message' => 'Error: ' . $e->getMessage()
-    //         ]);
-    //     }
-    // }
 
     public function getAdjustedLeave($empid, $year, $pay_freq)
     {
@@ -447,7 +422,7 @@ class LeaveLedgerCtrl extends Controller
         return response()->json($data);
     }
 
-    public function adjustedLeave($request)
+    private function adjustedLeave(object $request)
     {
         $date_periods = (object) [
             'start_period' => $request->from,
@@ -480,7 +455,7 @@ class LeaveLedgerCtrl extends Controller
         return $data;
     }
 
-    public function totalQuery($request, $type)
+    private function totalQuery(object $request, string $type)
     {
         $date_periods = (object) [
             'start_period' => $request->from,
@@ -607,7 +582,7 @@ class LeaveLedgerCtrl extends Controller
         }
     }
 
-    public function getForApproval(string $empid)
+    public function getForApproval(string | int $empid)
     {
         $currentYear = date('Y');
 
@@ -778,14 +753,14 @@ class LeaveLedgerCtrl extends Controller
         }
     }
 
-    public function disableNotif($id)
+    public function disableNotif(string | int $id)
     {
         Notification::where('transaction_type', '=', 17)
             ->where('transaction_id', '=', $id)
             ->update(['status' => 1]);
     }
 
-    private function checkIfDuplicate($data)
+    private function checkIfDuplicate(object $data)
     {
         $status = false;
 

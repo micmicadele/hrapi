@@ -6,6 +6,7 @@ use App\Services\Common\AttendanceCalendarService;
 use App\Services\Common\EmployeeLookupService;
 use App\Services\Employee\ScheduledLeaveService;
 use App\Http\Controllers\Controller;
+use App\Models\Employee\EmployeeInformation;
 use App\Models\Employee\ScheduledLeave;
 use App\Models\Other\Notification;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -311,7 +312,34 @@ class ScheduledLeaveCtrl extends Controller
                 $status = 0;
                 $approver = $value['approver'];
 
-                if (is_null($next_approver[$approver]) && $value['action'] == 'Approved') {
+                $employee_details = EmployeeInformation::select('PayFreq', 'Division')
+                    ->where('EmpID', $value['EmpID'])
+                    ->first();
+
+                $hr_staff = [
+                    1746,
+                    1436,
+                    1447,
+                ];
+
+                //add hr staff if maam evan is next, also ensure that after the staff final approver is next
+                if (in_array($value['approver'], $hr_staff)) {
+                    $next_appr = 350;
+                } else {
+                    $next_appr = !is_null($next_approver[$approver]) ? $next_approver[$approver] : null;
+                }
+
+                if (!is_null($next_appr) && $next_appr == 350 && !in_array($value['approver'], $hr_staff) && !in_array($value['EmpID'], $hr_staff)) {
+                    if (trim($employee_details?->Division) == 'Eternal Gardens - Head Office' || trim($employee_details?->Division) == 'Eternal Chapels - Head Office') {
+                        $next_appr = 1746;
+                    } else if ($employee_details?->PayFreq == 'Monthly') {
+                        $next_appr = 1447;
+                    } else {
+                        $next_appr = 1436;
+                    }
+                }
+
+                if ($next_appr && $value['action'] == 'Approved') {
                     $status = 2;
 
                     //update notif
@@ -321,8 +349,8 @@ class ScheduledLeaveCtrl extends Controller
 
                     //update notif
                     $this->disableNotif($id);
-                } elseif (!is_null($next_approver[$approver]) && $value['action'] == 'Approved') {
-                    $approver = $next_approver[$value['approver']];
+                } elseif (!$next_appr && $value['action'] == 'Approved') {
+                    $approver = $next_appr;
 
                     //update notif
                     Notification::where('transaction_type', '=', 8)
@@ -339,7 +367,7 @@ class ScheduledLeaveCtrl extends Controller
         }
     }
 
-    public function disableNotif($id)
+    private function disableNotif($id)
     {
         Notification::where('transaction_type', '=', 8)
             ->where('transaction_id', '=', $id)

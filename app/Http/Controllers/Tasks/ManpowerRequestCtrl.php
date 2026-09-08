@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Tasks;
 
+use App\Http\Controllers\Library\PositionCtrl;
 use App\Services\Common\ExcelImportService;
 use App\Services\Common\EmployeeLookupService;
 use App\Services\Common\TransactionHistoryService;
 use App\Services\Tasks\ManpowerRequestPrintService;
 use App\Http\Controllers\Controller;
 use App\Models\Libraries\BranchLibrary;
+use App\Models\Libraries\Position;
 use App\Models\Other\Notification;
 use App\Models\Other\PersonToNotify;
 use App\Models\Tasks\ApplicantMonitoring;
@@ -43,9 +45,9 @@ class ManpowerRequestCtrl extends Controller
      */
     public function index()
     {
-        $ManpowerRequests = ManpowerRequest::select(DB::raw('COUNT(tApplicant.mrfID) as applicants'), DB::raw("STUFF((SELECT ', ' + RTRIM(firstName) + ' ' + RTRIM(lastName) FROM tApplicant where tApplicant.mrfid = tmrf.rsno FOR XML PATH('') ), 1, 2, '') AS applicant_names"), 'tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno', 'tMrf.rsdate', 'tMrf.active')
+        $ManpowerRequests = ManpowerRequest::select(DB::raw('COUNT(tApplicant.mrfID) as applicants'), DB::raw("STUFF((SELECT ', ' + RTRIM(firstName) + ' ' + RTRIM(lastName) FROM tApplicant where tApplicant.mrfid = tmrf.rsno FOR XML PATH('') ), 1, 2, '') AS applicant_names"), 'tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno',  'tMrf.PosID', 'tMrf.rsdate', 'tMrf.active')
             ->leftJoin('tApplicant', 'tApplicant.mrfID', '=', 'tMrf.rsno')
-            ->groupBy('tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno', 'tMrf.rsdate', 'tMrf.active')
+            ->groupBy('tMrf.position', 'tMrf.branch', 'tMrf.department', 'tMrf.purpose', 'tMrf.noofpersonnel', 'tMrf.status', 'tMrf.rsno', 'tMrf.PosID', 'tMrf.rsdate', 'tMrf.active')
             // ->where('active', 1)
             ->orderBy('rsno', 'desc')
             ->get();
@@ -217,7 +219,7 @@ class ManpowerRequestCtrl extends Controller
             ]);
 
             DB::commit();
-            return response()->json(['message' => 'MRF has been saved']);
+            return response()->json(['message' => 'MRF has been saved', 'rsno' => $rsnumber]);
         } catch (QueryException $e) {
             // Something went wrong with the query
             DB::rollback();
@@ -350,7 +352,6 @@ class ManpowerRequestCtrl extends Controller
      */
     public function destroy(string $id)
     {
-
         $rsNo = str_pad($id, 8, '0', STR_PAD_LEFT);
 
         $ManpowerRequest = ManpowerRequest::where('rsno', $rsNo)->first();
@@ -834,8 +835,8 @@ class ManpowerRequestCtrl extends Controller
                 'firstname',
                 'middlename',
                 'lastname',
-                'status',
                 'source',
+                'status',
             ];
 
             // Check if data is an array and has at least one row
@@ -874,8 +875,8 @@ class ManpowerRequestCtrl extends Controller
                     'firstName' => is_array($val) ? $val['firstname'] : $val->firstname,
                     'middleName' => is_array($val) ? $val['middlename'] : $val->middlename,
                     'lastName' => is_array($val) ? $val['lastname'] : $val->lastname,
-                    'statusOfEmployment' => is_array($val) ? $val['status'] : $val->status,
-                    'applicantSource' => is_array($val) ? $val['source'] : $val->source,
+                    'applicantSource' => is_array($val) ? (isset($val['source']) ? $val['source']  : '') : $val?->source,
+                    'applicationStatus' => is_array($val) ? $val['status'] : $val->status,
                 ];
 
                 if ($request->action === 'save') {
@@ -910,8 +911,69 @@ class ManpowerRequestCtrl extends Controller
 
         $applicantStatus = $this->extractApplicantData((object) $request->all(), 'status');
 
-        return response()->json(['mrf' => $mrfStatus, 'appStat' => $applicantStatus, 'appSrc' => $applicantSource]);
+        $requestRate = $this->extractMRFRequestRateData((object) $request->all());
+
+        return response()->json(['mrf' => $mrfStatus, 'appStat' => $applicantStatus, 'appSrc' => $applicantSource, 'requestRate' => $requestRate, 'hireRate' => []]);
     }
+
+    private function extractMRFRequestRateData($params)
+    {
+        //
+        $query = ManpowerRequest::selectRaw("
+        MONTH(tMrf.rsdate) as month_num,
+        DATENAME(MONTH, tMrf.rsdate) as month_name,
+        COUNT(*) as count
+    ")
+            ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tMrf.branch')
+            ->where('tMrf.active', 1);
+
+        // Get only the selected year
+        if (!empty($params->date_period)) {
+            $year = date('Y', strtotime($params->date_period['start_date']));
+
+            $query->whereYear('tMrf.rsdate', $year);
+        }
+
+        // branch
+        if (isset($params->branch) && $params->branch && $params->branch != 'all') {
+            $query->where('tMrf.branch', $params->branch);
+        }
+
+        // department
+        if (isset($params->department) && $params->department && $params->department != 'all') {
+            $query->where('tMrf.department', $params->department);
+        }
+
+        // company
+        if (isset($params->company) && $params->company && $params->company != 'all') {
+            $query->where('lbBranch.Company', $params->company);
+        }
+
+        // mrf
+        $data = $query
+            ->groupByRaw('YEAR(tMrf.rsdate), MONTH(tMrf.rsdate), DATENAME(MONTH, tMrf.rsdate)')
+            ->orderBy('month_num')
+            ->get();
+
+        $pieData = $data->map(function ($item) {
+            return [
+                'value' => $item->count,
+                'name'  => $item->month_name,
+            ];
+        });
+
+        $labels = $data->pluck('month_name');
+        $values = $data->pluck('count');
+
+        return [
+            'pieChart' => $pieData,
+            'barChart' => [
+                'labels' => $labels,
+                'values' => $values
+            ]
+        ];
+    }
+
 
     private function extractMRFData($params)
     {
@@ -922,7 +984,7 @@ class ManpowerRequestCtrl extends Controller
     WHEN tMrf.status = 3 THEN 'Pre-Employment'
     WHEN tMrf.status = 4 THEN 'Hired'
     WHEN tMrf.status = 5 THEN 'For Approval'
-    ELSE 'Not Defined'
+    ELSE 'No Status'
 END AS label")
             ->leftJoin('lbBranch', 'lbBranch.BrLoc', '=', 'tMrf.branch')
             ->where('tMrf.active', 1)
@@ -1009,16 +1071,14 @@ END AS label")
             $query->where('lbBranch.Company', $params->company);
         }
 
-        $sourceQuery = $statusQuery = (clone $query);
-
         if ($type == 'source') {
-            $data = $sourceQuery->whereNotNull('tApplicant.applicantSource')
+            $data = $query->whereNotNull('tApplicant.applicantSource')
                 ->selectRaw("COUNT(tApplicant.applicantSource) as count, tApplicant.applicantSource as label")
                 ->groupBy('tApplicant.applicantSource')
                 ->orderBy('tApplicant.applicantSource', 'asc')
                 ->get();
         } else {
-            $data = $statusQuery->whereIn('tApplicant.applicationStatus', ['For Pool', 'Hired', 'Ongoing', 'Unresponsive', 'Withdrawn'])
+            $data = $query->whereIn('tApplicant.applicationStatus', ['For Pool', 'Hired', 'Ongoing', 'Unresponsive', 'Withdrawn'])
                 ->whereNotNull('tApplicant.applicationStatus')
                 ->selectRaw("COUNT(tApplicant.applicationStatus) as count, tApplicant.applicationStatus as label")
                 ->groupBy('tApplicant.applicationStatus')
@@ -1102,5 +1162,39 @@ END AS label")
         ])->setPaper('letter', 'portrait');
 
         return $pdf->stream($printData['filename']);
+    }
+
+    private PositionCtrl $positionctrl;
+    public function __construct()
+    {
+        $this->positionctrl = new PositionCtrl();
+    }
+
+    public function printJobDescription($id, $posid)
+    {
+        if ($posid == 0 || !$posid) {
+
+            $mrfID = str_pad($id, 8, '0', STR_PAD_LEFT);
+
+            $mrf = ManpowerRequest::find($mrfID);
+
+            if (empty($mrf)) {
+                return response()->json(['message' => 'Invalid references, please try again.'], 422);
+            }
+
+            $position = Position::selectRaw("PosID")
+                ->where('Positn', trim($mrf->position))
+                ->first();
+
+            if (empty($position)) {
+                return response()->json(['message' => 'Position does not exist in the library, please double check and try again.'], 422);
+            }
+
+            $mrf->update(['PosID' =>  $position?->PosID]);
+
+            $posid = $position?->PosID;
+        }
+
+        return $this->positionctrl->streamJobDescriptionPdf($posid);
     }
 }

@@ -78,10 +78,10 @@
 
                                 @if ($index < count($data))
                                     <td width="20mm"
-                                        style="padding-left:1mm; font-size:9px; border:1px solid #A7A7A7;">
+                                        style="padding-left:1mm; font-size:10px; border:1px solid #A7A7A7;">
                                         {{ date('j-M Y', strtotime($data[$index]->TransactionTime)) }}
                                     </td>
-                                    <td width="30mm" align="center" style="font-size:9px; border:1px solid #A7A7A7;">
+                                    <td width="30mm" align="center" style="font-size:10px; border:1px solid #A7A7A7;">
                                         {{ $data[$index]->TransactionTime ? date('n-j > h:i A', strtotime($data[$index]->TransactionTime)) : '-- : --' }}
                                     </td>
                                 @else
