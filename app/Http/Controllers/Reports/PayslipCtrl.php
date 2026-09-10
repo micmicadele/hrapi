@@ -249,6 +249,7 @@ class PayslipCtrl extends Controller
             ->selectRaw($tables[$pay_frequency]['columns'])
             ->where('empid', $empid)
             ->where('pmonth', $pay_month)
+            ->where('spay', '1')
             ->where('pyear', $year)
             ->first();
 
@@ -260,6 +261,7 @@ class PayslipCtrl extends Controller
                 ->where('empid', $empid)
                 ->where('pmonth', $pay_month)
                 ->where('pyear', $year)
+                ->where('Posted', 'T')
                 ->first();
 
             if (!empty($pay_data)) {
