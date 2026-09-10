@@ -11,6 +11,7 @@ use App\Services\Common\TimekeepingAttendanceContextService;
 use App\Services\Common\TimekeepingCreditService;
 use App\Services\Common\TimekeepingLogPreparationService;
 use App\Services\Common\TimekeepingMathService;
+use App\Services\Common\TimekeepingOvertimeService;
 use App\Services\Common\TimekeepingRenderedLogService;
 use App\Services\Common\TimekeepingRecordLookupService;
 use App\Services\Common\TransactionHistoryService;
@@ -442,7 +443,7 @@ class ComputationCtrl extends Controller
                 // $work_suspension = ($overtime > 0 || $rendered_logs['no_of_logs'] > 0) ? null : $work_suspension;
 
                 //computations
-                $overtime = $this->computeOverTime($tr_date, $required_logs, $rendered_logs, $filed_ob, $holiday['is_holiday'], $filed_ot, $filed_wfh, $employee_details, $ee_leave);
+                $overtime = $this->resolveOverTime($tr_date, $required_logs, $rendered_logs, $filed_ob, $holiday['is_holiday'], $filed_ot, $filed_wfh, $employee_details, $ee_leave);
 
                 $overtime_code = ($overtime > 0) ? app(TimekeepingCreditService::class)->getOTCodes($required_logs, $holiday, $work_suspension) : 0;
 
@@ -451,7 +452,7 @@ class ComputationCtrl extends Controller
 
                 $flexi_time = $this->computeFlexiTime($required_logs, $rendered_logs, $filed_ob, $isFlexi, $holiday['is_holiday']);
 
-                $night_differential = $this->computeNightDiff($tr_date, $employee_details, $rendered_logs, $required_logs, $filed_ob, $filed_ot_desc_nd, $holiday['is_holiday'], $isFlexi);
+                $night_differential = $this->resolveNightDiff($tr_date, $employee_details, $rendered_logs, $required_logs, $filed_ob, $filed_ot_desc_nd, $holiday['is_holiday'], $isFlexi);
 
 
                 $total_hours_rendered = $this->getTotalHours($rendered_logs['min_and_max_logs']);
@@ -1447,6 +1448,44 @@ class ComputationCtrl extends Controller
         return (object) ['isFlexi' => 0, 'requiredMins' => 0, 'renderedMins' => 0, 'isAbsent' => 0];
     }
 
+    /**
+     * Route overtime computation to the engine named by
+     * config('timekeeper.overtime_engine'). See config/timekeeper.php.
+     */
+    private function resolveOverTime(string $tr_date, $required_logs, $rendered_logs, $ob, $isHoliday, $overtime, $isWFH, $ee_info, $leave)
+    {
+        return match (config('timekeeper.overtime_engine')) {
+            'refactored' => app(TimekeepingOvertimeService::class)->computeOverTime(
+                $tr_date, $required_logs, $rendered_logs, $ob, $isHoliday, $overtime, $isWFH, $ee_info, $leave
+            ),
+            default => $this->computeOverTime(
+                $tr_date, $required_logs, $rendered_logs, $ob, $isHoliday, $overtime, $isWFH, $ee_info, $leave
+            ),
+        };
+    }
+
+    /**
+     * Route night-differential computation to the engine named by
+     * config('timekeeper.overtime_engine'). See config/timekeeper.php.
+     */
+    private function resolveNightDiff(string $tr_date, object $ee_info, $rendered_logs, $required_logs, $ob, $overtime, $isHoliday, $isFlexi)
+    {
+        return match (config('timekeeper.overtime_engine')) {
+            'refactored' => app(TimekeepingOvertimeService::class)->computeNightDiff(
+                $tr_date, $ee_info, $rendered_logs, $required_logs, $ob, $overtime, $isHoliday, $isFlexi
+            ),
+            default => $this->computeNightDiff(
+                $tr_date, $ee_info, $rendered_logs, $required_logs, $ob, $overtime, $isHoliday, $isFlexi
+            ),
+        };
+    }
+
+    /**
+     * @deprecated Legacy night-differential engine. FROZEN — do not modify.
+     * Rollback target for config('timekeeper.overtime_engine'). The refactored
+     * implementation lives in TimekeepingOvertimeService. Scheduled for removal
+     * once the refactored engine has run clean for two full payroll periods.
+     */
     public function computeNightDiff(string $tr_date, object $ee_info, $rendered_logs, $required_logs, $ob, $overtime, $isHoliday, $isFlexi)
     {
         $total = 0;
@@ -1913,6 +1952,12 @@ class ComputationCtrl extends Controller
         return $total;
     }
 
+    /**
+     * @deprecated Legacy overtime engine. FROZEN — do not modify.
+     * Rollback target for config('timekeeper.overtime_engine'). The refactored
+     * implementation lives in TimekeepingOvertimeService. Scheduled for removal
+     * once the refactored engine has run clean for two full payroll periods.
+     */
     public function computeOverTime(string $tr_date, $required_logs, $rendered_logs, $ob, $isHoliday, $overtime, $isWFH, $ee_info, $leave)
     {
         $recordLookup = app(TimekeepingRecordLookupService::class);
