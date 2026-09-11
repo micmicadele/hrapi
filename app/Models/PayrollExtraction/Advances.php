@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class Advances extends Model
 {
     use HasFactory;
-protected $connection = 'sqlsrv';
+    protected $connection = 'sqlsrv';
     protected $table = 'tAdvances';
     protected $fillable =
     [
@@ -26,4 +26,5 @@ protected $connection = 'sqlsrv';
         'lastupdate',
         'lastupdatedon',
     ];
+    // public $timestamps = false;
 }
