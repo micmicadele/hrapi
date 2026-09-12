@@ -13,6 +13,7 @@ use App\Models\PayrollExtraction\AdjustmentRequest;
 use App\Models\PayrollExtraction\PayMaster;
 use App\Models\PayrollExtraction\SMAdjustment;
 use App\Models\Tasks\AdjustmentDetails;
+use Carbon\Carbon;
 use DateTime;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -467,6 +468,55 @@ class PayrollAdjustmentCtrl extends Controller
         } else {
             // Handle empty or invalid data
             return response()->json(['message' => 'Invalid or empty data from Excel'], 400);
+        }
+    }
+
+    // -- CPMC
+    public function approveAdjustment(Request $request)
+    {
+        try {
+            $initial = AdjustmentRequest::where("adjid", $request->adjid);
+            $adjustment_details = (clone $initial)->first();
+            $adjustment_lib = AdjustmentLibrary::where("adjid", $adjustment_details?->adjustment)->first();
+
+            // -- Final Approve
+            (clone $initial)->update([
+                "postedby_remarks" => "Approved by " . $request->userid . " on " . Carbon::now()->toString(),
+                "forwardto" => 0,
+                "status" => 6
+            ]);
+
+            Adjustment::create([
+                "empid" => $adjustment_details?->employee,
+                "adjid" => $adjustment_lib?->adjid,
+                "tax" => 0,
+                "descript" => $adjustment_lib?->Description,
+                "amt" => $adjustment_details?->amt,
+                "minday" => $adjustment_details?->day,
+                "pmonth" => $adjustment_details?->month,
+                "pyear" => $adjustment_details?->year,
+                "remarks" => Carbon::parse($adjustment_details?->adjdate)->format("Y-m-d") . " " . $adjustment_details?->remarks,
+                "EffectivityDate" => Carbon::now()->format("Y-m-d"),
+                "adjnumber" => $adjustment_lib?->adjid
+            ]);
+
+            AdjustmentDetails::where("AdjID", $request->adjid)->delete();
+
+            $history_data = (object) [
+                'program_name' => 'PeopleHub',
+                'action_type' => 'Approve Adjustment Request ADJ#:' . $request->adjid . " Employee ID#" . $request->userid,
+                'UserID' => $request->userid,
+                'employee' => $adjustment_details?->employee,
+            ];
+
+            app(TransactionHistoryService::class)->record($history_data);
+
+            DB::commit();
+
+            return response()->json(['message' => 'Adjustment request has been approved!']);
+        } catch (QueryException $e) {
+            DB::rollBack();
+            return response()->json(['error' => $e->getMessage()], 500);
         }
     }
 }
