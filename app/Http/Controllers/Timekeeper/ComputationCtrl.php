@@ -1456,10 +1456,26 @@ class ComputationCtrl extends Controller
     {
         return match (config('timekeeper.overtime_engine')) {
             'refactored' => app(TimekeepingOvertimeService::class)->computeOverTime(
-                $tr_date, $required_logs, $rendered_logs, $ob, $isHoliday, $overtime, $isWFH, $ee_info, $leave
+                $tr_date,
+                $required_logs,
+                $rendered_logs,
+                $ob,
+                $isHoliday,
+                $overtime,
+                $isWFH,
+                $ee_info,
+                $leave
             ),
             default => $this->computeOverTime(
-                $tr_date, $required_logs, $rendered_logs, $ob, $isHoliday, $overtime, $isWFH, $ee_info, $leave
+                $tr_date,
+                $required_logs,
+                $rendered_logs,
+                $ob,
+                $isHoliday,
+                $overtime,
+                $isWFH,
+                $ee_info,
+                $leave
             ),
         };
     }
@@ -1472,10 +1488,24 @@ class ComputationCtrl extends Controller
     {
         return match (config('timekeeper.overtime_engine')) {
             'refactored' => app(TimekeepingOvertimeService::class)->computeNightDiff(
-                $tr_date, $ee_info, $rendered_logs, $required_logs, $ob, $overtime, $isHoliday, $isFlexi
+                $tr_date,
+                $ee_info,
+                $rendered_logs,
+                $required_logs,
+                $ob,
+                $overtime,
+                $isHoliday,
+                $isFlexi
             ),
             default => $this->computeNightDiff(
-                $tr_date, $ee_info, $rendered_logs, $required_logs, $ob, $overtime, $isHoliday, $isFlexi
+                $tr_date,
+                $ee_info,
+                $rendered_logs,
+                $required_logs,
+                $ob,
+                $overtime,
+                $isHoliday,
+                $isFlexi
             ),
         };
     }
