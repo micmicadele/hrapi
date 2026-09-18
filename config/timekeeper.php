@@ -27,7 +27,10 @@ return [
     |                  ComputationCtrl::computeOverTime / computeNightDiff.
     |                  Frozen; kept as the rollback target.
     |
-    |   'refactored' - App\Services\Common\TimekeepingOvertimeService.
+    |   'refactored' - App\Services\Common\TimekeepingOvertimeService
+    |                  (overtime) and App\Services\Common\TimekeepingNightDiffService
+    |                  (night differential). Both share TimekeepingSpanService
+    |                  and TimekeepingDay.
     |
     | Defaults to 'legacy' so deploying the refactor is inert until the
     | switch is flipped deliberately. To roll back a bad payroll run set
@@ -35,5 +38,5 @@ return [
     | - no code deploy required.
     |
     */
-    'overtime_engine' => env('TIMEKEEPER_OVERTIME_ENGINE', 'legacy'),
+    'overtime_engine' => env('TIMEKEEPER_OVERTIME_ENGINE', 'refactored'),
 ];

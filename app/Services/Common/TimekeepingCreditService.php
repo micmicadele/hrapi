@@ -97,6 +97,37 @@ class TimekeepingCreditService
         return 1;
     }
 
+    /**
+     * Work Suspension leave charging v2: a company-wide Work Suspension
+     * charges exactly ONE leave type — VL first (full day only, 1.0
+     * credit), then SL (0.5), then EL (0.5, drawing from the VL balance
+     * and subject to the existing 5-per-year EL cap) — and whatever is
+     * left over is AWOP. Unlike v1, this does not stack multiple leave
+     * types to cover one day: the first type with credit is charged, and
+     * the rest is AWOP.
+     *
+     * VL is whole-day only, so a partial (0.5-day) suspension always
+     * skips VL and goes straight to SL/EL.
+     *
+     * @return array{vl: float, sl: float, el: float, awop: float}
+     */
+    public function allocateWorkSuspensionCharge(float $days, float $vlBalance, float $slBalance, float $elUsedThisYear): array
+    {
+        $vl = 0.0;
+        $sl = 0.0;
+        $el = 0.0;
+
+        if ($days == 1.0 && $vlBalance >= 1.0) {
+            $vl = 1.0;
+        } elseif ($slBalance >= 0.5) {
+            $sl = 0.5;
+        } elseif ($vlBalance >= 0.5 && $elUsedThisYear < 5) {
+            $el = 0.5;
+        }
+
+        return ['vl' => $vl, 'sl' => $sl, 'el' => $el, 'awop' => $days - ($vl + $sl + $el)];
+    }
+
     public function getOTCodes($requiredLogs, $holiday, $workSuspension)
     {
         $sum = 0;

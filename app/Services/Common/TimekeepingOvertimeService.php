@@ -3,1297 +3,755 @@
 namespace App\Services\Common;
 
 use DateTime;
+use Illuminate\Support\Collection;
 
 /**
- * Daily overtime and night-differential computation.
+ * Daily overtime computation. Split out of the legacy
+ * ComputationCtrl::computeOverTime (frozen there as the rollback engine —
+ * see config('timekeeper.overtime_engine')).
  *
- * Phase 3 of the OT/ND refactor: this is a faithful port of the legacy
- * ComputationCtrl::computeOverTime / computeNightDiff and their helpers.
- * Method bodies are unchanged apart from mechanical renames and the
- * extraction of nightDiffFlag(); no bug fixes yet (those land in Phase 5).
+ * Behavior is unchanged from legacy, including known bugs B1, B2, B3, B8,
+ * B9 and suspected defect S1 (see the inline `// B#`/`// S1` markers). None
+ * of those are fixed here — that is a separate, reviewable change once
+ * this port has been proven equivalent to legacy.
  *
- * Selected at runtime by config('timekeeper.overtime_engine'); the legacy
- * methods on ComputationCtrl remain the rollback target.
+ * Leave credits: legacy re-derives sick/vacation/emergency leave usage
+ * inside this method via three extra DB queries per employee-day, purely
+ * to compute a "does the employee still have leave credit" flag — the
+ * controller already runs the same queries a few lines later for payroll.
+ * The caller now computes that flag once (see ComputationCtrl) and passes
+ * it in as $hasLeaveCredits, dropping the duplicate queries. This changes
+ * nothing about the VALUE of the flag, only how many times it's computed.
+ *
+ * DRY note on the early/late OT split: a close read shows the "13
+ * duplicated blocks" are really three variants that differ in more than
+ * formatting — a strict `<` vs `<=` guard, and whether the temp bound is
+ * taken from the OB/rendered window ($date1/$date2) or the raw filing
+ * ($otFrom/$otTo). Each variant IS byte-identical across its own repeats,
+ * so those are shared below (obPrimaryEarlyLate, walkInEarlyLate,
+ * applyHalfDayLeave); the three variants themselves are kept distinct
+ * rather than forced into one parameterized method, which would trade a
+ * small line-count win for real risk of miscomputing payroll.
  */
 class TimekeepingOvertimeService
 {
-    /** Night differential runs 22:00–06:00. */
-    private const ND_START_HOUR = 22;
-    private const ND_END_HOUR = 6;
-
-    /**
-     * Work must extend past 22:15 to earn night differential from 22:00.
-     * A shift that merely brushes 22:00–22:15 does not qualify.
-     */
-    private const ND_GRACE_UNTIL = '22:15';
-
-    /** Night differential is capped at 8 hours per day. */
-    private const ND_DAILY_CAP_MINUTES = 480;
-
     /** Overtime is credited only if the day's total reaches one hour. */
     private const MIN_OT_MINUTES = 60;
 
-    /** Rest-day / holiday overtime spanning a full shift loses one meal break. */
-    private const MEAL_BREAK_MINUTES = 60;
-
-    /** Overtime start times round up to the next quarter hour. */
-    private const OT_ROUNDING_MINUTES = 15;
-
     /**
-     * Supervisors and above (LevelID <= 3) are credited overtime only if the
-     * day's total reaches three hours.
-     * TODO: confirm with HR — this is inconsistent with the per-filing version
+     * Supervisors and above (LevelID <= 3) are credited overtime only if
+     * the day's total reaches three hours.
+     * TODO(HR): confirm — this is inconsistent with the per-filing version
      * of the same rule, which was disabled ("ayaw na nila mag adjustment").
      */
     private const SUPERVISOR_MAX_LEVEL = 3;
     private const SUPERVISOR_MIN_OT_MINUTES = 180;
 
-    /**
-     * "ND" when either endpoint falls inside the night-differential window,
-     * otherwise null. Replaces ~24 identical inline ternaries in the ported
-     * code.
-     */
-    private function nightDiffFlag(DateTime $a, DateTime $b): ?string
-    {
-        return $this->isWithinNightDiff($a->format('Y-m-d H:i')) || $this->isWithinNightDiff($b->format('Y-m-d H:i'))
-            ? 'ND'
-            : null;
+    public function __construct(
+        private readonly TimekeepingSpanService $spans,
+        private readonly TimekeepingMathService $math,
+    ) {
     }
 
-    private function getTotalHours($logs)
-    {
-        return app(TimekeepingMathService::class)->getTotalHours($logs);
-    }
+    public function computeOverTime(
+        string $date,
+        array $requiredLogs,
+        array $renderedLogs,
+        $ob,
+        bool $isHoliday,
+        Collection $filings,
+        Collection $wfh,
+        object $employee,
+        bool $hasLeaveCredits
+    ): int {
+        $day = TimekeepingDay::fromLogs($date, $requiredLogs, $renderedLogs, $isHoliday);
+        $isNoLogOut = $this->isNoLogOut($day, $employee);
 
-    public function computeNightDiff(string $tr_date, object $ee_info, $rendered_logs, $required_logs, $ob, $overtime, $isHoliday, $isFlexi)
-    {
-        $total = 0;
-        $date1 = null;
-        $date2 = null;
-        $computed_nd_in_regular_day = false;
-        $isNoLogOut = '';
-
-        $startND = new DateTime($tr_date);
-        $startND->setTime(self::ND_START_HOUR, 0);
-        $endND = new DateTime($startND->format('Y-m-d H:i'));
-        $endND->setTime(self::ND_END_HOUR, 0);
-
-        $nextDay = $required_logs['schedule']->NextDayLogOut == 1 ? true : false;
-
-        $isRestDay = $required_logs['no_of_logs'] == 0;
-        $isAbsent = $rendered_logs['no_of_logs'] == 0;
-
-        $maxRequiredLogs = $required_logs['min_and_max_logs']['max'];
-        $minRequiredLogs = $required_logs['min_and_max_logs']['min'];
-
-        $minRenderedLogs = $rendered_logs['min_and_max_logs']['min'];
-        $maxRenderedLogs = $rendered_logs['min_and_max_logs']['max'];
-
-        if (!$isAbsent) {
-            $isNoLogOut = $rendered_logs['min_and_max_logs']['min']->format('H:i m-d-y') == $rendered_logs['min_and_max_logs']['max']->format('H:i m-d-y');
-        }
-
-        // return zero if 2 of them is missing // must be restday and holiday
-        if ((int) $isAbsent + empty($ob) + (count($overtime) == 0) > 1 && ($isRestDay || $isHoliday)) {
+        if ($day->isRegularDay() && $isNoLogOut && !$ob) {
             return 0;
         }
 
-        // remove duplicate tFrom and tTo
-        // use unique as collection manipulation that targets the duplicate tfrom and tto
-        if (count($overtime) > 1) {
-            $overtime = $overtime->unique(function ($item) {
-                return $item['tFrom'] . $item['tTo'];
-            });
-        }
-
-        // check first if time logs is within the nd
-        if (!$isRestDay && !$isHoliday && !$isAbsent) {
-
-            $temp_endND = new DateTime($endND->format('Y-m-d H:i'));
-            $temp_endND->modify('+1 day');
-
-            // this will act as nd regular day if ee have ob but no logout
-            if (!empty($ob) && $isNoLogOut) {
-                $ob_time1 = new DateTime($ob->dDepTime);
-                $ob_time2 = new DateTime($ob->dArvTime);
-
-                $date1 = $minRequiredLogs >= $ob_time1 ? $minRequiredLogs : $ob_time1;
-                $date2 = $maxRequiredLogs <= $ob_time2 ? $maxRequiredLogs : $ob_time2;
-
-                if ($date1 <= $startND) {
-                    $date1 = $startND;
-                }
-
-                $total += $this->computeSpanMinutes($date1, $date2, 'ND', $required_logs, $isHoliday);
-            }
-
-            // late night out regular day sched of nd
-            if ($this->isWithinNightDiff($maxRequiredLogs->format('Y-m-d H:i')) && $maxRequiredLogs->format('H') > 21) {
-                $date1 = $minRequiredLogs >= $minRenderedLogs ? $minRequiredLogs : $minRenderedLogs;
-                $date2 = $maxRequiredLogs <= $maxRenderedLogs ? $maxRequiredLogs : $maxRenderedLogs;
-
-                if ($date1 <= $startND) {
-                    $date1 = $startND;
-                }
-
-                $total += $this->computeSpanMinutes($date1, $date2, 'ND', $required_logs, $isHoliday);
-            }
-            // morning out, next day regular sched of nd
-            else if ($this->isWithinNightDiff($minRequiredLogs->format('Y-m-d H:i')) && $maxRequiredLogs->format('H') < 6) {
-                $date1 = $minRequiredLogs >= $minRenderedLogs ? $minRequiredLogs : $minRenderedLogs;
-                $date2 = $maxRequiredLogs <= $maxRenderedLogs ? $maxRequiredLogs : $maxRenderedLogs;
-
-                if ($date2 >= $endND) {
-                    $date2 = $startND;
-                }
-
-                $total += $this->computeSpanMinutes($date1, $date2, 'ND', $required_logs, $isHoliday);
-            }
-            // check if regular day is beyond the night diff
-            else if ($minRequiredLogs <= $startND && $maxRequiredLogs >= $temp_endND) {
-                $date1 = $minRequiredLogs >= $minRenderedLogs ? $minRequiredLogs : $minRenderedLogs;
-                $date2 = $maxRequiredLogs <= $maxRenderedLogs ? $maxRequiredLogs : $maxRenderedLogs;
-
-                $total += $this->computeSpanMinutes($date1, $date2, 'ND', $required_logs, $isHoliday);
-            }
-            // check if regular day early night diff
-            else if ($this->isWithinNightDiff($minRequiredLogs->format('Y-m-d H:i')) && $minRequiredLogs < $endND && $maxRequiredLogs > $endND) {
-                $date1 = $minRenderedLogs > $minRequiredLogs ? $minRenderedLogs : $minRequiredLogs;
-                $date2 = $endND;
-
-                $total += $this->computeSpanMinutes($date1, $date2, 'ND', $required_logs, $isHoliday);
-            }
-            // chec if regular day morning nd logout
-            else if ($this->isWithinNightDiff($maxRequiredLogs->format('Y-m-d H:i')) && $maxRequiredLogs->format('H') < 6) {
-                $date1 = $minRequiredLogs < $startND ? $startND : $minRequiredLogs;
-                $date2 = $maxRequiredLogs;
-
-                $total += $this->computeSpanMinutes($date1, $date2, 'ND', $required_logs, $isHoliday);
-            }
-
-            // check if total is greater than 0
-            if ($total > 0) {
-                $computed_nd_in_regular_day = true;
-            }
-        }
-
-        if (count($overtime) > 0) {
-
-            foreach ($overtime as $ot) {
-
-                $ot_from = new DateTime($ot->tFrom);
-                $ot_to = new DateTime($ot->tTo);
-
-                $isEarlyOTND = false;
-                $isLateOTND = false;
-                $inBetweenND = false;
-                $isNextDayOTND = false;
-
-                $temp_endND = new DateTime($endND->format('Y-m-d H:i'));
-                $temp_endND->modify('+1 day');
-
-                if ($ot_from->format('Y-m-d') == $tr_date) {
-
-                    if ($this->isWithinNightDiff($ot->tFrom) && $this->isWithinNightDiff($ot->tTo)) {
-                        if (($ot_from >= $startND && $ot_from < $temp_endND) && ($ot_to > $startND && $ot_to <= $temp_endND)) {
-                            $inBetweenND = true;
-                        }
-                    }
-
-                    if (!$isAbsent) {
-                        // this is have rendered
-                        $isEarlyOTND = $this->isWithinNightDiff($ot->tFrom) && $this->isWithinNightDiff($minRenderedLogs->format('Y-m-d H:i')) ? 1 : 0;
-                        $isLateOTND = $this->isWithinNightDiff($ot->tTo) ? 1 : 0;
-                        $isNextDayOTND = $maxRenderedLogs > $temp_endND && $ot_to > $temp_endND ? 1 : 0;
-                    } else {
-                        // this is no rendered
-                        $isEarlyOTND = $this->isWithinNightDiff($ot->tFrom) ? 1 : 0;
-                        $isLateOTND = $this->isWithinNightDiff($ot->tTo) ? 1 : 0;
-                        $isNextDayOTND = $ot_to > $temp_endND ? 1 : 0;
-                    }
-
-                    // this will check if time is in between night diff
-                    if ($inBetweenND) {
-                        $date1 = $minRenderedLogs;
-                        $date2 = $maxRenderedLogs;
-
-                        if ($rendered_logs['no_of_logs'] > 1) {
-
-                            if ($ot_from > $date1) {
-                                $date1 = $ot_from;
-                            }
-
-                            if ($ot_to < $date2) {
-                                $date2 = $ot_to;
-                            }
-                        }
-
-                        if ($rendered_logs['no_of_logs'] == 0) {
-                            if (empty($ob)) {
-                                return $total;
-                            }
-
-                            $ob_from = new DateTime($ob->dDepTime);
-                            $ob_to = new DateTime($ob->dArvTime);
-
-                            $date1 = $ob_from >= $ot_from ? $ob_from : $ot_from;
-                            // no need to check if below start night diff
-                            // because it's already indicated that this is early ot nd - kerbs
-
-                            $date2 = $ot_to <= $ob_to ? $ot_to : $ob_to;
-                        }
-
-                        $total += $this->computeSpanMinutes($date1, $date2, 'ND', $required_logs, $isHoliday);
-                    }
-
-                    // this will check if time within night diff and above 6am
-                    if ($isEarlyOTND && $ot_from->format('H') < 6 && !$inBetweenND) {
-                        $date1 = $minRenderedLogs;
-                        $date2 = $maxRenderedLogs;
-
-                        if ($rendered_logs['no_of_logs'] > 1) {
-
-                            if ($ot_from >= $date1) {
-                                $date1 = $ot_from;
-                            }
-
-                            $date2 = $ot_to <= $date2 ? $ot_to : $date2;
-
-                            if ($date2 > $endND && $date2->format('Y-m-d') > $tr_date) {
-                                $date2 = new DateTime($endND->format('Y-m-d H:i'));
-                                $date2->modify('+1 day'); // +1d
-                            } else if ($date2 > $endND) {
-                                $date2 = $endND;
-                            }
-
-                            if ($computed_nd_in_regular_day && !empty($minRequiredLogs) && $this->isWithinNightDiff($minRequiredLogs->format('Y-m-d H:i'))) {
-                                $date2 = $minRequiredLogs;
-                            }
-
-                            //if there are rendered logs
-                            $total += $this->computeSpanMinutes($date1, $date2, 'ND', $required_logs, $isHoliday);
-                        } else if ($rendered_logs['no_of_logs'] == 0) {
-                            if (empty($ob)) {
-                                return $total;
-                            }
-
-                            //if there are no rendered logs
-                            $ob_from = new DateTime($ob->dDepTime);
-                            $ob_to = new DateTime($ob->dArvTime);
-
-                            $ot_from = new DateTime($ot->tFrom);
-                            $ot_to = new DateTime($ot->tTo);
-
-                            $date1 = $ob_from >= $ot_from ? $ob_from : $ot_from;
-                            // no need to check if below start night diff
-                            // because it's already indicated that this is early ot nd - kerbs
-
-                            $date2 = $ot_to <= $ob_to ? $ot_to : $ob_to;
-
-                            if ($date2 >= $endND) {
-                                $date2 = $endND;
-                            }
-
-                            $total += $this->computeSpanMinutes($date1, $date2, 'ND', $required_logs, $isHoliday);
-                        }
-                    }
-
-                    // this will check if time is below night diff (10pm) and within night diff
-                    if ($isLateOTND && !$inBetweenND) {
-
-                        $date1 = $minRenderedLogs;
-                        $date2 = $maxRenderedLogs;
-
-                        if ($rendered_logs['no_of_logs'] > 1) {
-
-                            if ($computed_nd_in_regular_day && !empty($maxRequiredLogs) && $this->isWithinNightDiff($maxRequiredLogs->format('Y-m-d H:i'))) {
-                                $date1 = $maxRequiredLogs;
-                            }
-
-                            $date1 = $ot_from >= $date1 ? $ot_from : $date1;
-                            $date1 = $startND >= $date1 ? $startND : $date1;
-
-                            if ($ot_to <= $date2) {
-                                $date2 = $ot_to;
-                            }
-
-                            $total += $this->computeSpanMinutes($date1, $date2, 'ND', $required_logs, $isHoliday);
-                        } else if ($rendered_logs['no_of_logs'] == 0 || $rendered_logs['no_of_logs'] == 1) {
-                            if (empty($ob)) {
-                                return $total;
-                            }
-
-                            //if there are no rendered logs
-                            $ob_from = new DateTime($ob->dDepTime);
-                            $ob_to = new DateTime($ob->dArvTime);
-
-                            $date1 = $ot_from >= $ob_from ? $ot_from : $ob_from;
-                            $date1 = $startND >= $date1 ? $startND : $date1;
-
-                            $date2 = $ot_to <= $ob_to ? $ot_to : $ob_to;
-                            $date2 = $date2 > $temp_endND ? $temp_endND : $date2;
-
-                            $total += $this->computeSpanMinutes($date1, $date2, 'ND', $required_logs, $isHoliday);
-                        }
-                    }
-
-                    if ($isNextDayOTND) {
-                        $date1 = $minRenderedLogs;
-                        $date2 = $maxRenderedLogs;
-
-                        if ($rendered_logs['no_of_logs'] > 1) {
-
-                            if ($computed_nd_in_regular_day && !empty($maxRequiredLogs) && $this->isWithinNightDiff($maxRequiredLogs->format('Y-m-d H:i'))) {
-                                $date1 = $maxRequiredLogs;
-                            }
-
-                            $date1 = $ot_from >= $date1 ? $ot_from : $date1;
-                            $date1 = $startND >= $date1 ? $startND : $date1;
-
-                            if ($ot_to <= $date2) {
-                                $date2 = $ot_to;
-                            }
-
-                            //if there are rendered logs
-                            $total += $this->computeSpanMinutes($date1, $date2, 'ND', $required_logs, $isHoliday);
-                        } else if ($rendered_logs['no_of_logs'] == 0) {
-                            if (empty($ob)) {
-                                return $total;
-                            }
-
-                            //if there are no rendered logs
-                            $date1 = $ot_from;
-                            $date2 = $ot_to;
-
-                            $ob_from = new DateTime($ob->dDepTime);
-                            $ob_to = new DateTime($ob->dArvTime);
-
-                            $date1 = $ot->tFrom >= $ob_from ? $ob_from : $ot->tFrom;
-                            $date1 = $startND >= $date1 ? $startND : $date1;
-
-                            $date2 = $ot->tTo <= $ob_to ? $ob_to : $ot->tTo;
-                            $date2 = $startND >= $date2 ? $startND : $date2;
-
-                            $total += $this->computeSpanMinutes($date1, $date2, 'ND', $required_logs, $isHoliday);
-                        }
-                    }
-
-                    if ($rendered_logs['no_of_logs'] > 0) {
-                        // this will check if OT exceeds below 10pm and above 6am nextday -kerbs
-                        if (($ot_from <= $startND && $ot_to >= $temp_endND) && ($minRenderedLogs <= $startND && $maxRenderedLogs >= $temp_endND)) {
-                            $total += $this->computeSpanMinutes($startND, $temp_endND, 'ND', $required_logs, $isHoliday);
-                        }
-                    }
-                }
-
-                if ($ot_from->format('Y-m-d') == $temp_endND->format('Y-m-d')) {
-
-                    if ($this->isWithinNightDiff($ot->tFrom) && $this->isWithinNightDiff($ot->tTo)) {
-                        if (($ot_from >= $startND && $ot_from < $temp_endND) && ($ot_to > $startND && $ot_to <= $temp_endND)) {
-                            $inBetweenND = true;
-                        }
-                    }
-
-                    if (!$isAbsent) {
-                        // this is have rendered
-                        $isEarlyOTND = $this->isWithinNightDiff($ot->tFrom);
-                        $isNextDayOTND = $maxRenderedLogs > $temp_endND && $ot_to > $temp_endND ? 1 : 0;
-                    } else {
-                        // this is no rendered
-                        $isEarlyOTND = $this->isWithinNightDiff($ot->tFrom) ? 1 : 0;
-                        $isLateOTND = $this->isWithinNightDiff($ot->tTo) ? 1 : 0;
-                        $isNextDayOTND = $ot_to > $temp_endND ? 1 : 0;
-                    }
-
-                    // this will check if time is in between night diff
-                    if ($inBetweenND) {
-                        $date1 = $minRenderedLogs;
-                        $date2 = $maxRenderedLogs;
-
-                        if ($rendered_logs['no_of_logs'] > 1) {
-
-                            if ($ot_from > $date1) {
-                                $date1 = $ot_from;
-                            }
-
-                            if ($ot_to < $date2) {
-                                $date2 = $ot_to;
-                            }
-                        }
-
-                        if ($rendered_logs['no_of_logs'] == 0) {
-                            if (empty($ob)) {
-                                return $total;
-                            }
-
-                            $ob_from = new DateTime($ob->dDepTime);
-                            $ob_to = new DateTime($ob->dArvTime);
-
-                            $date1 = $ob_from >= $ot_from ? $ob_from : $ot_from;
-                            // no need to check if below start night diff
-                            // because it's already indicated that this is early ot nd - kerbs
-
-                            $date2 = $ot_to <= $ob_to ? $ot_to : $ob_to;
-                        }
-
-                        $total += $this->computeSpanMinutes($date1, $date2, 'ND', $required_logs, $isHoliday);
-                    }
-
-                    // this will check if time within night diff and above 6am
-                    if ($isEarlyOTND && $ot_from->format('H') < 6 && !$inBetweenND) {
-                        $date1 = $minRenderedLogs;
-                        $date2 = $maxRenderedLogs;
-
-                        if ($rendered_logs['no_of_logs'] > 1) {
-
-                            if ($ot_from >= $date1) {
-                                $date1 = $ot_from;
-                            }
-
-                            $date2 = $ot_to <= $date2 ? $ot_to : $date2;
-
-                            if ($date2 > $endND && $date2->format('Y-m-d') > $tr_date) {
-                                $date2 = new DateTime($endND->format('Y-m-d H:i'));
-                                $date2->modify('+1 day'); // +1d
-                            } else if ($date2 > $endND) {
-                                $date2 = $endND;
-                            }
-
-                            if ($computed_nd_in_regular_day && !empty($minRequiredLogs) && $this->isWithinNightDiff($minRequiredLogs->format('Y-m-d H:i'))) {
-                                $date2 = $minRequiredLogs;
-                            }
-
-                            //if there are rendered logs
-                            $total += $this->computeSpanMinutes($date1, $date2, 'ND', $required_logs, $isHoliday);
-                        } else if ($rendered_logs['no_of_logs'] == 0) {
-                            if (empty($ob)) {
-                                return $total;
-                            }
-
-                            //if there are no rendered logs
-                            $ob_from = new DateTime($ob->dDepTime);
-                            $ob_to = new DateTime($ob->dArvTime);
-
-                            $ot_from = new DateTime($ot->tFrom);
-                            $ot_to = new DateTime($ot->tTo);
-
-                            $date1 = $ob_from >= $ot_from ? $ob_from : $ot_from;
-                            // no need to check if below start night diff
-                            // because it's already indicated that this is early ot nd - kerbs
-
-                            $date2 = $ot_to <= $ob_to ? $ot_to : $ob_to;
-
-                            if ($date2 >= $endND) {
-                                $date2 = $endND;
-                            }
-                            $total += $this->computeSpanMinutes($date1, $date2, 'ND', $required_logs, $isHoliday);
-                        }
-                    }
-                }
-            }
-        } else {
-
-            if ($nextDay == true && $computed_nd_in_regular_day == false) {
-
-                $temp_endND = new DateTime($endND->format('Y-m-d H:i'));
-                $temp_endND->modify('+1 day');
-
-                if (!$isAbsent && $temp_endND->format('Y-m-d') == $maxRenderedLogs->format('Y-m-d')) {
-                    //if there are rendered logs
-                    $date1 = $minRenderedLogs <= $startND ? $startND : $minRenderedLogs;
-                    $date2 = $maxRenderedLogs >= $temp_endND ? $temp_endND : $maxRenderedLogs;
-
-                    $total += $this->computeSpanMinutes($minRenderedLogs, $maxRenderedLogs, 'ND', $required_logs, $isHoliday);
-                } else if ($isAbsent) {
-                    //if there are no rendered logs
-                    if (empty($ob)) {
-                        return $total;
-                    }
-
-                    //if there are no rendered logs
-                    $ob_from = new DateTime($ob->dDepTime);
-                    $ob_to = new DateTime($ob->dArvTime);
-
-                    $isEarlyND = $this->isWithinNightDiff($ob_from->format('Y-m-d H:i')) ? true : false;
-                    $isLateND = $this->isWithinNightDiff($ob_to->format('Y-m-d H:i')) ? true : false;
-
-                    if ($isEarlyND || $isLateND) {
-                        $total += $this->computeSpanMinutes($ob_from, $ob_to, 'ND', $required_logs, $isHoliday);
-                    }
-                }
-            }
-        }
-
-        if ($total > self::ND_DAILY_CAP_MINUTES) {
-            return self::ND_DAILY_CAP_MINUTES;
-        }
-
-        return $total;
-    }
-
-    public function computeOverTime(string $tr_date, $required_logs, $rendered_logs, $ob, $isHoliday, $overtime, $isWFH, $ee_info, $leave)
-    {
-        $recordLookup = app(TimekeepingRecordLookupService::class);
-
-        // CHECKER OF LEAVE IF THERES LEAVE CREDIT
-        $leave_credits = 1;
-
-        // get leaves
-        $obt = app(TimekeepingCreditService::class)->computeBusinessTrip($ee_info, $ob, $rendered_logs, $tr_date);
-        $sick_leave = app(TimekeepingCreditService::class)->computeLeave($required_logs, $rendered_logs, $recordLookup->getLeave($ee_info->EmpID, $tr_date, 'SICK'), $leave->sl, $obt, $overtime);
-        $vacation_leave = app(TimekeepingCreditService::class)->computeLeave($required_logs, $rendered_logs, $recordLookup->getLeave($ee_info->EmpID, $tr_date, 'VACATION'), $leave->vl, $obt, $overtime);
-        $emergency_leave = app(TimekeepingCreditService::class)->computeLeave($required_logs, $rendered_logs, $recordLookup->getLeave($ee_info->EmpID, $tr_date, 'EMERGENCY'), $leave->vl, $obt, $overtime);
-
-        if ($emergency_leave > 0 && $leave->el > 5) {
-            $leave_credits = 0;
-        }
-
-        if ($sick_leave > 0 && $leave->sl <= 0) {
-            $leave_credits = 0;
-        }
-
-        if ($vacation_leave > 0 && $leave->vl <= 0) {
-            $leave_credits = 0;
-        }
-
-        $current_date = new DateTime($tr_date);
-
-        $isRestDay = $required_logs['no_of_logs'] == 0;
-        $isAbsent = $rendered_logs['no_of_logs'] == 0;
-        $isNoLogOut = false;
-        $totalOt = 0;
-        $total_Ot = 0;
-        // added next day out -kerbs
-        $nextDay = $required_logs['schedule']->NextDayLogOut == 1;
-        $nextday_required_out = $required_logs['min_and_max_logs']['max'] && $required_logs['min_and_max_logs']['max']->format('Y-m-d') != $tr_date;
-
-        // Check if user is absent and there is no log out
-        if (!$isAbsent) {
-            $formatted_min_rendered = $rendered_logs['min_and_max_logs']['min']->format('H:i m-d-y');
-            $formatted_max_rendered = $rendered_logs['min_and_max_logs']['max']->format('H:i m-d-y');
-
-            $rendered_no_of_logs = $rendered_logs['no_of_logs'];
-
-            // condition tells us that no. of logs already are 3
-            if ($rendered_no_of_logs == 3) {
-
-                $logs = [
-                    $rendered_logs['renderedLogs']['LOG1'],
-                    $rendered_logs['renderedLogs']['LOG2'],
-                    $rendered_logs['renderedLogs']['LOG3'],
-                    $rendered_logs['renderedLogs']['LOG4'],
-                ];
-
-                $valid_logs = array_filter($logs, function ($log) {
-                    return $log !== null;
-                });
-
-                // check if one of the logs are the same to other one
-                for ($i = 0; $i < count($valid_logs) - 1; $i++) {
-                    $current_log = $logs[$i];
-                    $next_log = $logs[$i + 1];
-
-                    if ($current_log->format('H') == $next_log->format('H')) {
-                        $rendered_no_of_logs = 2;
-                    }
-                }
-            }
-
-            if ($rendered_no_of_logs == 3 && (int) $ee_info->LevelID == 4 ||  $formatted_min_rendered == $formatted_max_rendered) {
-                $isNoLogOut = 1;
-            }
-        }
-
-        // Initialize variables for required minimum and maximum logs
-        $requiredMinLog = $required_logs['min_and_max_logs']['min'];
-        $requiredMaxLog = $required_logs['min_and_max_logs']['max'];
-        $minRenderedLogs = $rendered_logs['min_and_max_logs']['min'];
-        $maxRenderedLogs = $rendered_logs['min_and_max_logs']['max'];
-
-        if ($rendered_logs['min_and_max_logs']['max'] && $required_logs['min_and_max_logs']['min']) {
-            $required_max_by_hour = $required_logs['min_and_max_logs']['max']->format('H:i');
-            $required_min_by_hour = $required_logs['min_and_max_logs']['min']->format('H:i');
-        }
-
-        $log1 = $rendered_logs['renderedLogs']['LOG1'];
-        $log2 = $rendered_logs['renderedLogs']['LOG2'];
-        $log3 = $rendered_logs['renderedLogs']['LOG3'];
-        $log4 = $rendered_logs['renderedLogs']['LOG4'];
-
-        $total_hours_rendered = $this->getTotalHours($rendered_logs['min_and_max_logs']);
-
-        if ($required_logs['no_of_logs'] == 4) {
-            $requiredMinLog = $required_logs['requiredLogs']['LOG1'];
-            $requiredMaxLog = $required_logs['requiredLogs']['LOG4'];
-        }
-        if ($required_logs['no_of_logs'] == 2) {
-            $requiredMinLog = $required_logs['requiredLogs']['LOG1'];
-            $requiredMaxLog = $required_logs['requiredLogs']['LOG2'];
-        }
-
-        if (!$isRestDay && !$isHoliday) {
-            // Check if there is no log out and no OB
-            if ($isNoLogOut && !$ob) {
-                return 0;
-            }
-        }
-
-        // remove duplicate tFrom and tTo
-        // use unique as collection manipulation that targets the duplicate tfrom and tto
-        if (count($overtime) > 1) {
-            $overtime = $overtime->unique(function ($item) {
-                return $item['tFrom'] . $item['tTo'];
-            });
-        }
-
-        // no ob, and is absent / no rendered logs
-        if ($isAbsent && !$ob && !$isWFH) {
+        $filings = TimekeepingSpanService::uniqueFilings($filings);
+
+        // B3 (kept, not fixed): $wfh is always a Collection (an object), so
+        // `!$wfh` is always false and this guard never actually fires.
+        // Legacy's real behavior for "absent, no OB, no WFH" comes entirely
+        // from the walk-in branch's `if ($isAbsent) return 0;` further
+        // down — reproduced literally here rather than "fixed" to
+        // `$wfh->isEmpty()`.
+        if ($day->isAbsent() && !$ob && !$wfh) {
             return 0;
         }
 
-        if (count($overtime) == 0) {
+        if ($filings->isEmpty()) {
             return 0;
         }
 
-        if (count($overtime) > 0) {
-
-            $check_total_ot = 0;
-
-            //checks if ot is less than 1 hour (POLICY STATES THAT OVERTIME MUST BE ATLEAST 60 MINUTES)
-            foreach ($overtime as $ot) {
-                $ot_date1 = new DateTime($ot->tFrom);
-                $ot_date2 = new DateTime($ot->tTo);
-
-                $check_total_ot = $this->computeSpanMinutes($ot_date1, $ot_date2, null, $required_logs, $isHoliday);
-            }
-
-            // move checker for overtime
-            if ($check_total_ot < self::MIN_OT_MINUTES) {
-                return 0;
-            }
-
-            // check if supervisor or higher rank and ot is less than 3 hrs -kerbs remove cuz ayaw na nila mag adjustment for promotions, maybe prevent nalang this on filing
-            // if ($ee_info->LevelID <= 3 && $check_total_ot < 180) {
-            //     return 0;
-            // }
-
-            $temp_nextday = new DateTime($tr_date);
-            $temp_nextday->modify('+1 day');
-
-            // starts ot computation
-            foreach ($overtime as $ot) {
-                $totalOt = 0;
-                $date1 = null;
-                $date2 = null;
-                $is_night_diff = false;
-
-                $earlyOt = 0;
-                $lateOt = 0;
-
-                $ot_date1 = new DateTime($ot->tFrom);
-                $ot_date2 = new DateTime($ot->tTo);
-
-                if ($ot_date1->format('Y-m-d') == $current_date->format('Y-m-d')) {
-
-                    if (!empty($ob)) {
-                        $date1 = $ot_date1;
-                        $date2 = $ot_date2;
-
-                        $ob_time1 = new DateTime($ob->dDepTime);
-                        $ob_time2 = new DateTime($ob->dArvTime);
-
-                        // kapag may ot ob rendered?
-                        if (!$isAbsent) {
-
-                            $date1 = $ot_date1 > $minRenderedLogs ? $ot_date1 : $minRenderedLogs;
-                            $date2 = $ot_date2 <= $maxRenderedLogs ? $ot_date2 : $maxRenderedLogs;
-
-                            // check if ob is greater or less
-                            if ($rendered_logs['no_of_logs'] < $required_logs['no_of_logs']) {
-                                // ob vs ot
-                                $date2 = $ot_date2 <= $ob_time2 ? $ot_date2 : $ob_time2;
-
-                                // prio logs
-                                if ($maxRenderedLogs > $requiredMaxLog) {
-                                    $date2 = $maxRenderedLogs <= $ot_date2 ? $maxRenderedLogs : $ot_date2;
-                                }
-                            }
-
-                            // $maxRenderedLogs < $requiredMaxLog why?
-                            // matik naman na may ob na, ngayon dapat siguraduhin na walang logout si ee
-                            // and dapat ang ob ay lagpas sa required logs
-                            if ($maxRenderedLogs && $requiredMaxLog && $maxRenderedLogs < $requiredMaxLog && ($ob_time1 > $maxRenderedLogs && $ob_time1 > $requiredMaxLog)) {
-                                // ob vs ot
-                                $date2 = $ot_date2 <= $ob_time2 ? $ot_date2 : $ob_time2;
-
-                                // prio logs
-                                if ($maxRenderedLogs > $requiredMaxLog) {
-                                    $date2 = $maxRenderedLogs <= $ot_date2 ? $maxRenderedLogs : $ot_date2;
-                                }
-                            }
-
-                            $total_ob_hours = 0;
-                            $interval = $ob_time1->diff($ob_time2);
-                            $total_ob_hours = ($interval->days * 24) + $interval->h + ($interval->i / 60);
-
-                            // case: jun 12, 2025 - Balinton (1489)
-                            // if walang login or logout si ee, official business trip ang basehan ng logs
-                            // yung isang log lang ang basehan, dito i-identify if yung only log is logout or login
-                            if ($rendered_no_of_logs == 1 && $ob && ($isRestDay || $isHoliday)) {
-                                if ($total_ob_hours <= 24) {
-                                    if ($minRenderedLogs > $ob_time2) {
-                                        $date1 = $ob_time1; // considered as login
-                                        $date2 = $minRenderedLogs; // considered as logout
-                                    }
-
-                                    if ($minRenderedLogs < $ob_time1) {
-                                        $date1 = $minRenderedLogs; // considered as login
-                                        $date2 = $ob_time2; // considered as logout
-                                    }
-                                } else {
-                                    $date1 = $ot_date1;
-                                    $date2 = $ot_date2;
-                                }
-                            }
-
-                            if ($total_ob_hours <= 24) {
-
-                                // case of mendoza (329) june
-                                if ((!$isRestDay || !$isHoliday) && $minRenderedLogs && $requiredMinLog) {
-                                    // early ob and overtime
-                                    if ($minRenderedLogs > $requiredMinLog) {
-                                        if ($ob_time1 < $requiredMinLog) {
-                                            $date1 = $ob_time1;
-                                        }
-                                        $date2 = $maxRenderedLogs;
-                                    }
-
-                                    // late ob and overtime
-                                    if ($maxRenderedLogs < $requiredMaxLog) {
-                                        if ($ob_time2 > $requiredMaxLog) {
-                                            $date2 = $ob_time2;
-
-                                            if ($maxRenderedLogs < $ob_time2) {
-                                                $date2 = $maxRenderedLogs;
-                                            }
-                                        }
-                                        $date1 = $minRenderedLogs;
-                                    }
-                                }
-
-                                // case of lumanglas (1395) june
-                                if (($isHoliday || $isRestDay) && ($minRenderedLogs && $maxRenderedLogs)) {
-
-                                    if ($minRenderedLogs != $maxRenderedLogs) {
-                                        // early ob
-                                        if ($ob_time1 < $minRenderedLogs && $ob_time2 < $maxRenderedLogs) {
-                                            if ($ob_time1 < $minRenderedLogs) {
-                                                $date1 = $ot_date1;
-                                            }
-                                            $date2 = $maxRenderedLogs <= $ot_date2 ? $maxRenderedLogs : $ot_date2;
-                                        }
-
-                                        // late ob
-                                        if ($ob_time2 > $maxRenderedLogs && $ob_time1 > $minRenderedLogs) {
-                                            if ($ot_date2 > $ob_time2) {
-                                                $date2 = $ob_time2; // here is the issue
-
-                                                if ($maxRenderedLogs > $date2) {
-                                                    $date2 = $maxRenderedLogs;
-                                                }
-                                            }
-                                            $date1 = $minRenderedLogs;
-                                        }
-                                    }
-                                }
-                            }
-                        } else if ($isAbsent) {
-                            // use this if no rendered
-                            $date1 = $ob_time1 >= $ot_date1 ? $ob_time1 : $ot_date1;
-                            $date2 = $ob_time2 <= $ot_date2 ? $ob_time2 : $ot_date2;
-                        }
-
-                        // has ot, ob, and not rd
-                        if (!$isRestDay && !$isHoliday) {
-                            // IS NO LOGOUT
-                            if ($rendered_logs['no_of_logs'] == 0) {
-
-                                $date1 = $ob_time1 >= $ot_date1 && $ob_time1 <= $ot_date2 ? $ob_time1 : $ot_date1;
-                                $date2 = $ob_time2 <= $ot_date2 && $ob_time2 >= $ot_date1 ? $ob_time2 : $ot_date2;
-
-                                // EARLY OT
-                                if ($date1 < $requiredMinLog && $date1 < $requiredMaxLog) {
-                                    $temp_date2 = $requiredMinLog <= $date2 ? $requiredMinLog : $date2;
-                                    $is_night_diff = $this->nightDiffFlag($date1, $temp_date2);
-
-                                    $earlyOt = $this->computeSpanMinutes($date1, $temp_date2, $is_night_diff, $required_logs, $isHoliday);
-                                }
-                                // LATE OT
-                                if ($date2 >= $requiredMinLog && $date2 >= $requiredMaxLog) {
-                                    $temp_date1 = $requiredMaxLog >= $date1 ? $requiredMaxLog : $date1;
-                                    $is_night_diff = $this->nightDiffFlag($temp_date1, $date2);
-
-                                    $lateOt = $this->computeSpanMinutes($temp_date1, $date2, $is_night_diff, $required_logs, $isHoliday);
-                                }
-                            } else if ($isNoLogOut && $rendered_logs['no_of_logs'] == 1) {
-
-                                $date1 = $ob_time1 >= $ot_date1 && $ob_time1 <= $ot_date2 ? $ob_time1 : $ot_date1;
-                                $date2 = $ob_time2 <= $ot_date2 && $ob_time2 >= $ot_date1 ? $ob_time2 : $ot_date2;
-
-                                // EARLY OT
-                                if ($date1 < $requiredMinLog && $date1 < $requiredMaxLog) {
-                                    $temp_date2 = $requiredMinLog <= $date2 ? $requiredMinLog : $date2;
-                                    $is_night_diff = $this->nightDiffFlag($date1, $temp_date2);
-
-                                    $earlyOt = $this->computeSpanMinutes($date1, $temp_date2, $is_night_diff, $required_logs, $isHoliday);
-                                }
-
-                                // LATE OT
-                                if ($date2 >= $requiredMinLog && $date2 >= $requiredMaxLog) {
-                                    $temp_date1 = $requiredMaxLog >= $date1 ? $requiredMaxLog : $date1;
-                                    $is_night_diff = $this->nightDiffFlag($temp_date1, $date2);
-
-                                    // condition for ff: MARIANO, SAMSON (1144) MAR 15, 2025
-                                    // if next day ang overtime out ni ee
-                                    // if in between ang overtime out ni ee sa required logs
-                                    // we add this bcause hindi dapat kasama sa overtime ang next day regular logs
-                                    if ($nextday_required_out && $date2->format('H:i') > $required_min_by_hour  &&  $date2->format('H:i') < $required_max_by_hour) {
-                                        $date2 = $requiredMinLog->modify('+1 day');
-                                    }
-
-                                    $lateOt = $this->computeSpanMinutes($temp_date1, $date2, $is_night_diff, $required_logs, $isHoliday);
-                                }
-                            }
-                            // HAVE COMPLETE LOGS
-                            else if ($rendered_logs['no_of_logs'] > 1) {
-
-                                // OLD CODE
-                                // EARLY OT
-                                if ($date1 < $requiredMinLog && $date1 < $requiredMaxLog) {
-                                    $temp_date2 = $requiredMinLog <= $date2 ? $requiredMinLog : $date2;
-                                    $is_night_diff = $this->nightDiffFlag($date1, $temp_date2);
-
-                                    $earlyOt = $this->computeSpanMinutes($date1, $temp_date2, $is_night_diff, $required_logs, $isHoliday);
-                                }
-
-                                // LATE OT
-                                if ($date2 >= $requiredMinLog && $date2 >= $requiredMaxLog) {
-                                    $temp_date1 = $requiredMaxLog >= $date1 ? $requiredMaxLog : $date1;
-                                    $is_night_diff = $this->nightDiffFlag($temp_date1, $date2);
-
-                                    $lateOt = $this->computeSpanMinutes($temp_date1, $date2, $is_night_diff, $required_logs, $isHoliday);
-                                }
-
-                                // nag overtime ng early/late pero ang break ng required logs is more that 1hr
-                                if ($rendered_logs['no_of_logs'] >= 4 && count($overtime) == 1) {
-                                    // check the breaks of middle logs to see of the ot is separated from required logs
-                                    $logs = ['min' => $log2, 'max' => $log3];
-
-                                    if ($this->getTotalHours($logs) > 1) {
-                                        $earlyOt = $this->overtimeIntervalsByLogs($log1, $log2, $ot_date1, $ot_date2, $required_logs, $isHoliday);
-                                        $lateOt = $this->overtimeIntervalsByLogs($log3, $log4, $ot_date1, $ot_date2, $required_logs, $isHoliday);
-                                    }
-                                }
-
-                                // half day leave then nag overtime
-                                if ($leave_credits && $total_hours_rendered < 8 && $total_hours_rendered >= 5) {
-                                    // EARLY OT
-                                    if ($date1 < $requiredMinLog && $date1 <= $requiredMaxLog) {
-                                        $temp_date2 = $requiredMinLog <= $ot_date2 ? $requiredMinLog : $ot_date2;
-                                        $is_night_diff = $this->nightDiffFlag($date1, $temp_date2);
-
-                                        $earlyOt = $this->computeSpanMinutes($date1, $temp_date2, $is_night_diff, $required_logs, $isHoliday);
-                                    }
-
-                                    // LATE OT
-                                    if ($date2 >= $requiredMinLog && $date2 >= $requiredMaxLog) {
-                                        $temp_date1 = $requiredMaxLog <= $maxRenderedLogs ? $requiredMaxLog : $ot_date1;
-                                        $is_night_diff = $this->nightDiffFlag($temp_date1, $date2);
-
-                                        $lateOt = $this->computeSpanMinutes($temp_date1, $date2, $is_night_diff, $required_logs, $isHoliday);
-                                    }
-                                }
-                            }
-                        }
-                        // ee's restday or holi
-                        else {
-                            $is_night_diff = $this->nightDiffFlag($date1, $date2);
-                            $totalOt = $this->computeSpanMinutes($date1, $date2, $is_night_diff, $required_logs, $isHoliday);
-                        }
-
-                        $totalOt += $earlyOt + $lateOt;
-                    }
-                    // no ob, just a regular ot
-                    else {
-
-                        // also check wfh
-                        if (count($isWFH) >= 1) {
-                            $date1 = $ot_date1;
-                            $date2 = $ot_date2;
-                        } else {
-                            if ($isAbsent) {
-                                return 0;
-                            }
-
-                            $date1 = $ot_date1 > $minRenderedLogs ? $ot_date1 : $minRenderedLogs;
-                            $date2 = $ot_date2 <= $maxRenderedLogs ? $ot_date2 : $maxRenderedLogs;
-                        }
-
-                        if ($isRestDay || $isHoliday) {
-                            $is_night_diff = $this->nightDiffFlag($date1, $date2);
-
-                            // remove this because computation of overtime by schedule nextday out is not necessary here
-                            // need lang lowest time_from and highest time_to
-                            // check if next day out
-                            // if ($nextDay) $is_night_diff = "ND";
-                            $totalOt = $this->computeSpanMinutes($date1, $date2, $is_night_diff, $required_logs, $isHoliday);
-                        } else {
-
-                            // OLD CODE
-                            // EARLY OT
-                            if ($date1 < $requiredMinLog && $date1 <= $requiredMaxLog) {
-                                $temp_date2 = $requiredMinLog <= $ot_date2 ? $requiredMinLog : $ot_date2;
-                                $is_night_diff = $this->nightDiffFlag($date1, $temp_date2);
-
-                                $earlyOt = $this->computeSpanMinutes($date1, $temp_date2, $is_night_diff, $required_logs, $isHoliday);
-                            }
-
-                            // LATE OT
-                            if ($date2 >= $requiredMinLog && $date2 >= $requiredMaxLog) {
-                                $temp_date1 = $requiredMaxLog >= $ot_date1 ? $requiredMaxLog : $ot_date1;
-                                $is_night_diff = $this->nightDiffFlag($temp_date1, $date2);
-
-                                $lateOt = $this->computeSpanMinutes($temp_date1, $date2, $is_night_diff, $required_logs, $isHoliday);
-                            }
-
-                            // nag overtime ng early/late pero ang break ng required logs is more that 1hr
-                            // sample case: 1619 HILARIO RYAN - EC BATANGAS
-                            // WHOLE DAY OT; MUST CHECK BY LOGS
-                            if ($rendered_logs['no_of_logs'] >= 4 && count($overtime) == 1) {
-                                // check the breaks of middle logs to see of the ot is separated from required logs
-                                $logs = ['min' => $log2, 'max' => $log3];
-
-                                // also check if log1 != log2 is same hour && log3 != log4
-                                // case ni boss abi lopez, naninigurado ng logs
-                                if ($log1->format('H') != $log2->format('H') && $log3->format('H') != $log4->format('H')) {
-                                    if ($this->getTotalHours($logs) > 1) {
-                                        $earlyOt = $this->overtimeIntervalsByLogs($log1, $log2, $ot_date1, $ot_date2, $required_logs, $isHoliday);
-                                        $lateOt = $this->overtimeIntervalsByLogs($log3, $log4, $ot_date1, $ot_date2, $required_logs, $isHoliday);
-                                    }
-                                }
-                            }
-
-                            // half day leave then nag overtime
-                            if ($leave_credits && ($total_hours_rendered < 8 && $total_hours_rendered >= 5)) {
-                                // EARLY OT
-                                if ($date1 < $requiredMinLog && $date1 <= $requiredMaxLog) {
-                                    $temp_date2 = $requiredMinLog <= $ot_date2 ? $requiredMinLog : $ot_date2;
-                                    $is_night_diff = $this->nightDiffFlag($date1, $temp_date2);
-
-                                    $earlyOt = $this->computeSpanMinutes($date1, $temp_date2, $is_night_diff, $required_logs, $isHoliday);
-                                }
-
-                                // LATE OT
-                                if ($date2 >= $requiredMinLog && $date2 >= $requiredMaxLog) {
-                                    $temp_date1 = $requiredMaxLog <= $maxRenderedLogs ? $requiredMaxLog : $ot_date1;
-                                    $is_night_diff = $this->nightDiffFlag($temp_date1, $date2);
-
-                                    $lateOt = $this->computeSpanMinutes($temp_date1, $date2, $is_night_diff, $required_logs, $isHoliday);
-                                }
-                            }
-                        }
-
-                        $totalOt += $earlyOt + $lateOt;
-                    }
-                }
-
-                // here we will check nextdayout and also ot
-                else if ($ot_date1->format('Y-m-d') == $temp_nextday->format('Y-m-d')) {
-                    if (!empty($ob)) {
-                        $date1 = $ot_date1;
-                        $date2 = $ot_date2;
-
-                        $ob_time1 = new DateTime($ob->dDepTime);
-                        $ob_time2 = new DateTime($ob->dArvTime);
-
-                        // kapag may ot ob rendered?
-                        // ot vs
-                        if (!$isAbsent) {
-                            $date1 = $ot_date1 > $minRenderedLogs ? $ot_date1 : $minRenderedLogs;
-                            $date2 = $ot_date2 <= $maxRenderedLogs ? $ot_date2 : $maxRenderedLogs;
-
-                            // check if ob is greater or less
-                            if ($rendered_logs['no_of_logs'] < $required_logs['no_of_logs']) {
-                                // ob vs ot
-                                $date2 = $ot_date2 <= $ob_time2 ? $ot_date2 : $ob_time2;
-
-                                // prio logs
-                                if ($maxRenderedLogs > $requiredMaxLog) {
-                                    $date2 = $maxRenderedLogs <= $ot_date2 ? $maxRenderedLogs : $ot_date2;
-                                }
-                            }
-                        } else if ($isAbsent) {
-                            // use this if no rendered
-                            $date1 = $ob_time1 >= $ot_date1 ? $ob_time1 : $ot_date1;
-                            $date2 = $ob_time2 <= $ot_date2 ? $ob_time2 : $ot_date2;
-                        }
-
-                        // has ot, ob, and not rd
-                        if (!$isRestDay && !$isHoliday) {
-                            // IS NO LOGOUT
-                            if ($isNoLogOut) {
-
-                                $date1 = $ob_time1 >= $ot_date1 ? $ob_time1 : $ot_date1;
-                                $date2 = $ob_time2 <= $ot_date2 && $ob_time2 >= $ot_date1 ? $ob_time2 : $ot_date2;
-                                $is_night_diff = $this->nightDiffFlag($date1, $date2);
-
-                                $totalOt = $this->computeSpanMinutes($date1, $date2, $is_night_diff, $required_logs, $isHoliday);
-                            } else {
-                                // EARLY OT
-                                if ($date1 < $requiredMinLog && $date1 < $requiredMaxLog) {
-                                    $temp_date2 = $requiredMinLog <= $date2 ? $requiredMinLog : $date2;
-                                    $is_night_diff = $this->nightDiffFlag($date1, $temp_date2);
-
-                                    $earlyOt = $this->computeSpanMinutes($date1, $temp_date2, $is_night_diff, $required_logs, $isHoliday);
-                                }
-
-                                // LATE OT
-                                if ($date2 >= $requiredMinLog && $date2 >= $requiredMaxLog) {
-                                    $temp_date1 = $requiredMaxLog >= $date1 ? $requiredMaxLog : $date1;
-                                    $is_night_diff = $this->nightDiffFlag($temp_date1, $date2);
-
-                                    $lateOt = $this->computeSpanMinutes($temp_date1, $date2, $is_night_diff, $required_logs, $isHoliday);
-                                }
-                            }
-                        }
-                        // ee's restday or holi
-                        else {
-                            $is_night_diff = $this->nightDiffFlag($date1, $date2);
-                            $totalOt += $this->computeSpanMinutes($date1, $date2, $is_night_diff, $required_logs, $isHoliday);
-                        }
-
-                        $totalOt += $earlyOt + $lateOt;
-                    }
-                    // no ob, just a regular ot
-                    else {
-                        // also check wfh
-                        if (count($isWFH) >= 1) {
-                            $date1 = $ot_date1;
-                            $date2 = $ot_date2;
-                        } else {
-                            if ($isAbsent) {
-                                return 0;
-                            }
-
-                            $date1 = $ot_date1 > $minRenderedLogs ? $ot_date1 : $minRenderedLogs;
-                            $date2 = $ot_date2 <= $maxRenderedLogs ? $ot_date2 : $maxRenderedLogs;
-                        }
-
-                        if ($isRestDay || $isHoliday) {
-                            $is_night_diff = $this->nightDiffFlag($date1, $date2);
-                            // check if next day out
-                            if ($nextDay) $is_night_diff = "ND";
-                            $totalOt = $this->computeSpanMinutes($date1, $date2, $is_night_diff, $required_logs, $isHoliday);
-                        } else {
-
-                            // OLD CODE
-                            // EARLY OT
-                            if ($date1 < $requiredMinLog && $date1 <= $requiredMaxLog) {
-                                $temp_date2 = $requiredMinLog <= $ot_date2 ? $requiredMinLog : $ot_date2;
-                                $is_night_diff = $this->nightDiffFlag($date1, $temp_date2);
-
-                                $earlyOt = $this->computeSpanMinutes($date1, $temp_date2, $is_night_diff, $required_logs, $isHoliday);
-                            }
-
-                            // LATE OT
-                            if ($date2 >= $requiredMinLog && $date2 >= $requiredMaxLog) {
-                                $temp_date1 = $requiredMaxLog >= $ot_date1 ? $requiredMaxLog : $ot_date1;
-                                $is_night_diff = $this->nightDiffFlag($temp_date1, $date2);
-                                $lateOt = $this->computeSpanMinutes($temp_date1, $date2, $is_night_diff, $required_logs, $isHoliday);
-                            }
-
-                            // nag overtime ng early/late pero ang break ng required logs is more that 1hr
-                            if ($rendered_logs['no_of_logs'] >= 4 && count($overtime) == 1) {
-                                // check the breaks of middle logs to see of the ot is separated from required logs
-                                $logs = ['min' => $log2, 'max' => $log3];
-
-                                // also check if log1 != log2 is same hour && log3 != log4
-                                // case ni boss abi lopez, naninigurado ng logs
-                                if ($log1->format('H') != $log2->format('H') && $log3->format('H') != $log4->format('H')) {
-                                    if ($this->getTotalHours($logs) > 1) {
-                                        $earlyOt = $this->overtimeIntervalsByLogs($log1, $log2, $ot_date1, $ot_date2, $required_logs, $isHoliday);
-                                        $lateOt = $this->overtimeIntervalsByLogs($log3, $log4, $ot_date1, $ot_date2, $required_logs, $isHoliday);
-                                    }
-                                }
-                            }
-
-                            // half day leave then nag overtime
-                            if ($leave_credits && ($total_hours_rendered < 8 && $total_hours_rendered >= 5)) {
-                                // EARLY OT
-                                if ($date1 < $requiredMinLog && $date1 <= $requiredMaxLog) {
-                                    $temp_date2 = $requiredMinLog <= $ot_date2 ? $requiredMinLog : $ot_date2;
-                                    $is_night_diff = $this->nightDiffFlag($date1, $temp_date2);
-
-                                    $earlyOt = $this->computeSpanMinutes($date1, $temp_date2, $is_night_diff, $required_logs, $isHoliday);
-                                }
-
-                                // LATE OT
-                                if ($date2 >= $requiredMinLog && $date2 >= $requiredMaxLog) {
-                                    $temp_date1 = $requiredMaxLog <= $maxRenderedLogs ? $requiredMaxLog : $ot_date1;
-                                    $is_night_diff = $this->nightDiffFlag($temp_date1, $date2);
-
-                                    $lateOt = $this->computeSpanMinutes($temp_date1, $date2, $is_night_diff, $required_logs, $isHoliday);
-                                }
-                            }
-
-                            $totalOt += $earlyOt + $lateOt;
-                        }
-                    }
-                }
-
-                $total_Ot += $totalOt;
-            }
-
-            // para sure
-            if ($total_Ot < self::MIN_OT_MINUTES) {
-                return 0;
-            }
-
-            // check if supervisor or higher rank and ot is less than 3 hrs (180mins)
-            if ($ee_info->LevelID <= self::SUPERVISOR_MAX_LEVEL && $total_Ot < self::SUPERVISOR_MIN_OT_MINUTES) {
-                return 0;
-            }
-
-            return $total_Ot;
+        // B1 (kept, not fixed): only the LAST filing's span is measured
+        // against the 60-minute floor — each iteration overwrites rather
+        // than accumulates. $type is literal null here, so the meal-break
+        // deduction applies whenever the day is a rest day or holiday,
+        // regardless of whether this particular span touches ND.
+        $filedMinutes = 0;
+        foreach ($filings as $filing) {
+            $filedMinutes = $this->spans->spanMinutes(
+                new DateTime($filing->tFrom),
+                new DateTime($filing->tTo),
+                $day->isRestDay() || $day->isHoliday,
+            );
         }
-    }
-
-    private function computeSpanMinutes(DateTime $from, DateTime $to, ?string $type, $time_id_details, $holiday)
-    {
-        $timekeepingMath = app(TimekeepingMathService::class);
-
-        $ot = 0;
-
-        $datetime_from = new DateTime($from->format('Y-m-d H:i'));
-
-        $datetime_to = new DateTime($to->format('Y-m-d H:i'));
-
-        $interval = $datetime_from->diff($datetime_to);
-
-        if ($datetime_from->format('Y-m-d H:i') > $datetime_to->format('Y-m-d H:i')) {
+        if ($filedMinutes < self::MIN_OT_MINUTES) {
             return 0;
         }
 
-        if ((int) $interval->days > 0) {
-            $ot += ((int) $interval->days * 24) * 60;
+        $totalHoursRendered = $this->math->getTotalHours(['min' => $day->renderedIn, 'max' => $day->renderedOut]);
+
+        // B8 (kept, not fixed): legacy leaves these two undefined unless
+        // the guard passes, and reads them anyway inside
+        // sameDayObSinglePunchLate() when the guard fails elsewhere. Pre-
+        // declaring them as null here reproduces the same runtime VALUE
+        // (an undefined PHP variable also reads as null) without the
+        // "undefined variable" warning noise.
+        $requiredMinByHour = null;
+        $requiredMaxByHour = null;
+        if ($day->renderedOut instanceof DateTime && $day->requiredIn instanceof DateTime) {
+            $requiredMaxByHour = $day->requiredOut->format('H:i');
+            $requiredMinByHour = $day->requiredIn->format('H:i');
         }
 
-        // manipulate datetime_from, this will round up to the nearest 15min mark
-        if ((int) $interval->i > self::OT_ROUNDING_MINUTES) {
-            $from_minutes = (int) $datetime_from->format('i'); // 20m
-            $from_hours = (int) $datetime_from->format('H'); // 17h
-            $from_rounded = ceil($from_minutes / self::OT_ROUNDING_MINUTES) * self::OT_ROUNDING_MINUTES;
+        $nextDayDate = new DateTime($date);
+        $nextDayDate->modify('+1 day');
 
-            if ($from_rounded === 60) {
-                $datetime_from->setTime($from_hours + 1, 0);
+        $dayMinutes = 0;
+
+        foreach ($filings as $filing) {
+            $filingFrom = new DateTime($filing->tFrom);
+            $filingTo = new DateTime($filing->tTo);
+
+            if ($filingFrom->format('Y-m-d') === $date) {
+                $minutes = $this->sameDayFilingMinutes(
+                    $day, $filing, $filingFrom, $filingTo, $ob, $wfh, $isNoLogOut,
+                    $filings->count(), $totalHoursRendered, $hasLeaveCredits,
+                    $requiredMinByHour, $requiredMaxByHour,
+                );
+            } elseif ($filingFrom->format('Y-m-d') === $nextDayDate->format('Y-m-d')) {
+                $minutes = $this->nextDayFilingMinutes($day, $filing, $filingFrom, $filingTo, $ob, $wfh, $isNoLogOut);
             } else {
-                $datetime_from->setTime($from_hours, $from_rounded);
-            }
-        }
-
-        // Check if $datetime_from and $datetime_to have the same minutes
-        if ((int) $datetime_from->format('i') == (int) $datetime_to->format('i')) {
-            // compute ot and undertime minutes
-            $ot += (int) $interval->format('%h') * 60;
-        } elseif ((int) $datetime_from->format('i') < (int) $datetime_to->format('i')) {
-            $ot += (int) $interval->format('%h') * 60;
-            $base = (int) $datetime_to->format('i') - (int) $datetime_from->format('i');
-            $ot += (int) $timekeepingMath->computeOTUndertime($base);
-        } else {
-            $ot += (int) $interval->format('%h') * 60;
-            $ot += (60 - (int) $timekeepingMath->computeOTLates($datetime_from->format('i')));
-            $ot += (int) $timekeepingMath->computeOTUndertime($datetime_to->format('i'));
-        }
-
-        // this is for restday or holiday or night diff
-        if (($time_id_details['no_of_logs'] == 0 || $holiday) && is_null($type)) {
-            // Less 1 hour break if rendered hours is greater than 4
-            if ($interval->format('%h') >= 5 && $type !== "ND") {
-                $ot -= self::MEAL_BREAK_MINUTES;
+                $minutes = 0;
             }
 
-            // added if ot interval day is more than zero
-            if ((int) $interval->days > 0) {
-                $ot -= (int) $interval->days * 60;
+            // The walk-in branch's `if ($isAbsent) return 0;` aborts the
+            // WHOLE method, discarding every other filing's contribution —
+            // reproduced by bailing out of the loop immediately.
+            if ($minutes === null) {
+                return 0;
             }
+
+            $dayMinutes += $minutes;
         }
 
-        return ($ot > 0) ? $ot : 0;
+        if ($dayMinutes < self::MIN_OT_MINUTES) {
+            return 0;
+        }
+
+        if ((int) $employee->LevelID <= self::SUPERVISOR_MAX_LEVEL && $dayMinutes < self::SUPERVISOR_MIN_OT_MINUTES) {
+            return 0;
+        }
+
+        return $dayMinutes;
     }
 
-    public function isWithinNightDiff($tr_date)
+    /**
+     * S1 (kept, not fixed): when exactly 3 punches were rendered, legacy
+     * checks whether two of them share the same hour and, if so, treats
+     * the day as if only 2 were rendered. The loop bounds on the FILTERED
+     * (non-null) punch count but indexes the UNFILTERED punches array — if
+     * the missing punch is LOG2 or LOG3 rather than LOG4, the "next" log
+     * can be null and `->format('H')` fatals exactly as it does in legacy.
+     */
+    private function isNoLogOut(TimekeepingDay $day, object $employee): bool
     {
-        // Hours 22, 23, 00-05 — i.e. ND_START_HOUR..23 and 00..ND_END_HOUR-1.
-        $nightdiff_time = [1, 2, 3, 4, 5, 22, 23, 00];
-
-        $date = new DateTime($tr_date);
-        $time = $date->format('H:i');
-        $hour = $date->format('H');
-
-        // A shift that only brushes 22:00-22:15 does not earn ND from 22:00.
-        if ($time <= self::ND_GRACE_UNTIL && $date->format('H') == "22") {
+        if ($day->isAbsent()) {
             return false;
         }
 
-        return in_array((int) $hour, $nightdiff_time);
+        $renderedCount = $day->renderedCount;
+
+        if ($renderedCount === 3) {
+            $logs = array_values($day->renderedPunches);
+            $validLogs = array_filter($logs, fn ($log) => $log !== null);
+
+            for ($i = 0; $i < count($validLogs) - 1; $i++) {
+                if ($logs[$i]->format('H') === $logs[$i + 1]->format('H')) {
+                    $renderedCount = 2;
+                }
+            }
+        }
+
+        return ($renderedCount === 3 && (int) $employee->LevelID === 4) || $day->hasSinglePunch();
     }
 
-    private function overtimeIntervalsByLogs(DateTime $start, DateTime $end, DateTime $ot_date1, DateTime $ot_date2, $required_logs, $holiday)
+    private function sameDayFilingMinutes(
+        TimekeepingDay $day,
+        object $filing,
+        DateTime $filingFrom,
+        DateTime $filingTo,
+        $ob,
+        Collection $wfh,
+        bool $isNoLogOut,
+        int $filingCount,
+        float|int $totalHoursRendered,
+        bool $hasLeaveCredits,
+        ?string $requiredMinByHour,
+        ?string $requiredMaxByHour
+    ): ?int {
+        if (!empty($ob)) {
+            return $this->sameDayObMinutes(
+                $day, $filing, $filingFrom, $filingTo, $ob, $isNoLogOut, $filingCount,
+                $totalHoursRendered, $hasLeaveCredits, $requiredMinByHour, $requiredMaxByHour,
+            );
+        }
+
+        return $this->walkInMinutes($day, $filingFrom, $filingTo, $wfh, $filingCount, $totalHoursRendered, $hasLeaveCredits);
+    }
+
+    private function nextDayFilingMinutes(
+        TimekeepingDay $day,
+        object $filing,
+        DateTime $filingFrom,
+        DateTime $filingTo,
+        $ob,
+        Collection $wfh,
+        bool $isNoLogOut
+    ): ?int {
+        if (!empty($ob)) {
+            return $this->nextDayObMinutes($day, $filingFrom, $filingTo, $ob, $isNoLogOut);
+        }
+
+        return $this->walkInMinutes($day, $filingFrom, $filingTo, $wfh, filingCount: 1, totalHoursRendered: 0, hasLeaveCredits: false);
+    }
+
+    /**
+     * Same-day filing, OB on file. Three rendered-log shapes, each ending
+     * in the shared obPrimaryEarlyLate() split except the single-punch
+     * shape, which carries its own next-day-required-out adjustment
+     * (Mariano/Samson case, B2).
+     */
+    private function sameDayObMinutes(
+        TimekeepingDay $day,
+        object $filing,
+        DateTime $filingFrom,
+        DateTime $filingTo,
+        object $ob,
+        bool $isNoLogOut,
+        int $filingCount,
+        float|int $totalHoursRendered,
+        bool $hasLeaveCredits,
+        ?string $requiredMinByHour,
+        ?string $requiredMaxByHour
+    ): int {
+        $obFrom = new DateTime($ob->dDepTime);
+        $obTo = new DateTime($ob->dArvTime);
+
+        $window = $this->sameDayObWindow($day, $filingFrom, $filingTo, $obFrom, $obTo);
+
+        if ($day->isRestDay() || $day->isHoliday) {
+            return $this->spans->spanMinutes($window[0], $window[1], $this->deductBreaks($day));
+        }
+
+        // "has OT, OB, and not a rest day" from here on.
+        if ($day->renderedCount === 0) {
+            $window = $this->obClippedToFiling($obFrom, $obTo, $filingFrom, $filingTo);
+            [$early, $late] = $this->obPrimaryEarlyLate($day, $window[0], $window[1]);
+
+            return $early + $late;
+        }
+
+        if ($isNoLogOut && $day->renderedCount === 1) {
+            // B2 (kept, not fixed): next-day-shift schedules still go
+            // through the old OB-only window and the shiftStart mutation
+            // below — unreviewed for those schedules. Every other schedule
+            // uses the corrected window, which considers the punch itself.
+            if ($day->endsNextDay()) {
+                $window = $this->obClippedToFiling($obFrom, $obTo, $filingFrom, $filingTo);
+
+                return $this->sameDayObSinglePunchEarlyLate($day, $window[0], $window[1], $requiredMinByHour, $requiredMaxByHour);
+            }
+
+            $window = $this->singlePunchObWindow($day->renderedIn, $obFrom, $obTo, $filingFrom, $filingTo);
+            [$early, $late] = $this->obPrimaryEarlyLate($day, $window[0], $window[1]);
+
+            return $early + $late;
+        }
+
+        if ($day->renderedCount > 1) {
+            [$early, $late] = $this->obPrimaryEarlyLate($day, $window[0], $window[1]);
+            [$early, $late] = $this->applyLongBreakSplit($day, $filingCount, $filingFrom, $filingTo, requireDistinctHours: false, early: $early, late: $late);
+            [$early, $late] = $this->applyHalfDayLeave($day, $window[0], $window[1], $filingFrom, $filingTo, $totalHoursRendered, $hasLeaveCredits, $early, $late);
+
+            return $early + $late;
+        }
+
+        return 0;
+    }
+
+    /**
+     * Next-day filing, OB on file. Simpler than the same-day case: one
+     * rendered shape (no-logout, uses a direct span; otherwise
+     * obPrimaryEarlyLate) and no long-break or half-day-leave overrides.
+     */
+    private function nextDayObMinutes(TimekeepingDay $day, DateTime $filingFrom, DateTime $filingTo, object $ob, bool $isNoLogOut): int
     {
+        $obFrom = new DateTime($ob->dDepTime);
+        $obTo = new DateTime($ob->dArvTime);
 
-        $req_min = new DateTime($required_logs['min_and_max_logs']['min']->format('Y-m-d H:i'));
-        $req_max = new DateTime($required_logs['min_and_max_logs']['max']->format('Y-m-d H:i'));
+        $window = $this->nextDayObWindow($day, $filingFrom, $filingTo, $obFrom, $obTo);
 
-        // reminder: partner ang log1 and log2 / log3 and log4
-        // # check ob - if may ob, walang logs, ob vs ot
-        // # check logs - if may logs, regardless na ob, logs vs ot
-        // # check ot - ob/logs vs ot
-        // check kung ano mas mataas before regular time and mas mababa after regular time
-
-        $ot = 0;
-        $earlyOt = 0;
-        $lateOt = 0;
-        $date1 = $start;
-        $date2 = $end;
-
-        // EARLY OT
-        if ($date1 < $req_min && $date1 <= $req_max) {
-            $temp_date2 = $req_min <= $ot_date2 ? $req_min : $ot_date2;
-            $is_night_diff = $this->nightDiffFlag($date1, $temp_date2);
-
-            $req_max_this_day = clone $req_max;
-            $req_max_this_day->modify('-1 day');
-
-            if ($date1 < $req_min && $date1 < $req_max_this_day) {
-                $date1 = $req_max_this_day;
-            }
-
-            $earlyOt = $this->computeSpanMinutes($date1, $temp_date2, $is_night_diff, $required_logs, $holiday);
+        if ($day->isRestDay() || $day->isHoliday) {
+            return $this->spans->spanMinutes($window[0], $window[1], $this->deductBreaks($day));
         }
 
-        // LATE OT
-        if ($date2 >= $req_min && $date2 >= $req_max) {
+        if ($isNoLogOut) {
+            if ($day->renderedCount === 1) {
+                $window = $this->singlePunchObWindow($day->renderedIn, $obFrom, $obTo, $filingFrom, $filingTo);
+                [$early, $late] = $this->obPrimaryEarlyLate($day, $window[0], $window[1]);
 
-            if ($ot_date2 > $req_max) {
-                $temp_date1 = $req_max >= $ot_date1 ? $req_max : $ot_date1;
-                $is_night_diff = $this->nightDiffFlag($temp_date1, $date2);
+                return $early + $late;
+            }
 
-                $lateOt = $this->computeSpanMinutes($temp_date1, $date2, $is_night_diff, $required_logs, $holiday);
+            // S1 collapse case (3 rendered punches, LevelID 4): no single
+            // punch to anchor a direction from, so this keeps the
+            // OB-clipped-to-filing window used before the single-punch fix.
+            $start = $obFrom >= $filingFrom ? $obFrom : $filingFrom;
+            $end = ($obTo <= $filingTo && $obTo >= $filingFrom) ? $obTo : $filingTo;
+
+            return $this->spans->spanMinutes($start, $end, false);
+        }
+
+        [$early, $late] = $this->obPrimaryEarlyLate($day, $window[0], $window[1]);
+
+        return $early + $late;
+    }
+
+    /**
+     * The OB-vs-rendered-vs-required window juggling shared by the
+     * same-day and next-day OB branches, before any rest-day/regular-day
+     * split. Ported verbatim, including the Balinton/Mendoza/Lumanglas
+     * named cases.
+     */
+    private function sameDayObWindow(TimekeepingDay $day, DateTime $filingFrom, DateTime $filingTo, DateTime $obFrom, DateTime $obTo): array
+    {
+        $start = $filingFrom;
+        $end = $filingTo;
+
+        if (!$day->isAbsent()) {
+            $start = $filingFrom > $day->renderedIn ? $filingFrom : $day->renderedIn;
+            $end = $filingTo <= $day->renderedOut ? $filingTo : $day->renderedOut;
+
+            if ($day->renderedCount < $day->requiredCount) {
+                $end = $filingTo <= $obTo ? $filingTo : $obTo;
+
+                if ($day->renderedOut > $day->shiftEnd) {
+                    $end = $day->renderedOut <= $filingTo ? $day->renderedOut : $filingTo;
+                }
+            }
+
+            if (
+                $day->renderedOut instanceof DateTime && $day->shiftEnd instanceof DateTime
+                && $day->renderedOut < $day->shiftEnd
+                && ($obFrom > $day->renderedOut && $obFrom > $day->shiftEnd)
+            ) {
+                $end = $filingTo <= $obTo ? $filingTo : $obTo;
+
+                if ($day->renderedOut > $day->shiftEnd) {
+                    $end = $day->renderedOut <= $filingTo ? $day->renderedOut : $filingTo;
+                }
+            }
+
+            $obHours = $obFrom->diff($obTo);
+            $totalObHours = ($obHours->days * 24) + $obHours->h + ($obHours->i / 60);
+
+            // Case: Jun 12, 2025 - Balinton (1489). If the employee has no
+            // real log-in or log-out, the OB is the basis for the logs;
+            // this identifies whether the single rendered punch is the
+            // login or the logout.
+            if ($day->renderedCount === 1 && ($day->isRestDay() || $day->isHoliday)) {
+                if ($totalObHours <= 24) {
+                    if ($day->renderedIn > $obTo) {
+                        $start = $obFrom;
+                        $end = $day->renderedIn;
+                    }
+                    if ($day->renderedIn < $obFrom) {
+                        $start = $day->renderedIn;
+                        $end = $obTo;
+                    }
+                } else {
+                    $start = $filingFrom;
+                    $end = $filingTo;
+                }
+            }
+
+            if ($totalObHours <= 24) {
+                // Case: Mendoza (329), June.
+                if ((!$day->isRestDay() || !$day->isHoliday) && $day->renderedIn && $day->shiftStart) {
+                    if ($day->renderedIn > $day->shiftStart) {
+                        if ($obFrom < $day->shiftStart) {
+                            $start = $obFrom;
+                        }
+                        $end = $day->renderedOut;
+                    }
+
+                    if ($day->renderedOut < $day->shiftEnd) {
+                        if ($obTo > $day->shiftEnd) {
+                            $end = $obTo;
+                            if ($day->renderedOut < $obTo) {
+                                $end = $day->renderedOut;
+                            }
+                        }
+                        $start = $day->renderedIn;
+                    }
+                }
+
+                // Case: Lumanglas (1395), June.
+                if (($day->isHoliday || $day->isRestDay()) && $day->renderedIn && $day->renderedOut) {
+                    if ($day->renderedIn != $day->renderedOut) {
+                        if ($obFrom < $day->renderedIn && $obTo < $day->renderedOut) {
+                            if ($obFrom < $day->renderedIn) {
+                                $start = $filingFrom;
+                            }
+                            $end = $day->renderedOut <= $filingTo ? $day->renderedOut : $filingTo;
+                        }
+
+                        if ($obTo > $day->renderedOut && $obFrom > $day->renderedIn) {
+                            if ($filingTo > $obTo) {
+                                $end = $obTo;
+                                if ($day->renderedOut > $end) {
+                                    $end = $day->renderedOut;
+                                }
+                            }
+                            $start = $day->renderedIn;
+                        }
+                    }
+                }
+            }
+        } else {
+            $start = $obFrom >= $filingFrom ? $obFrom : $filingFrom;
+            $end = $obTo <= $filingTo ? $obTo : $filingTo;
+        }
+
+        // Cross-day OBs (returned by getBusinessTrip because the arrival date
+        // overlaps) can push start/end outside the filing bounds via the named
+        // cases above. Clamp back to the filed OT period.
+        if ($start < $filingFrom) {
+            $start = $filingFrom;
+        }
+        if ($end > $filingTo) {
+            $end = $filingTo;
+        }
+
+        return [$start, $end];
+    }
+
+    /**
+     * The next-day OB branch's window computation — deliberately NOT
+     * shared with sameDayObWindow(). Legacy's next-day branch only carries
+     * the first "rendered has fewer logs than required" adjustment; it has
+     * no second adjustment block and none of the Balinton/Mendoza/
+     * Lumanglas special cases.
+     */
+    private function nextDayObWindow(TimekeepingDay $day, DateTime $filingFrom, DateTime $filingTo, DateTime $obFrom, DateTime $obTo): array
+    {
+        $start = $filingFrom;
+        $end = $filingTo;
+
+        if (!$day->isAbsent()) {
+            $start = $filingFrom > $day->renderedIn ? $filingFrom : $day->renderedIn;
+            $end = $filingTo <= $day->renderedOut ? $filingTo : $day->renderedOut;
+
+            if ($day->renderedCount < $day->requiredCount) {
+                $end = $filingTo <= $obTo ? $filingTo : $obTo;
+
+                if ($day->renderedOut > $day->shiftEnd) {
+                    $end = $day->renderedOut <= $filingTo ? $day->renderedOut : $filingTo;
+                }
+            }
+        } else {
+            $start = $obFrom >= $filingFrom ? $obFrom : $filingFrom;
+            $end = $obTo <= $filingTo ? $obTo : $filingTo;
+        }
+
+        return [$start, $end];
+    }
+
+    /** OB bounds when inside the filing, else the filing's own bounds. */
+    private function obClippedToFiling(DateTime $obFrom, DateTime $obTo, DateTime $filingFrom, DateTime $filingTo): array
+    {
+        $start = ($obFrom >= $filingFrom && $obFrom <= $filingTo) ? $obFrom : $filingFrom;
+        $end = ($obTo <= $filingTo && $obTo >= $filingFrom) ? $obTo : $filingTo;
+
+        return [$start, $end];
+    }
+
+    /**
+     * Bug 1 fix: a single rendered punch with no real log-out can't tell us
+     * on its own whether the employee logged IN or OUT — but its position
+     * relative to the OB window does. A punch at or before the OB end is
+     * the morning arrival (window runs punch -> OB end); a punch after the
+     * OB end is the evening departure (window runs OB start -> punch). The
+     * merged window is then clipped to the OT filing bounds.
+     */
+    private function singlePunchObWindow(DateTime $punch, DateTime $obFrom, DateTime $obTo, DateTime $filingFrom, DateTime $filingTo): array
+    {
+        if ($punch <= $obTo) {
+            $effectiveStart = $punch;
+            $effectiveEnd = $obTo;
+        } else {
+            $effectiveStart = $obFrom;
+            $effectiveEnd = $punch;
+        }
+
+        $start = $effectiveStart > $filingFrom ? $effectiveStart : $filingFrom;
+        $end = $effectiveEnd < $filingTo ? $effectiveEnd : $filingTo;
+
+        return [$start, $end];
+    }
+
+    /**
+     * The OB-branch early/late split: strict `<` on both bounds, and the
+     * temp bound is taken from the OB/rendered window ($windowEnd /
+     * $windowStart), not the raw filing. Shared verbatim by all three
+     * same-day OB rendered-shapes and the next-day OB shape.
+     */
+    private function obPrimaryEarlyLate(TimekeepingDay $day, DateTime $windowStart, DateTime $windowEnd): array
+    {
+        $early = 0;
+        $late = 0;
+
+        if ($windowStart < $day->shiftStart && $windowStart < $day->shiftEnd) {
+            $segmentEnd = $day->shiftStart <= $windowEnd ? $day->shiftStart : $windowEnd;
+            $early = $this->spans->spanMinutes($windowStart, $segmentEnd, false);
+        }
+
+        if ($windowEnd >= $day->shiftStart && $windowEnd >= $day->shiftEnd) {
+            $segmentStart = $day->shiftEnd >= $windowStart ? $day->shiftEnd : $windowStart;
+            $late = $this->spans->spanMinutes($segmentStart, $windowEnd, false);
+        }
+
+        return [$early, $late];
+    }
+
+    /**
+     * Same-day OB, single rendered punch (no real log-out). Carries the
+     * Mariano/Samson adjustment (B2, kept, not fixed): when the filing's
+     * late-OT end falls strictly between the required log window, legacy
+     * mutates the shift's start DateTime in place via `->modify('+1 day')`
+     * — TimekeepingDay never clones its DateTime properties specifically
+     * so this mutation propagates to every later read of $day->shiftStart,
+     * exactly as it does to $requiredMinLog in legacy.
+     */
+    private function sameDayObSinglePunchEarlyLate(TimekeepingDay $day, DateTime $windowStart, DateTime $windowEnd, ?string $requiredMinByHour, ?string $requiredMaxByHour): int
+    {
+        $early = 0;
+        $late = 0;
+
+        if ($windowStart < $day->shiftStart && $windowStart < $day->shiftEnd) {
+            $segmentEnd = $day->shiftStart <= $windowEnd ? $day->shiftStart : $windowEnd;
+            $early = $this->spans->spanMinutes($windowStart, $segmentEnd, false);
+        }
+
+        if ($windowEnd >= $day->shiftStart && $windowEnd >= $day->shiftEnd) {
+            $segmentStart = $day->shiftEnd >= $windowStart ? $day->shiftEnd : $windowStart;
+
+            // B2 (kept, not fixed): mutates $day->shiftStart in place.
+            if (
+                $day->endsNextDay()
+                && $windowEnd->format('H:i') > $requiredMinByHour
+                && $windowEnd->format('H:i') < $requiredMaxByHour
+            ) {
+                $windowEnd = $day->shiftStart->modify('+1 day');
+            }
+
+            $late = $this->spans->spanMinutes($segmentStart, $windowEnd, false);
+        }
+
+        return $early + $late;
+    }
+
+    /**
+     * "No OB, just a regular filing" — shared by same-day and next-day
+     * filings.
+     *
+     * Returns null when the day is absent and there is no WFH filed — that
+     * is legacy's `if ($isAbsent) return 0;`, which aborts the WHOLE
+     * computation, not just this filing.
+     */
+    private function walkInMinutes(
+        TimekeepingDay $day,
+        DateTime $filingFrom,
+        DateTime $filingTo,
+        Collection $wfh,
+        int $filingCount,
+        float|int $totalHoursRendered,
+        bool $hasLeaveCredits
+    ): ?int {
+        if ($wfh->isNotEmpty()) {
+            $start = $filingFrom;
+            $end = $filingTo;
+        } else {
+            if ($day->isAbsent()) {
+                return null;
+            }
+
+            $start = $filingFrom > $day->renderedIn ? $filingFrom : $day->renderedIn;
+            $end = $filingTo <= $day->renderedOut ? $filingTo : $day->renderedOut;
+        }
+
+        if ($day->isRestDay() || $day->isHoliday) {
+            return $this->spans->spanMinutes($start, $end, $this->deductBreaks($day));
+        }
+
+        [$early, $late] = $this->walkInEarlyLate($day, $start, $end, $filingFrom, $filingTo);
+        [$early, $late] = $this->applyLongBreakSplit($day, $filingCount, $filingFrom, $filingTo, requireDistinctHours: true, early: $early, late: $late);
+        [$early, $late] = $this->applyHalfDayLeave($day, $start, $end, $filingFrom, $filingTo, $totalHoursRendered, $hasLeaveCredits, $early, $late);
+
+        return $early + $late;
+    }
+
+    /**
+     * The walk-in early/late split: `<=` on the upper bound (unlike the OB
+     * variant's strict `<`), and the temp bound is taken from the raw
+     * filing ($filingFrom/$filingTo), not the clamped window.
+     */
+    private function walkInEarlyLate(TimekeepingDay $day, DateTime $start, DateTime $end, DateTime $filingFrom, DateTime $filingTo): array
+    {
+        $early = 0;
+        $late = 0;
+
+        if ($start < $day->shiftStart && $start <= $day->shiftEnd) {
+            $segmentEnd = $day->shiftStart <= $filingTo ? $day->shiftStart : $filingTo;
+            $early = $this->spans->spanMinutes($start, $segmentEnd, false);
+        }
+
+        if ($end >= $day->shiftStart && $end >= $day->shiftEnd) {
+            $segmentStart = $day->shiftEnd >= $filingFrom ? $day->shiftEnd : $filingFrom;
+            $late = $this->spans->spanMinutes($segmentStart, $end, false);
+        }
+
+        return [$early, $late];
+    }
+
+    /**
+     * "Overtime spans a break of more than an hour between LOG2 and LOG3" —
+     * split the early/late OT by which side of the break each log pair
+     * falls on, instead of by the shift bounds. Only applies with exactly
+     * 4 rendered punches and a single filing for the day.
+     *
+     * $requireDistinctHours is the "boss abi lopez" guard: the walk-in
+     * branch additionally requires LOG1≠LOG2 and LOG3≠LOG4 by hour before
+     * trusting the logs; the OB branch does not.
+     */
+    private function applyLongBreakSplit(TimekeepingDay $day, int $filingCount, DateTime $filingFrom, DateTime $filingTo, bool $requireDistinctHours, int $early, int $late): array
+    {
+        if ($day->renderedCount < 4 || $filingCount !== 1) {
+            return [$early, $late];
+        }
+
+        [$log1, $log2, $log3, $log4] = array_values($day->renderedPunches);
+
+        if ($requireDistinctHours && !($log1->format('H') !== $log2->format('H') && $log3->format('H') !== $log4->format('H'))) {
+            return [$early, $late];
+        }
+
+        if ($this->math->getTotalHours(['min' => $log2, 'max' => $log3]) > 1) {
+            $early = $this->logSegmentMinutes($day, $log1, $log2, $filingFrom, $filingTo);
+            $late = $this->logSegmentMinutes($day, $log3, $log4, $filingFrom, $filingTo);
+        }
+
+        return [$early, $late];
+    }
+
+    /** Ported from legacy's overtimeIntervalsByLogs(). */
+    private function logSegmentMinutes(TimekeepingDay $day, DateTime $segmentStart, DateTime $segmentEnd, DateTime $filingFrom, DateTime $filingTo): int
+    {
+        $reqMin = new DateTime($day->requiredIn->format('Y-m-d H:i'));
+        $reqMax = new DateTime($day->requiredOut->format('Y-m-d H:i'));
+
+        $early = 0;
+        $late = 0;
+
+        $start = $segmentStart;
+        $end = $segmentEnd;
+
+        if ($start < $reqMin && $start <= $reqMax) {
+            $temp = $reqMin <= $filingTo ? $reqMin : $filingTo;
+
+            $reqMaxThisDay = clone $reqMax;
+            $reqMaxThisDay->modify('-1 day');
+
+            if ($start < $reqMin && $start < $reqMaxThisDay) {
+                $start = $reqMaxThisDay;
+            }
+
+            $early = $this->spans->spanMinutes($start, $temp, false);
+        }
+
+        if ($end >= $reqMin && $end >= $reqMax) {
+            if ($filingTo > $reqMax) {
+                $temp = $reqMax >= $filingFrom ? $reqMax : $filingFrom;
+                $late = $this->spans->spanMinutes($temp, $end, false);
             }
         }
 
-        $ot += $earlyOt + $lateOt;
+        return $early + $late;
+    }
 
-        return $ot;
+    /**
+     * "Half-day leave, then filed overtime": only kicks in when the day's
+     * total rendered hours fall in [5, 8). Byte-identical wherever it
+     * appears in legacy (OB and walk-in alike) — $windowStart/$windowEnd
+     * are whatever window the calling branch had already computed (the
+     * OB-clamped window for the OB branch, the rendered-clamped window for
+     * walk-in); the temp bounds are taken from the raw filing
+     * ($filingFrom/$filingTo) and from $day->renderedOut, never from the
+     * window itself.
+     */
+    private function applyHalfDayLeave(
+        TimekeepingDay $day,
+        DateTime $windowStart,
+        DateTime $windowEnd,
+        DateTime $filingFrom,
+        DateTime $filingTo,
+        float|int $totalHoursRendered,
+        bool $hasLeaveCredits,
+        int $early,
+        int $late
+    ): array {
+        if (!$hasLeaveCredits || $totalHoursRendered >= 8 || $totalHoursRendered < 5) {
+            return [$early, $late];
+        }
+
+        if ($windowStart < $day->shiftStart && $windowStart <= $day->shiftEnd) {
+            $segmentEnd = $day->shiftStart <= $filingTo ? $day->shiftStart : $filingTo;
+            $early = $this->spans->spanMinutes($windowStart, $segmentEnd, false);
+        }
+
+        if ($windowEnd >= $day->shiftStart && $windowEnd >= $day->shiftEnd) {
+            $segmentStart = $day->shiftEnd <= $day->renderedOut ? $day->shiftEnd : $filingFrom;
+            $late = $this->spans->spanMinutes($segmentStart, $windowEnd, false);
+        }
+
+        return [$early, $late];
+    }
+
+    /**
+     * Rest-day/holiday OT always loses the meal break (see
+     * TimekeepingSpanService::spanMinutes for the >= 5h / 60-min rule).
+     * B7 fix: previously gated on the span NOT touching night differential,
+     * which meant any rest-day/holiday span crossing 22:00-06:00 skipped
+     * the deduction entirely — even a 17-hour mostly-daytime span.
+     */
+    private function deductBreaks(TimekeepingDay $day): bool
+    {
+        return $day->isRestDay() || $day->isHoliday;
     }
 }

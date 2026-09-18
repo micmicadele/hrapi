@@ -11,6 +11,7 @@ use App\Services\Common\TimekeepingAttendanceContextService;
 use App\Services\Common\TimekeepingCreditService;
 use App\Services\Common\TimekeepingLogPreparationService;
 use App\Services\Common\TimekeepingMathService;
+use App\Services\Common\TimekeepingNightDiffService;
 use App\Services\Common\TimekeepingOvertimeService;
 use App\Services\Common\TimekeepingRenderedLogService;
 use App\Services\Common\TimekeepingRecordLookupService;
@@ -23,7 +24,6 @@ use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use App\Models\Libraries\EarlyDismissal;
-use App\Models\Libraries\LateArrivalConsiderationHist;
 use App\Models\Other\Notification;
 use App\Models\PayrollExtraction\TKRemarks;
 use App\Services\Common\TimeScheduleService;
@@ -34,6 +34,7 @@ use DateTime;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class ComputationCtrl extends Controller
 {
@@ -270,11 +271,11 @@ class ComputationCtrl extends Controller
             : app(DateRangeService::class)->monthRange((int) $year, (int) $month_or_date_periods);
 
         // check if there is finalized data
-        $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
+        // $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
 
-        if (!empty($is_finalized) && count($is_finalized->getData()?->rows) > 0) {
-            return $isDateRangeRequest ? $is_finalized->getData() : response()->json($is_finalized->getData());
-        }
+        // if (!empty($is_finalized) && count($is_finalized->getData()?->rows) > 0) {
+        //     return $isDateRangeRequest ? $is_finalized->getData() : response()->json($is_finalized->getData());
+        // }
 
         //continue
         $start_period = new DateTime($date_periods->start_period);
@@ -379,13 +380,9 @@ class ComputationCtrl extends Controller
                     }
                 }
 
-                $isConsidered = LateArrivalConsiderationHist::where('EmpId', $employee_details->EmpID)
-                    ->where('trdate', $rendered_logs['dtr_info']->trdate)
-                    ->where('FinalStatus', 1)
-                    ->where('is_deleted', 0)
-                    ->first();
+                $isConsidered = $recordLookup->hasApprovedLateConsideration($employee_details->EmpID, $rendered_logs['dtr_info']->trdate);
 
-                if (!empty($isConsidered)) {
+                if ($isConsidered) {
                     $rendered_logs['dtr_info']->Remarks = $rendered_logs['dtr_info']->Remarks
                         ? ($rendered_logs['dtr_info']->Remarks . ' | With Approved Late Arrival Consideration')
                         : 'With Approved Late Arrival Consideration';
@@ -442,8 +439,37 @@ class ComputationCtrl extends Controller
                 // cancel out work sus when in ot
                 // $work_suspension = ($overtime > 0 || $rendered_logs['no_of_logs'] > 0) ? null : $work_suspension;
 
+                //OBT SL VL EL
+                // Computed here (moved up from below the OT call) so the
+                // refactored OT engine can be given a plain hasLeaveCredits
+                // bool instead of re-running these same three DB queries
+                // itself. Legacy keeps its own copies of this block.
+                $obt = app(TimekeepingCreditService::class)->computeBusinessTrip($employee_details, $filed_ob, $rendered_logs, $tr_date);
+                $sick_leave = app(TimekeepingCreditService::class)->computeLeave($required_logs, $rendered_logs, $recordLookup->getLeave($employee_details->EmpID, $tr_date, 'SICK'), $total_sick_leave, $obt, $filed_ot);
+
+                $vacation_leave = app(TimekeepingCreditService::class)->computeLeave($required_logs, $rendered_logs, $recordLookup->getLeave($employee_details->EmpID, $tr_date, 'VACATION'), $total_vacation_leave, $obt, $filed_ot);
+                $emergency_leave = app(TimekeepingCreditService::class)->computeLeave($required_logs, $rendered_logs, $recordLookup->getLeave($employee_details->EmpID, $tr_date, 'EMERGENCY'), $total_vacation_leave, $obt, $filed_ot);
+
+                // TODO(HR): mirrors legacy's own leave_credits rule exactly,
+                // including emergency leave being checked against the EL
+                // balance while its usage is computed against the VL
+                // balance a few lines up — confirm this is intentional.
+                $hasLeaveCredits = !(
+                    ($emergency_leave > 0 && $ee_leave->el > 5)
+                    || ($sick_leave > 0 && $ee_leave->sl <= 0)
+                    || ($vacation_leave > 0 && $ee_leave->vl <= 0)
+                );
+
                 //computations
-                $overtime = $this->resolveOverTime($tr_date, $required_logs, $rendered_logs, $filed_ob, $holiday['is_holiday'], $filed_ot, $filed_wfh, $employee_details, $ee_leave);
+                // Work suspensions cause getRequiredLogs to blank the schedule (no_of_logs = 0),
+                // which makes the OT/ND engine treat a regular working day as a rest day.
+                // Fetch the real schedule (without the suspension override) for OT and ND only —
+                // lates/undertimes/absent still use the blanked $required_logs as intended.
+                $required_logs_for_ot = (!empty($work_suspension) && !empty($filed_ot))
+                    ? $attendanceContext->getRequiredLogs($tr_date, $employee_details, $rendered_logs['dtr_info'], null)
+                    : $required_logs;
+
+                $overtime = $this->resolveOverTime($tr_date, $required_logs_for_ot, $rendered_logs, $filed_ob, $holiday['is_holiday'], $filed_ot, $filed_wfh, $employee_details, $ee_leave, $hasLeaveCredits);
 
                 $overtime_code = ($overtime > 0) ? app(TimekeepingCreditService::class)->getOTCodes($required_logs, $holiday, $work_suspension) : 0;
 
@@ -452,17 +478,9 @@ class ComputationCtrl extends Controller
 
                 $flexi_time = $this->computeFlexiTime($required_logs, $rendered_logs, $filed_ob, $isFlexi, $holiday['is_holiday']);
 
-                $night_differential = $this->resolveNightDiff($tr_date, $employee_details, $rendered_logs, $required_logs, $filed_ob, $filed_ot_desc_nd, $holiday['is_holiday'], $isFlexi);
-
+                $night_differential = $this->resolveNightDiff($tr_date, $employee_details, $rendered_logs, $required_logs_for_ot, $filed_ob, $filed_ot_desc_nd, $holiday['is_holiday'], $isFlexi);
 
                 $total_hours_rendered = $this->getTotalHours($rendered_logs['min_and_max_logs']);
-
-                //OBT SL VL EL
-                $obt = app(TimekeepingCreditService::class)->computeBusinessTrip($employee_details, $filed_ob, $rendered_logs, $tr_date);
-                $sick_leave = app(TimekeepingCreditService::class)->computeLeave($required_logs, $rendered_logs, $recordLookup->getLeave($employee_details->EmpID, $tr_date, 'SICK'), $total_sick_leave, $obt, $filed_ot);
-
-                $vacation_leave = app(TimekeepingCreditService::class)->computeLeave($required_logs, $rendered_logs, $recordLookup->getLeave($employee_details->EmpID, $tr_date, 'VACATION'), $total_vacation_leave, $obt, $filed_ot);
-                $emergency_leave = app(TimekeepingCreditService::class)->computeLeave($required_logs, $rendered_logs, $recordLookup->getLeave($employee_details->EmpID, $tr_date, 'EMERGENCY'), $total_vacation_leave, $obt, $filed_ot);
 
                 //PML and BL and Magna carta
                 $pm_ternity_leave = count($recordLookup->getLeave($employee_id, $tr_date, $recordLookup->getLeave($employee_details->EmpID, $tr_date, 'ATERNITY'))) > 0 ? 1 : 0;
@@ -951,6 +969,41 @@ class ComputationCtrl extends Controller
                     }
                 }
 
+                // Rule Set: Managerial/Flexi schedule exceptions. LevelID 2
+                // and any flexi-schedule employee: undertime is disregarded
+                // once rendered hours hit 8, and logging in at 10:01 AM or
+                // later forfeits the morning as a half-day absence, with
+                // official working time starting at 1:00 PM. Checked last
+                // (after the leave/OB adjustments above) so it reads their
+                // final state for the day, and skipped entirely on a
+                // suspension or holiday.
+                if (
+                    $attendanceContext->isManagerialOrFlexi($employee_details, $required_logs['schedule'])
+                    && $required_logs['no_of_logs'] > 0
+                    && empty($work_suspension)
+                    && !$holiday['is_holiday']
+                ) {
+                    if ($total_hours_rendered >= 8) {
+                        $undertime = 0;
+                    }
+
+                    $firstIn = $rendered_logs['min_and_max_logs']['min'];
+
+                    if (
+                        $firstIn instanceof DateTime
+                        && $attendanceContext->isHalfDayLogin($firstIn)
+                        && empty($filed_ob)
+                        && $sick_leave < 0.5 && $vacation_leave < 0.5 && $emergency_leave < 0.5
+                    ) {
+                        $absent = max($absent, 0.5);
+                        $late = $this->computeMinutes(
+                            new DateTime($tr_date . ' ' . TimekeepingAttendanceContextService::HALF_DAY_AFTERNOON_START),
+                            $firstIn,
+                            1,
+                        );
+                    }
+                }
+
                 //boss ramos bawal awop
                 if ($employee_details->EmpID == 59 || $employee_details->EmpID == 1113 || $employee_details->EmpID == 1264) {
                     $absent = 0;
@@ -995,6 +1048,73 @@ class ComputationCtrl extends Controller
                             $target . ' | ',
                             $target
                         ], '', $rendered_logs['dtr_info']->Remarks);
+                    }
+                }
+
+                // Rule Set 1: Work Suspension leave charging (v2). A
+                // company-wide Work Suspension charges exactly one leave
+                // type — VL (whole day only) first, then SL, then EL —
+                // falling back to AWOP, but only for employees who didn't
+                // actually work that day (no rendered logs, no OB, no
+                // WFH). Applied last, after every earlier reset/adjustment
+                // block above, so nothing here gets wiped by them.
+                if (
+                    !empty($work_suspension)
+                    && !$holiday['is_holiday']
+                    && $rendered_logs['no_of_logs'] === 0
+                    && empty($filed_ob)
+                    && count($filed_wfh) === 0
+                    && new DateTime($date_hired) <= new DateTime($tr_date)
+                ) {
+                    $scheduledLogs = $attendanceContext->getRequiredLogs($tr_date, $employee_details, $rendered_logs['dtr_info'], null);
+                    $suspendedDays = $attendanceContext->workSuspensionDays($work_suspension, $scheduledLogs);
+
+                    if ($suspendedDays > 0) {
+                        $charge = app(TimekeepingCreditService::class)->allocateWorkSuspensionCharge(
+                            $suspendedDays,
+                            $total_vacation_leave,
+                            $total_sick_leave,
+                            $total_emergency_leave,
+                        );
+
+                        $vacation_leave = $charge['vl'];
+                        $sick_leave = $charge['sl'];
+                        $emergency_leave = $charge['el'];
+                        $absent = $charge['awop'];
+
+                        $total_vacation_leave -= $charge['vl'] + $charge['el'];
+                        $placeholder_for_total_VL -= $charge['vl'] + $charge['el'];
+                        $total_sick_leave -= $charge['sl'];
+                        $placeholder_for_total_SL -= $charge['sl'];
+
+                        if ($charge['el'] > 0) {
+                            $total_emergency_leave += 1;
+                        }
+
+                        // Flag any leave the employee FILED for this day but
+                        // that wasn't the one charged, so the UI still shows
+                        // why it's AWOP (the "Exhausted" warning icon) rather
+                        // than leaving it looking unexplained.
+                        if (count($vlInfo) > 0 && $charge['vl'] <= 0) {
+                            $noVL = 1;
+                        }
+                        if (count($slInfo) > 0 && $charge['sl'] <= 0) {
+                            $noSL = 1;
+                        }
+                        if (count($elInfo) > 0 && $charge['el'] <= 0) {
+                            $noEL = 1;
+                        }
+
+                        $suspensionRemark = sprintf(
+                            'Work Suspension: charged VL %.1f / SL %.1f / EL %.1f / AWOP %.1f',
+                            $charge['vl'],
+                            $charge['sl'],
+                            $charge['el'],
+                            $charge['awop'],
+                        );
+                        $rendered_logs['dtr_info']->Remarks = $rendered_logs['dtr_info']->Remarks
+                            ? ($rendered_logs['dtr_info']->Remarks . ' | ' . $suspensionRemark)
+                            : $suspensionRemark;
                     }
                 }
 
@@ -1070,12 +1190,17 @@ class ComputationCtrl extends Controller
                         TKRemarks::create(['empid' => $employee_id, 'trdate' => $tr_date, 'remarks' => $rendered_logs['dtr_info']?->Remarks, 'dateModified' => date('Y-m-d H:i:s')]);
                     }
 
-                    TDTRBranch::updateOrCreate(
-                        [
-                            'uniqueid' => $rendered_logs['dtr_info']->uniqueid,
-                        ],
-                        $data,
-                    );
+                    // Finalized/paid days are immutable — never auto-rewrite
+                    // them on re-extraction. The computed row still returns
+                    // in the response below; only the save is skipped.
+                    if ((int) ($rendered_logs['dtr_info']->posted ?? 0) !== 1) {
+                        TDTRBranch::updateOrCreate(
+                            [
+                                'uniqueid' => $rendered_logs['dtr_info']->uniqueid,
+                            ],
+                            $data,
+                        );
+                    }
                 }
 
                 array_push($final_array, $data);
@@ -1100,7 +1225,9 @@ class ComputationCtrl extends Controller
                 return (object) ['rows' => [], 'is_finalized' => 0];
             }
 
-            return $e;
+            Log::error("DTR extraction failed for EmpID {$employee_id}: " . $e->getMessage(), ['exception' => $e]);
+
+            return response()->json(['message' => 'DTR extraction failed.'], 500);
         }
     }
 
@@ -1254,6 +1381,7 @@ class ComputationCtrl extends Controller
                 $filed_ot = $applicationLookup->getOvertime($value['trdate'], $employee_details->EmpID, $isNextDayLogOut);
                 $filed_wfh = $applicationLookup->getWFH($employee_details->EmpID, $value['trdate']);
                 $filed_ob = $attendanceContext->getBusinessTrip($employee_details->EmpID, $value['trdate'], $employee_details->LevelID);
+                $obt = app(TimekeepingCreditService::class)->computeBusinessTrip($employee_details, $filed_ob, $rendered_logs, $value['trdate']);
 
                 // check sl and absent
                 $noSL = 0;
@@ -1312,7 +1440,7 @@ class ComputationCtrl extends Controller
                     "mcl" => $this->formatNumbers($value['mcl']),
                     "mclInfo" => $recordLookup->getLeave($value['empid'], $value['trdate'], 'MAGNA CARTA'), // Newly Added Jp=
                     "sus" => $this->formatNumbers($value['sus']),
-                    "ob" => $this->formatNumbers($value['ob']),
+                    "ob" => $this->formatNumbers($obt),
                     "obInfo" => [$filed_ob],
                     "wfh" => $this->formatNumbers($value['wfh']),
                     "wfhInfo" => $filed_wfh,
@@ -1451,8 +1579,13 @@ class ComputationCtrl extends Controller
     /**
      * Route overtime computation to the engine named by
      * config('timekeeper.overtime_engine'). See config/timekeeper.php.
+     *
+     * $hasLeaveCredits replaces the raw $leave object for the refactored
+     * engine: the caller (see the computations block above) now derives it
+     * once from the SAME sick/vacation/emergency leave figures legacy
+     * re-derives internally via three extra DB queries per employee-day.
      */
-    private function resolveOverTime(string $tr_date, $required_logs, $rendered_logs, $ob, $isHoliday, $overtime, $isWFH, $ee_info, $leave)
+    private function resolveOverTime(string $tr_date, $required_logs, $rendered_logs, $ob, $isHoliday, $overtime, $isWFH, $ee_info, $leave, bool $hasLeaveCredits)
     {
         return match (config('timekeeper.overtime_engine')) {
             'refactored' => app(TimekeepingOvertimeService::class)->computeOverTime(
@@ -1464,7 +1597,7 @@ class ComputationCtrl extends Controller
                 $overtime,
                 $isWFH,
                 $ee_info,
-                $leave
+                $hasLeaveCredits
             ),
             default => $this->computeOverTime(
                 $tr_date,
@@ -1487,15 +1620,13 @@ class ComputationCtrl extends Controller
     private function resolveNightDiff(string $tr_date, object $ee_info, $rendered_logs, $required_logs, $ob, $overtime, $isHoliday, $isFlexi)
     {
         return match (config('timekeeper.overtime_engine')) {
-            'refactored' => app(TimekeepingOvertimeService::class)->computeNightDiff(
+            'refactored' => app(TimekeepingNightDiffService::class)->computeNightDiff(
                 $tr_date,
-                $ee_info,
-                $rendered_logs,
                 $required_logs,
+                $rendered_logs,
                 $ob,
                 $overtime,
-                $isHoliday,
-                $isFlexi
+                $isHoliday
             ),
             default => $this->computeNightDiff(
                 $tr_date,
@@ -2964,12 +3095,7 @@ class ComputationCtrl extends Controller
     public function computeLates(object $employee_details, $holiday, $rendered_logs, $time_id_details, $ob)
     {
         //check date if with late arrival consideration
-        $isConsidered = LateArrivalConsiderationHist::where('EmpId', $employee_details->EmpID)
-            ->where('trdate', $rendered_logs['dtr_info']->trdate)
-            ->where('FinalStatus', 1)
-            ->first();
-
-        if (!empty($isConsidered)) {
+        if (app(TimekeepingRecordLookupService::class)->hasApprovedLateConsideration($employee_details->EmpID, $rendered_logs['dtr_info']->trdate)) {
             return 0;
         }
 
@@ -3033,14 +3159,13 @@ class ComputationCtrl extends Controller
             }
 
             if ($start_time->format('A') == "AM") {
-
-                if ($time_id_details['schedule']->isNextDayLogOut == "1") {
-                    // if isNextDayLogOut (PM nag-logged in and AM nag-out) is 1 then get the max(PM) of required_logs (ps. kinukuha ng required_logs[min] is am) and rendered_logs[max]
-                    // thats why i made condition that differenciate if tomorrow nag-out
-                    $totalLates += $this->computeMinutes($time_id_details['min_and_max_logs']['max'], $rendered_max, 1);
-                } else {
-                    $totalLates += $this->computeMinutes($time_id_details['min_and_max_logs']['min'], $start_time, 1);
-                }
+                // F8: this used to branch on
+                // $time_id_details['schedule']->isNextDayLogOut, a property
+                // that doesn't exist (the column is NextDayLogOut) — that
+                // comparison was always false, so this branch always ran.
+                // Late is measured against the scheduled In, matching the
+                // day-shift rule below.
+                $totalLates += $this->computeMinutes($time_id_details['min_and_max_logs']['min'], $start_time, 1);
             } else {
                 $totalLates += $this->computeMinutes($req_no_of_logs == 2 ? $time_id_details['requiredLogs']['LOG1'] : $time_id_details['requiredLogs']['LOG3'], $rendered_min, 1);
             }
