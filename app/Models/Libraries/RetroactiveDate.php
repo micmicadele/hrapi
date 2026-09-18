@@ -17,6 +17,7 @@ class RetroactiveDate extends Model
         'date_to',
         'until',
         'status',
+        'remarks',
     ];
 
     public $timestamps = true;
