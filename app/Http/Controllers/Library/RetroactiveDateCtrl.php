@@ -21,12 +21,14 @@ class RetroactiveDateCtrl extends Controller
         'date_from' => ['required', 'date'],
         'date_to' => ['required', 'date'],
         'until' => ['required', 'date'],
+        'remarks' => ['required'],
     ];
 
     protected $messages = [
         'date_from.required' => 'Please indicate !',
         'date_to.required' => 'Please indicate !',
         'until.required' => 'Please indicate !',
+        'remarks.required' => 'Please indicate remarks!',
     ];
 
     public function index()
