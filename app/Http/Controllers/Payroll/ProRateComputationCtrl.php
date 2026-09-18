@@ -391,11 +391,11 @@ class ProRateComputationCtrl extends Controller
 
             if ((float) $request->NewSalary > 0) {
                 $current = ZXBSAmt::select('*')
-                    ->where('EmpID', $request->EmpId)
+                    ->where('EmpID', $request->EmpID)
                     ->first();
 
                 ZXBSAmt::updateOrCreate(
-                    ['EmpID' => $request->EmpId],
+                    ['EmpID' => $request->EmpID],
                     [
                         'BSAmt' => $request->NewSalary,
                         'UserID' => $request->UserID,
