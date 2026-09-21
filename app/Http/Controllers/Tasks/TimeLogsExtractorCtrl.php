@@ -7,6 +7,7 @@ use App\Http\Controllers\Helpers\DBConfigController;
 use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\tEmployee;
 use App\Models\Tasks\TimeLogsNitGen;
+use App\Services\Common\PunchDeduplicationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -15,9 +16,29 @@ use Illuminate\Support\Facades\Log;
 class TimeLogsExtractorCtrl extends Controller
 {
     private DBConfigController $db_conn;
+    private PunchDeduplicationService $punchDeduplication;
+
     public function __construct()
     {
         $this->db_conn = new DBConfigController();
+        $this->punchDeduplication = app(PunchDeduplicationService::class);
+    }
+
+    private function buildPunchSet($devicePunchTimes, ?object $existingRow): array
+    {
+        $punches = $devicePunchTimes
+            ->map(fn($time) => ['time' => $time, 'genuine' => true])
+            ->all();
+
+        if (!empty($existingRow) && trim((string) ($existingRow->Notes ?? '')) === 'Face Bio Log') {
+            foreach (['in1', 'out1', 'in2', 'out2'] as $column) {
+                if (!empty($existingRow->$column)) {
+                    $punches[] = ['time' => $existingRow->$column, 'genuine' => true];
+                }
+            }
+        }
+
+        return $punches;
     }
     /**
      * Display a listing of the resource.
@@ -199,50 +220,70 @@ class TimeLogsExtractorCtrl extends Controller
             $dtrRecord = $dtrBranchModel::where('EmpID', $empId)
                 ->whereRaw('CAST(trdate AS DATE) = ?', [$transDate])
                 ->orderBy('trdate')
-                ->get();
+                ->first();
 
-            if ($dtrRecord->isEmpty()) {
-                $record = [
-                    "empid" => $empId,
-                    "in1" => $group->transactions[0] ?? null,
-                    "out1" => $group->transactions[1] ?? null,
-                    "in2" => $group->transactions[2] ?? null,
-                    "out2" => $group->transactions[3] ?? null,
-                    "trdate" => $transDate,
-                    'late' => 0,
-                    'ut' => 0,
-                    'otcode' => 0,
-                    'ot' => 0,
-                    'nd' => 0,
-                    'absent' => 0.0,
-                    'sl' => 0.0,
-                    'el' => 0.0,
-                    'vl' => 0.0,
-                    'bl' => 0.0,
-                    'pl' => 0.0,
-                    'ml' => 0.0,
-                    'sus' => 0.0,
-                    'ob' => 0.0,
-                    'wfh' => 0.0,
-                    'wsus' => 0,
-                    "timeid" => 0,
-                    'hol' => 0.0,
-                    'pmonth' => $pmonth ?? null,
-                    'pyear' => $pyear ?? null,
-                    'Remarks' => '',
-                    'posted' => 0,
-                    'modified' => 0,
-                ];
-                try {
-                    DB::connection('sqlsrv')->beginTransaction();
+            // Finalized/paid day - never auto-rewrite. Corrections for these
+            // go through the normal time-adjustment process instead.
+            if (!empty($dtrRecord) && (int) $dtrRecord->posted === 1) {
+                continue;
+            }
 
-                    $dtrBranchModel::create($record);
+            $punchSet = $this->buildPunchSet($group->transactions, $dtrRecord);
+            $mapped = $this->punchDeduplication->process($punchSet);
 
-                    DB::connection('sqlsrv')->commit();
-                } catch (\Exception $e) {
-                    DB::connection('sqlsrv')->rollBack();
-                    Log::error("Failed to insert DTR record for EmpID {$empId} on {$transDate}: " . $e->getMessage());
+            $record = [
+                "empid" => $empId,
+                "in1" => $mapped['in1']?->format('Y-m-d H:i:s.v'),
+                "out1" => $mapped['out1']?->format('Y-m-d H:i:s.v'),
+                "in2" => $mapped['in2']?->format('Y-m-d H:i:s.v'),
+                "out2" => $mapped['out2']?->format('Y-m-d H:i:s.v'),
+                "trdate" => $transDate,
+                'pmonth' => $pmonth ?? null,
+                'pyear' => $pyear ?? null,
+            ];
+
+            if ($mapped['flag']) {
+                $existingRemarks = trim((string) ($dtrRecord?->Remarks ?? ''));
+                $record['Remarks'] = $existingRemarks
+                    ? $existingRemarks . ' | ' . $mapped['flag']
+                    : $mapped['flag'];
+            }
+
+            try {
+                DB::connection('sqlsrv')->beginTransaction();
+
+                if (empty($dtrRecord)) {
+                    $dtrBranchModel::create($record + [
+                        'late' => 0,
+                        'ut' => 0,
+                        'otcode' => 0,
+                        'ot' => 0,
+                        'nd' => 0,
+                        'absent' => 0.0,
+                        'sl' => 0.0,
+                        'el' => 0.0,
+                        'vl' => 0.0,
+                        'bl' => 0.0,
+                        'pl' => 0.0,
+                        'ml' => 0.0,
+                        'sus' => 0.0,
+                        'ob' => 0.0,
+                        'wfh' => 0.0,
+                        'wsus' => 0,
+                        "timeid" => 0,
+                        'hol' => 0.0,
+                        'Remarks' => $record['Remarks'] ?? '',
+                        'posted' => 0,
+                        'modified' => 0,
+                    ]);
+                } else {
+                    $dtrBranchModel::where('uniqueid', $dtrRecord->uniqueid)->update($record);
                 }
+
+                DB::connection('sqlsrv')->commit();
+            } catch (\Exception $e) {
+                DB::connection('sqlsrv')->rollBack();
+                Log::error("Failed to sync DTR record for EmpID {$empId} on {$transDate}: " . $e->getMessage());
             }
         }
 
@@ -328,6 +369,7 @@ class TimeLogsExtractorCtrl extends Controller
             ->where('eRem', '=', 'Active')
             ->where('tDtrBranch.empid', '<', 4000)
             ->where('tEmployee.Division', '=', $request->Division)
+            ->where('tDtrBranch.posted', '!=', 1)
             ->whereBetween('tDtrBranch.trdate', [$request->from, $request->to])
             ->orderBy('trdate', 'asc')
             ->get();
@@ -341,23 +383,40 @@ class TimeLogsExtractorCtrl extends Controller
                 ->orderBy('TransactionTime', 'asc')
                 ->get();
 
-            foreach ($nitgen as $key => $logs) {
+            if ($nitgen->isEmpty()) {
+                continue;
+            }
 
-                if ($key <= 3) {
-                    $cols = (array) [
-                        0 => 'in1',
-                        1 => 'out1',
-                        2 => 'in2',
-                        3 => 'out2',
-                    ];
+            $tr_data = TDTRBranch::find($ee->uniqueid);
 
-                    $tr_data = TDTRBranch::find($ee->uniqueid);
+            if (empty($tr_data)) {
+                continue;
+            }
 
-                    if (is_null($ee[$cols[$key]]) && !empty($tr_data)) {
-                        $tr_data->update([$cols[$key] => $logs->TransactionTime]);
-                        array_push($affected, ['date' => $tr_data->trdate, 'empid' => $tr_data->empid, 'key' => $key, 'log_col' => $cols[$key], 'log_new' => $logs->TransactionTime]);
-                    }
+            $punchSet = $this->buildPunchSet($nitgen->pluck('TransactionTime'), $ee);
+            $mapped = $this->punchDeduplication->process($punchSet);
+
+            $cols = ['in1', 'out1', 'in2', 'out2'];
+            $update = [];
+
+            foreach ($cols as $col) {
+                $newValue = $mapped[$col]?->format('Y-m-d H:i:s.v');
+
+                if ($newValue !== null && $newValue !== $ee->$col) {
+                    $update[$col] = $newValue;
+                    array_push($affected, ['date' => $ee->trdate, 'empid' => $ee->empid, 'key' => array_search($col, $cols), 'log_col' => $col, 'log_new' => $newValue]);
                 }
+            }
+
+            if ($mapped['flag']) {
+                $existingRemarks = trim((string) $ee->Remarks);
+                $update['Remarks'] = $existingRemarks
+                    ? $existingRemarks . ' | ' . $mapped['flag']
+                    : $mapped['flag'];
+            }
+
+            if (!empty($update)) {
+                $tr_data->update($update);
             }
         }
 
