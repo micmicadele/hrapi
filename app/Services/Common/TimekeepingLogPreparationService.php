@@ -12,6 +12,8 @@ use Illuminate\Database\QueryException;
 
 class TimekeepingLogPreparationService
 {
+    public function __construct(private PunchDeduplicationService $punchDeduplication) {}
+
     public function sortLogs(string|int $employeeId, object $datePeriods): bool
     {
         try {
@@ -22,39 +24,19 @@ class TimekeepingLogPreparationService
                 ->get();
 
             foreach ($logs as $value) {
-                $logsToSort = [
-                    $value['in1'],
-                    $value['out1'],
-                    $value['in2'],
-                    $value['out2'],
-                ];
+                $punches = array_map(
+                    fn($time) => ['time' => $time, 'genuine' => true],
+                    array_filter([$value['in1'], $value['out1'], $value['in2'], $value['out2']])
+                );
+
+                $mapped = $this->punchDeduplication->process($punches);
 
                 $newArray = [
-                    'in1' => null,
-                    'out1' => null,
-                    'in2' => null,
-                    'out2' => null,
+                    'in1' => $mapped['in1']?->format('Y-m-d H:i:s.v'),
+                    'out1' => $mapped['out1']?->format('Y-m-d H:i:s.v'),
+                    'in2' => $mapped['in2']?->format('Y-m-d H:i:s.v'),
+                    'out2' => $mapped['out2']?->format('Y-m-d H:i:s.v'),
                 ];
-
-                $filteredLogs = array_filter($logsToSort);
-                sort($filteredLogs);
-
-                foreach ($filteredLogs as $key => $correctedLogs) {
-                    switch ($key) {
-                        case 0:
-                            $newArray['in1'] = $correctedLogs;
-                            break;
-                        case 1:
-                            $newArray['out1'] = $correctedLogs;
-                            break;
-                        case 2:
-                            $newArray['in2'] = $correctedLogs;
-                            break;
-                        case 3:
-                            $newArray['out2'] = $correctedLogs;
-                            break;
-                    }
-                }
 
                 TDTRBranch::where('uniqueid', '=', $value['uniqueid'])
                     ->where('empid', '=', $value['empid'])
