@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Employee\DailyLogsRecordCtrl;
 use App\Http\Controllers\Payroll\ManagersAttendanceCtrl;
+use App\Http\Controllers\Payroll\Util\AttendanceSummGeneratorCtrl;
 use App\Http\Controllers\Timekeeper\ComputationCtrl;
 use App\Http\Controllers\Timekeeper\DataFetchCtrl;
 use App\Http\Controllers\Timekeeper\FaceRecogCtrl;
@@ -108,6 +109,7 @@ Route::group(
                 Route::get('/generate-timekeeper/{employee_id}/{month}/{year}', [UtilityCtrl::class, 'printTimekeeper']);
                 Route::get('/generate-managers-attendance-range/{EmpID}', [ManagersAttendanceCtrl::class, 'printManagersAttendanceRange']);
                 Route::post('/generate-daily-time-record-branch', [DailyLogsRecordCtrl::class, 'printBranchDTR']);
+                Route::post('/generate-attendance-summary', [AttendanceSummGeneratorCtrl::class, 'completeAttendanceHistory']);
                 Route::post('/generate-daily-time-record', [DailyLogsRecordCtrl::class, 'printDTR']);
             }
         );
