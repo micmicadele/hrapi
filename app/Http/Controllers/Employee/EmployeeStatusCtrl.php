@@ -248,11 +248,14 @@ class EmployeeStatusCtrl extends Controller
             }
 
             if ($request->reason == 'RETURN TO WORK') {
-                $data_to_update = ['separatedate' => null, 'separatereason' => null, 'eRem' => $ee->eRem];
+
+                $employmentStatus = $ee->eRem;
 
                 if ($ee->eRem == 'Inactive') {
-                    $data_to_update['eRem'] = 'Active';
+                    $employmentStatus =  'Active';
                 }
+
+                $data_to_update = ['separatedate' => null, 'separatereason' => null, 'eRem' => $employmentStatus];
 
                 $ee->update($data_to_update);
             }

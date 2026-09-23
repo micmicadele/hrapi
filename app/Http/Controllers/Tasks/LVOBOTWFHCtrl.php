@@ -1317,7 +1317,8 @@ class LVOBOTWFHCtrl extends Controller
             ->where('RecordNo', '!=', $data?->RecordNo);
 
         if ($data->type == 'LV') {
-            $query->whereBetween(DB::raw('CAST(StartDate as date)'), [date('Y-m-d', strtotime($data->StartDate)), date('Y-m-d', strtotime($data->EndDate))])
+            $query->where('LeaveType', $data->LeaveType)
+                ->whereBetween(DB::raw('CAST(StartDate as date)'), [date('Y-m-d', strtotime($data->StartDate)), date('Y-m-d', strtotime($data->EndDate))])
                 ->whereBetween(DB::raw('CAST(EndDate as date)'), [date('Y-m-d', strtotime($data->StartDate)), date('Y-m-d', strtotime($data->EndDate))]);
         } else if ($data->type == 'OT') {
             $query->whereBetween(DB::raw('CAST(StartTime as datetime)'), [date('Y-m-d H:i:s', strtotime($data->StartTime)), date('Y-m-d H:i:s', strtotime($data->EndTime))])
