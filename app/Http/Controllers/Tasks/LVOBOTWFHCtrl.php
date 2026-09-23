@@ -1103,7 +1103,7 @@ class LVOBOTWFHCtrl extends Controller
                             ->where('LvType', $request->LeaveType)
                             ->where('EmpId', $request->EmpId)
                             ->whereBetween(DB::raw('CAST(FilingPeriod as date)'), [date('Y-m-d', strtotime($request->StartDate)), date('Y-m-d', strtotime($request->EndDate))])
-                            ->update(['RecordNo' => $application->RecordNo]);
+                            ->update(['RecordNo' => $application->RecordNo, 'FiledOn' => date('Y-m-d H:i:s')]);
                     }
                 }
             }

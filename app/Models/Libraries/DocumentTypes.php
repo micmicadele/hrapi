@@ -14,5 +14,10 @@ class DocumentTypes extends Model
 
     protected $fillable = ['DocName', 'DocNo', 'Remarks'];
 
+    protected $casts = [
+        'DocName' => 'string',
+        'DocNo' => 'string',
+    ];
+
     public $timestamps = false;
 }

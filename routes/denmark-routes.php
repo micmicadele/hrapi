@@ -356,7 +356,8 @@ Route::group(
     ['prefix' => 'employee/leave-supporting-documents'],
     function () {
         Route::post('/save', [DocumentUploadCtrl::class, 'store']);
-        Route::get('/dashboard/{empid}', [DocumentUploadCtrl::class, 'getUploadedDocuments']);
+        Route::get('/dashboard/{empid}/{is_hr}', [DocumentUploadCtrl::class, 'getUploadedDocuments']);
+        Route::get('/doc-types', [DocumentUploadCtrl::class, 'getDocumentTypes']);
     }
 );
 
