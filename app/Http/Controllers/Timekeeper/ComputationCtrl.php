@@ -2925,6 +2925,23 @@ class ComputationCtrl extends Controller
             return 0;
         }
 
+        // A filed OB that spans the scheduled workday means the employee was on
+        // official business; missing or single physical punches must not be
+        // charged as absent. Uses the schedule bounds (not the OB credit) because
+        // "covers the day" is a different question than computeBusinessTrip's
+        // 5-hour credit rule.
+        if (!empty($ob)) {
+            $obDep = new DateTime($ob->dDepTime);
+            $obArv = new DateTime($ob->dArvTime);
+            $schedMin = $time_id_details['min_and_max_logs']['min'];
+            $schedMax = $time_id_details['min_and_max_logs']['max'];
+
+            if ($schedMin instanceof DateTime && $schedMax instanceof DateTime
+                && $obDep <= $schedMin && $obArv >= $schedMax) {
+                return 0;
+            }
+        }
+
         $absent = 0;
         $renderedHours = (float) $this->getTotalHours($rendered_logs['min_and_max_logs']);
 

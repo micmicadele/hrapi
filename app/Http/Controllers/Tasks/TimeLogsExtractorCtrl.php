@@ -112,12 +112,8 @@ class TimeLogsExtractorCtrl extends Controller
             $uniqueid = $records->uniqueid;
             $Notes = $records->Notes;
 
-            // AuthType/TerminalID are NGAC_AUTHLOG columns, not tDtrBranch
-            // ones — $tdtRecords never selected them (and can't; they
-            // don't exist on that table), so these always resolved to 0
-            // via the ?? fallback below anyway. Written explicitly instead.
-            $authType = 0;
-            $terminalId = 0;
+            $authType = $records->AuthType;
+            $terminalId = $records->TerminalID;
             $userIdIndex = DB::connection('nitgen')->table('NGAC_USERINFO')->where('ID', $empId)->value('IndexKey') ?? 0;
 
             $Wname = trim($tEmployeeModel::where('EmpID', $empId)->value('Wname') ?? '');
@@ -148,13 +144,14 @@ class TimeLogsExtractorCtrl extends Controller
                 if (!$logExists && $Notes != 'Face Bio Log') {
 
                     try {
+                        DB::connection('sqlsrv')->beginTransaction();
                         $save = [
                             'UserIDIndex' => $userIdIndex,
                             'UserID' => $empId,
                             'TransactionTime' => $time,
                             'ServerRecordTime' => $dateNow,
-                            'TerminalID' => $terminalId,
-                            'AuthType' => $authType,
+                            'TerminalID' => $terminalId ?? 0,
+                            'AuthType' => $authType ?? 0,
                             'AuthResult' => 0,
                             'FunctionKey' => 0,
                             'Reserved' => 0,
@@ -167,13 +164,10 @@ class TimeLogsExtractorCtrl extends Controller
                             'DateTime' => $time,
                             'Wname' => $Wname ?? '',
                         ];
-                        // F9: this insert runs on $connection (the Nitgen
-                        // database), not sqlsrv — wrapping it in a
-                        // sqlsrv transaction protected nothing.
-                        $connection->transaction(function () use ($connection, $save) {
-                            $connection->table('NGAC_AUTHLOG')->insert($save);
-                        });
+                        $connection->table('NGAC_AUTHLOG')->insert($save);
+                        DB::connection('sqlsrv')->commit();
                     } catch (\Exception $e) {
+                        DB::connection('sqlsrv')->rollBack();
                         return response()->json([
                             'message' => $e->getMessage(),
                         ], 500);
@@ -293,12 +287,68 @@ class TimeLogsExtractorCtrl extends Controller
             }
         }
 
-        // F9: removed a loop over $records (itself read from
-        // NGAC_AUTHLOG) that re-queried NGAC_AUTHLOG for the exact same
-        // UserID/TransactionTime pair it was iterating over. That lookup
-        // always found the row it came from, so the insert it guarded
-        // never ran — it only added three extra queries per punch.
+        foreach ($records as $record) {
+            $userIdIndex = $record->UserIDIndex;
+            $dateTime = $record->TransactionTime;
+            $userId = $record->UserID;
+            $empId = (int) $record->UserID;
+            $terminalId = $record->TerminalID;
+            $authType = $record->AuthType;
+            $transDate = date('Y-m-d 00:00:00.000', strtotime($dateTime));
 
+            $Wname = trim($tEmployeeModel::where('EmpID', $empId)->value('Wname') ?? '');
+
+            if ($Wname == '' || $Wname == null) {
+                $Wname = DB::connection('nitgen')->table('NGAC_USERINFO')->where('ID', $empId)->value('Name');
+            }
+
+            //Check Data if already posted
+            $branchRecord = $dtrBranchModel::where('EmpID', $empId)
+                ->whereRaw('CAST(trdate AS DATE) = ?', [$dateTime])
+                ->where('posted', 1)
+                ->orderBy('trdate')
+                ->first();
+
+
+            if (!$branchRecord) {
+                $authLogRecord = $connection->table('NGAC_AUTHLOG')
+                    ->where('UserID', $userId)
+                    ->where('TransactionTime', $dateTime)
+                    ->first();
+
+
+                if (!$authLogRecord) {
+                    try {
+                        if ($userId > 0) {
+                            $wRecord[] = [
+                                'UserID' => $userId,
+                                'DateTime' => $dateTime,
+                                'Wname' => $Wname,
+                            ];
+                        }
+
+                        DB::connection('sqlsrv')->beginTransaction();
+
+                        $connection->table('NGAC_AUTHLOG')
+                            ->insert([
+                                'UserIDIndex' => $userIdIndex,
+                                'TransactionTime' => $dateTime,
+                                'UserID' => $userId,
+                                'TerminalID' => $terminalId,
+                                'AuthType' => $authType,
+                                'AuthResult' => 0,
+                            ]);
+
+                        DB::connection('sqlsrv')->commit();
+                    } catch (\Exception $e) {
+                        DB::connection('sqlsrv')->rollBack();
+                        return response()->json([
+                            'message' => $e->getMessage(),
+                        ], 500);
+                    }
+                }
+            }
+        }
         if (empty($wRecord)) {
             return response()->json(['message' => 'No new record found on the selected date range!'], 404);
         }

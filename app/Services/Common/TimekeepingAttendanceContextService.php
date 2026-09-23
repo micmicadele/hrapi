@@ -170,6 +170,15 @@ class TimekeepingAttendanceContextService
                 ->where('EmpID', '=', $employeeId)
                 ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(ExecArvDate AS DATE)', [$date->format('Y-m-d')])
                 ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
+                /*
+                * An employee could have, say, a 3-day OB (Sep 21–23) and a separate
+                * 1-day OB filed for Sep 23. Both match the BETWEEN filter for Sep 23.
+                * Without the CASE ordering, you'd get whichever has the higher WorkID —
+                * which may be the wrong one. The CASE ensures the record that departs
+                * on that day takes precedence, since its schedule (departure/arrival times)
+                * is the one that actually governs attendance for that specific day.
+                */
+                ->orderByRaw('CASE WHEN CAST(dDepDate AS DATE) = ? THEN 0 ELSE 1 END', [$date->format('Y-m-d')])
                 ->orderBy('WorkID', 'desc')
                 ->first();
         }
@@ -179,6 +188,15 @@ class TimekeepingAttendanceContextService
             ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(dArvDate AS DATE)', [$date->format('Y-m-d')])
             ->whereYear('dArvDate', '>', 2000)
             ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
+            /*
+            * An employee could have, say, a 3-day OB (Sep 21–23) and a separate
+            * 1-day OB filed for Sep 23. Both match the BETWEEN filter for Sep 23.
+            * Without the CASE ordering, you'd get whichever has the higher WorkID —
+            * which may be the wrong one. The CASE ensures the record that departs
+            * on that day takes precedence, since its schedule (departure/arrival times)
+            * is the one that actually governs attendance for that specific day.
+            */
+            ->orderByRaw('CASE WHEN CAST(dDepDate AS DATE) = ? THEN 0 ELSE 1 END', [$date->format('Y-m-d')])
             ->orderBy('WorkID', 'desc')
             ->first();
     }

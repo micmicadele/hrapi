@@ -6,9 +6,7 @@ use DateTime;
 use Illuminate\Support\Collection;
 
 /**
- * Daily night-differential computation. Split out of the legacy
- * ComputationCtrl::computeNightDiff (frozen there as the rollback engine —
- * see config('timekeeper.overtime_engine')).
+ * Daily night-differential computation.
  *
  * Behavior is unchanged from legacy, including known bugs B4, B5, B6 (see
  * the inline `// B#` markers) and suspected defect S2. None of those are
@@ -26,9 +24,7 @@ use Illuminate\Support\Collection;
  */
 class TimekeepingNightDiffService
 {
-    public function __construct(private readonly TimekeepingSpanService $spans)
-    {
-    }
+    public function __construct(private readonly TimekeepingSpanService $spans) {}
 
     public function computeNightDiff(
         string $date,
@@ -77,7 +73,16 @@ class TimekeepingNightDiffService
 
             if ($filingFrom->format('Y-m-d') === $date) {
                 $shouldStop = $this->sameDayFilingMinutes(
-                    $day, $filing, $filingFrom, $filingTo, $ob, $ndStart, $ndEndSameDay, $ndEnd, $computedNdInRegularDay, $total,
+                    $day,
+                    $filing,
+                    $filingFrom,
+                    $filingTo,
+                    $ob,
+                    $ndStart,
+                    $ndEndSameDay,
+                    $ndEnd,
+                    $computedNdInRegularDay,
+                    $total,
                 );
                 if ($shouldStop) {
                     return $total;

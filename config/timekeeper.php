@@ -38,5 +38,5 @@ return [
     | - no code deploy required.
     |
     */
-    'overtime_engine' => env('TIMEKEEPER_OVERTIME_ENGINE', 'refactored'),
+    'overtime_engine' => env('TIMEKEEPER_OVERTIME_ENGINE', 'legacy'),
 ];
