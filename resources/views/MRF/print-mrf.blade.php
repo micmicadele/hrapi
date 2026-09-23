@@ -390,10 +390,8 @@
                     </td>
                     <td colspan="1"
                         style="width: 33%; border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
-                        <b>{{ $head->approveby }}</b> <br />
-                        <p style="font-size:8px!important;">
-                            {{ $head->approveby == 'CABANGON, DANNICA NICOLE A.' ? 'OPERATIONS EXECUTIVE' : 'Chairman and CEO, KIA' }}
-                        </p>
+                        <b>{{ $signatories->approveby['Wname'] }}</b> <br />
+                        <p style="font-size:8px!important;">{{ $signatories->approveby['Positn'] }}</p>
                     </td>
                 </tr>
 

@@ -35,6 +35,7 @@ class ManpowerRequestPrintService
                 'check_by' => $this->resolveEmployeeDetails($manpower->chkby, $manpower->Company),
                 'check_by_1' => $this->resolveEmployeeDetails($manpower->chkby1, $manpower->Company),
                 'recommending' => $this->resolveEmployeeDetails($manpower->recapp, $manpower->Company),
+                'approveby' => $this->resolveEmployeeDetails($manpower->approveby, $manpower->Company),
                 'noted_by' => $this->resolveEmployeeDetails(self::DEFAULT_NOTED_BY),
             ],
             'filename' => 'MRF#_.' . $mrfId . '.pdf',

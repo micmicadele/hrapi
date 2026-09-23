@@ -9,6 +9,7 @@ use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\ApprovedCRD;
+use App\Models\Libraries\Documents;
 use App\Models\Libraries\ApprovedOB;
 use App\Models\Libraries\ApprovedOBL;
 use App\Models\Libraries\ApprovedOvertime;
@@ -939,6 +940,14 @@ class LVOBOTWFHCtrl extends Controller
             return response()->json(['message' => 'Duplicate application found, please check application dates and try again.'], 400);
         }
 
+        if ($request->type === 'LV') {
+            $is_invalid = $this->checkDocuments($request);
+
+            if ($is_invalid) {
+                return response()->json(['message' => 'Application requires documents, please upload and try again.'], 400);
+            }
+        }
+
         if ($request->type === 'CRD') {
             //check if date 1 is officialy rd $employee->TimeID
             // $check_rendered_log = TDTRBranch::select('timeid')
@@ -1074,6 +1083,30 @@ class LVOBOTWFHCtrl extends Controller
             }
 
             $approvalModel::create($apprData);
+
+            //if leave then set
+
+            if ($request->type === 'LV') {
+                $types = [
+                    'PL',
+                    'ML',
+                    'BL',
+                    'SL',
+                    'MCL',
+                ];
+
+                if (in_array($request->LeaveType, $types)) {
+                    $check_if_with_document = $this->checkDocFunction($request);
+
+                    if (!empty($check_if_with_document)) {
+                        Documents::select('DocNo')
+                            ->where('LvType', $request->LeaveType)
+                            ->where('EmpId', $request->EmpId)
+                            ->whereBetween(DB::raw('CAST(FilingPeriod as date)'), [date('Y-m-d', strtotime($request->StartDate)), date('Y-m-d', strtotime($request->EndDate))])
+                            ->update(['RecordNo' => $application->RecordNo]);
+                    }
+                }
+            }
 
             $history_data = (object) [
                 'program_name' => 'PeopleHub LVOBOTWFH Monitoring',
@@ -1333,8 +1366,6 @@ class LVOBOTWFHCtrl extends Controller
             $query->whereDate($columns[$data->type], '=', date('Y-m-d', strtotime($data->{$columns[$data->type]})));
         }
 
-
-
         $data = $query->where(DB::raw('CAST(COALESCE(is_deleted,0) as int)'), '!=', 1)
             ->first();
 
@@ -1345,9 +1376,8 @@ class LVOBOTWFHCtrl extends Controller
         return $status;
     }
 
-    public function printOBForm($recordNo, $UserID)
+    public function printOBForm(string $recordNo, string | int $UserID)
     {
-
         $ob_data = OBApplications::find($recordNo);
 
         if (empty($ob_data)) {
@@ -1512,11 +1542,42 @@ class LVOBOTWFHCtrl extends Controller
         }
     }
 
-    private function checkDocuments()
+    private function checkDocuments(object $data)
     {
         //Paternity 7 days
         //Maternity 105 days
         //Magna Carta 90 days
+        $types = [
+            'PL',
+            'ML',
+            'BL',
+            'SL',
+            'MCL',
+        ];
 
+        if (!in_array($data->LeaveType, $types)) {
+            return false;
+        }
+
+        if ($data->LeaveType === 'SL' && $data->NoOfDays <= 2) {
+            return false;
+        }
+
+        $check_if_with_document = $this->checkDocFunction($data);
+
+        if (!empty($check_if_with_document)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private function checkDocFunction(object $data)
+    {
+        return Documents::select('DocNo')
+            ->where('LvType', $data->LeaveType)
+            ->where('EmpId', $data->EmpId)
+            ->whereBetween(DB::raw('CAST(FilingPeriod as date)'), [date('Y-m-d', strtotime($data->StartDate)), date('Y-m-d', strtotime($data->EndDate))])
+            ->first();
     }
 }

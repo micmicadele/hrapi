@@ -23,7 +23,9 @@ class Documents extends Model
         'RecordNo',
         'DateEncoded',
         'ValidUntil',
-        'Remarks'
+        'Remarks',
+        'documentAttached',
+        'FilingPeriod',
     ];
 
     public $timestamps = false;

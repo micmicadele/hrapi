@@ -75,6 +75,7 @@ use App\Http\Controllers\Reports\HealthDeclarationCtrl;
 use App\Http\Controllers\Reports\PayrollAdjustmentsCtrl;
 use App\Http\Controllers\Reports\TimeAdjustmentReportCtrl;
 use App\Http\Controllers\Reports\TimeAdjustmentsCtrl;
+use App\Http\Controllers\Tasks\DocumentUploadCtrl;
 use App\Http\Controllers\Tasks\ELExemptController;
 use App\Http\Controllers\Tasks\LateArrivalCtrl;
 use App\Http\Controllers\Tasks\ParentalLeaveSharingCtrl;
@@ -347,6 +348,15 @@ Route::group(
         Route::post('/extract', [NonReportingCtrl::class, 'getNonReporting']);
         Route::get('/for-approval/{empid}', [NonReportingCtrl::class, 'getForApproval']);
         Route::get('/dashboard', [NonReportingCtrl::class, 'getProfiled']);
+    }
+);
+
+//leave supp docs
+Route::group(
+    ['prefix' => 'employee/leave-supporting-documents'],
+    function () {
+        Route::post('/save', [DocumentUploadCtrl::class, 'store']);
+        Route::get('/dashboard/{empid}', [DocumentUploadCtrl::class, 'getUploadedDocuments']);
     }
 );
 

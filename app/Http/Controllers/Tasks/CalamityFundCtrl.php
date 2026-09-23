@@ -942,8 +942,3 @@ class CalamityFundCtrl extends Controller
         return $file->storeAs('public/cfd-enrollment', $filename);
     }
 }
-
-
-
-
-
