@@ -1323,6 +1323,7 @@ class LVOBOTWFHCtrl extends Controller
             $existingDays = $query
                 ->whereDate('StartDate', '<=', $endDate)
                 ->whereDate('EndDate', '>=', $startDate)
+                ->where(DB::raw('CAST(COALESCE(is_deleted,0) as int)'), '!=', 1)
                 ->sum('NoOfDays');
 
             if (($existingDays + $data->NoOfDays) > 1) {
@@ -1340,7 +1341,6 @@ class LVOBOTWFHCtrl extends Controller
         } else if (isset($columns[$data->type])) {
             $query->whereDate($columns[$data->type], '=', date('Y-m-d', strtotime($data->{$columns[$data->type]})));
         }
-
 
 
         $data = $query->where(DB::raw('CAST(COALESCE(is_deleted,0) as int)'), '!=', 1)
