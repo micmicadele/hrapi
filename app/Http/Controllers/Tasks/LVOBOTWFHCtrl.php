@@ -1317,18 +1317,9 @@ class LVOBOTWFHCtrl extends Controller
             ->where('RecordNo', '!=', $data?->RecordNo);
 
         if ($data->type == 'LV') {
-            $startDate = date('Y-m-d', strtotime($data->StartDate));
-            $endDate   = date('Y-m-d', strtotime($data->EndDate));
-
-            $existingDays = $query
-                ->whereDate('StartDate', '<=', $endDate)
-                ->whereDate('EndDate', '>=', $startDate)
-                ->where(DB::raw('CAST(COALESCE(is_deleted,0) as int)'), '!=', 1)
-                ->sum('NoOfDays');
-
-            if (($existingDays + $data->NoOfDays) > 1) {
-                return true;
-            }
+            $query->where('LeaveType', $data->LeaveType)
+                ->whereBetween(DB::raw('CAST(StartDate as date)'), [date('Y-m-d', strtotime($data->StartDate)), date('Y-m-d', strtotime($data->EndDate))])
+                ->whereBetween(DB::raw('CAST(EndDate as date)'), [date('Y-m-d', strtotime($data->StartDate)), date('Y-m-d', strtotime($data->EndDate))]);
         } else if ($data->type == 'OT') {
             $query->whereBetween(DB::raw('CAST(StartTime as datetime)'), [date('Y-m-d H:i:s', strtotime($data->StartTime)), date('Y-m-d H:i:s', strtotime($data->EndTime))])
                 ->whereBetween(DB::raw('CAST(EndTime as datetime)'), [date('Y-m-d H:i:s', strtotime($data->StartTime)), date('Y-m-d H:i:s', strtotime($data->EndTime))])
@@ -1341,6 +1332,7 @@ class LVOBOTWFHCtrl extends Controller
         } else if (isset($columns[$data->type])) {
             $query->whereDate($columns[$data->type], '=', date('Y-m-d', strtotime($data->{$columns[$data->type]})));
         }
+
 
 
         $data = $query->where(DB::raw('CAST(COALESCE(is_deleted,0) as int)'), '!=', 1)
