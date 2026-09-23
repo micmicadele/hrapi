@@ -48,6 +48,18 @@ class ManpowerRequestPrintService
             return $this->emptySignatory();
         }
 
+        $oldExecs = (array) [
+            'CABANGON, D. EDGARD A.',
+            'CABANGON, D. EDWARD A.'
+        ];
+
+        if (in_array($employeeName, $oldExecs)) {
+            return [
+                'Wname' => trim((string) $employeeName),
+                'Positn' => $employeeName == 'CABANGON, D. EDGARD A.' ? 'Chairman and CEO, Eternal Group and Ventures' : 'Chairman and CEO, KIA',
+            ];
+        }
+
         $employee = tEmployee::select(
             'EmpID',
             DB::raw("CONCAT(RTRIM(Lname), ',',RTRIM(Fname), ' ', LEFT(Mname,1), '.') as Wname"),
