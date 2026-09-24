@@ -5,7 +5,7 @@ namespace App\Models\Libraries;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class Documents extends Model
+class SupportingDocuments extends Model
 {
     use HasFactory;
     protected $connection = 'sqlsrv';

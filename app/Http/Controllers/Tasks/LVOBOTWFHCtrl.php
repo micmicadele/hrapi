@@ -9,12 +9,11 @@ use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\ApprovedCRD;
-use App\Models\Libraries\Documents;
+use App\Models\Libraries\SupportingDocuments;
 use App\Models\Libraries\ApprovedOB;
 use App\Models\Libraries\ApprovedOBL;
 use App\Models\Libraries\ApprovedOvertime;
 use App\Models\Libraries\ApprovedWFH;
-use App\Models\Libraries\Holiday;
 use App\Models\Libraries\LateArrivalConsiderationApproval;
 use App\Models\Libraries\LateArrivalConsiderationHist;
 use App\Models\Libraries\LeaveHist;
@@ -36,8 +35,6 @@ use App\Models\Reports\OTApproval;
 use App\Models\Reports\UTApproval;
 use App\Models\Reports\WFHApproval;
 use App\Models\Tasks\ELExempt;
-use App\Models\Tasks\Scheduling\StaffScheduling;
-use App\Models\Tasks\Scheduling\StaffSchedulingBody;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DateTime;
 use Illuminate\Database\QueryException;
@@ -1099,11 +1096,11 @@ class LVOBOTWFHCtrl extends Controller
                     $check_if_with_document = $this->checkDocFunction($request);
 
                     if (!empty($check_if_with_document)) {
-                        Documents::select('DocNo')
+                        SupportingDocuments::select('DocNo')
                             ->where('LvType', $request->LeaveType)
                             ->where('EmpId', $request->EmpId)
                             ->whereBetween(DB::raw('CAST(FilingPeriod as date)'), [date('Y-m-d', strtotime($request->StartDate)), date('Y-m-d', strtotime($request->EndDate))])
-                            ->update(['RecordNo' => $application->RecordNo, 'FiledOn' => date('Y-m-d H:i:s')]);
+                            ->update(['RecordNo' => $application->RecordNo, 'DateEncoded' => date('Y-m-d H:i:s')]);
                     }
                 }
             }
@@ -1574,7 +1571,7 @@ class LVOBOTWFHCtrl extends Controller
 
     private function checkDocFunction(object $data)
     {
-        return Documents::select('DocNo')
+        return SupportingDocuments::select('DocNo')
             ->where('LvType', $data->LeaveType)
             ->where('EmpId', $data->EmpId)
             ->whereBetween(DB::raw('CAST(FilingPeriod as date)'), [date('Y-m-d', strtotime($data->StartDate)), date('Y-m-d', strtotime($data->EndDate))])
