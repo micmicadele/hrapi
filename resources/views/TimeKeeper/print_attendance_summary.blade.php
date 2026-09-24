@@ -9,7 +9,8 @@
 
     <style>
         @page {
-            margin: 10px 10px 10px 10px;
+            margin: 10px 10px 80px 10px;
+
         }
 
         footer {
@@ -19,6 +20,7 @@
             right: 0px;
             height: 70px;
         }
+
 
         .page-number:before {
             content: "Page: " counter(page);
@@ -325,6 +327,44 @@
             </tbody>
         </table>
 
+
+
+        <footer>
+            <table border="1" cellspacing='0' cellpadding='0' style='border:1px solid #7e7e7e; font-size: 12px;'
+                width="100%">
+                <tr style="border: 1px solid #7e7e7e">
+                    <td width="50%" colspan="1" style="height:3.5mm; text-align:center; color:#222222;"
+                        bgcolor='E3E3E3'>
+                        <b>PREPARED BY</b>
+                    </td>
+
+                    <td width="50%" colspan="1" style="height:3.5mm; text-align:center; color:#222222;"
+                        bgcolor='E3E3E3'>
+                        <b>NOTED BY</b>
+                    </td>
+
+                </tr>
+
+                <tr style="border: 1px solid #7e7e7e">
+                    <td width="50%" colspan="1"
+                        style="border: 1px solid #7e7e7e; height:15mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                        <b>{{ $signatories->preparedBy->EmpName }}</b> <br />
+                        <p style="font-size:8px!important;margin-bottom:0;">
+                            {{ $signatories->preparedBy->Position }}
+                        </p>
+                    </td>
+
+                    <td width="50%" colspan="1"
+                        style="border: 1px solid #7e7e7e; height:15mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                        <b>{{ $signatories->notedBy->EmpName }}</b> <br />
+                        <p style="font-size:8px!important;margin-bottom:0;">
+                            {{ $signatories->notedBy->Position }}
+                        </p>
+                    </td>
+
+                </tr>
+
+            </table>
     </page>
 
 </body>

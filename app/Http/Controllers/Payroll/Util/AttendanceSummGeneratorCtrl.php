@@ -12,6 +12,7 @@ use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\OTDetails;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Http\Controllers\Payroll\Helpers\AttendanceSummHelperCtrl;
+use App\Services\Common\EmployeeLookupService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Validator;
 
@@ -97,7 +98,13 @@ class AttendanceSummGeneratorCtrl extends Controller
                 $final_array[] = (array) ['attendance' => $attendance, 'ot' => $ot, 'monthly_days_work_to_pay' => $monthly_days_work_to_pay];
             }
 
-            $pdf = Pdf::loadView('TimeKeeper.print_attendance_summary', ['head' => $employee, 'data' => $final_array])->setPaper('legal', 'landscape');
+            $signatories = (object) [
+                'preparedBy' => app(EmployeeLookupService::class)->getPrintSignatoryDetails($request->UserID),
+                'notedBy' => app(EmployeeLookupService::class)->getPrintSignatoryDetails(350),
+            ];
+
+
+            $pdf = Pdf::loadView('TimeKeeper.print_attendance_summary', ['head' => $employee, 'data' => $final_array, 'signatories' => $signatories])->setPaper('legal', 'landscape');
             return $pdf->stream('Summary_Of_Attendance_.' . trim($employee->Wname) . ".pdf");
         } catch (QueryException | Exception $e) {
             return response()->json(['message' => $e->getMessage()], 500);
