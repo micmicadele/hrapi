@@ -72,20 +72,31 @@
             <tbody>
                 @foreach ($details as $row)
                     <tr>
-                        <td width="15mm" style="font-size:11px; padding-left:1mm;" align="center">
+                        <td width="15mm" style="font-size:11px; padding-left:1mm; vertical-align: top;"
+                            align="center">
                             {{ $row['EmpID'] }}
                         </td>
 
-                        <td width="40mm" style="font-size:11px; padding-left:1mm;" align="left">
+                        <td width="40mm" style="font-size:11px; padding-left:1mm;  vertical-align: top;"
+                            align="left">
                             {{ $row['Wname'] }}
                         </td>
 
-                        <td width="40mm" style="font-size:11px; padding-left:1mm;" align="left">
+                        <td width="40mm" style="font-size:11px; padding-left:1mm;  vertical-align: top;"
+                            align="left">
                             {{ $row['Division'] }}
                         </td>
 
                         <td width="105mm" style="font-size:11px; padding-left:1mm;" align="left">
-                            {{ $row['particulars'] }}
+                            @if ($head->type == 'ABS')
+                                @foreach ($row['particulars'] as $item)
+                                    {{ $item['type'] . ': ' . date('F, d Y', strtotime(str_replace([':AM', ':PM'], '', $item['ViolDate']))) . ' - # of Days: ' . $item['total'] }}
+
+                                    <br />
+                                @endforeach
+                            @else
+                                {{ $row['particulars'] }}
+                            @endif
                         </td>
                     </tr>
                 @endforeach

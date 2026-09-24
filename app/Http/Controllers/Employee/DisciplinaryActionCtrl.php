@@ -551,7 +551,7 @@ class DisciplinaryActionCtrl extends Controller
             ->leftJoin('tEmployee', 'tEmployee.EmpID', '=', 'unique_entries.empid')
             ->where(DB::raw('CAST(late as float)'), '>', 0)
             ->where('tEmployee.eRem', '=', 'Active')
-            ->whereIn('tEmployee.LevelID', [3, 4, 4.1]);
+            ->where('tEmployee.LevelID', '>', 2);
 
         if ($details?->pay_freq) {
             $query->where('tEmployee.PayFreq', '=', $details?->pay_freq);
@@ -729,49 +729,61 @@ class DisciplinaryActionCtrl extends Controller
 
             $absents = DB::connection('sqlsrv')
                 ->table($details?->table)
-                ->selectRaw("STUFF((SELECT CONCAT(CAST(trdate as date), '/') FROM " . $details?->table . " WHERE CAST(absent as float) > 0 and empid = " . $emp->EmpID . " and trdate between '" . $start_date . "' AND '" . $end_period . "' FOR XML PATH('')), 1,0, '') AS details, SUM(cast(absent as float)) as total")
+                ->selectRaw("'ABSENT' as type, trdate as ViolDate, cast(absent as float) as total")
                 ->whereBetween('trdate', [$start_date, $end_period])
                 ->where('EmpID', '=', $emp->EmpID)
                 ->where(DB::raw('CAST(absent as float)'), '>=', 0.5)
-                ->first();
+                ->get();
 
-            $sl = LVMgt::selectRaw("STUFF((SELECT CONCAT(CAST(dFrom as date),' - ',CAST(dTo as date) , '/') FROM tLvMgt WHERE CAST(NumDays as float) > 0 and LvType = 'SICK LEAVE' and EmpID = " . $emp->EmpID . " and dFrom between '" . $start_date . "' AND '" . $end_period . "' FOR XML PATH('')), 1,0, '') AS details, SUM(cast(NumDays as float)) as total")
+            $sl = LVMgt::selectRaw("'SICK LEAVE' as type, dFrom as ViolDate, cast(NumDays as float) as total")
                 ->whereBetween('dFrom', [$start_date, $end_period])
                 ->where('EmpID', '=', $emp->EmpID)
                 ->where(DB::raw('CAST(NumDays as float)'), '>=', 0.5)
                 ->where('LvType', '=', 'SICK LEAVE')
                 ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
-                ->first();
+                ->get();
 
-            $vl = LVMgt::selectRaw("STUFF((SELECT CONCAT(CAST(dFrom as date),'/') FROM tLvMgt WHERE CAST(NumDays as float) > 0 and LvType = 'VACATION LEAVE' and EmpID = " . $emp->EmpID . " and dFrom between '" . $start_date . "' AND '" . $end_period . "' FOR XML PATH('')), 1,0, '') AS details, SUM(cast(NumDays as float)) as total")
-                ->whereBetween('dFrom', [$start_date, $end_period])
-                ->where('EmpID', '=', $emp->EmpID)
-                ->where(DB::raw('CAST(NumDays as float)'), '>=', 0.5)
-                ->where('LvType', '=', 'VACATION LEAVE')
-                ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
-                ->where(function ($query) {
-                    $query->where('Description', 'like', '%resched%')
-                        ->orWhere('Description', 'like', '%re-sched%')
-                        ->orWhere('Description', 'like', '%re-filed%')
-                        ->orWhere('Description', 'like', '%refiled%');
-                })
-                ->first();
-
-            $el = LVMgt::selectRaw("STUFF((SELECT CONCAT(CAST(dFrom as date), '/') FROM tLvMgt WHERE CAST(NumDays as float) > 0 and LvType = 'EMERGENCY LEAVE' and EmpID = " . $emp->EmpID . " and dFrom between '" . $start_date . "' AND '" . $end_period . "' FOR XML PATH('')), 1,0, '') AS details, SUM(cast(NumDays as float)) as total")
+            $el = LVMgt::selectRaw("'EMERGENCY LEAVE' as type, dFrom as ViolDate , cast(NumDays as float) as total")
                 ->whereBetween('dFrom', [$start_date, $end_period])
                 ->where('EmpID', '=', $emp->EmpID)
                 ->where(DB::raw('CAST(NumDays as float)'), '>=', 0.5)
                 ->where('LvType', '=', 'EMERGENCY LEAVE')
                 ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
-                ->first();
+                ->get();
 
-            if (($absents->total + $sl->total + $vl->total + $el->total) > 4) {
+            if (($absents->sum('total') + $sl->sum('total') +  $el->sum('total')) > 4) {
+
+                $particulars = array_merge(
+                    $absents->map(function ($item) {
+                        return [
+                            'type' => $item->type,
+                            'ViolDate' => $item->ViolDate,
+                            'total' => $item->total,
+                        ];
+                    })->toArray(),
+
+                    $sl->map(function ($item) {
+                        return [
+                            'type' => $item->type,
+                            'ViolDate' => $item->ViolDate,
+                            'total' => $item->total,
+                        ];
+                    })->toArray(),
+
+                    $el->map(function ($item) {
+                        return [
+                            'type' => $item->type,
+                            'ViolDate' => $item->ViolDate,
+                            'total' => $item->total,
+                        ];
+                    })->toArray()
+                );
 
                 $with_violations[] = [
                     'EmpID' => $emp->EmpID,
                     'Wname' => $emp->Wname,
                     'Division' => $emp->Division,
-                    'particulars' => ($absents?->total > 0 ? 'AWOP: ' . $absents?->details : '') . ($sl?->total > 0 ? ' SL: ' .  $sl?->details : '') . ($vl?->total > 0 ? ' VL: ' .  $vl?->details : '') . ($el?->total > 0 ? ' EL: ' .  $el?->details : ''),
+                    'particulars' => $particulars,
                     'type' => 'emp',
                     'year' => date('Y', strtotime('+1 month ' . $start_date)),
                     'month' => date('m', strtotime('+1 month ' . $start_date)),
