@@ -9,7 +9,7 @@
 
     <style>
         @page {
-            margin: 10px 10px 80px 10px;
+            margin: 10px 10px 60px 10px;
 
         }
 
@@ -18,7 +18,7 @@
             bottom: 0px;
             left: 0px;
             right: 0px;
-            height: 70px;
+            height: 50px;
         }
 
 
