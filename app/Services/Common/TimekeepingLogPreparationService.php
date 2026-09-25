@@ -9,6 +9,7 @@ use DateInterval;
 use DatePeriod;
 use DateTime;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 
 class TimekeepingLogPreparationService
 {
@@ -17,9 +18,14 @@ class TimekeepingLogPreparationService
     public function sortLogs(string|int $employeeId, object $datePeriods): bool
     {
         try {
+            // Finalized/paid days are immutable — never auto-rewrite them.
+            // Corrections for those go through the normal time-adjustment
+            // process instead (same rule TimeLogsExtractorCtrl::extract
+            // already applies).
             $logs = TDTRBranch::select('tdtrbranch.empid', 'in1', 'out1', 'in2', 'out2', 'trdate', 'tdtrbranch.uniqueid')
                 ->where('tdtrbranch.empid', '=', $employeeId)
                 ->whereBetween('trdate', [date('Y-m-d', strtotime($datePeriods->start_period)), date('Y-m-d', strtotime($datePeriods->end_period))])
+                ->where(DB::raw('COALESCE(tdtrbranch.posted,0)'), '!=', 1)
                 ->orderBy('trdate', 'asc')
                 ->get();
 
@@ -68,6 +74,7 @@ class TimekeepingLogPreparationService
                 ->leftJoin('lbTimeSched', 'lbTimeSched.timeid', '=', 'tDtrBranch.timeid')
                 ->where('tDtrBranch.empid', '=', $employeeId)
                 ->whereDate('tDtrBranch.trdate', $currentDate)
+                ->where(DB::raw('COALESCE(tDtrBranch.posted,0)'), '!=', 1)
                 ->orderBy('tDtrBranch.trdate', 'asc')
                 ->first();
 
@@ -110,6 +117,7 @@ class TimekeepingLogPreparationService
                     $checkNextDayLog = TDTRBranch::select('tDtrBranch.empid', 'tDtrBranch.in1', 'tDtrBranch.out1', 'tDtrBranch.in2', 'tDtrBranch.out2', 'tDtrBranch.trdate', 'tDtrBranch.uniqueid')
                         ->where('tDtrBranch.empid', '=', $employeeId)
                         ->where('tDtrBranch.trdate', '=', $nextDay)
+                        ->where(DB::raw('COALESCE(tDtrBranch.posted,0)'), '!=', 1)
                         ->first();
 
                     if (!empty($checkNextDayLog)) {

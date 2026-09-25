@@ -4,10 +4,61 @@ namespace App\Services\Common;
 
 use App\Models\Libraries\ApprovedOB;
 use App\Models\Libraries\EarlyDismissal;
+use App\Models\Libraries\WorkSuspension;
 use DateTime;
 
 class TimekeepingAttendanceContextService
 {
+    /** Managerial/Flexi half-day rule: logging in at or after this time makes the morning a half-day absence. */
+    public const HALF_DAY_LOGIN_CUTOFF = '10:01';
+
+    /** Managerial/Flexi half-day rule: official working time starts here when the morning is forfeited. */
+    public const HALF_DAY_AFTERNOON_START = '13:00';
+
+    /**
+     * Managerial/Flexi schedule exceptions: LevelID 2 employees, and
+     * anyone on a flexi schedule (isFlexi = 1), get the undertime
+     * exemption at >= 8 rendered hours and the 10:01 AM half-day rule.
+     */
+    public function isManagerialOrFlexi(object $employeeInfo, object $schedule): bool
+    {
+        return (int) $employeeInfo->LevelID === 2 || (int) ($schedule->isFlexi ?? 0) === 1;
+    }
+
+    /** True once the first punch of the day is at or after HALF_DAY_LOGIN_CUTOFF. */
+    public function isHalfDayLogin(DateTime $firstIn): bool
+    {
+        return $firstIn->format('H:i') >= self::HALF_DAY_LOGIN_CUTOFF;
+    }
+
+    /**
+     * Work Suspension leave charging (Rule Set 1): how many days of the
+     * scheduled shift a company-wide Work Suspension covers, for
+     * TimekeepingCreditService::allocateWorkSuspensionCharge() to charge.
+     *
+     * $scheduledLogs is the employee's getRequiredLogs() payload computed
+     * WITHOUT the suspension (i.e. their normal schedule for the day), so
+     * a suspension falling on a rest day correctly charges nothing.
+     */
+    public function workSuspensionDays(?WorkSuspension $workSuspension, array $scheduledLogs): float
+    {
+        if (empty($workSuspension) || $scheduledLogs['no_of_logs'] === 0) {
+            return 0.0;
+        }
+
+        $scheduledMin = $scheduledLogs['min_and_max_logs']['min'];
+        $scheduledMax = $scheduledLogs['min_and_max_logs']['max'];
+
+        if (!($scheduledMin instanceof DateTime) || !($scheduledMax instanceof DateTime)) {
+            return 0.0;
+        }
+
+        $suspendedFrom = new DateTime($workSuspension->from);
+        $suspendedTo = new DateTime($workSuspension->to);
+
+        return ($suspendedFrom <= $scheduledMin && $suspendedTo >= $scheduledMax) ? 1.0 : 0.5;
+    }
+
     public function getDismissal(string $transactionDate, string $division)
     {
         $date = new DateTime($transactionDate);
@@ -64,18 +115,7 @@ class TimekeepingAttendanceContextService
 
         $isStandardDayShift = $noOfLogs === 4 && (int) $schedule->NextDayLogOut === 0;
 
-        $isHalfDayLeave = app(TimekeepingRecordLookupService::class)
-            ->hasApprovedHalfDayLeave($employeeInfo->EmpID, $date->format('Y-m-d'));
-
-        if (
-            $date->format('N') === '5'
-            && $isStandardDayShift
-            && ($isHalfDayLeave || $this->hasHalfDayRenderedLogs($dtrInfo))
-            && in_array((int) $dtrInfo->timeid, [1], true)
-        ) {
-            $requiredLogs['LOG2']->setTime('12', '30');
-            $requiredLogs['LOG3']->setTime('13', '30');
-        }
+        $requiredLogs = $this->applyFridayLunchWindow($requiredLogs, $date, $employeeInfo, $dtrInfo, $isStandardDayShift);
 
         $dismissal = $this->getDismissal($date->format('Y-m-d'), $employeeInfo->Division);
 
@@ -130,6 +170,15 @@ class TimekeepingAttendanceContextService
                 ->where('EmpID', '=', $employeeId)
                 ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(ExecArvDate AS DATE)', [$date->format('Y-m-d')])
                 ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
+                /*
+                * An employee could have, say, a 3-day OB (Sep 21–23) and a separate
+                * 1-day OB filed for Sep 23. Both match the BETWEEN filter for Sep 23.
+                * Without the CASE ordering, you'd get whichever has the higher WorkID —
+                * which may be the wrong one. The CASE ensures the record that departs
+                * on that day takes precedence, since its schedule (departure/arrival times)
+                * is the one that actually governs attendance for that specific day.
+                */
+                ->orderByRaw('CASE WHEN CAST(dDepDate AS DATE) = ? THEN 0 ELSE 1 END', [$date->format('Y-m-d')])
                 ->orderBy('WorkID', 'desc')
                 ->first();
         }
@@ -139,6 +188,15 @@ class TimekeepingAttendanceContextService
             ->whereRaw('? between CAST(dDepDate AS DATE)  AND CAST(dArvDate AS DATE)', [$date->format('Y-m-d')])
             ->whereYear('dArvDate', '>', 2000)
             ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
+            /*
+            * An employee could have, say, a 3-day OB (Sep 21–23) and a separate
+            * 1-day OB filed for Sep 23. Both match the BETWEEN filter for Sep 23.
+            * Without the CASE ordering, you'd get whichever has the higher WorkID —
+            * which may be the wrong one. The CASE ensures the record that departs
+            * on that day takes precedence, since its schedule (departure/arrival times)
+            * is the one that actually governs attendance for that specific day.
+            */
+            ->orderByRaw('CASE WHEN CAST(dDepDate AS DATE) = ? THEN 0 ELSE 1 END', [$date->format('Y-m-d')])
             ->orderBy('WorkID', 'desc')
             ->first();
     }
@@ -177,28 +235,54 @@ class TimekeepingAttendanceContextService
         }
     }
 
-    private function hasHalfDayRenderedLogs(object $dtrInfo): bool
+    /**
+     * Rule Set 2: Head Office Friday lunch. Every Friday, every Head
+     * Office employee on a standard 4-log day shift gets a hardcoded
+     * 12:30-13:30 lunch, overriding whatever timeid's own schedule says.
+     *
+     * Exception: a 4-log (LevelID 4) employee who actually took their
+     * break at 12:00 is not penalized for it — the window shifts to
+     * 12:00-13:00 instead. Detected from the rendered punches, not the
+     * required ones, so it only fires when the employee actually did it.
+     *
+     * Half-days need no special case: with fewer than 4 required logs the
+     * default 12:30/13:30 is left in place, so an afternoon-only shift is
+     * measured against 13:30 and a morning-only shift against 12:30 by
+     * the normal computeLates()/computeUnderTime() logic.
+     */
+    private function applyFridayLunchWindow(array $requiredLogs, DateTime $date, object $employeeInfo, object $dtrInfo, bool $isStandardDayShift): array
     {
-        $punches = array_filter(
-            [$dtrInfo->in1 ?? null, $dtrInfo->out1 ?? null, $dtrInfo->in2 ?? null, $dtrInfo->out2 ?? null],
-            fn($value) => !empty($value)
-        );
+        if ($date->format('N') !== '5' || !$isStandardDayShift || trim((string) $employeeInfo->Division) !== 'Eternal Gardens - Head Office') {
+            return $requiredLogs;
+        }
 
-        if (count($punches) < 2) {
+        $lunchOut = '12:30';
+        $lunchIn = '13:30';
+
+        if ((int) $employeeInfo->LevelID === 4 && $this->tookEarlyFridayBreak($dtrInfo)) {
+            $lunchOut = '12:00';
+            $lunchIn = '13:00';
+        }
+
+        [$hour, $minute] = explode(':', $lunchOut);
+        $requiredLogs['LOG2']->setTime((int) $hour, (int) $minute);
+
+        [$hour, $minute] = explode(':', $lunchIn);
+        $requiredLogs['LOG3']->setTime((int) $hour, (int) $minute);
+
+        return $requiredLogs;
+    }
+
+    /** All 4 punches rendered, with the first break (out1) taken in [12:00, 12:30). */
+    private function tookEarlyFridayBreak(object $dtrInfo): bool
+    {
+        if (empty($dtrInfo->in1) || empty($dtrInfo->out1) || empty($dtrInfo->in2) || empty($dtrInfo->out2)) {
             return false;
         }
 
-        $pivot = 13 * 60;
-        $minutes = array_map(function ($raw) {
-            $time = new DateTime($raw);
+        $breakOut = (new DateTime($dtrInfo->out1))->format('H:i');
 
-            return (int) $time->format('H') * 60 + (int) $time->format('i');
-        }, $punches);
-
-        $allMorning = max($minutes) <= $pivot;
-        $allAfternoon = min($minutes) >= $pivot;
-
-        return $allMorning || $allAfternoon;
+        return $breakOut >= '12:00' && $breakOut < '12:30';
     }
 
     private function emptyRequiredLogsPayload(array $requiredLogs): array

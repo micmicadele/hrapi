@@ -848,13 +848,19 @@ class ManagersAttendanceCtrl extends Controller
                 $time_in_obj = clone $filtered_logs[0];
 
                 // =====================================================
-                // STRICT 10AM RULE
+                // Managerial/Flexi half-day rule (shared with
+                // ComputationCtrl::processDTR via
+                // TimekeepingAttendanceContextService). Was previously a
+                // local 10:00:00/13:30:00 cutoff that disagreed with the
+                // 10:01 AM / 1:00 PM rule, and its OB guard checked
+                // $ob_time1 before that variable was ever assigned (always
+                // empty), so a late clock-in on an OB day was wrongly
+                // tagged half-day absent too.
                 // =====================================================
                 $half_day_absent = false;
-                $half_day_cutoff = new DateTime($trdate . ' 10:00:00');
-                $half_day_start  = new DateTime($trdate . ' 13:30:00'); // 1:30 PM start
+                $half_day_start = new DateTime($trdate . ' ' . TimekeepingAttendanceContextService::HALF_DAY_AFTERNOON_START);
 
-                if ($time_in_obj > $half_day_cutoff && empty($ob_time1) && $value['ob'] == 0) {
+                if ($attendanceContext->isHalfDayLogin($time_in_obj) && empty($obDep) && $value['ob'] == 0) {
                     $half_day_absent = true;
 
                     // Force rendering start at 1:30 PM

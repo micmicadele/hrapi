@@ -5,6 +5,7 @@ namespace App\Services\Common;
 use App\Models\Libraries\ApprovedCRD;
 use App\Models\Libraries\ApprovedLeave;
 use App\Models\Libraries\ApprovedTimeAdjustment;
+use App\Models\Libraries\LateArrivalConsiderationHist;
 use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\TKRemarks;
 use App\Models\Tasks\ELExempt;
@@ -24,6 +25,24 @@ class TimekeepingRecordLookupService
             ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
             ->orderBy('RecordNo', 'desc')
             ->first();
+    }
+
+    /**
+     * Single source of truth for "does this day have an approved, still-
+     * active late-arrival consideration". ComputationCtrl::processDTR used
+     * this to decide whether to note the consideration in the Remarks, and
+     * ComputationCtrl::computeLates ran its own copy to decide whether to
+     * waive the late — but the copy in computeLates never checked
+     * is_deleted, so a deleted consideration still zeroed the late even
+     * though the remark said it no longer applied.
+     */
+    public function hasApprovedLateConsideration(string $employeeId, string $transactionDate): bool
+    {
+        return LateArrivalConsiderationHist::where('EmpId', '=', $employeeId)
+            ->where('trdate', '=', $transactionDate)
+            ->where('FinalStatus', '=', 1)
+            ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
+            ->exists();
     }
 
     public function changeTimeIdFromCRD(string $transactionDate, string $employeeId, object $crdHistory): void
@@ -50,17 +69,6 @@ class TimekeepingRecordLookupService
             ->where('LvType', 'LIKE', '%' . $type . '%')
             ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
             ->get();
-    }
-
-    public function hasApprovedHalfDayLeave(string $employeeId, string $transactionDate): bool
-    {
-        $date = new DateTime($transactionDate);
-
-        return ApprovedLeave::where('EmpID', '=', $employeeId)
-            ->whereRaw('? between CAST(dFrom AS DATE) AND CAST(dTo AS DATE)', [$date->format('Y-m-d')])
-            ->where('NumDays', 'LIKE', '%0.5%')
-            ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
-            ->exists();
     }
 
     public function getTotalEL(string $employeeId, string $startDate, string $division): int|float
@@ -140,9 +148,14 @@ class TimekeepingRecordLookupService
     {
         $date = new DateTime($transactionDate);
 
+        // Cancelled adjustments (is_deleted = 1) must not count: a
+        // cancelled status-3 TA used to trigger the 120-minute undertime
+        // penalty in computeUnderTime before OB coverage was considered.
         return ApprovedTimeAdjustment::select('status')
             ->where('EmpID', '=', $employeeId)
             ->whereDate('trdate', '=', $date->format('Y-m-d'))
+            ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
+            ->orderBy('adjno', 'desc')
             ->first();
     }
 }

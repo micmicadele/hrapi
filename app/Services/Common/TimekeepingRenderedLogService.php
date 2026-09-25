@@ -4,32 +4,44 @@ namespace App\Services\Common;
 
 use App\Models\PayrollExtraction\TDTRBranch;
 use DateTime;
+use Illuminate\Support\Facades\DB;
 
 class TimekeepingRenderedLogService
 {
+    /**
+     * Creates today's tDtrBranch row if none exists yet. The kiosk lookup,
+     * the extractor, manager encoding, and staff scheduling can all call
+     * this for the same employee-day at shift start, so the check-then-
+     * insert is done inside a transaction with a row lock
+     * (`lockForUpdate()` on SQL Server emits `WITH (rowlock, updlock,
+     * holdlock)`, which holds a range lock on the (empid, trdate) predicate
+     * until commit and blocks a concurrent insert for the same day) rather
+     * than as two unguarded queries. This narrows the race; it isn't a
+     * substitute for a unique (empid, trdate) index, which needs existing
+     * duplicate rows purged first — tracked separately as a DBA follow-up.
+     */
     public function ensureDailyDtrRow(string $transactionDate, int|string $employeeId, int|string|null $timeId, array $attributes = []): void
     {
         $date = new DateTime($transactionDate);
 
-        $existingLog = TDTRBranch::select('empid', 'uniqueid')
-            ->where('empid', '=', $employeeId)
-            ->whereDate('trdate', '=', $date->format('Y-m-d'))
-            ->orderBy('uniqueid', 'desc')
-            ->first();
+        DB::connection('sqlsrv')->transaction(function () use ($date, $employeeId, $timeId, $attributes) {
+            $existingLog = TDTRBranch::select('empid', 'uniqueid')
+                ->where('empid', '=', $employeeId)
+                ->whereDate('trdate', '=', $date->format('Y-m-d'))
+                ->orderBy('uniqueid', 'desc')
+                ->lockForUpdate()
+                ->first();
 
-        if (!empty($existingLog)) {
-            return;
-        }
+            if (!empty($existingLog)) {
+                return;
+            }
 
-        TDTRBranch::where('empid', '=', $employeeId)
-            ->whereDate('trdate', '=', $date->format('Y-m-d'))
-            ->delete();
-
-        TDTRBranch::create([
-            'empid' => $employeeId,
-            'trdate' => $date->format('Y-m-d'),
-            'timeid' => $timeId,
-        ] + $attributes);
+            TDTRBranch::create([
+                'empid' => $employeeId,
+                'trdate' => $date->format('Y-m-d'),
+                'timeid' => $timeId,
+            ] + $attributes);
+        });
     }
 
     public function getRenderedLogs(string $transactionDate, object $employeeInfo): array
@@ -43,28 +55,30 @@ class TimekeepingRenderedLogService
             'LOG4' => null,
         ];
 
-        $logCount = 0;
-
-        $logQuery = TDTRBranch::select('uniqueid', 'empid', 'timeid', 'trdate')
+        $checkedLogs = TDTRBranch::select('uniqueid', 'empid', 'timeid', 'trdate')
             ->where('empid', '=', $employeeInfo->EmpID)
-            ->whereDate('trdate', '=', $date->format('Y-m-d'));
-
-        $checkedLogs = $logQuery->orderBy('uniqueid', 'desc')->get();
+            ->whereDate('trdate', '=', $date->format('Y-m-d'))
+            ->orderBy('uniqueid', 'desc')
+            ->get();
 
         if ($checkedLogs->isEmpty()) {
             $this->ensureDailyDtrRow($transactionDate, $employeeInfo->EmpID, $employeeInfo->TimeID);
         } else {
-            foreach ($checkedLogs as $value) {
-                $logCount++;
+            // F5: duplicate rows for the same employee-day (a check-then-
+            // insert race in ensureDailyDtrRow, before it took a lock).
+            // Keep the newest (first, since ordered by uniqueid desc) and
+            // delete the rest. Previously this only ran for EmpID < 4000
+            // and reset its own counter after each delete, so with 3+
+            // duplicates it deleted every OTHER row instead of all but the
+            // newest, and it left the extras in place for contractuals.
+            $newest = $checkedLogs->shift();
 
-                if ($value->timeid == 0) {
-                    $logQuery->update(['timeid' => $employeeInfo->TimeID]);
-                }
+            if ($newest->timeid == 0) {
+                TDTRBranch::where('uniqueid', '=', $newest->uniqueid)->update(['timeid' => $employeeInfo->TimeID]);
+            }
 
-                if ($logCount > 1 && (int) $employeeInfo->EmpID < 4000) {
-                    TDTRBranch::where('uniqueid', '=', $value->uniqueid)->delete();
-                    $logCount = 0;
-                }
+            foreach ($checkedLogs as $duplicate) {
+                TDTRBranch::where('uniqueid', '=', $duplicate->uniqueid)->delete();
             }
         }
 
@@ -80,7 +94,8 @@ class TimekeepingRenderedLogService
             'in2brcode',
             'out2brcode',
             \Illuminate\Support\Facades\DB::raw('RTRIM(Remarks) as Remarks'),
-            'uniqueid'
+            'uniqueid',
+            'posted'
         )
             ->where('empid', '=', $employeeInfo->EmpID)
             ->whereDate('trdate', '=', $date->format('Y-m-d'))

@@ -469,6 +469,13 @@ class TimeLogsCtrl extends Controller
 
             $trdate = date('Y-m-d', strtotime($value['trdate']));
 
+            // F4: date('N', ...) returns a STRING, so the strict !== 5 /
+            // === 5 comparisons below used to always/never match
+            // regardless of the actual day — Head Office staff were
+            // credited a 9-hour day even on Fridays (policy is 8 hours).
+            $isHeadOfficeFriday = trim((string) $employee_details->Division) === 'Eternal Gardens - Head Office'
+                && (int) date('N', strtotime($value['trdate'])) === 5;
+
             //still show original log but set in1 to 8:00 AM if it is less than 8:00 AM
             $in = null;
             if (!empty($value['in1']) && new DateTime($value['in1']) < new DateTime($trdate . ' 08:00:00')) {
@@ -606,13 +613,13 @@ class TimeLogsCtrl extends Controller
                 }
             } elseif ($value['wfh'] >= 0.5) {
                 if ($value['wfh'] == 1) {
-                    if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) !== 5) {
+                    if (!$isHeadOfficeFriday) {
                         $rendered_hours = 540; // 9 hours
                     } else {
                         $rendered_hours = 480; // 8 hours
                     }
                 } elseif ($value['wfh'] == .5) {
-                    if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) !== 5) {
+                    if (!$isHeadOfficeFriday) {
                         $rendered_hours = 270; // 4.5 hours
                     } else {
                         $rendered_hours = 240; // 4 hours
@@ -623,7 +630,7 @@ class TimeLogsCtrl extends Controller
                 $ob_time2 = new DateTime($official_business_trip->dArvTime);
 
                 if ($value['ob'] == 1) {
-                    if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) !== 5) {
+                    if (!$isHeadOfficeFriday) {
                         $total_hours = 9;
                     } else {
                         $total_hours = 8;
@@ -642,25 +649,25 @@ class TimeLogsCtrl extends Controller
             if ($required_logs['no_of_logs'] === 0 || $value['hol'] > 0) {
                 $required_hours = 0;
             } else if ($value['sl'] > 0 || $value['vl'] > 0 || $value['el'] > 0 || $value['ml'] > 0 || $value['pl'] > 0 || $value['bl'] > 0) {
-                if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) !== 5) {
+                if (!$isHeadOfficeFriday) {
                     $required_hours = 540; // 9 hours
                 } else {
                     $required_hours = 480; // 8 hours
                 }
             } else {
-                if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) !== 5) {
+                if (!$isHeadOfficeFriday) {
                     $required_hours = 540; // 9 hours
                 } else {
                     $required_hours = 480; // 8 hours
                 }
             }
 
-            if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) === 5 && $value['sl'] <= 0 && $value['vl'] <= 0 && $value['el'] <= 0 && $value['ml'] <= 0 && $value['pl'] <= 0 && $value['bl'] <= 0 && $value['hol'] <= 0) {
+            if ($isHeadOfficeFriday && $value['sl'] <= 0 && $value['vl'] <= 0 && $value['el'] <= 0 && $value['ml'] <= 0 && $value['pl'] <= 0 && $value['bl'] <= 0 && $value['hol'] <= 0) {
                 $required_hours = 480; // 8 hours
             }
 
             if ($value['sl'] == 0.5 || $value['vl'] == 0.5 || $value['el'] == 0.5 || $value['ml'] == 0.5 || $value['pl'] == 0.5 || $value['bl'] == 0.5) {
-                if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) == 5) {
+                if ($isHeadOfficeFriday) {
                     $rendered_hours += 270;
                 } else {
                     $rendered_hours += 240;
@@ -668,7 +675,7 @@ class TimeLogsCtrl extends Controller
             }
 
             if ($value['sl'] == 1 || $value['vl'] == 1 || $value['el'] == 1 || $value['ml'] == 1 || $value['pl'] == 1 || $value['bl'] == 1) {
-                if ($employee_details->Division == 'Eternal Gardens - Head Office' && date('N', strtotime($value['trdate'])) !== 5) {
+                if (!$isHeadOfficeFriday) {
                     $rendered_hours = 540; // 9 hours
                 } else {
                     $rendered_hours = 480; // 8 hours
