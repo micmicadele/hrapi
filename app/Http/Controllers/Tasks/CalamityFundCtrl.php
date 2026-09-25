@@ -479,6 +479,9 @@ class CalamityFundCtrl extends Controller
                     'remarks' => 'Calamity Fund Address / Home Photos Update Approval!',
                     'status' => 0,
                 ]);
+                $actor = $request->user()?->EmpID ?? $request->addedBy;
+                $this->recordEnrollmentHistory($enrollment, $actor, 'Submitted for approval');
+                $this->recordEnrollmentChanges($enrollment, $actor);
                 return response()->json(['message' => 'Address / home photos update submitted for approval.']);
             });
         } catch (\Throwable $e) {
@@ -560,6 +563,7 @@ class CalamityFundCtrl extends Controller
                 'status' => 0,
             ]);
 
+            $this->recordEnrollmentHistory($enrollment, $request->user()?->EmpID ?? $request->addedBy, 'Submitted for approval');
             DB::connection('sqlsrv')->commit();
 
             return response()->json(['message' => 'Calamity fund enrollment request has been saved.']);
@@ -656,12 +660,16 @@ class CalamityFundCtrl extends Controller
     public function approveEnrollmentRequest(Request $request)
     {
         $request->validate([
+            'UserID' => 'nullable|integer',
             'Data' => 'required|array|min:1',
             'Data.*.id' => 'required|integer',
             'Data.*.approver' => 'required|integer',
             'Data.*.action' => 'required|in:Approved,Disapproved,Cancelled',
             'action' => 'required|in:Approved,Disapproved,Cancelled',
         ]);
+        if (collect($request->Data)->contains('action', 'Cancelled')) {
+            $request->validate(['UserID' => 'required|integer']);
+        }
         $next_approver = $this->enrollmentNextApproverMap();
 
         try {
@@ -715,6 +723,12 @@ class CalamityFundCtrl extends Controller
                 }
 
                 $enrollment->update($updateData);
+                $actor = $request->user()?->EmpID ?? $request->UserID ?? $value['approver'];
+                $event = $value['action'];
+                if ($event === 'Approved') {
+                    $event = $status === 1 ? 'Final approval; changes applied' : 'Approved; forwarded to approver ' . $approver;
+                }
+                $this->recordEnrollmentHistory($enrollment, $actor, $event);
             }
 
             DB::connection('sqlsrv')->commit();
@@ -749,6 +763,7 @@ class CalamityFundCtrl extends Controller
                             ->where('status', '=', 0)
                             ->update(['EmpID' => self::FINAL_APPROVER]);
 
+                        $this->recordEnrollmentHistory($enrollment, null, 'System: automatically forwarded from approver ' . self::OVERDUE_FORWARD_APPROVER . ' to ' . self::FINAL_APPROVER);
                         $processed['forwarded']++;
                     }
                 });
@@ -771,6 +786,7 @@ class CalamityFundCtrl extends Controller
 
                         $enrollment->update($updateData);
                         $this->disableEnrollmentNotif($enrollment->id);
+                        $this->recordEnrollmentHistory($enrollment, null, 'System: automatic final approval; changes applied');
                         $processed['approved']++;
                     }
                 });
@@ -792,6 +808,44 @@ class CalamityFundCtrl extends Controller
         }
 
         return $processed;
+    }
+
+
+    private function recordEnrollmentHistory(CalamityFundEnrollment $enrollment, $actor, string $action): void
+    {
+        $type = $enrollment->request_type === 'update' ? 'Address / Home Photos Update' : 'Enrollment';
+        app(TransactionHistoryService::class)->record([
+            'program_name' => 'Calamity Fund',
+            'action_type' => $type . ' #' . $enrollment->id . ': ' . $action,
+            'UserID' => $actor,
+            'employee' => $enrollment->empId,
+        ]);
+    }
+
+    private function recordEnrollmentChanges(CalamityFundEnrollment $enrollment, $actor): void
+    {
+        $previous = $enrollment->previous_details ?? [];
+        $fields = $this->enrollmentAddressColumns();
+        $fields[] = 'presentAddressPhoto';
+        $fields[] = 'provincialAddressPhoto';
+        $labels = ['unit' => 'House number', 'street' => 'Street', 'lot' => 'Lot',
+            'building' => 'Building', 'subd' => 'Subdivision', 'region' => 'Region',
+            'province' => 'Province', 'city' => 'City / Municipality', 'brgy' => 'Barangay'];
+        foreach ($fields as $field) {
+            $before = trim((string) ($previous[$field] ?? ''));
+            $after = trim((string) ($enrollment->{$field} ?? ''));
+            if ($before === $after) continue;
+            if (str_ends_with($field, 'Photo')) {
+                $label = $field === 'presentAddressPhoto' ? 'Present home photo' : 'Provincial home photo';
+                $change = $label . ($before === '' ? ' uploaded' : ' replaced');
+            } else {
+                $label = ($field[0] === 'h' ? 'Present ' : 'Provincial ') . $labels[substr($field, 1)];
+                // Full before/after values remain on the request; keep history within its 500-character limit.
+                $change = $label . ': ' . mb_strimwidth($before ?: '(empty)', 0, 150, '...')
+                    . ' -> ' . mb_strimwidth($after ?: '(empty)', 0, 150, '...');
+            }
+            $this->recordEnrollmentHistory($enrollment, $actor, 'Submitted change - ' . $change);
+        }
     }
 
     private function recordEnrollmentVerifierHistory($userId, $employeeId, string $actionType): void

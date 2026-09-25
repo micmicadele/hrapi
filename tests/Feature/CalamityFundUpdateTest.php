@@ -24,6 +24,14 @@ class CalamityFundUpdateTest extends TestCase
         DB::purge('sqlsrv');
         Storage::fake('local');
         $schema = Schema::connection('sqlsrv');
+        $schema->create('tbl_history_actions', function (Blueprint $table) {
+            $table->increments('uid');
+            $table->string('program_name', 50);
+            $table->string('action_type', 500);
+            $table->string('empid')->nullable();
+            $table->string('employee')->nullable();
+            $table->dateTime('dateandtime');
+        });
         $schema->create('tEmployee', function (Blueprint $table) {
             $table->integer('EmpID')->primary();
             $table->integer('BSalary');
@@ -181,6 +189,7 @@ class CalamityFundUpdateTest extends TestCase
         $response = (new CalamityFundCtrl)->approveEnrollmentRequest(new Request([
             'Data' => [['id' => $record->id, 'approver' => $record->fresh()->approved, 'action' => $action]],
             'action' => $action,
+            'UserID' => $action === 'Cancelled' ? 123 : $record->fresh()->approved,
         ]));
         $this->assertSame(200, $response->getStatusCode(), $response->getContent());
     }
@@ -244,5 +253,94 @@ class CalamityFundUpdateTest extends TestCase
         $this->assertSame(1, $result['approved']);
         $this->assertSame('NEW STREET', $this->employee()->hstreet);
         $this->assertSame(35, (int) $this->employee()->BSalary);
+    }
+
+    private function history()
+    {
+        return DB::connection('sqlsrv')->table('tbl_history_actions');
+    }
+
+    public function test_submission_records_actor_request_and_changed_fields(): void
+    {
+        $this->seedApproved();
+        $request = $this->updateRequest();
+        $request->files->set('presentAddressPhoto', UploadedFile::fake()->image('house.png'));
+        $this->submissionController()->storeEnrollmentUpdate($request);
+        $record = CalamityFundEnrollment::orderByDesc('id')->first();
+        $history = $this->history()->get();
+        $this->assertCount(3, $history);
+        foreach ($history as $entry) {
+            $this->assertSame('Calamity Fund', $entry->program_name);
+            $this->assertSame('123', $entry->empid);
+            $this->assertSame('123', $entry->employee);
+            $this->assertStringContainsString('Update #' . $record->id, $entry->action_type);
+            $this->assertNotEmpty($entry->dateandtime);
+        }
+        $actions = $history->pluck('action_type')->implode('\n');
+        $this->assertStringContainsString('Submitted for approval', $actions);
+        $this->assertStringContainsString('OLD STREET -> NEW STREET', $actions);
+        $this->assertStringContainsString('Present home photo replaced', $actions);
+    }
+
+    public function test_each_approval_stage_is_logged_once(): void
+    {
+        $record = $this->pending();
+        foreach ([350, 176, 413, 5] as $actor) {
+            $this->act($record, 'Approved');
+            $this->assertSame((string) $actor, $this->history()->orderByDesc('uid')->value('empid'));
+        }
+        $this->assertSame(4, $this->history()->count());
+        $this->assertStringContainsString('Final approval', $this->history()->orderByDesc('uid')->value('action_type'));
+        $this->act($record, 'Approved');
+        $this->assertSame(4, $this->history()->count());
+    }
+
+    public function test_cancellation_logs_requestor_and_disapproval_logs_approver(): void
+    {
+        $this->act($this->pending(), 'Cancelled');
+        $this->assertSame('123', $this->history()->orderByDesc('uid')->value('empid'));
+        $this->assertStringContainsString('Cancelled', $this->history()->orderByDesc('uid')->value('action_type'));
+        $this->act($this->pending(), 'Disapproved');
+        $this->assertSame('350', $this->history()->orderByDesc('uid')->value('empid'));
+        $this->assertStringContainsString('Disapproved', $this->history()->orderByDesc('uid')->value('action_type'));
+    }
+
+    public function test_automatic_actions_are_identified_as_system_actions(): void
+    {
+        $record = $this->pending('update', 413);
+        DB::connection('sqlsrv')->table('tCfdEnrollment')->where('id', $record->id)->update(['updated_at' => now()->subDays(3)]);
+        (new CalamityFundCtrl)->processOverdueEnrollmentApprovals(true);
+        $entry = $this->history()->first();
+        $this->assertNull($entry->empid);
+        $this->assertStringContainsString('System: automatically forwarded', $entry->action_type);
+        DB::connection('sqlsrv')->table('tCfdEnrollment')->where('id', $record->id)->update(['updated_at' => now()->subDays(3)]);
+        (new CalamityFundCtrl)->processOverdueEnrollmentApprovals(true);
+        $entry = $this->history()->orderByDesc('uid')->first();
+        $this->assertNull($entry->empid);
+        $this->assertStringContainsString('System: automatic final approval', $entry->action_type);
+    }
+
+    public function test_history_failure_rolls_back_approval_and_employee_changes(): void
+    {
+        $record = $this->pending('update', 5);
+        Schema::connection('sqlsrv')->drop('tbl_history_actions');
+        $response = (new CalamityFundCtrl)->approveEnrollmentRequest(new Request([
+            'Data' => [['id' => $record->id, 'approver' => 5, 'action' => 'Approved']], 'action' => 'Approved',
+        ]));
+        $this->assertSame(500, $response->getStatusCode());
+        $this->assertSame(0, (int) $record->fresh()->status);
+        $this->assertSame('OLD STREET', $this->employee()->hstreet);
+    }
+
+    public function test_original_enrollment_submission_is_logged(): void
+    {
+        $request = $this->updateRequest();
+        $request->files->set('presentAddressPhoto', UploadedFile::fake()->image('present.png'));
+        $request->files->set('provincialAddressPhoto', UploadedFile::fake()->image('province.png'));
+        $response = $this->submissionController()->storeEnrollment($request);
+        $this->assertSame(200, $response->getStatusCode(), $response->getContent());
+        $this->assertSame(1, $this->history()->count());
+        $this->assertStringContainsString('Enrollment #', $this->history()->value('action_type'));
+        $this->assertSame('123', $this->history()->value('empid'));
     }
 }
