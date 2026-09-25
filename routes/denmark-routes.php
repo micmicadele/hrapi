@@ -627,6 +627,9 @@ Route::group(
         Route::patch('/enrollment/verifier/assignments/{id}/status', [CalamityFundCtrl::class, 'updateEnrollmentVerifierAssignmentStatus']);
         Route::get('/enrollment/for-approval/{empid}', [CalamityFundCtrl::class, 'enrollmentForApproval']);
         Route::get('/enrollment/requestor/{empid}', [CalamityFundCtrl::class, 'getEnrollment']);
+        Route::get('/enrollment/show/{id}', [CalamityFundCtrl::class, 'showEnrollment']);
+        Route::get('/enrollment/current/{empid}', [CalamityFundCtrl::class, 'currentEnrollment']);
+        Route::post('/enrollment/update-request', [CalamityFundCtrl::class, 'storeEnrollmentUpdate']);
         Route::post('/enrollment/save', [CalamityFundCtrl::class, 'storeEnrollment']);
         Route::patch('/enrollment/approve', [CalamityFundCtrl::class, 'approveEnrollmentRequest']);
         Route::get('/members', [CalamityFundCtrl::class, 'getCFDMembers']);

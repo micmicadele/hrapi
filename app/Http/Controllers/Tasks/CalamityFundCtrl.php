@@ -375,15 +375,132 @@ class CalamityFundCtrl extends Controller
 
         $status = 'Not Yet Enrolled';
 
-        if ($pending) {
-            $status = 'Pending Verification';
-        } elseif ($bsalary > 0) {
+        if ($bsalary > 0) {
             $status = 'Enrolled';
+        } elseif ($pending) {
+            $status = 'Pending Verification';
         } elseif ($bsalary <= 0) {
             $status = 'Not Yet Enrolled';
         }
 
         return response()->json(['status' => $status]);
+    }
+
+
+    public function showEnrollment($id)
+    {
+        $record = CalamityFundEnrollment::findOrFail($id);
+        $employee = $this->employeeInfoQuery()->where('EmpID', $record->empId)->first()?->toArray() ?? [];
+        $details = $record->toArray();
+        foreach ($this->enrollmentAddressColumns() as $field) {
+            $details[$field] = $details[$field] ?? $employee[$field] ?? '';
+        }
+        return response()->json(array_merge($employee, $details));
+    }
+
+    private function currentEnrollmentDetails($empid): array
+    {
+        $employee = $this->employeeInfoQuery()->where('EmpID', $empid)->first();
+        abort_unless($employee, 404, 'Employee not found.');
+        $details = $employee->toArray();
+        $approved = CalamityFundEnrollment::where('empId', $empid)
+            ->where('status', 1)->orderByDesc('id')->first();
+        if ($approved) {
+            foreach (array_merge($this->enrollmentAddressColumns(), [
+                'presentAddress', 'provincialAddress', 'presentAddressPhoto', 'provincialAddressPhoto',
+            ]) as $field) {
+                if ($approved->{$field} !== null) {
+                    $details[$field] = $approved->{$field};
+                }
+            }
+        }
+        $details['empId'] = (int) $empid;
+        $details['presentAddress'] = $details['presentAddress'] ?? $details['Present Address'] ?? '';
+        $details['provincialAddress'] = $details['provincialAddress'] ?? $details['Provincial Address'] ?? '';
+        return $details;
+    }
+
+    public function currentEnrollment($empid)
+    {
+        $details = $this->currentEnrollmentDetails($empid);
+        $details['has_pending_request'] = CalamityFundEnrollment::where('empId', $empid)
+            ->where('status', 0)->exists();
+        return response()->json($details);
+    }
+
+    public function storeEnrollmentUpdate(Request $request)
+    {
+        $rules = $this->enrollmentRules;
+        foreach (['presentAddressPhoto', 'provincialAddressPhoto'] as $field) {
+            $rules[$field] = ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:5120'];
+        }
+        $request->validate($rules);
+        $paths = [];
+        try {
+            return DB::connection('sqlsrv')->transaction(function () use ($request, &$paths) {
+                // Serialize submissions for the same employee, including double clicks.
+                $employee = tEmployee::where('EmpID', $request->empId)->lockForUpdate()->first();
+                abort_unless($employee && (float) $employee->BSalary > 0, 422,
+                    'Only enrolled employees can submit an address or home photo update.');
+                abort_if(CalamityFundEnrollment::where('empId', $request->empId)
+                    ->where('status', 0)->exists(), 409, 'Employee already has a pending request.');
+
+                $current = $this->currentEnrollmentDetails($request->empId);
+                $data = [
+                    'empId' => $request->empId,
+                    'request_type' => 'update',
+                    'previous_details' => $current,
+                    'presentAddress' => $request->presentAddress,
+                    'provincialAddress' => $request->provincialAddress,
+                    'addedBy' => $request->addedBy,
+                    'approved' => $this->enrollmentVerifier(),
+                    'status' => 0,
+                ];
+                $changed = false;
+                foreach ($this->enrollmentAddressColumns() as $field) {
+                    $data[$field] = $request->input($field, $current[$field] ?? '');
+                    $changed = $changed || trim((string) $data[$field]) !== trim((string) ($current[$field] ?? ''));
+                }
+                foreach (['presentAddressPhoto', 'provincialAddressPhoto'] as $field) {
+                    $data[$field] = $current[$field] ?? null;
+                    if ($request->hasFile($field)) {
+                        $data[$field] = $this->storeEnrollmentPhoto($request, $field);
+                        $paths[] = $data[$field];
+                        $changed = true;
+                    }
+                    abort_unless($data[$field], 422, 'Both present and provincial home photos are required.');
+                }
+                abort_unless($changed, 422, 'Please change an address or upload a new home photo.');
+                $enrollment = CalamityFundEnrollment::create($data);
+                Notification::create([
+                    'EmpID' => $data['approved'],
+                    'transaction_id' => $enrollment->id,
+                    'transaction_type' => self::ENROLLMENT_NOTIFICATION_TYPE,
+                    'remarks' => 'Calamity Fund Address / Home Photos Update Approval!',
+                    'status' => 0,
+                ]);
+                return response()->json(['message' => 'Address / home photos update submitted for approval.']);
+            });
+        } catch (\Throwable $e) {
+            foreach ($paths as $path) {
+                \Illuminate\Support\Facades\Storage::delete($path);
+            }
+            throw $e;
+        }
+    }
+
+    private function applyApprovedEnrollment(CalamityFundEnrollment $enrollment): void
+    {
+        $employee = tEmployee::where('EmpID', $enrollment->empId)->lockForUpdate()->first();
+        if (!$employee) {
+            return;
+        }
+        if ($enrollment->request_type === 'update') {
+            // An information update must never re-enroll a member who has since left.
+            $employee->forceFill($enrollment->only($this->enrollmentAddressColumns()))->save();
+        } else {
+            $employee->update(['BSalary' => 20]);
+        }
     }
 
     public function storeEnrollment(Request $request)
@@ -538,9 +655,17 @@ class CalamityFundCtrl extends Controller
 
     public function approveEnrollmentRequest(Request $request)
     {
+        $request->validate([
+            'Data' => 'required|array|min:1',
+            'Data.*.id' => 'required|integer',
+            'Data.*.approver' => 'required|integer',
+            'Data.*.action' => 'required|in:Approved,Disapproved,Cancelled',
+            'action' => 'required|in:Approved,Disapproved,Cancelled',
+        ]);
         $next_approver = $this->enrollmentNextApproverMap();
 
         try {
+            DB::connection('sqlsrv')->beginTransaction();
             foreach ($request->Data as $value) {
                 $request->validate([
                     'Data' => 'required',
@@ -548,10 +673,14 @@ class CalamityFundCtrl extends Controller
                 ]);
 
                 $id = $value['id'];
-                $enrollment = CalamityFundEnrollment::find($id);
+                $enrollment = CalamityFundEnrollment::whereKey($id)->lockForUpdate()->first();
 
-                if (!$enrollment) {
+                if (!$enrollment || (int) $enrollment->status !== 0) {
                     continue;
+                }
+
+                if ((int) $enrollment->approved !== (int) $value['approver']) {
+                    throw new \RuntimeException('This request has moved to another approver. Please refresh.');
                 }
 
                 $status = 0;
@@ -559,11 +688,7 @@ class CalamityFundCtrl extends Controller
 
                 if ($value['approver'] == 5 && $value['action'] == 'Approved') {
                     $status = 1;
-                    $ee_details = tEmployee::find($enrollment->empId);
-
-                    if ($ee_details) {
-                        $ee_details->update(['BSalary' => 20]);
-                    }
+                    $this->applyApprovedEnrollment($enrollment);
 
                     $this->disableEnrollmentNotif($id);
                 } elseif ($value['action'] == 'Disapproved') {
@@ -592,8 +717,10 @@ class CalamityFundCtrl extends Controller
                 $enrollment->update($updateData);
             }
 
+            DB::connection('sqlsrv')->commit();
             return response()->json(['message' => 'Calamity fund enrollment request has been ' . $request->action]);
         } catch (Exception $e) {
+            DB::connection('sqlsrv')->rollBack();
             return response()->json(['error' => $e->getMessage()], 500);
         }
     }
@@ -631,11 +758,7 @@ class CalamityFundCtrl extends Controller
                 ->where('updated_at', '<=', $cutoff)
                 ->chunkById(100, function ($enrollments) use (&$processed) {
                     foreach ($enrollments as $enrollment) {
-                        $employee = tEmployee::find($enrollment->empId);
-
-                        if ($employee) {
-                            $employee->update(['BSalary' => 20]);
-                        }
+                        $this->applyApprovedEnrollment($enrollment);
 
                         $updateData = [
                             'status' => 1,
@@ -782,6 +905,7 @@ class CalamityFundCtrl extends Controller
 
         $selects = array_merge([
             DB::raw('tCfdEnrollment.id as id'),
+            DB::raw('tCfdEnrollment.request_type as request_type'),
             DB::raw('ISNULL(tCfdEnrollment.empId, tEmployee.EmpID) as empId'),
             DB::raw('tCfdEnrollment.presentAddress as presentAddress'),
             DB::raw('tCfdEnrollment.provincialAddress as provincialAddress'),
@@ -828,7 +952,7 @@ class CalamityFundCtrl extends Controller
             ->orderBy('tEmployee.EmpID', 'desc');
     }
 
-    private function employeeInfoQuery()
+    protected function employeeInfoQuery()
     {
         return tEmployee::select(
             DB::raw("CONCAT(
@@ -937,7 +1061,7 @@ class CalamityFundCtrl extends Controller
     private function storeEnrollmentPhoto(Request $request, string $field): string
     {
         $file = $request->file($field);
-        $filename = $field . '_' . $request->empId . '_' . time() . '.' . $file->getClientOriginalExtension();
+        $filename = $field . '_' . $request->empId . '_' . (string) \Illuminate\Support\Str::uuid() . '.' . $file->getClientOriginalExtension();
 
         return $file->storeAs('public/cfd-enrollment', $filename);
     }
