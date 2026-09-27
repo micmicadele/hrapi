@@ -101,7 +101,7 @@
                     <th width="25%" style="text-align:center; padding:1mm;">TIME IN</th>
                     <th width="25%" style="text-align:center; padding:1mm;">TIME OUT</th>
                     <th width="10%" style="text-align:center; padding:1mm;">HOURS</th>
-                    <th width="20%" style="text-align:center; padding:1mm;">OVERTIME APPROVAL</th>
+                    <th width="20%" style="text-align:center; padding:1mm;">OVERTIME</th>
                 </tr>
             </thead>
 
@@ -109,6 +109,7 @@
 
                 @php
                     $total_hours_on_period = 0;
+                    $total_ot_on_period = 0;
                     $total_allowance = 0;
                 @endphp
 
@@ -124,6 +125,7 @@
                 @foreach ($data as $dt)
                     @php
                         $total_hours_on_period += $dt?->rendered_hours ? $dt->rendered_hours : 0;
+                        $total_ot_on_period += $dt?->overtime ? $dt->overtime : 0;
                         $total_allowance += $dt?->allowance ? $dt->allowance : 0;
                     @endphp
 
@@ -151,7 +153,7 @@
                             {{ $dt?->hr_to_display ? $dt->hr_to_display : 0 }}
                         </td>
                         <td align="center" style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
-
+                            {{ $dt?->ot_to_display ? $dt->ot_to_display : 0 }}
                         </td>
 
                     </tr>
@@ -165,11 +167,11 @@
                         <th style=" font-size:11px; padding-right:1mm; text-align: right;">
                             {{ number_format($total_allowance, 2) }}
                         </th>
-                        <th style=" font-size:11px; text-align:right;" colspan="3">Total Hours and Minutes Rendered
-                            for chosen
-                            period:
+                        <th style=" font-size:11px; text-align:right;" colspan="3">Total Rendered:
+                            {{ round($total_hours_on_period, 2) }}
                         </th>
-                        <th style=" font-size:11px; text-align:center;"> {{ round($total_hours_on_period, 2) }}</th>
+                        <th style=" font-size:11px; text-align:center;">Total OT: {{ round($total_ot_on_period, 2) }}
+                        </th>
                     </tr>
                 </tfoot>
             @endif

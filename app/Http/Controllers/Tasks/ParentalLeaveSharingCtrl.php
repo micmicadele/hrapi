@@ -116,7 +116,7 @@ class ParentalLeaveSharingCtrl extends Controller
                 ]);
             }
 
-            $action = $request->UniqueID ? ('Updating Parental Leave Sharing ID # ' . $request->UniqueID) : 'New Parental Leave Sharing';
+            $action = $request->UniqueID ? ('Updating Request for Parental Leave Sharing with ID # ' . $request->UniqueID) : 'Request for Parental Leave Sharing';
 
             $history_data = (object) [
                 'program_name' => 'PeopleHub Parental Leave Sharing',
@@ -180,7 +180,7 @@ class ParentalLeaveSharingCtrl extends Controller
             $isAlreadyUsed = $this->checkIfUsed($data);
 
             if ($isAlreadyUsed) {
-                return response()->json(['message' => 'Can`t cancel parental leave sharing record. The partner has already used the shared leave.'], 422);
+                return response()->json(['message' => 'Can`t cancel parental leave sharing record. Shared leave has already been used.'], 422);
             }
 
             $this->disableNotif($data->UniqueID);
@@ -341,7 +341,7 @@ class ParentalLeaveSharingCtrl extends Controller
         $totalParental = 7 + $data->leave_days_shared;
 
         if (($parentalLeaveUsed->total_pl >= $totalParental) || $parentalLeaveUsed->total_pl > 7) {
-            $status = true;;
+            $status = true;
         }
 
         return $status;

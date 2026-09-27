@@ -212,7 +212,7 @@ class ContractualsCtrl extends Controller
                     ->where('userid', '=', $request->Employee)
                     ->orderBy('TransactionTime');
             } else {
-                $query = TDTRBranch::selectRaw('trdate, in1, out1, in2, out2, in1brcode, out1brcode, in2brcode, out2brcode, uniqueid')
+                $query = TDTRBranch::selectRaw('trdate, in1, out1, in2, out2, in1brcode, out1brcode, in2brcode, out2brcode, uniqueid, otcode')
                     ->where('empid', '=', $request->Employee)
                     ->whereBetween(DB::raw('CAST(trdate as date)'), [$request->dateFrom, $request->dateTo])
                     ->whereNotNull('in1')
@@ -224,7 +224,7 @@ class ContractualsCtrl extends Controller
             if (count($logs) == 0) {
 
                 if ($contractuals->type == 'sec') {
-                    $query = TDTRBranch::selectRaw('trdate, in1, out1, in2, out2, in1brcode, out1brcode, in2brcode, out2brcode, uniqueid')
+                    $query = TDTRBranch::selectRaw('trdate, in1, out1, in2, out2, in1brcode, out1brcode, in2brcode, out2brcode, uniqueid, otcode')
                         ->where('empid', '=', $request->Employee)
                         ->whereBetween(DB::raw('CAST(trdate as date)'), [$request->dateFrom, $request->dateTo])
                         ->whereNotNull('in1')
@@ -360,13 +360,33 @@ class ContractualsCtrl extends Controller
                         $undertimeMinutes = $actualEnd->diffInMinutes($scheduledEnd);
                     }
 
-                    $rendered_hours = ($actualStart->diffInMinutes($actualEnd) / 60);
+                    $timeInToUse = $scheduledStart;
+                    $timeOutToUse = $scheduledEnd;
+                    if ($actualStart && $actualStart->gt($scheduledStart)) {
+                        $timeInToUse = $actualStart;
+                    }
+
+                    if ($actualEnd && $actualEnd->gt($scheduledEnd)) {
+                        $timeOutToUse = $scheduledEnd;
+                    }
+
+                    $overtime_hours = 0;
+
+                    if ($log->otcode > 0) {
+                        $overtime_hours += ($scheduledEnd->diffInMinutes($actualEnd) / 60);
+                    }
+
+                    $rendered_hours = ($timeInToUse->diffInMinutes($timeOutToUse) / 60);
 
                     if ($rendered_hours > 6) {
                         $rendered_hours -= 1;
                     }
 
                     $totalMinutesLost = $lateMinutes + $undertimeMinutes;
+
+                    if ($rendered_hours >= 8) {
+                        $totalMinutesLost = 0;
+                    }
 
                     $perMinuteRate = $allowance / (8 * 60);
 
@@ -378,12 +398,16 @@ class ContractualsCtrl extends Controller
                     $log->allowance = $allowance > 0 ? ($allowance - $deduction) : 0;
                     $log->LogIn = $actualStart?->format('H:i:s');
                     $log->LogOut = $actualEnd?->format('H:i:s');
-                    $displayHrs = $actualStart->diff($actualEnd);
+                    $displayHrs = $timeInToUse->diff($timeOutToUse);
                     $log->hr_to_display = $displayHrs->h . ':' . $displayHrs->i;
+
+                    $displayOt = $scheduledEnd->diff($actualEnd);
+                    $log->ot_to_display = $displayOt->h . ':' . $displayOt->i;
+                    $log->overtime = $overtime_hours;
 
                     TDTRBranch::where('uniqueid', $log->uniqueid)
                         ->update([
-                            'hours_rendered' => $rendered_hours,
+                            'hours_rendered' => $rendered_hours + $overtime_hours,
                         ]);
                 }
 
@@ -452,5 +476,52 @@ class ContractualsCtrl extends Controller
         ])->setPaper('letter', $orientation);
 
         return $pdf->stream("COC_" . $request->empid . "_" . $request->dateFrom . "_" . $request->dateTo . ".pdf");
+    }
+
+    public function fileOvertime(Request $request)
+    {
+        $validator = Validator::make(
+            $request->all(),
+            [
+                'Employee' => ['required'],
+                'dates' => ['required'],
+            ],
+            messages: [
+                'Employee.required' => 'Please indicate personnel!',
+                'dates.required' => 'Please indicate overtime date period!',
+            ]
+        );
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 400);
+        }
+
+        try {
+
+            $contractuals = Contractuals::find($request->Employee);
+
+            if (empty($contractuals)) {
+                return response()->json(['message' => 'Personnel not found, please try again!'], 400);
+            }
+
+            foreach ($request->dates as $date) {
+                $log = TDTRBranch::where('empid', $request->Employee)
+                    ->whereDate('trdate', $date)
+                    ->first();
+
+                if (empty($log)) {
+                    TDTRBranch::create([
+                        'empid' => $request->Employee,
+                        'trdate' => date('Y-m-d', strtotime($date)),
+                        'timeid' => $contractuals->timeschedule,
+                        'otcode' => 1,
+                    ]);
+                }
+
+                $log->update(['otcode' => 1]);
+            }
+        } catch (QueryException | \Exception $e) {
+            return response()->json(['message' => $e->getMessage()], 500);
+        }
     }
 }
