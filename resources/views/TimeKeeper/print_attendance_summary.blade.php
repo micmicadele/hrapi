@@ -92,7 +92,7 @@
                     <td rowspan="2" width="50mm"
                         style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
                         bgcolor='E3E3E3'>
-                        <b>PAY PERIOD</b>
+                        <b>PERIOD</b>
                     </td>
                     <td rowspan="2" width="12mm"
                         style="font-size:11px; height:6mm; text-align:center; color:#222222;" align='center'
@@ -243,7 +243,7 @@
                     @endforeach
 
                     <td width="30mm" align="left" style="font-size:11px;">
-                        {{ $row['attendance']['pmonth'] }} - {{ $row['attendance']['pyear'] }}
+                        {{ date('F, J', strtotime($row['start_period'])) }}
                     </td>
                     <td width="12mm" align="center" style="padding:1px 0 1px 0 ; font-size:11px;">
                         {{ $row['attendance']['days_work'] == intval($row['attendance']['days_work']) ? intval($row['attendance']['days_work']) : $row['attendance']['days_work'] }}

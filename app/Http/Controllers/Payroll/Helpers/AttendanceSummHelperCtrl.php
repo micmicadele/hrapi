@@ -87,6 +87,8 @@ class AttendanceSummHelperCtrl extends Controller
             ->where('empid', $employee_id)
             ->first();
 
+        $processed_summarized_dtr->start_period = $date_periods->start_period;
+
         return $processed_summarized_dtr;
     }
 

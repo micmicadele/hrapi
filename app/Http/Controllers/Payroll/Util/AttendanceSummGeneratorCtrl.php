@@ -76,6 +76,8 @@ class AttendanceSummGeneratorCtrl extends Controller
                     $attendance = $this->attendanceHelper->generateSummary($params);
                 }
 
+                $attendance->start_period = $start_period;
+
                 $monthly_days_work_to_pay = 0;
 
                 $ot = OTDetails::where('pmonth', '=', $pay_month)
