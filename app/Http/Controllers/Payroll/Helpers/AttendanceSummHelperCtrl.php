@@ -76,18 +76,16 @@ class AttendanceSummHelperCtrl extends Controller
             ->where('empid', $employee_id)
             ->first();
 
-        // if (empty($check_if_existing)) {
-        //     AttendanceSummary::create($final_data);
-        // }
+        if (empty($check_if_existing)) {
+            AttendanceSummary::create($final_data);
+        }
         //add ot details
         //return attendance summary after insertion
 
-        // $processed_summarized_dtr = AttendanceSummary::where('pmonth', $request->pay_month)
-        //     ->where('pyear', $request->pay_year)
-        //     ->where('empid', $employee_id)
-        //     ->first();
-
-        $processed_summarized_dtr = (object) $final_data;
+        $processed_summarized_dtr = AttendanceSummary::where('pmonth', $request->pay_month)
+            ->where('pyear', $request->pay_year)
+            ->where('empid', $employee_id)
+            ->first();
 
         return $processed_summarized_dtr;
     }
