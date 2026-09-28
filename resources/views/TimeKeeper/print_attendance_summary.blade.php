@@ -243,7 +243,7 @@
                     @endforeach
 
                     <td width="30mm" align="left" style="font-size:11px;">
-                        {{ date('F, j', strtotime($row['attendance']['start_period'])) }}
+                        {{ date('F, Y', strtotime($row['attendance']['start_period'])) }}
                     </td>
                     <td width="12mm" align="center" style="padding:1px 0 1px 0 ; font-size:11px;">
                         {{ $row['attendance']['days_work'] == intval($row['attendance']['days_work']) ? intval($row['attendance']['days_work']) : $row['attendance']['days_work'] }}
