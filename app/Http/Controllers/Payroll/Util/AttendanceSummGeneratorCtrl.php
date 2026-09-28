@@ -59,22 +59,22 @@ class AttendanceSummGeneratorCtrl extends Controller
                 $pay_year = date('Y', strtotime('+1 month ' . $start_period));
 
                 //start
-                $attendance = AttendanceSummary::where('pmonth', $pay_month)
-                    ->where('pyear', $pay_year)
-                    ->where('empid', $request->employee_id)
-                    ->first();
+                // $attendance = AttendanceSummary::where('pmonth', $pay_month)
+                //     ->where('pyear', $pay_year)
+                //     ->where('empid', $request->employee_id)
+                //     ->first();
 
-                if (empty($attendance)) {
-                    $params = (object) [
-                        'employee_id' => $request->employee_id,
-                        'start_period' => $start_period,
-                        'end_period' => $end_period,
-                        'pay_year' => $pay_year,
-                        'pay_month' => $pay_month,
-                    ];
+                // if (empty($attendance)) {
+                $params = (object) [
+                    'employee_id' => $request->employee_id,
+                    'start_period' => $start_period,
+                    'end_period' => $end_period,
+                    'pay_year' => $pay_year,
+                    'pay_month' => $pay_month,
+                ];
 
-                    $attendance = $this->attendanceHelper->generateSummary($params);
-                }
+                $attendance = $this->attendanceHelper->generateSummary($params);
+                // }
 
                 $monthly_days_work_to_pay = 0;
 
