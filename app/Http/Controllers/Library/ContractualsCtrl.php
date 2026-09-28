@@ -484,11 +484,11 @@ class ContractualsCtrl extends Controller
             $request->all(),
             [
                 'Employee' => ['required'],
-                'dates' => ['required'],
+                'dates.*' => ['required'],
             ],
             messages: [
                 'Employee.required' => 'Please indicate personnel!',
-                'dates.required' => 'Please indicate overtime date period!',
+                'dates.*.required' => 'Please indicate overtime date period(s)!',
             ]
         );
 
@@ -506,13 +506,13 @@ class ContractualsCtrl extends Controller
 
             foreach ($request->dates as $date) {
                 $log = TDTRBranch::where('empid', $request->Employee)
-                    ->whereDate('trdate', $date)
+                    ->whereDate('trdate', $date->period)
                     ->first();
 
                 if (empty($log)) {
                     TDTRBranch::create([
                         'empid' => $request->Employee,
-                        'trdate' => date('Y-m-d', strtotime($date)),
+                        'trdate' => date('Y-m-d', strtotime($date->period)),
                         'timeid' => $contractuals->timeschedule,
                         'otcode' => 1,
                     ]);

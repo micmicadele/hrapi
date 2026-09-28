@@ -60,7 +60,8 @@ class AttendanceSummHelperCtrl extends Controller
         //cut off and employee details
         $employee_details = (object) ['empid' => $employee_id, 'time_id' => $time_id, 'wname' => $employee_name, 'pay_freq' => trim($employee_payfreq), 'pyear' => trim($request->pay_year), 'pmonth' => trim($request->pay_month), 'total_days' => date('t', strtotime($request->start_period)), 'division' => trim($division), 'month_number' => $request->pay_month, 'date_periods' => $date_periods];
 
-        $is_new_hire = $this->checkIfNewHire($date_periods, $employee_id, $employee_payfreq);
+        // $is_new_hire = $this->checkIfNewHire($date_periods, $employee_id, $employee_payfreq);
+        $is_new_hire = false;
 
         //Review all sum val and adjust according to rd/hol/ob/wfh/abs/sus
         if (!$is_new_hire) {
