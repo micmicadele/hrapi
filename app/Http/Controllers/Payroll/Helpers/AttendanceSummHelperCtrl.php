@@ -87,7 +87,7 @@ class AttendanceSummHelperCtrl extends Controller
         //     ->where('empid', $employee_id)
         //     ->first();
 
-        $processed_summarized_dtr = $final_data;
+        $processed_summarized_dtr = (object) $final_data;
 
         return $processed_summarized_dtr;
     }
