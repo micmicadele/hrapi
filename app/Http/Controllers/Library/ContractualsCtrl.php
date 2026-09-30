@@ -376,16 +376,18 @@ class ContractualsCtrl extends Controller
                         $overtime_hours += ($scheduledEnd->diffInMinutes($actualEnd) / 60);
                     }
 
-                    $rendered_hours = ($timeInToUse->diffInMinutes($timeOutToUse) / 60);
+                    $totalRenderedMinutes = $timeInToUse->diffInMinutes($timeOutToUse);
 
-                    if ($rendered_hours > 6) {
-                        $rendered_hours -= 1;
+                    if ($totalRenderedMinutes > 360) {
+                        $totalRenderedMinutes -= 60; // remove 1 hour break
                     }
+
+                    $rendered_hours = $totalRenderedMinutes / 60;
 
                     $totalMinutesLost = $lateMinutes + $undertimeMinutes;
 
                     if ($rendered_hours >= 8) {
-                        $totalMinutesLost = 0;
+                        $totalMinutesLost = $lateMinutes;
                     }
 
                     $perMinuteRate = $allowance / (8 * 60);
@@ -399,11 +401,11 @@ class ContractualsCtrl extends Controller
                     $log->LogIn = $actualStart?->format('H:i:s');
                     $log->LogOut = $actualEnd?->format('H:i:s');
                     $displayHrs = $timeInToUse->diff($timeOutToUse);
-                    $log->hr_to_display = $displayHrs->h . ':' . $displayHrs->i;
+                    $log->hr_to_display = ($displayHrs->h > 6 ? ($displayHrs->h - 1) : $displayHrs->h) . ':' . $displayHrs->i;
 
                     $displayOt = $scheduledEnd->diff($actualEnd);
-                    $log->ot_to_display = $displayOt->h . ':' . $displayOt->i;
-                    $log->overtime = $overtime_hours;
+                    $log->ot_to_display = $log->otcode > 0 ? ($displayOt->h . ':' . $displayOt->i) : '';
+                    $log->overtime = $log->otcode > 0 ? $overtime_hours : '';
 
                     TDTRBranch::where('uniqueid', $log->uniqueid)
                         ->update([

@@ -120,7 +120,7 @@ class DisciplinaryActionCtrl extends Controller
 
             $history_data = (object) [
                 'program_name' => 'PeopleHub Disciplinary Action',
-                'action_type' => (!empty($violation) ? ('Edited #' . $request->UniqueId) : '') . 'Disciplinary Action',
+                'action_type' => (!empty($violation) ? ('Edited #' . $request->UniqueId) : 'New') . ' Disciplinary Action',
                 'UserID' => $request?->UserID,
                 'employee' => $request->Employee,
                 'transaction_date' => date('Y-m-d'),
