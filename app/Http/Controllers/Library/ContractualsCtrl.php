@@ -323,22 +323,22 @@ class ContractualsCtrl extends Controller
                         continue;
                     }
 
-                    $actualIns = collect([$log->in1, $log->in2])
+                    $actualIns = collect([$log->in1, $log->in2, $log->out1, $log->out2])
                         ->filter()
                         ->map(function ($time) use ($logDate) {
 
-                            $timeOnly = Carbon::parse($time)->format('H:i:s');
+                            $timeOnly = Carbon::parse($time)->format('H:i:00');
 
                             return Carbon::parse(
                                 $logDate->format('Y-m-d') . ' ' . $timeOnly
                             );
                         });
 
-                    $actualOuts = collect([$log->out1, $log->out2])
+                    $actualOuts = collect([$log->in1, $log->in2, $log->out1, $log->out2])
                         ->filter()
                         ->map(function ($time) use ($logDate) {
 
-                            $timeOnly = Carbon::parse($time)->format('H:i:s');
+                            $timeOnly = Carbon::parse($time)->format('H:i:00');
 
                             return Carbon::parse(
                                 $logDate->format('Y-m-d') . ' ' . $timeOnly
@@ -361,7 +361,8 @@ class ContractualsCtrl extends Controller
                     }
 
                     $timeInToUse = $scheduledStart;
-                    $timeOutToUse = $scheduledEnd;
+                    $timeOutToUse = $actualEnd;
+
                     if ($actualStart && $actualStart->gt($scheduledStart)) {
                         $timeInToUse = $actualStart;
                     }
@@ -378,7 +379,7 @@ class ContractualsCtrl extends Controller
 
                     $totalRenderedMinutes = $timeInToUse->diffInMinutes($timeOutToUse);
 
-                    if ($totalRenderedMinutes > 360) {
+                    if ($totalRenderedMinutes > 240) {
                         $totalRenderedMinutes -= 60; // remove 1 hour break
                     }
 
@@ -398,13 +399,13 @@ class ContractualsCtrl extends Controller
                     $log->late_minutes = $lateMinutes;
                     $log->undertime_minutes = $undertimeMinutes;
                     $log->allowance = $allowance > 0 ? ($allowance - $deduction) : 0;
-                    $log->LogIn = $actualStart?->format('H:i:s');
-                    $log->LogOut = $actualEnd?->format('H:i:s');
+                    $log->LogIn = $actualStart?->format('h:i A');
+                    $log->LogOut = $actualEnd?->format('h:i A');
                     $displayHrs = $timeInToUse->diff($timeOutToUse);
-                    $log->hr_to_display = ($displayHrs->h > 6 ? ($displayHrs->h - 1) : $displayHrs->h) . ':' . $displayHrs->i;
+                    $log->hr_to_display = ($displayHrs->h > 6 ? ($displayHrs->h - 1) : $displayHrs->h) . ' : ' . $displayHrs->i;
 
                     $displayOt = $scheduledEnd->diff($actualEnd);
-                    $log->ot_to_display = $log->otcode > 0 ? ($displayOt->h . ':' . $displayOt->i) : '';
+                    $log->ot_to_display = $log->otcode > 0 ? ($displayOt->h . ' : ' . $displayOt->i) : '';
                     $log->overtime = $log->otcode > 0 ? $overtime_hours : '';
 
                     TDTRBranch::where('uniqueid', $log->uniqueid)

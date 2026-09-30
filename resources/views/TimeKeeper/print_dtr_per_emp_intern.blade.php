@@ -38,7 +38,7 @@
             <thead>
 
                 <tr>
-                    <th colspan="6" style="text-align: center;">
+                    <th colspan="8" style="text-align: center;">
                         <div style=' left:2mm; font-size:14px;'>
                             <strong>ETERNAL GARDENS MEMORIAL PARK CORPORATION</strong>
                         </div>
@@ -52,7 +52,7 @@
                 </tr>
 
                 <tr>
-                    <th colspan="6">
+                    <th colspan="8">
                         <table width="100%">
                             <tr style=" font-size:11px;">
                                 <th width="14%" style="padding:1mm; text-align: left;">Name</th>
@@ -79,7 +79,8 @@
                             {{-- section 2 --}}
                             <tr style=" font-size:11px;">
                                 <th width="14%" style="padding:1mm; text-align: left;">Schedule</th>
-                                <th width="46%" style="padding:1mm; padding-left: 2px;">{{ $head?->schedule ?? '' }}
+                                <th width="46%" colspan="2" style="padding:1mm; padding-left: 2px;">
+                                    {{ $head?->schedule ?? '' }}
                                 </th>
                                 <th width="20%" style="padding:1mm; text-align: left;">Target Hours:
                                     {{ $head->required_hours }}
@@ -98,8 +99,8 @@
                 <tr style=" font-size:12px;">
                     <th width="10%" style="text-align:center; padding:1mm;">DATE</th>
                     <th width="10%" style="text-align:center; padding:1mm;">ALLOWANCE</th>
-                    <th width="25%" style="text-align:center; padding:1mm;">TIME IN</th>
-                    <th width="25%" style="text-align:center; padding:1mm;">TIME OUT</th>
+                    <th width="25%" colspan="2" style="text-align:center; padding:1mm;">TIME IN</th>
+                    <th width="25%" colspan="2" style="text-align:center; padding:1mm;">TIME OUT</th>
                     <th width="10%" style="text-align:center; padding:1mm;">HOURS</th>
                     <th width="20%" style="text-align:center; padding:1mm;">OVERTIME</th>
                 </tr>
@@ -140,20 +141,23 @@
                             style="padding-top:1mm; padding-right:1mm; font-size:9px; border:1px solid #A7A7A7;">
                             {{ number_format($dt?->allowance ? $dt->allowance : 0.0, 2) }}
                         </td>
-
-                        <td align="center" style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7">
+                        <td align="center" style="padding-top:1mm; font-size:9px;">
                             {{ $dt->late_minutes > 0 ? '(LT: ' . (int) $dt->late_minutes . ')' : '' }}
+                        </td>
+                        <td align="center" style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7">
                             {{ $dt->LogIn ? $dt->LogIn : '-- : --' }}
                         </td>
                         <td align="center" style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
                             {{ $dt->LogOut ? $dt->LogOut : '-- : --' }}
+                        </td>
+                        <td align="center" style="padding-top:1mm; font-size:9px; ">
                             {{ $dt->undertime_minutes > 0 ? '(UT: ' . (int) $dt->undertime_minutes . ')' : '' }}
                         </td>
                         <td align="center" style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
-                            {{ $dt?->hr_to_display ? $dt->hr_to_display : 0 }}
+                            {{ $dt?->hr_to_display ? $dt->hr_to_display : '' }}
                         </td>
                         <td align="center" style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
-                            {{ $dt?->ot_to_display ? $dt->ot_to_display : 0 }}
+                            {{ $dt?->ot_to_display ? $dt->ot_to_display : '' }}
                         </td>
 
                     </tr>
@@ -167,7 +171,11 @@
                         <th style=" font-size:11px; padding-right:1mm; text-align: right;">
                             {{ number_format($total_allowance, 2) }}
                         </th>
-                        <th style=" font-size:11px; text-align:right;" colspan="3">Total Rendered:
+                        <th style="font-size:11px; text-align:right;  padding-right:1mm;" colspan="4">Total Rendered
+                            Hours:
+                        </th>
+
+                        <th style=" font-size:11px; text-align:center;">
                             {{ round($total_hours_on_period, 2) }}
                         </th>
                         <th style=" font-size:11px; text-align:center;">Total OT: {{ round($total_ot_on_period, 2) }}
