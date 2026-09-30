@@ -346,7 +346,7 @@ class ContractualsCtrl extends Controller
                         });
 
                     $actualStart = $actualIns->count() ? $actualIns->min() : null;
-                    $actualEnd = $actualOuts->count() ? $actualOuts->max() : null;
+                    $actualEnd   = $actualOuts->count() ? $actualOuts->max() : null;
 
                     $lateMinutes = 0;
 
@@ -360,30 +360,64 @@ class ContractualsCtrl extends Controller
                         $undertimeMinutes = $actualEnd->diffInMinutes($scheduledEnd);
                     }
 
-                    $timeInToUse = $scheduledStart;
-                    $timeOutToUse = $actualEnd;
+                    $renderedMinutes = 0;
 
-                    if ($actualStart && $actualStart->gt($scheduledStart)) {
-                        $timeInToUse = $actualStart;
+                    if ($actualStart && $schedOut1) {
+
+                        $firstPeriodEnd = Carbon::parse(
+                            $logDate->format('Y-m-d') . ' ' .
+                                Carbon::parse($schedOut1)->format('H:i:s')
+                        );
+
+                        // Do not count time before scheduled start
+                        $firstPeriodStart = $actualStart->gt($scheduledStart)
+                            ? $actualStart
+                            : $scheduledStart;
+
+                        if ($firstPeriodStart->lt($firstPeriodEnd)) {
+                            $renderedMinutes += $firstPeriodStart->diffInMinutes($firstPeriodEnd);
+                        }
                     }
 
-                    if ($actualEnd && $actualEnd->gt($scheduledEnd)) {
-                        $timeOutToUse = $scheduledEnd;
+                    if ($actualEnd && $schedIn2) {
+
+                        $secondPeriodStart = Carbon::parse(
+                            $logDate->format('Y-m-d') . ' ' .
+                                Carbon::parse($schedIn2)->format('H:i:s')
+                        );
+
+                        // Do not count time after scheduled end
+                        $secondPeriodEnd = $actualEnd->lt($scheduledEnd)
+                            ? $actualEnd
+                            : $scheduledEnd;
+
+                        if ($secondPeriodStart->lt($secondPeriodEnd)) {
+                            $renderedMinutes += $secondPeriodStart->diffInMinutes($secondPeriodEnd);
+                        }
                     }
+
+                    if (!$schedIn2 && !$schedOut1) {
+
+                        $timeInToUse = $actualStart && $actualStart->gt($scheduledStart)
+                            ? $actualStart
+                            : $scheduledStart;
+
+                        $timeOutToUse = $actualEnd && $actualEnd->lt($scheduledEnd)
+                            ? $actualEnd
+                            : $scheduledEnd;
+
+                        if ($timeInToUse->lt($timeOutToUse)) {
+                            $renderedMinutes = $timeInToUse->diffInMinutes($timeOutToUse);
+                        }
+                    }
+
+                    $rendered_hours = $renderedMinutes / 60;
 
                     $overtime_hours = 0;
 
-                    if ($log->otcode > 0) {
-                        $overtime_hours += ($scheduledEnd->diffInMinutes($actualEnd) / 60);
+                    if ($log->otcode > 0 && $actualEnd && $actualEnd->gt($scheduledEnd)) {
+                        $overtime_hours = $scheduledEnd->diffInMinutes($actualEnd) / 60;
                     }
-
-                    $totalRenderedMinutes = $timeInToUse->diffInMinutes($timeOutToUse);
-
-                    if ($totalRenderedMinutes > 240) {
-                        $totalRenderedMinutes -= 60; // remove 1 hour break
-                    }
-
-                    $rendered_hours = $totalRenderedMinutes / 60;
 
                     $totalMinutesLost = $lateMinutes + $undertimeMinutes;
 
@@ -393,20 +427,58 @@ class ContractualsCtrl extends Controller
 
                     $perMinuteRate = $allowance / (8 * 60);
 
-                    $deduction = round($totalMinutesLost * $perMinuteRate, 2);
+                    $deduction = round(
+                        $totalMinutesLost * $perMinuteRate,
+                        2
+                    );
+
+                    $deduction = min($deduction, $allowance);
+
+                    $remainingAllowance = max(
+                        0,
+                        $allowance - $deduction
+                    );
 
                     $log->rendered_hours = $rendered_hours;
                     $log->late_minutes = $lateMinutes;
                     $log->undertime_minutes = $undertimeMinutes;
-                    $log->allowance = $allowance > 0 ? ($allowance - $deduction) : 0;
+
+                    $log->allowance = $remainingAllowance;
+
                     $log->LogIn = $actualStart?->format('h:i A');
                     $log->LogOut = $actualEnd?->format('h:i A');
-                    $displayHrs = $timeInToUse->diff($timeOutToUse);
-                    $log->hr_to_display = ($displayHrs->h > 6 ? ($displayHrs->h - 1) : $displayHrs->h) . ' : ' . $displayHrs->i;
 
-                    $displayOt = $scheduledEnd->diff($actualEnd);
-                    $log->ot_to_display = $log->otcode > 0 ? ($displayOt->h . ' : ' . $displayOt->i) : '';
-                    $log->overtime = $log->otcode > 0 ? $overtime_hours : '';
+                    $displayHours = intdiv($renderedMinutes, 60);
+                    $displayMinutes = $renderedMinutes % 60;
+
+                    $log->hr_to_display =
+                        $displayHours . ' : ' .
+                        str_pad($displayMinutes, 2, '0', STR_PAD_LEFT);
+
+
+                    /*
+|--------------------------------------------------------------------------
+| Display overtime
+|--------------------------------------------------------------------------
+*/
+
+                    if ($log->otcode > 0 && $actualEnd && $actualEnd->gt($scheduledEnd)) {
+
+                        $displayOtMinutes = $scheduledEnd->diffInMinutes($actualEnd);
+
+                        $displayOtHours = intdiv($displayOtMinutes, 60);
+                        $displayOtRemainingMinutes = $displayOtMinutes % 60;
+
+                        $log->ot_to_display =
+                            $displayOtHours . ' : ' .
+                            str_pad($displayOtRemainingMinutes, 2, '0', STR_PAD_LEFT);
+
+                        $log->overtime = $overtime_hours;
+                    } else {
+
+                        $log->ot_to_display = '';
+                        $log->overtime = '';
+                    }
 
                     TDTRBranch::where('uniqueid', $log->uniqueid)
                         ->update([
