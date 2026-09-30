@@ -87,9 +87,9 @@ class DisciplinaryActionCtrl extends Controller
             ->whereNotNull('memoserved')
             ->first();
 
-        if (!empty($violation)) {
-            return response()->json(['message' => 'This Disciplinary Action has already been served! Data was not saved.'], 400);
-        }
+        // if (!empty($violation)) {
+        //     return response()->json(['message' => 'This Disciplinary Action has already been served! Data was not saved.'], 400);
+        // }
 
         $is_duplicate = $this->checkIfDuplicate((object) $request->all(), $request?->UniqueId);
 
@@ -120,7 +120,7 @@ class DisciplinaryActionCtrl extends Controller
 
             $history_data = (object) [
                 'program_name' => 'PeopleHub Disciplinary Action',
-                'action_type' => 'Disciplinary Action',
+                'action_type' => (!empty($violation) ? ('Edited #' . $request->UniqueId) : '') . 'Disciplinary Action',
                 'UserID' => $request?->UserID,
                 'employee' => $request->Employee,
                 'transaction_date' => date('Y-m-d'),

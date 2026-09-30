@@ -495,6 +495,8 @@ class EmployeeInformationService
             return;
         }
 
+        $payload['dateUpdated'] = now()->toDateString();
+
         PreviousEmployeeRecord::query()->insert($payload);
     }
 
