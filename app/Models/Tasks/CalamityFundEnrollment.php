@@ -15,7 +15,11 @@ class CalamityFundEnrollment extends Model
 
     public $timestamps = true;
 
+    protected $casts = ['previous_details' => 'array'];
+
     protected $fillable = [
+        'request_type',
+        'previous_details',
         'empId',
         'presentAddress',
         'provincialAddress',
