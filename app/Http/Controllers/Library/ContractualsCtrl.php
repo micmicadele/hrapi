@@ -419,16 +419,18 @@ class ContractualsCtrl extends Controller
                         $overtime_hours = $scheduledEnd->diffInMinutes($actualEnd) / 60;
                     }
 
-                    // 8 hours = 480 minutes
                     $requiredMinutes = 8 * 60;
 
-                    // Calculate how many minutes were not rendered
-                    $totalMinutesLost = max(
+                    // If rendered is below 8 hours, calculate the missing duty minutes.
+                    // If rendered is 8+ hours, there is no undertime deduction.
+                    $undertimeForDeduction = max(
                         0,
                         $requiredMinutes - $renderedMinutes
                     );
 
-                    // Deduction rate based on the full 8-hour allowance
+                    // Late is ALWAYS deducted
+                    $totalMinutesLost = $lateMinutes + $undertimeForDeduction;
+
                     $perMinuteRate = $allowance / $requiredMinutes;
 
                     $deduction = round(
@@ -442,7 +444,6 @@ class ContractualsCtrl extends Controller
                         0,
                         $allowance - $deduction
                     );
-
 
                     $log->rendered_hours = $rendered_hours;
                     $log->late_minutes = $lateMinutes;
