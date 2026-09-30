@@ -375,7 +375,7 @@
                 </tr>
 
                 <tr style="border: 1px solid #7e7e7e">
-                    <td colspan="1"
+                    <td colspan="2"
                         style="width: 66%; border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->check_by_1['Wname'] }}</b> <br />
                         <p style="font-size:8px!important;">{{ $signatories->check_by_1['Positn'] }}</p>
