@@ -366,7 +366,7 @@ class ContractualsCtrl extends Controller
 
                         $firstPeriodEnd = Carbon::parse(
                             $logDate->format('Y-m-d') . ' ' .
-                                Carbon::parse($schedOut1)->format('H:i:s')
+                                Carbon::parse($schedOut1)->format('H:i:00')
                         );
 
                         // Do not count time before scheduled start
@@ -383,7 +383,7 @@ class ContractualsCtrl extends Controller
 
                         $secondPeriodStart = Carbon::parse(
                             $logDate->format('Y-m-d') . ' ' .
-                                Carbon::parse($schedIn2)->format('H:i:s')
+                                Carbon::parse($schedIn2)->format('H:i:00')
                         );
 
                         // Do not count time after scheduled end
@@ -425,7 +425,7 @@ class ContractualsCtrl extends Controller
                         $totalMinutesLost = $lateMinutes;
                     }
 
-                    $perMinuteRate = $allowance / (8 * 60);
+                    $perMinuteRate = $allowance / ($rendered_hours * 60);
 
                     $deduction = round(
                         $totalMinutesLost * $perMinuteRate,
@@ -454,13 +454,6 @@ class ContractualsCtrl extends Controller
                     $log->hr_to_display =
                         $displayHours . ' : ' .
                         str_pad($displayMinutes, 2, '0', STR_PAD_LEFT);
-
-
-                    /*
-|--------------------------------------------------------------------------
-| Display overtime
-|--------------------------------------------------------------------------
-*/
 
                     if ($log->otcode > 0 && $actualEnd && $actualEnd->gt($scheduledEnd)) {
 

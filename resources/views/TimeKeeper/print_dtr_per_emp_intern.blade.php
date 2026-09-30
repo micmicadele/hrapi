@@ -97,10 +97,10 @@
 
                 {{-- header --}}
                 <tr style=" font-size:12px;">
-                    <th width="10%" style="text-align:center; padding:1mm;">DATE</th>
+                    <th width="15%" style="text-align:center; padding:1mm;">DATE</th>
                     <th width="10%" style="text-align:center; padding:1mm;">ALLOWANCE</th>
-                    <th width="25%" colspan="2" style="text-align:center; padding:1mm;">TIME IN</th>
-                    <th width="25%" colspan="2" style="text-align:center; padding:1mm;">TIME OUT</th>
+                    <th width="22.5%" colspan="2" style="text-align:center; padding:1mm;">TIME IN</th>
+                    <th width="22.5%" colspan="2" style="text-align:center; padding:1mm;">TIME OUT</th>
                     <th width="10%" style="text-align:center; padding:1mm;">HOURS</th>
                     <th width="20%" style="text-align:center; padding:1mm;">OVERTIME</th>
                 </tr>
@@ -134,7 +134,7 @@
 
                         <td align="left"
                             style="padding-top:1mm; padding-left:1mm; font-size:9px; border:1px solid #A7A7A7;">
-                            {{ date('j-M Y', strtotime($dt->trdate)) }}
+                            {{ date('M j - D, Y', strtotime($dt->trdate)) }}
                         </td>
 
                         <td align="right"
