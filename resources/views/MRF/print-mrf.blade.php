@@ -362,11 +362,8 @@
                 </tr>
 
                 <tr style="border: 1px solid #7e7e7e">
-                    <td colspan="1" style="width: 33%; height:6mm; text-align:center; color:#222222;"
-                        bgcolor='E3E3E3'>
-                        &nbsp;
-                    </td>
-                    <td colspan="1" style="width: 33%; height:6mm; text-align:center; color:#222222;"
+
+                    <td colspan="2" style="width: 33%; height:6mm; text-align:center; color:#222222;"
                         bgcolor='E3E3E3'>
                         <b>RECOMMENDING APPROVAL</b>
                     </td>
@@ -379,15 +376,15 @@
 
                 <tr style="border: 1px solid #7e7e7e">
                     <td colspan="1"
-                        style="width: 33%; border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                        style="width: 66%; border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->check_by_1['Wname'] }}</b> <br />
                         <p style="font-size:8px!important;">{{ $signatories->check_by_1['Positn'] }}</p>
                     </td>
-                    <td colspan="1"
+                    {{-- <td colspan="1"
                         style="width: 33%; border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->recommending['Wname'] }}</b> <br />
                         <p style="font-size:8px!important;">{{ $signatories->recommending['Positn'] }}</p>
-                    </td>
+                    </td> --}}
                     <td colspan="1"
                         style="width: 33%; border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
                         <b>{{ $signatories->approveby['Wname'] }}</b> <br />
