@@ -445,6 +445,10 @@ class ContractualsCtrl extends Controller
                         $allowance - $deduction
                     );
 
+                    if ($undertimeMinutes > 480) {
+                        $remainingAllowance = 0;
+                    }
+
                     $log->rendered_hours = $rendered_hours;
                     $log->late_minutes = $lateMinutes;
                     $log->undertime_minutes = $undertimeMinutes;
