@@ -582,15 +582,15 @@ class ContractualsCtrl extends Controller
                 return response()->json(['message' => 'Personnel not found, please try again!'], 400);
             }
 
-            foreach ($request->dates as $date) {
+            foreach ($request->dates as $dt) {
                 $log = TDTRBranch::where('empid', $request->Employee)
-                    ->whereDate('trdate', $date->period)
+                    ->whereDate('trdate', $dt['date'])
                     ->first();
 
                 if (empty($log)) {
                     TDTRBranch::create([
                         'empid' => $request->Employee,
-                        'trdate' => date('Y-m-d', strtotime($date->period)),
+                        'trdate' => date('Y-m-d', strtotime($dt['date'])),
                         'timeid' => $contractuals->timeschedule,
                         'otcode' => 1,
                     ]);
@@ -598,6 +598,8 @@ class ContractualsCtrl extends Controller
 
                 $log->update(['otcode' => 1]);
             }
+
+            return response()->json(['message' => 'Overtime has been filed!'], 200);
         } catch (QueryException | \Exception $e) {
             return response()->json(['message' => $e->getMessage()], 500);
         }
