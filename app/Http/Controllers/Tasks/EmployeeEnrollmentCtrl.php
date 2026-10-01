@@ -137,7 +137,6 @@ class EmployeeEnrollmentCtrl extends Controller
                     'LV' => LeaveApproval::class,
                     'OBT' => OBApproval::class,
                     'OT' => OTApproval::class,
-                    'OBL' => OBApproval::class,
                     'UT' => UTApproval::class,
                     'CRD' => CRDApproval::class,
                     'WFH' => WFHApproval::class,
@@ -160,14 +159,20 @@ class EmployeeEnrollmentCtrl extends Controller
                 'forwardto' => $approver,
             ];
 
-            foreach ($tables['hist'] as $model) {
-                $query = $model::where('EmpId', $request->EmpId);
+            foreach ($tables['hist'] as $type => $model) {
 
-                if (!empty((clone $query)->first())) {
-                    (clone $query)->where('FinalStatus', 0)
-                        ->where('is_deleted', 0)
-                        ->update($resetApproval);
-                }
+                $query = $model::where('EmpId', $request->EmpId)
+                    ->where('FinalStatus', 0)
+                    ->where('is_deleted', 0);
+
+                dd([
+                    'type' => $type,
+                    'model' => $model,
+                    'sql' => $query->toSql(),
+                    'bindings' => $query->getBindings(),
+                    'count' => $query->count(),
+                    'data' => $query->first(),
+                ]);
             }
 
             $approvalUpdate = (array) [
@@ -180,7 +185,8 @@ class EmployeeEnrollmentCtrl extends Controller
             foreach ($tables['approval'] as $model) {
                 $query = $model::where('EmpId', $request->EmpId);
 
-                if (!empty((clone $query)->first())) {
+                $is_existing_record = (clone $query)->first();
+                if (!empty($is_existing_record)) {
                     (clone $query)->update($approvalUpdate);
                 }
             }
