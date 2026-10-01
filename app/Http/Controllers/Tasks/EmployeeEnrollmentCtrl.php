@@ -145,7 +145,7 @@ class EmployeeEnrollmentCtrl extends Controller
                 ],
             ];
 
-            $resetApproval = [
+            $resetApproval = (array) [
                 'Approved1' => 0,
                 'Approved2' => 0,
                 'Approved3' => 0,
@@ -170,7 +170,7 @@ class EmployeeEnrollmentCtrl extends Controller
                 }
             }
 
-            $approvalUpdate = [
+            $approvalUpdate = (array) [
                 'ApprLevel'     => $level,
                 'ApproverID'    => $approver,
                 'cStatus'       => 'PENDING',
