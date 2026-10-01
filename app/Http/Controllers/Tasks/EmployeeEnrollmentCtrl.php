@@ -165,7 +165,7 @@ class EmployeeEnrollmentCtrl extends Controller
                     ->where('FinalStatus', 0)
                     ->where('is_deleted', 0);
 
-                dd([
+                return response()->json([
                     'type' => $type,
                     'model' => $model,
                     'sql' => $query->toSql(),
