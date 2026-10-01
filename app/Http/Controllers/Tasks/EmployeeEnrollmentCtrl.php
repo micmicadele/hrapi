@@ -159,21 +159,24 @@ class EmployeeEnrollmentCtrl extends Controller
                 'forwardto' => $approver,
             ];
 
+            $test = [];
             foreach ($tables['hist'] as $type => $model) {
 
                 $query = $model::where('EmpId', $request->EmpId)
                     ->where('FinalStatus', 0)
                     ->where('is_deleted', 0);
 
-                return response()->json([
+                $test[] = [
                     'type' => $type,
                     'model' => $model,
                     'sql' => $query->toSql(),
                     'bindings' => $query->getBindings(),
                     'count' => $query->count(),
                     'data' => $query->first(),
-                ]);
+                ];
             }
+
+            return response()->json($test);
 
             $approvalUpdate = (array) [
                 'ApprLevel'     => $level,
