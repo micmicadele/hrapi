@@ -164,7 +164,7 @@ class EmployeeEnrollmentCtrl extends Controller
                 $query = $model::where('EmpId', $EmpID);
 
                 if (!empty((clone $query)->first())) {
-                    (clone $query)::where('FinalStatus', 0)
+                    (clone $query)->where('FinalStatus', 0)
                         ->where('is_deleted', 0)
                         ->update($resetApproval);
                 }
@@ -181,7 +181,7 @@ class EmployeeEnrollmentCtrl extends Controller
                 $query = $model::where('EmpId', $EmpID);
 
                 if (!empty((clone $query)->first())) {
-                    (clone $query)::where('EmpId', $EmpID)
+                    (clone $query)->where('EmpId', $EmpID)
                         ->update($approvalUpdate);
                 }
             }
