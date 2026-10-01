@@ -161,9 +161,9 @@ class EmployeeEnrollmentCtrl extends Controller
             ];
 
             foreach ($tables['hist'] as $model) {
-                $query =  $model::where('EmpId', $EmpID);
+                $query = $model::where('EmpId', $EmpID);
 
-                if ((clone $query)->exists()) {
+                if (!empty((clone $query)->first())) {
                     (clone $query)::where('FinalStatus', 0)
                         ->where('is_deleted', 0)
                         ->update($resetApproval);
@@ -180,7 +180,7 @@ class EmployeeEnrollmentCtrl extends Controller
             foreach ($tables['approval'] as $model) {
                 $query = $model::where('EmpId', $EmpID);
 
-                if ((clone $query)->exists()) {
+                if (!empty((clone $query)->first())) {
                     (clone $query)::where('EmpId', $EmpID)
                         ->update($approvalUpdate);
                 }
