@@ -161,7 +161,7 @@ class EmployeeEnrollmentCtrl extends Controller
             ];
 
             foreach ($tables['hist'] as $model) {
-                $query = $model::where('EmpId', $EmpID);
+                $query = $model::where('EmpId', $request->EmpId);
 
                 if (!empty((clone $query)->first())) {
                     (clone $query)->where('FinalStatus', 0)
@@ -178,17 +178,16 @@ class EmployeeEnrollmentCtrl extends Controller
             ];
 
             foreach ($tables['approval'] as $model) {
-                $query = $model::where('EmpId', $EmpID);
+                $query = $model::where('EmpId', $request->EmpId);
 
                 if (!empty((clone $query)->first())) {
-                    (clone $query)->where('EmpId', $EmpID)
-                        ->update($approvalUpdate);
+                    (clone $query)->update($approvalUpdate);
                 }
             }
 
             $history_data = (object) [
                 'program_name' => 'PeopleHub',
-                'action_type' => 'Set Approvers for Employee # ' . $EmpID,
+                'action_type' => 'Set Approvers for Employee # ' . $request->EmpId,
                 'UserID' => $request->UserID,
             ];
 
