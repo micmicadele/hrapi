@@ -71,6 +71,7 @@ class EmployeeEnrollmentCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
+        DB::connection('sqlsrv')->beginTransaction();
         try {
             //update approver
             $update = EmployeeEnrollment::updateOrCreate(
@@ -159,24 +160,15 @@ class EmployeeEnrollmentCtrl extends Controller
                 'forwardto' => $approver,
             ];
 
-            $test = [];
-            foreach ($tables['hist'] as $type => $model) {
-
-                $query = $model::where('EmpId', $request->EmpId)
-                    ->where('FinalStatus', 0)
+            foreach ($tables['hist'] as $model) {
+                $query = $model::where('EmpId', $request->EmpId)->where('FinalStatus', 0)
                     ->where('is_deleted', 0);
 
-                $test[] = [
-                    'type' => $type,
-                    'model' => $model,
-                    'sql' => $query->toSql(),
-                    'bindings' => $query->getBindings(),
-                    'count' => $query->count(),
-                    'data' => $query->first(),
-                ];
+                $is_existing_record = (clone $query)->first();
+                if (!empty($is_existing_record)) {
+                    $query->update($resetApproval);
+                }
             }
-
-            return response()->json($test);
 
             $approvalUpdate = (array) [
                 'ApprLevel'     => $level,
@@ -190,7 +182,7 @@ class EmployeeEnrollmentCtrl extends Controller
 
                 $is_existing_record = (clone $query)->first();
                 if (!empty($is_existing_record)) {
-                    (clone $query)->update($approvalUpdate);
+                    $query->update($approvalUpdate);
                 }
             }
 
@@ -202,11 +194,11 @@ class EmployeeEnrollmentCtrl extends Controller
 
             app(TransactionHistoryService::class)->record($history_data);
 
-            DB::commit();
+            DB::connection('sqlsrv')->commit();
             return response()->json(['message' => 'Approvers has been successfully set.']);
         } catch (QueryException $e) {
             // Something went wrong with the query
-            DB::rollback();
+            DB::connection('sqlsrv')->rollback();
             return response()->json([
                 'success' => false,
                 'message' => 'Error: ' . $e->getMessage()
