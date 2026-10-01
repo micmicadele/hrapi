@@ -1404,6 +1404,10 @@ class LVOBOTWFHCtrl extends Controller
 
         app(TransactionHistoryService::class)->record($history_data);
 
+        if ($UserID != $ob_data->EmpId) {
+            $UserID = $ob_data->EmpId;
+        }
+
         try {
             $signatories = (array) [
                 'prepared_by' => app(EmployeeLookupService::class)->getEmployeeDetails($UserID),
