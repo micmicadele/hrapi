@@ -303,7 +303,7 @@ class ParentalLeaveSharingCtrl extends Controller
             return '1436';
         }
 
-        if ($ee_details->Division == 'Eternal Gardens - Head Office') {
+        if ($ee_details->Division == 'Eternal Gardens - Head Office' && $ee_details?->PayFreq == 'Monthly') {
             return '1746';
         }
 

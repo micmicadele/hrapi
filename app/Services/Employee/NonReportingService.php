@@ -326,7 +326,7 @@ class NonReportingService
             }
 
             if (!is_null($next_appr) && $next_appr == 350 && !in_array($value['approver'], $hr_staff) && !in_array($value['EmpID'], $hr_staff)) {
-                if (trim($employee_details?->Division) == 'Eternal Gardens - Head Office' || trim($employee_details?->Division) == 'Eternal Chapels - Head Office') {
+                if ((trim($employee_details?->Division) == 'Eternal Gardens - Head Office' || trim($employee_details?->Division) == 'Eternal Chapels - Head Office') && $employee_details?->PayFreq == 'Monthly') {
                     $next_appr = 1746;
                 } else if ($employee_details?->PayFreq == 'Monthly') {
                     $next_appr = 1447;
