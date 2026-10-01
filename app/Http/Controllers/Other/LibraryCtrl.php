@@ -125,7 +125,7 @@ class LibraryCtrl extends Controller
             $employees->whereRaw('LTRIM(RTRIM(Department)) = ?', [trim($request->Department)]);
         }
 
-        $data = $employees->where('EmpID', '<', 4000)
+        $data = $employees->whereNotBetween('EmpID', [4000, 20014])
             ->orderBy('wname')
             ->get();
 
