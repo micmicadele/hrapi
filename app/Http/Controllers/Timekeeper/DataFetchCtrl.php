@@ -42,7 +42,7 @@ class DataFetchCtrl extends Controller
     {
         $employee_details = EmployeeInformation::select('EmpID', DB::raw('RTRIM(Wname) as Wname'))
             ->where('eRem', '=', $status)
-            ->whereNotBetween('EmpID', [4000, 20014])
+            ->whereNotBetween('EmpID', [4000, 20013])
             ->orderBy('Wname', 'asc')
             ->get();
 
@@ -62,7 +62,7 @@ class DataFetchCtrl extends Controller
             ->where('PayFreq', '=', $pay_freq)
             ->where('eRem', '=', $status)
             ->where('EmpID', '!=', $employee_id)
-            ->whereNotBetween('EmpID', [4000, 20014])
+            ->whereNotBetween('EmpID', [4000, 20013])
             ->orderBy('Wname', 'asc')
             ->get();
 
