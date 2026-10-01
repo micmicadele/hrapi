@@ -430,10 +430,7 @@ class CalamityFundCtrl extends Controller
 
     public function storeEnrollmentUpdate(Request $request)
     {
-        $rules = $this->enrollmentRules;
-        foreach (['presentAddressPhoto', 'provincialAddressPhoto'] as $field) {
-            $rules[$field] = ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:5120'];
-        }
+        $rules = $this->enrollmentPhotoRules($request, true);
         $request->validate($rules);
         $paths = [];
         try {
@@ -463,10 +460,9 @@ class CalamityFundCtrl extends Controller
                 }
                 foreach (['presentAddressPhoto', 'provincialAddressPhoto'] as $field) {
                     $data[$field] = $current[$field] ?? null;
-                    if ($request->hasFile($field)) {
-                        $data[$field] = $this->storeEnrollmentPhoto($request, $field);
-                        $paths[] = $data[$field];
-                        $changed = true;
+                    if ($request->hasFile($field) || $request->exists($field . 'Retained')) {
+                        $data[$field] = $this->storeEnrollmentPhoto($request, $field, $paths, $current[$field] ?? null);
+                        $changed = $changed || $data[$field] !== ($current[$field] ?? null);
                     }
                     abort_unless($data[$field], 422, 'Both present and provincial home photos are required.');
                 }
@@ -508,7 +504,7 @@ class CalamityFundCtrl extends Controller
 
     public function storeEnrollment(Request $request)
     {
-        $validator = Validator::make($request->all(), $this->enrollmentRules, [
+        $validator = Validator::make($request->all(), $this->enrollmentPhotoRules($request), [
             'empId.required' => 'Please select an Employee!',
             'presentAddress.required' => 'Please indicate present address!',
             'provincialAddress.required' => 'Please indicate provincial address!',
@@ -530,11 +526,12 @@ class CalamityFundCtrl extends Controller
             return response()->json(['message' => 'Employee already has an active calamity fund enrollment request.'], 400);
         }
 
+        $paths = [];
         try {
             DB::connection('sqlsrv')->beginTransaction();
 
-            $presentPath = $this->storeEnrollmentPhoto($request, 'presentAddressPhoto');
-            $provincialPath = $this->storeEnrollmentPhoto($request, 'provincialAddressPhoto');
+            $presentPath = $this->storeEnrollmentPhoto($request, 'presentAddressPhoto', $paths);
+            $provincialPath = $this->storeEnrollmentPhoto($request, 'provincialAddressPhoto', $paths);
 
             $enrollmentData = [
                 'empId' => $request->empId,
@@ -567,9 +564,12 @@ class CalamityFundCtrl extends Controller
             DB::connection('sqlsrv')->commit();
 
             return response()->json(['message' => 'Calamity fund enrollment request has been saved.']);
-        } catch (QueryException $e) {
+        } catch (\Throwable $e) {
             DB::connection('sqlsrv')->rollBack();
-            return response()->json(['error' => $e->getMessage()], 500);
+            foreach ($paths as $path) {
+                \Illuminate\Support\Facades\Storage::delete($path);
+            }
+            throw $e;
         }
     }
 
@@ -1112,11 +1112,69 @@ class CalamityFundCtrl extends Controller
         ];
     }
 
-    private function storeEnrollmentPhoto(Request $request, string $field): string
+    private function enrollmentPhotoRules(Request $request, bool $update = false): array
     {
-        $file = $request->file($field);
-        $filename = $field . '_' . $request->empId . '_' . (string) \Illuminate\Support\Str::uuid() . '.' . $file->getClientOriginalExtension();
-
-        return $file->storeAs('public/cfd-enrollment', $filename);
+        $rules = $this->enrollmentRules;
+        foreach (['presentAddressPhoto', 'provincialAddressPhoto'] as $field) {
+            $required = $update ? 'nullable' : 'required';
+            if (is_array($request->file($field))) {
+                $rules[$field] = [$required, 'array', 'min:1', 'max:3'];
+                $rules[$field . '.*'] = ['required', 'image', 'mimes:jpg,jpeg,png', 'max:5120'];
+            } else {
+                // Continue accepting uploads from older clients.
+                $rules[$field] = [$required, 'image', 'mimes:jpg,jpeg,png', 'max:5120'];
+            }
+            $rules[$field . 'Retained'] = ['sometimes', 'required', 'json'];
+        }
+        return $rules;
     }
+
+    private function enrollmentPhotoPaths($value): array
+    {
+        if (!$value) return [];
+        if (is_array($value)) return $value;
+        $decoded = json_decode($value, true);
+        return is_array($decoded) ? $decoded : [$value];
+    }
+
+    private function storeEnrollmentPhoto(Request $request, string $field, array &$createdPaths, $current = null): string
+    {
+        $existing = $this->enrollmentPhotoPaths($current);
+        $retained = $request->exists($field . 'Retained')
+            ? json_decode($request->input($field . 'Retained'), true)
+            : [];
+        $valid = is_array($retained) && array_is_list($retained);
+        if ($valid) {
+            foreach ($retained as $path) {
+                if (!is_string($path) || !in_array($path, $existing, true)) {
+                    $valid = false;
+                    break;
+                }
+            }
+        }
+        if (!$valid || count(array_unique($retained)) !== count($retained)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                $field => 'Retained photos must belong to the current approved address.',
+            ]);
+        }
+        $files = $request->file($field, []);
+        $files = is_array($files) ? $files : [$files];
+        $count = count($retained) + count($files);
+        if ($count < 1 || $count > 3) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                $field => 'Please provide 1 to 3 photos per address.',
+            ]);
+        }
+        $paths = $retained;
+        foreach ($files as $file) {
+            $filename = $field . '_' . $request->empId . '_' . (string) \Illuminate\Support\Str::uuid() . '.' . $file->getClientOriginalExtension();
+            $path = $file->storeAs('public/cfd-enrollment', $filename);
+            if (!$path) throw new \RuntimeException('Unable to store address photo.');
+            $createdPaths[] = $path;
+            $paths[] = $path;
+        }
+        // Preserve the legacy representation for a single photo.
+        return count($paths) === 1 ? $paths[0] : json_encode($paths, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    }
+
 }
