@@ -565,7 +565,7 @@ class ComputationCtrl extends Controller
                 }
 
                 // SL
-                if ($sick_leave > 0 && $total_sick_leave <= 0 && !$total_hours_rendered >= 8) {
+                if ($sick_leave > 0 && $total_sick_leave <= 0 && !($total_hours_rendered >= 8)) {
                     $noSL = 1;
                 }
 
@@ -640,6 +640,15 @@ class ComputationCtrl extends Controller
                             $undertime = 0;
                         }
                     }
+                }
+
+                // SL/VL/EL filed but credits exhausted: the leave filing explains
+                // the morning absence, so convert late to AWOP instead of leaving
+                // it as raw minutes. Only applies when late <= 120 (a half-day
+                // absence) and absent isn't already set.
+                if ($noSL == 1 && $late > 0 && $late <= 120 && $absent < 0.5) {
+                    $absent = 0.5;
+                    $late = 0;
                 }
 
                 /////Handling Lates
@@ -2936,8 +2945,10 @@ class ComputationCtrl extends Controller
             $schedMin = $time_id_details['min_and_max_logs']['min'];
             $schedMax = $time_id_details['min_and_max_logs']['max'];
 
-            if ($schedMin instanceof DateTime && $schedMax instanceof DateTime
-                && $obDep <= $schedMin && $obArv >= $schedMax) {
+            if (
+                $schedMin instanceof DateTime && $schedMax instanceof DateTime
+                && $obDep <= $schedMin && $obArv >= $schedMax
+            ) {
                 return 0;
             }
         }
