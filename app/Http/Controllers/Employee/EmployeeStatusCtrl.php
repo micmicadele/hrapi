@@ -274,9 +274,9 @@ class EmployeeStatusCtrl extends Controller
                 ]
             );
 
-            if ($request->reason == 'RESIGNED' || $request->reason == 'RETIRED' || $request->reason == 'END OF CONTRACT' || $request->reason == 'RETRENCHED' || $request->reason == 'TERMINATED') {
+            if ($request->reason == 'RESIGNED' || $request->reason == 'RETIRED' || $request->reason == 'END OF CONTRACT' || $request->reason == 'RETRENCHED' || $request->reason == 'TERMINATED' || $request->reason == 'DECEASED') {
 
-                if ($request->reason !== 'TERMINATED') {
+                if ($request->reason !== 'TERMINATED' && $request->reason !== 'DECEASED') {
                     ExitInterview::updateOrCreate(
                         ['Empid' => $request->Employee],
                         ['Empid' => $request->Employee, 'posted' => 1, 'postdate' => $today, 'forwardto' => $request->Employee, 'final' => 0, 'separation' => $request->separation]
@@ -284,7 +284,14 @@ class EmployeeStatusCtrl extends Controller
                 }
 
                 if (!empty($ee)) {
-                    $ee->update(['separatedate' => $request->separation, 'separatereason' => $request->reason]);
+
+                    $eRem = $ee->eRem;
+
+                    if ($request->reason == 'DECEASED' || $request->reason == 'TERMINATED') {
+                        $eRem = 'Inactive';
+                    }
+
+                    $ee->update(['eRem' => $eRem, 'separatedate' => $request->separation, 'separatereason' => $request->reason]);
                 }
             }
 
