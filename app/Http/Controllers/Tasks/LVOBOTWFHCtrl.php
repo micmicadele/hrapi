@@ -378,10 +378,17 @@ class LVOBOTWFHCtrl extends Controller
         FinalStatus as status,
         COALESCE(is_deleted,0) as is_deleted,
         CASE
-            WHEN forwardto != 0
-            THEN (SELECT TOP (1) CONCAT(RTRIM(Lname), ', ', RTRIM(Fname)) as Name from tEmployee where EmpID = " . $tables[$data?->Type] . ".forwardto)
-            ELSE 'No Approver Set'
-            END as curr_approver
+            WHEN FinalStatus = 1
+            THEN '-'
+            WHEN forwardto != 0 AND FinalStatus = 0
+            THEN (
+            SELECT TOP (1)
+                CONCAT(RTRIM(Lname), ', ', RTRIM(Fname))
+            FROM tEmployee
+            WHERE EmpID = " . $tables[$data?->Type] . ".forwardto
+            )
+            ELSE 'No Pending Approver'
+            END AS curr_approver
             "
             );
         $query->where(function ($q) use ($where_param, $secondary_where_param, $data) {
