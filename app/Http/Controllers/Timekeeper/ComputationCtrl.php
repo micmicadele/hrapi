@@ -271,11 +271,11 @@ class ComputationCtrl extends Controller
             : app(DateRangeService::class)->monthRange((int) $year, (int) $month_or_date_periods);
 
         // check if there is finalized data
-        // $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
+        $is_finalized = $this->getFinalizedDTR($employee_id, $date_periods);
 
-        // if (!empty($is_finalized) && count($is_finalized->getData()?->rows) > 0) {
-        //     return $isDateRangeRequest ? $is_finalized->getData() : response()->json($is_finalized->getData());
-        // }
+        if (!empty($is_finalized) && count($is_finalized->getData()?->rows) > 0) {
+            return $isDateRangeRequest ? $is_finalized->getData() : response()->json($is_finalized->getData());
+        }
 
         //continue
         $start_period = new DateTime($date_periods->start_period);
