@@ -360,7 +360,8 @@ class LVOBOTWFHCtrl extends Controller
         $query = DB::connection('sqlsrv')
             ->table($tables[$data?->Type])
             ->leftJoin('tEmployee', 'tEmployee.EmpID', $tables[$data?->Type] . '.EmpId')
-            ->selectRaw("
+            ->selectRaw(
+                "
         CASE
             WHEN '{$typeOfExtract}' = 'single'
             THEN CAST(RecordNo AS VARCHAR(20))
@@ -375,8 +376,14 @@ class LVOBOTWFHCtrl extends Controller
         CONCAT(Approved4, ' | ', CAST(appr4date as DATE)) as fourth_approver,
         CONCAT(Approved5, ' | ', CAST(appr5date as DATE)) as fifth_approver,
         FinalStatus as status,
-        COALESCE(is_deleted,0) as is_deleted
-    ");
+        COALESCE(is_deleted,0) as is_deleted,
+        CASE
+            WHEN forwardto != 0
+            THEN (SELECT TOP (1) CONCAT(RTRIM(Lname), ', ', RTRIM(Fname)) as Name from tEmployee where EmpID = " . $tables[$data?->Type] . ".EmpId)
+            ELSE 'No Approver Set'
+            END as curr_approver
+            "
+            );
         $query->where(function ($q) use ($where_param, $secondary_where_param, $data) {
 
             $q->whereBetween(
