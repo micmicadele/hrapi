@@ -379,7 +379,7 @@ class LVOBOTWFHCtrl extends Controller
         COALESCE(is_deleted,0) as is_deleted,
         CASE
             WHEN forwardto != 0
-            THEN (SELECT TOP (1) CONCAT(RTRIM(Lname), ', ', RTRIM(Fname)) as Name from tEmployee where EmpID = " . $tables[$data?->Type] . ".EmpId)
+            THEN (SELECT TOP (1) CONCAT(RTRIM(Lname), ', ', RTRIM(Fname)) as Name from tEmployee where EmpID = " . $tables[$data?->Type] . ".forwardto)
             ELSE 'No Approver Set'
             END as curr_approver
             "
