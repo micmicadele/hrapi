@@ -1334,7 +1334,7 @@ class LVOBOTWFHCtrl extends Controller
 
         $columns = (array) [
             'UT' => 'UtDate',
-            'CRD' => 'Date1',
+            'CRD' => 'Date2',
             'OBL' => 'OBDate',
             'LTCONSIDERATION' => 'trdate',
         ];

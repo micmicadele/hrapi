@@ -296,7 +296,6 @@ class LoanLedgerCtrl extends Controller
 
     public function fetchLoanDescription($loan_id, $sub_id)
     {
-
         $loan_type = LoanType::select('LoanType')
             ->where('LTypeID', $loan_id)
             ->first();
@@ -310,7 +309,7 @@ class LoanLedgerCtrl extends Controller
         $loan_type_main = strtoupper(trim($loan_type->LoanType));
         $sub_type_main = strtoupper(trim($sub_type->SubType));
 
-        return $loan_type_main . ' - ' . $sub_type_main;
+        return implode(' - ', [$loan_type_main, $sub_type_main]);
     }
 
     public function fixLoanDiscrepancies()
