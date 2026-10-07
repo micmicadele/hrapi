@@ -1236,7 +1236,7 @@ class ComputationCtrl extends Controller
 
             Log::error("DTR extraction failed for EmpID {$employee_id}: " . $e->getMessage(), ['exception' => $e]);
 
-            return response()->json(['message' => 'DTR extraction failed.'], 500);
+            return response()->json(['message' => 'DTR extraction failed.', 'error' => $e->getMessage()], 500);
         }
     }
 
