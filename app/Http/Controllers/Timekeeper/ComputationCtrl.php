@@ -1121,9 +1121,14 @@ class ComputationCtrl extends Controller
                             $charge['el'],
                             $charge['awop'],
                         );
-                        $rendered_logs['dtr_info']->Remarks = $rendered_logs['dtr_info']->Remarks
-                            ? ($rendered_logs['dtr_info']->Remarks . ' | ' . $suspensionRemark)
-                            : $suspensionRemark;
+
+                        $currentRemarks = $rendered_logs['dtr_info']->Remarks ?? '';
+
+                        if (!str_contains($currentRemarks, $suspensionRemark)) {
+                            $rendered_logs['dtr_info']->Remarks = $currentRemarks
+                                ? $currentRemarks . ' | ' . $suspensionRemark
+                                : $suspensionRemark;
+                        }
                     }
                 }
 
