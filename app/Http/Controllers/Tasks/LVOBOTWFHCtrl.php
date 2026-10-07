@@ -1334,7 +1334,7 @@ class LVOBOTWFHCtrl extends Controller
 
         $columns = (array) [
             'UT' => 'UtDate',
-            'CRD' => 'Date1',
+            // 'CRD' => 'Date1',
             'OBL' => 'OBDate',
             'LTCONSIDERATION' => 'trdate',
         ];
@@ -1344,7 +1344,7 @@ class LVOBOTWFHCtrl extends Controller
             'OBT' => OBApplications::class,
             'OT' => OTHist::class,
             'UT' => UTHist::class,
-            'CRD' => ApprovedCRD::class,
+            // 'CRD' => ApprovedCRD::class,
             'OBL' => ApprovedOBL::class,
             'WFH' => WFHApplications::class,
             'LTCONSIDERATION' => LateArrivalConsiderationHist::class,
@@ -1373,7 +1373,7 @@ class LVOBOTWFHCtrl extends Controller
                 ->whereBetween(DB::raw('CAST(EndTime as date)'), [date('Y-m-d', strtotime($data->StartTime)), date('Y-m-d', strtotime($data->EndTime))]);
         } else if ($data->type == 'OBT') {
             $query->where(DB::raw('CAST(DepDate as datetime)'), '=', date('Y-m-d H:i:s', strtotime($data->DepDate)));
-        } else if (isset($columns[$data->type]) && $data->type != 'CRD') {
+        } else if (isset($columns[$data->type])) {
             $query->whereDate($columns[$data->type], '=', date('Y-m-d', strtotime($data->{$columns[$data->type]})));
         }
 
