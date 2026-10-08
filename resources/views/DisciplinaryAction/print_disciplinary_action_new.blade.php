@@ -198,7 +198,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                 <label style='color:#000000'>PREVIOUS OFFENSE</label>
             </div>
 
-            <table width="100%" style="border: 1px dotted black; border-top: none; border-bottom: none;">
+            <table width="100%" style="border: 1px dotted black; border-bottom: none;">
                 <tr>
                     <td width='40mm' style="text-align:left; font-size:12.5px; font-weight:bold;">Date of Offense</td>
                     <td width='15mm' style="text-align:center; font-size:12.5px;">:</td>
@@ -216,9 +216,9 @@ header('Content-Type: text/html; charset=ISO-8859-1');
             </table>
 
             <div
-                style="width=200mm; text-align:justify; border-left: 1px dotted black; border-right: 1px dotted black;">
-                <span style="font-size:12.5px; padding: 2mm 3mm 2mm 2mm; text-indent: 5mm;">
-                    {!! formatDescriptionForBlade($second_violation->description) !!}</span>
+                style="width:99.6%; text-align:justify; font-size:12.5px; padding: 0mm 3mm 2mm 2mm; text-indent: 5mm;
+                   border-left: 1px dotted black; border-right: 1px dotted black;">
+                {!! formatDescriptionForBlade($second_violation->description) !!}
             </div>
 
             <table width="100%" style="border: 1px dotted black; border-top: none; border-bottom: none;">
