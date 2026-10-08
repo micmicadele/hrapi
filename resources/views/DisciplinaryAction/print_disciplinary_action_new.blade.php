@@ -194,7 +194,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
 
         @if (!empty($second_violation))
             <div
-                style="width: 70mm; border:1px solid black; text-align:center; background-color:#e0dede; font-size:14px; font-weight:bold;">
+                style="width: 70mm; margin-top:5mm; border:1px solid black; text-align:center; background-color:#e0dede; font-size:14px; font-weight:bold;">
                 <label style='color:#000000'>PREVIOUS OFFENSE</label>
             </div>
 
@@ -216,9 +216,9 @@ header('Content-Type: text/html; charset=ISO-8859-1');
             </table>
 
             <div
-                style="width=200mm; text-align:justify; font-size:12.5px; padding: 2mm 3mm 2mm 2mm; text-indent: 5mm;
-                       border-left: 1px dotted black; border-right: 1px dotted black;">
-                {!! formatDescriptionForBlade($second_violation->description) !!}
+                style="width=200mm; text-align:justify; border-left: 1px dotted black; border-right: 1px dotted black;">
+                <span style="font-size:12.5px; padding: 2mm 3mm 2mm 2mm; text-indent: 5mm;">
+                    {!! formatDescriptionForBlade($second_violation->description) !!}</span>
             </div>
 
             <table width="100%" style="border: 1px dotted black; border-top: none; border-bottom: none;">
