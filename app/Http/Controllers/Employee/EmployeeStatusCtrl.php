@@ -144,7 +144,7 @@ class EmployeeStatusCtrl extends Controller
             OR RTRIM(tEmployee_status.reason) = 'RETIRED'
             OR RTRIM(tEmployee_status.reason) = 'AWOL'
             OR RTRIM(tEmployee_status.reason) = 'RETRENCHED'
-            OR RTRIM(tEmployee_status.reason) = 'DESCEASED'
+            OR RTRIM(tEmployee_status.reason) = 'DECEASED'
             OR RTRIM(tEmployee_status.reason) = 'TERMINATED'
             OR RTRIM(tEmployee_status.reason) = 'END OF CONTRACT'
             OR RTRIM(tEmployee_status.reason) = 'Habitual/ Excessive Absence'
