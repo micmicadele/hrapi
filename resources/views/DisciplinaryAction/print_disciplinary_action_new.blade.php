@@ -220,6 +220,43 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                        border-left: 1px dotted black; border-right: 1px dotted black;">
                 {!! formatDescriptionForBlade($second_violation->description) !!}
             </div>
+
+            <table width="100%" style="border: 1px dotted black; border-top: none;">
+                <tr>
+                    <td width='40mm' style="text-align:left; font-size:12.5px; font-weight:bold;">Violation</td>
+                    <td width='15mm' style="text-align:center; font-size:12.5px;">:</td>
+                    <td width='145mm'
+                        style="text-align:justify; font-size:12.5px; font-style:italic; font-weight:bold; padding-right: 3mm;">
+                        {{ $second_violation->violationtype }}
+                    </td>
+                </tr>
+                <tr>
+                    <td width='40mm' style="text-align:left; font-size:12.5px; font-weight:bold;">Penalty</td>
+                    <td width='15mm' style="text-align:center; font-size:12.5px;">:</td>
+                    <td width='145mm'
+                        style="text-align:justify; font-size:12.5px; font-weight:bold; font-style:italic; padding-right: 3mm;">
+                        {{ $second_violation->penalty }}
+                    </td>
+                </tr>
+                <tr>
+                    <td width='40mm' style="text-align:left; font-size:12.5px; font-weight:bold;">Date(s) of
+                        Suspension
+                    </td>
+                    <td width='15mm' style="text-align:center; font-size:12.5px;">:</td>
+                    <td width='145mm' style="text-align:justify; font-size:12.5px; padding-right: 3mm;">
+                        {{ $second_violation->susdates ? $second_violation->susdates : '-' }}
+                    </td>
+                </tr>
+                <tr>
+                    <td width='40mm' style="text-align:left; font-size:12.5px; font-weight:bold;">
+                        Consequences of further violation(s)
+                    </td>
+                    <td width='15mm' style="text-align:center; font-size:12.5px;">:</td>
+                    <td width='145mm' style="text-align:justify; font-size:12.5px; padding-right: 3mm;">
+                        {{ trim($second_violation->remarks) !== '' || $second_violation->remarks ? trim($second_violation->remarks) : '-' }}
+                    </td>
+                </tr>
+            </table>
         @endif
 
     </div>{{-- end body wrapper --}}
