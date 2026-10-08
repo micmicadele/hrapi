@@ -328,6 +328,7 @@ class EmployeeStatusCtrl extends Controller
 
             $data->update(['cancel' => 1]);
 
+
             $exit = ExitInterview::where('Empid', '=', $data->empid)
                 ->where('final', '!=', 99);
 
@@ -336,6 +337,12 @@ class EmployeeStatusCtrl extends Controller
                     ->update(['separatedate' => null, 'separatereason' => null]);
 
                 $exit->update(['final' => 99, 'posted' => 0]);
+            }
+
+
+            if ($data->reason == 'DECEASED' || $data->reason == 'TERMINATED') {
+                EmployeeInformation::where('EmpID', '=', $data->empid)
+                    ->update(['eRem' => 'Active']);
             }
 
             DB::commit();
