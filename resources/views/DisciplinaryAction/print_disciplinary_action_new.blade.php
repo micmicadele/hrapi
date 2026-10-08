@@ -221,7 +221,7 @@ header('Content-Type: text/html; charset=ISO-8859-1');
                 {!! formatDescriptionForBlade($second_violation->description) !!}
             </div>
 
-            <table width="100%" style="border: 1px dotted black; border-top: none; border-bottom: none;">
+            <table width="100%" style="border: 1px dotted black; border-top: none;">
                 <tr>
                     <td width='40mm' style="text-align:left; font-size:12.5px; font-weight:bold;">Violation</td>
                     <td width='15mm' style="text-align:center; font-size:12.5px;">:</td>
