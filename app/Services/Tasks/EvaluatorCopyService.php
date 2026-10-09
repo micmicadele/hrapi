@@ -72,6 +72,8 @@ class EvaluatorCopyService
                 throw new RuntimeException('This employee already has an evaluation for the same position. Please use Recopy Evaluation instead.');
             }
 
+            $this->checkDuplicate($data);
+
             $forwardTo = $this->resolveForwardTo($data);
             $approvalLevel = $this->resolveApprovalLevel($data, $forwardTo);
 
@@ -138,6 +140,8 @@ class EvaluatorCopyService
                 throw new RuntimeException('Employee record was not found.');
             }
 
+            $this->checkDuplicate($data);
+
             $evaluators = $this->resolveEvaluatorAssignments($data, $previous);
             $forwardTo = $this->resolveForwardTo($evaluators);
             $approvalLevel = $this->resolveApprovalLevel($evaluators, $forwardTo);
@@ -175,6 +179,29 @@ class EvaluatorCopyService
 
             return (int) $headId;
         });
+    }
+
+    private function checkDuplicate(array $data): void
+    {
+        // Prevent duplicate evaluations when saving at the same time.
+        $exists = DB::connection('sqlsrv')
+            ->table('tEvaluatorhead')
+            ->where('EmpID', $data['empid'])
+            ->whereRaw(
+                "LOWER(REPLACE(LTRIM(RTRIM(Type)), '-', ' ')) = ?",
+                [strtolower(str_replace('-', ' ', trim($data['etype'])))]
+            )
+            ->whereRaw('LTRIM(RTRIM(Startperiod)) = ?', [trim($data['to'])])
+            ->whereRaw('LTRIM(RTRIM(Endperiod)) = ?', [trim($data['from'])])
+            ->whereRaw('COALESCE(is_deleted, 0) = ?', [0])
+            ->lockForUpdate()
+            ->exists();
+
+        if ($exists) {
+            throw new RuntimeException(
+                'This employee already has an evaluation with the same evaluation type and period. Please open the existing evaluation.'
+            );
+        }
     }
 
     private function initialPostedStatus(array $data): int
