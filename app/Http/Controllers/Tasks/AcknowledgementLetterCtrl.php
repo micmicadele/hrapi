@@ -126,7 +126,7 @@ class AcknowledgementLetterCtrl extends Controller
         }
 
         if (trim($employee_info->Division) == 'Eternal Gardens - Head Office' && $type == 'br') {
-            return response()->json(['status' => 'Cancelled Document, For Branch Employees Only']);
+            return response()->json(['status' => 'This document is for branch employees only']);
         }
 
         $file_name = 'branch';
