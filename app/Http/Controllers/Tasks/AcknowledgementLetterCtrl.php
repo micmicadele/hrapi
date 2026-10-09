@@ -158,9 +158,9 @@ class AcknowledgementLetterCtrl extends Controller
             ->orderBy('uid', 'desc')
             ->first();
 
-        if (empty($separation_date)) {
-            return response()->json(['message' => 'No payroll status with separation date encoded.'], 400);
-        }
+        // if (empty($separation_date)) {
+        //     return response()->json(['message' => 'No payroll status with separation date encoded.'], 400);
+        // }
 
         $employee_info->separatedate = $separation_date->separation;
 
