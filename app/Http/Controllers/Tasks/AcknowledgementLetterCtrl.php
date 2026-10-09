@@ -126,7 +126,7 @@ class AcknowledgementLetterCtrl extends Controller
         }
 
         if (trim($employee_info->Division) == 'Eternal Gardens - Head Office' && $type == 'br') {
-            return response()->json(['status' => 'no']);
+            return response()->json(['status' => 'Cancelled Document, For Branch Employees Only']);
         }
 
         $file_name = 'branch';
@@ -147,7 +147,8 @@ class AcknowledgementLetterCtrl extends Controller
     {
         $empid = $request->empid;
 
-        $employee_info = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Fname),' ', RTRIM(LEFT(Mname,1)), '. ', RTRIM(Lname)) as Wname"), 'Fname', 'Positn', 'Division')
+        $employee_info = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(tEmployee.Fname),' ', RTRIM(LEFT(tEmployee.Mname,1)), '. ', RTRIM(tEmployee.Lname)) as Wname"), 'tEmployee.Fname', 'tEmployee.Positn', 'tEmployee.Division', 'lbBranch.Company')
+            ->leftJoin('lbBranch', 'lbBranch.BrLoc', 'tEmployee.Division')
             ->where('EmpID', '=', $empid)
             ->first();
 
@@ -164,8 +165,14 @@ class AcknowledgementLetterCtrl extends Controller
         $employee_info->separatedate = $separation_date->separation;
 
         //maam evan
+        $manager_id = 350;
+
+        if ($employee_info->Company == 'MORTUARY') {
+            $manager_id = 101;
+        }
+
         $hr_manager = EmployeeInformation::select(DB::raw("CONCAT(RTRIM(Fname),' ', RTRIM(Mname), ' - ', RTRIM(Lname)) as Wname"), 'Positn')
-            ->where('EmpID', '=', 350)
+            ->where('EmpID', '=', $manager_id)
             ->first();
 
         $forms = (array) [
