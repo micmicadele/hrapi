@@ -162,7 +162,7 @@ class AcknowledgementLetterCtrl extends Controller
         //     return response()->json(['message' => 'No payroll status with separation date encoded.'], 400);
         // }
 
-        $employee_info->separatedate = $separation_date->separation;
+        $employee_info->separatedate = $separation_date?->separation ?? '';
 
         //maam evan
         $manager_id = 350;
