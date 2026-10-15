@@ -352,7 +352,7 @@ class ThirteenthMonthAttendance extends Controller
         set_time_limit(0);
         DB::connection('sqlsrv')->beginTransaction();
         try {
-            $employee = EmployeeInformation::select('EmpID', 'PayFreq')
+            $employee = EmployeeInformation::select('EmpID', 'PayFreq', 'Division')
                 ->where('eRem', 'Active')
                 ->get();
 
@@ -367,9 +367,9 @@ class ThirteenthMonthAttendance extends Controller
                         empid,
                         pmonth,
                         pyear,
-                        days_worked as days_worked,
-                        absences as absences,
-                        suspensions as suspensions,
+                        days_work as days_worked,
+                        absent as absences,
+                        suspension as suspensions,
                         vacation_leave as vacation_leave,
                         emergency_leave as emergency_leave,
                         sick_leave as sick_leave,
@@ -383,7 +383,6 @@ class ThirteenthMonthAttendance extends Controller
                         $query->where(function ($q) use ($previousYear) {
                             $q->where('pyear', $previousYear)
                                 ->whereIn('pmonth', [
-                                    'October',
                                     'November',
                                     'December',
                                 ]);
@@ -400,6 +399,7 @@ class ThirteenthMonthAttendance extends Controller
                                         'July',
                                         'August',
                                         'September',
+                                        'October',
                                     ]);
                             });
                     })
@@ -411,24 +411,24 @@ class ThirteenthMonthAttendance extends Controller
                         ->where('EmpID', '=', $employee_id)
                         ->delete();
 
-                    $final_data = [
+                    $final_data = (array) [
                         'EmpID' => $employee_id,
-                        'division' => $division ?? null,
+                        'division' => $ee->Division ?? null,
                         'crediting_year' => $currentYear,
                         'pay_year' => $summ->pyear,
                         'pay_month' => $summ->pmonth,
                         'pay_freq' => $ee->PayFreq,
-                        'days_worked' => $summary->days_worked ?? 0,
-                        'absences' => $summary->absences ?? 0,
-                        'suspensions' => $summary->suspensions ?? 0,
-                        'vacation_leave' => $summary->vacation_leave ?? 0,
-                        'emergency_leave' => $summary->emergency_leave ?? 0,
-                        'sick_leave' => $summary->sick_leave ?? 0,
-                        'paternity_leave' => $summary->paternity_leave ?? 0,
-                        'maternity_leave' => $summary->maternity_leave ?? 0,
-                        'bereavement_leave' => $summary->bereavement_leave ?? 0,
-                        'magna_carta_leave' => $summary->magna_carta_leave ?? 0,
-                        'updated_by' => $request->UserID,
+                        'days_worked' => $summ->days_worked ?? 0,
+                        'absences' => $summ->absences ?? 0,
+                        'suspensions' => $summ->suspensions ?? 0,
+                        'vacation_leave' => $summ->vacation_leave ?? 0,
+                        'emergency_leave' => $summ->emergency_leave ?? 0,
+                        'sick_leave' => $summ->sick_leave ?? 0,
+                        'paternity_leave' => $summ->paternity_leave ?? 0,
+                        'maternity_leave' => $summ->maternity_leave ?? 0,
+                        'bereavement_leave' => $summ->bereavement_leave ?? 0,
+                        'magna_carta_leave' => $summ->magna_carta_leave ?? 0,
+                        'updated_by' => $request->updated_by,
                     ];
 
                     $attendance = AttendanceSummaryThirtheent::where('pay_year', '=', $summ->pyear)
