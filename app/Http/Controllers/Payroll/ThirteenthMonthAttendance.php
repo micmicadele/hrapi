@@ -116,7 +116,7 @@ class ThirteenthMonthAttendance extends Controller
 
             foreach ($monthly_breakdown as $breakdown) {
                 // Create a dynamic property name
-                $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-days_worked';
+                $property_name = trim($breakdown['pay_month']) . '-' . $breakdown['pay_year'] . '-days_worked';
 
                 // Check if the property exists, and if not, create it
                 if (!property_exists($final_details, $property_name)) {
@@ -125,7 +125,7 @@ class ThirteenthMonthAttendance extends Controller
 
                 $final_details->$property_name = $breakdown['days_worked'];
 
-                $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-suspensions';
+                $property_name = trim($breakdown['pay_month']) . '-' . $breakdown['pay_year'] . '-suspensions';
 
                 // Check if the property exists, and if not, create it
                 if (!property_exists($final_details, $property_name)) {
@@ -135,7 +135,7 @@ class ThirteenthMonthAttendance extends Controller
                 $final_details->$property_name = $breakdown['suspensions'];
 
 
-                $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-absences';
+                $property_name = trim($breakdown['pay_month']) . '-' . $breakdown['pay_year'] . '-absences';
 
                 // Check if the property exists, and if not, create it
                 if (!property_exists($final_details, $property_name)) {
@@ -145,7 +145,7 @@ class ThirteenthMonthAttendance extends Controller
                 $final_details->$property_name = $breakdown['absences'];
 
                 // Create a dynamic property name
-                $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-el';
+                $property_name = trim($breakdown['pay_month']) . '-' . $breakdown['pay_year'] . '-el';
 
                 // Check if the property exists, and if not, create it
                 if (!property_exists($final_details, $property_name)) {
@@ -154,7 +154,7 @@ class ThirteenthMonthAttendance extends Controller
 
                 $final_details->$property_name = $breakdown['emergency_leave'];
 
-                $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-vl';
+                $property_name = trim($breakdown['pay_month']) . '-' . $breakdown['pay_year'] . '-vl';
 
                 // Check if the property exists, and if not, create it
                 if (!property_exists($final_details, $property_name)) {
@@ -164,7 +164,7 @@ class ThirteenthMonthAttendance extends Controller
                 $final_details->$property_name = $breakdown['vacation_leave'];
 
                 // Create a dynamic property name
-                $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-sl';
+                $property_name = trim($breakdown['pay_month']) . '-' . $breakdown['pay_year'] . '-sl';
 
                 // Check if the property exists, and if not, create it
                 if (!property_exists($final_details, $property_name)) {
@@ -173,7 +173,7 @@ class ThirteenthMonthAttendance extends Controller
                 $final_details->$property_name = $breakdown['sick_leave'];
 
                 // Create a dynamic property name
-                $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-pl';
+                $property_name = trim($breakdown['pay_month']) . '-' . $breakdown['pay_year'] . '-pl';
 
                 // Check if the property exists, and if not, create it
                 if (!property_exists($final_details, $property_name)) {
@@ -181,7 +181,7 @@ class ThirteenthMonthAttendance extends Controller
                 }
                 $final_details->$property_name = $breakdown['paternity_leave'];
                 // Create a dynamic property name
-                $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-ml';
+                $property_name = trim($breakdown['pay_month']) . '-' . $breakdown['pay_year'] . '-ml';
 
                 // Check if the property exists, and if not, create it
                 if (!property_exists($final_details, $property_name)) {
@@ -190,7 +190,7 @@ class ThirteenthMonthAttendance extends Controller
 
                 $final_details->$property_name = $breakdown['maternity_leave'];
                 // Create a dynamic property name
-                $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-bl';
+                $property_name = trim($breakdown['pay_month']) . '-' . $breakdown['pay_year'] . '-bl';
 
                 // Check if the property exists, and if not, create it
                 if (!property_exists($final_details, $property_name)) {
@@ -200,7 +200,7 @@ class ThirteenthMonthAttendance extends Controller
                 $final_details->$property_name = $breakdown['bereavement_leave'];
 
                 // Create a dynamic property name
-                $property_name = $breakdown['pay_month'] . '-' . $breakdown['pay_year'] . '-mcl';
+                $property_name = trim($breakdown['pay_month']) . '-' . $breakdown['pay_year'] . '-mcl';
 
                 // Check if the property exists, and if not, create it
                 if (!property_exists($final_details, $property_name)) {
