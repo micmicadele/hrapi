@@ -403,6 +403,7 @@ class ThirteenthMonthAttendance extends Controller
                                     ]);
                             });
                     })
+                    ->orderBy('uniqueid', 'asc')
                     ->get();
 
                 foreach ($summary as $summ) {
