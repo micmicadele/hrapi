@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tasks;
 
 use App\Services\Common\TransactionHistoryService;
 use App\Http\Controllers\Controller;
+use App\Mail\MailApprover;
 use App\Models\Employee\EmployeeInformation;
 use App\Models\Libraries\ApprovedCRD;
 use App\Models\Libraries\ApprovedOBL;
@@ -14,6 +15,7 @@ use App\Models\Libraries\OBApplications;
 use App\Models\Libraries\OTHist;
 use App\Models\Libraries\UTHist;
 use App\Models\Libraries\WFHApplications;
+use App\Models\Other\Mailer\ApproverDetails;
 use App\Models\Reports\CRDApproval;
 use App\Models\Reports\LeaveApproval;
 use App\Models\Reports\OBApproval;
@@ -25,6 +27,7 @@ use App\Models\Tasks\EmployeeEnrollment;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 
 class EmployeeEnrollmentCtrl extends Controller
@@ -38,7 +41,24 @@ class EmployeeEnrollmentCtrl extends Controller
         'EmpId.required' => 'Please indicate employee!',
     ];
 
-    public function showApprovers($EmpID, $UserID)
+    private function mailApprover(object $data)
+    {
+        $email = new ApproverDetails();
+
+        $email->to = $data->to;
+
+        $email->approver = $data->approver;
+        $email->employee = $data->employee;
+        $email->status = $data->status;
+
+        $mailable = new MailApprover($email);
+
+        if (!is_null($data?->to) && substr(trim($data?->to), 0, 3) != 'xxx') {
+            Mail::to($email->to)->send($mailable);
+        }
+    }
+
+    public function showApprovers(string $EmpID, string $UserID)
     {
         $history_data = (object) [
             'program_name' => 'PeopleHub',
@@ -60,7 +80,7 @@ class EmployeeEnrollmentCtrl extends Controller
         return response()->json($data);
     }
 
-    public function updateEEApprovers(Request $request, $EmpID)
+    public function updateEEApprovers(Request $request, string $EmpID)
     {
         //start function
         $current_date = date("Y-m-d H:i:s");
@@ -111,7 +131,7 @@ class EmployeeEnrollmentCtrl extends Controller
             $level = null;
 
             foreach ($levels as $index => $value) {
-                if (!is_null($value)) {
+                if (!is_null($value) && $value != 0) {
                     $level = $index + 1; // levels are 1-based
                     break;
                 }
@@ -185,6 +205,13 @@ class EmployeeEnrollmentCtrl extends Controller
                     $query->update($approvalUpdate);
                 }
             }
+
+            // $this->mailApprover((object) [
+            //     'to' => 'locknloadeddenmark@gmail.com',
+            //     'approver' => 'Geoffrey',
+            //     'employee' => 'Denmark',
+            //     'status' => 'assigned',
+            // ]);
 
             $history_data = (object) [
                 'program_name' => 'PeopleHub',
