@@ -75,51 +75,26 @@ class TimekeepingRecordLookupService
     {
         $date = new DateTime($startDate);
         $year = $date->format('Y');
-        $totalEmergencyLeave = 0;
 
-        $leave = ApprovedLeave::select('dFrom', 'dTo', 'NumDays')
-            ->where('EmpID', '=', $employeeId)
+        $totalEmergencyLeave = ApprovedLeave::where('EmpID', $employeeId)
             ->where('LvType', 'LIKE', '%EMERGENCY%')
             ->whereDate('dFrom', '<', $date->format('Y-m-d'))
             ->whereYear('dTo', '=', $year)
-            ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
-            ->distinct()
-            ->get();
+            ->whereRaw('COALESCE(is_deleted, 0) = ?', [0])
+            ->get()
+            ->filter(function ($leaveRecord) use ($division) {
+                $startPeriod = new DateTime($leaveRecord->dFrom);
 
-        if (count($leave) === 0) {
-            return 0;
-        }
-
-        foreach ($leave as $leaveRecord) {
-            $startPeriod = new DateTime($leaveRecord['dFrom']);
-            $endPeriod = new DateTime($leaveRecord['dTo']);
-
-            $exempted = ELExempt::where('status', 0)
-                ->whereRaw('? between CAST(fromDate AS DATE) and CAST(toDate AS DATE)', [$startPeriod->format('Y-m-d')])
-                ->where(function ($query) use ($division) {
-                    $query->where('divisions', '=', $division)
-                        ->orWhere('divisions', '=', 'All');
-                })
-                ->first();
-
-            if (!empty($exempted)) {
-                continue;
-            }
-
-            $days = new DatePeriod(
-                $startPeriod,
-                new DateInterval('P1D'),
-                $endPeriod->modify('+1 day'),
-            );
-
-            foreach ($days as $value) {
-                $transactionDate = $value->format('Y-m-d');
-
-                if ($transactionDate < $date->format('Y-m-d')) {
-                    $totalEmergencyLeave += 1;
-                }
-            }
-        }
+                return !ELExempt::where('status', 0)
+                    ->whereDate('fromDate', '<=', $startPeriod->format('Y-m-d'))
+                    ->whereDate('toDate', '>=', $startPeriod->format('Y-m-d'))
+                    ->where(function ($query) use ($division) {
+                        $query->where('divisions', $division)
+                            ->orWhere('divisions', 'All');
+                    })
+                    ->exists();
+            })
+            ->count();
 
         return $totalEmergencyLeave;
     }
