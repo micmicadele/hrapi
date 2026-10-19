@@ -1097,11 +1097,7 @@ class ComputationCtrl extends Controller
                         $placeholder_for_total_SL -= $charge['sl'];
 
                         if ($charge['el'] > 0) {
-                            if ($leaveIsExempted) {
-                                //do nothing
-                            } else {
-                                $total_emergency_leave += 1;
-                            }
+                            $total_emergency_leave += 1;
                         }
 
                         // Flag any leave the employee FILED for this day but

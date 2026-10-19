@@ -109,7 +109,7 @@ class TimekeepingRecordLookupService
             $days = new DatePeriod(
                 $startPeriod,
                 new DateInterval('P1D'),
-                $endPeriod->modify('+1 day'),
+                $endPeriod,
             );
 
             foreach ($days as $value) {
