@@ -1097,7 +1097,9 @@ class ComputationCtrl extends Controller
                         $placeholder_for_total_SL -= $charge['sl'];
 
                         if ($charge['el'] > 0) {
-                            if (!$leaveIsExempted) {
+                            if ($leaveIsExempted) {
+                                //do nothing
+                            } else {
                                 $total_emergency_leave += 1;
                             }
                         }
