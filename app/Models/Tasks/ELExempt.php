@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class ELExempt extends Model
 {
     use HasFactory;
-    protected $table = 'tLBT_ELexempt';
+    protected $table = '    ';
     protected $primaryKey = 'id';
     protected $fillable = [
         'reason',
