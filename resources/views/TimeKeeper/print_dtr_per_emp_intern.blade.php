@@ -16,7 +16,7 @@
 
         footer {
             position: fixed;
-            bottom: -50px;
+            bottom: -55px;
             left: 0px;
             right: 0px;
             height: 70px;
