@@ -10,16 +10,16 @@
     <style>
         /** Define the margins of your page **/
         @page {
-            margin: 10px 10px 90px 10px;
+            margin: 10px 10px 80px 10px;
             /* top right bottom left */
         }
 
         footer {
             position: fixed;
-            bottom: -40px;
+            bottom: -50px;
             left: 0px;
             right: 0px;
-            height: 80px;
+            height: 70px;
         }
 
         .page-number:before {
