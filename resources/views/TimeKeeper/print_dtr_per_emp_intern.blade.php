@@ -19,7 +19,7 @@
             bottom: -40px;
             left: 0px;
             right: 0px;
-            height: 70px;
+            height: 80px;
         }
 
         .page-number:before {
