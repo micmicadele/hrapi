@@ -467,30 +467,23 @@ class ContractualsCtrl extends Controller
                     $log->allowance = $remainingAllowance;
 
 
-                    $displayIn = collect([$log->in1, $log->in2, $log->out1, $log->out2])
-                        ->filter()
+                    $times = collect([
+                        $log->in1,
+                        $log->in2,
+                        $log->out1,
+                        $log->out2,
+                    ])->filter()
                         ->map(function ($time) use ($logDate) {
-
                             $timeOnly = Carbon::parse($time)->format('H:i:00');
 
                             return Carbon::parse(
                                 $logDate->format('Y-m-d') . ' ' . $timeOnly
                             );
-                        });
+                        })
+                        ->values();
 
-                    $displayOut = collect([$log->in1, $log->in2, $log->out1, $log->out2])
-                        ->filter()
-                        ->map(function ($time) use ($logDate) {
-
-                            $timeOnly = Carbon::parse($time)->format('H:i:00');
-
-                            return Carbon::parse(
-                                $logDate->format('Y-m-d') . ' ' . $timeOnly
-                            );
-                        });
-
-                    $log->LogIn = $displayIn?->format('h:i A');
-                    $log->LogOut = $displayOut?->format('h:i A');
+                    $log->LogIn = $times->first()?->format('h:i A');
+                    $log->LogOut = $times->last()?->format('h:i A');
 
                     $displayHours = intdiv($renderedMinutes, 60);
                     $displayMinutes = $renderedMinutes % 60;
