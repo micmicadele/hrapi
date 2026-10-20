@@ -342,6 +342,7 @@ class ContractualsCtrl extends Controller
                     $actualOuts = collect([$log->in1, $log->in2, $log->out1, $log->out2])
                         ->filter()
                         ->map(function ($time) use ($logDate) {
+
                             $parsedTime = Carbon::parse($time);
 
                             $timeOnly = $parsedTime
@@ -353,6 +354,7 @@ class ContractualsCtrl extends Controller
                                 $logDate->format('Y-m-d') . ' ' . $timeOnly
                             );
                         });
+
 
                     $actualStart = $actualIns->count() ? $actualIns->min() : null;
                     $actualEnd   = $actualOuts->count() ? $actualOuts->max() : null;
@@ -464,8 +466,31 @@ class ContractualsCtrl extends Controller
 
                     $log->allowance = $remainingAllowance;
 
-                    $log->LogIn = $actualStart?->format('h:i A');
-                    $log->LogOut = $actualEnd?->format('h:i A');
+
+                    $displayIn = collect([$log->in1, $log->in2, $log->out1, $log->out2])
+                        ->filter()
+                        ->map(function ($time) use ($logDate) {
+
+                            $timeOnly = Carbon::parse($time)->format('H:i:00');
+
+                            return Carbon::parse(
+                                $logDate->format('Y-m-d') . ' ' . $timeOnly
+                            );
+                        });
+
+                    $displayOut = collect([$log->in1, $log->in2, $log->out1, $log->out2])
+                        ->filter()
+                        ->map(function ($time) use ($logDate) {
+
+                            $timeOnly = Carbon::parse($time)->format('H:i:00');
+
+                            return Carbon::parse(
+                                $logDate->format('Y-m-d') . ' ' . $timeOnly
+                            );
+                        });
+
+                    $log->LogIn = $displayIn?->format('h:i A');
+                    $log->LogOut = $displayOut?->format('h:i A');
 
                     $displayHours = intdiv($renderedMinutes, 60);
                     $displayMinutes = $renderedMinutes % 60;
