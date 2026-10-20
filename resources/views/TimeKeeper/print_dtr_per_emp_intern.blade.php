@@ -10,7 +10,7 @@
     <style>
         /** Define the margins of your page **/
         @page {
-            margin: 10px 10px 80px 10px;
+            margin: 10px 10px 90px 10px;
             /* top right bottom left */
         }
 
@@ -21,8 +21,6 @@
             right: 0px;
             height: 70px;
         }
-
-
 
         .page-number:before {
             content: "Page: " counter(page);
