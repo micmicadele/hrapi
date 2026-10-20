@@ -327,7 +327,12 @@ class ContractualsCtrl extends Controller
                         ->filter()
                         ->map(function ($time) use ($logDate) {
 
-                            $timeOnly = Carbon::parse($time)->format('H:i:00');
+                            $parsedTime = Carbon::parse($time);
+
+                            $timeOnly = $parsedTime
+                                ->minute(intdiv($parsedTime->minute, 15) * 15)
+                                ->second(0)
+                                ->format('H:i:s');
 
                             return Carbon::parse(
                                 $logDate->format('Y-m-d') . ' ' . $timeOnly
@@ -337,8 +342,12 @@ class ContractualsCtrl extends Controller
                     $actualOuts = collect([$log->in1, $log->in2, $log->out1, $log->out2])
                         ->filter()
                         ->map(function ($time) use ($logDate) {
+                            $parsedTime = Carbon::parse($time);
 
-                            $timeOnly = Carbon::parse($time)->format('H:i:00');
+                            $timeOnly = $parsedTime
+                                ->minute(intdiv($parsedTime->minute, 15) * 15)
+                                ->second(0)
+                                ->format('H:i:s');
 
                             return Carbon::parse(
                                 $logDate->format('Y-m-d') . ' ' . $timeOnly
