@@ -244,6 +244,7 @@ class ContractualsCtrl extends Controller
             }
 
 
+
             if ($contractuals->type == 'intern') {
                 $sched = TimeSchedLibrary::where(
                     'timeid',
@@ -260,6 +261,7 @@ class ContractualsCtrl extends Controller
                     $requiredTotalHours * 60
                 );
 
+                // Previously credited hours before the selected date range.
                 $previousRenderedMinutes = (int) round(
                     TDTRBranch::where('empid', $request->Employee)
                         ->where(
@@ -278,9 +280,7 @@ class ContractualsCtrl extends Controller
                 $logs = collect($logs)->sortBy('trdate')->values();
 
                 foreach ($logs as $log) {
-
                     $allowance = max(0, (float) $contractuals->allowance);
-
                     $logDate = Carbon::parse($log->trdate);
 
                     $dayMap = [
@@ -416,10 +416,10 @@ class ContractualsCtrl extends Controller
                         $undertimeMinutes = $actualEnd->diffInMinutes($scheduledEnd);
                     }
 
+                    // Calculate regular scheduled duty minutes.
                     $renderedMinutes = 0;
 
                     if ($actualStart && $schedOut1) {
-
                         $firstPeriodEnd = Carbon::parse(
                             $logDate->format('Y-m-d') . ' ' .
                                 Carbon::parse($schedOut1)->format('H:i:s')
@@ -436,7 +436,6 @@ class ContractualsCtrl extends Controller
                     }
 
                     if ($actualEnd && $schedIn2) {
-
                         $secondPeriodStart = Carbon::parse(
                             $logDate->format('Y-m-d') . ' ' .
                                 Carbon::parse($schedIn2)->format('H:i:s')
@@ -453,7 +452,6 @@ class ContractualsCtrl extends Controller
                     }
 
                     if (!$schedIn2 && !$schedOut1) {
-
                         $timeInToUse = $actualStart && $actualStart->gt($scheduledStart)
                             ? $actualStart
                             : $scheduledStart;
@@ -470,6 +468,7 @@ class ContractualsCtrl extends Controller
 
                     $renderedMinutes = max(0, (int) $renderedMinutes);
 
+                    // Calculate actual overtime minutes.
                     $overtimeMinutes = 0;
 
                     if (
@@ -477,7 +476,8 @@ class ContractualsCtrl extends Controller
                         $actualEnd &&
                         $actualEnd->gt($scheduledEnd)
                     ) {
-                        $rawOvertimeMinutes = $scheduledEnd->diffInMinutes($actualEnd);
+                        $rawOvertimeMinutes =
+                            $scheduledEnd->diffInMinutes($actualEnd);
 
                         $overtimeMinutes = intdiv(
                             max(0, $rawOvertimeMinutes),
@@ -485,23 +485,39 @@ class ContractualsCtrl extends Controller
                         ) * 15;
                     }
 
+                    // Keep actual overtime separate from credited overtime.
                     $overtime_hours = $overtimeMinutes / 60;
 
-                    $creditedMinutes = min(
-                        $renderedMinutes,
+                    // Total available duty + overtime for this day.
+                    $totalWorkedMinutes = $renderedMinutes + $overtimeMinutes;
+
+                    // Never credit more than the remaining required hours.
+                    $totalCreditedMinutes = min(
+                        max(0, $totalWorkedMinutes),
                         max(0, $remainingRequiredMinutes)
                     );
 
-                    $creditedMinutes = max(0, $creditedMinutes);
+                    // Credit regular duty first.
+                    $creditedMinutes = min(
+                        $renderedMinutes,
+                        $totalCreditedMinutes
+                    );
 
-                    $renderedMinutes = $creditedMinutes;
+                    // Credit overtime only if hours are still needed.
+                    $creditedOtMinutes = max(
+                        0,
+                        $totalCreditedMinutes - $creditedMinutes
+                    );
+
                     $rendered_hours = $creditedMinutes / 60;
+                    $creditedOvertimeHours = $creditedOtMinutes / 60;
 
+                    // Allowance calculation uses credited regular duty.
                     $dailyRequiredMinutes = 8 * 60;
 
                     $undertimeForDeduction = max(
                         0,
-                        $dailyRequiredMinutes - $renderedMinutes
+                        $dailyRequiredMinutes - $creditedMinutes
                     );
 
                     $totalMinutesLost = $lateMinutes + $undertimeForDeduction;
@@ -522,7 +538,7 @@ class ContractualsCtrl extends Controller
 
                     $proratedAllowance = round(
                         $allowance * (
-                            $renderedMinutes / $dailyRequiredMinutes
+                            $creditedMinutes / $dailyRequiredMinutes
                         ),
                         2
                     );
@@ -546,11 +562,41 @@ class ContractualsCtrl extends Controller
                     $log->deduction = $deduction;
                     $log->allowance = max(0, $remainingAllowance);
 
+                    // Subtract BOTH credited duty and credited overtime.
                     $remainingRequiredMinutes = max(
                         0,
-                        $remainingRequiredMinutes - $creditedMinutes
+                        $remainingRequiredMinutes - $totalCreditedMinutes
                     );
 
+                    // Display credited regular duty hours.
+                    $displayHours = intdiv($creditedMinutes, 60);
+                    $displayMinutes = $creditedMinutes % 60;
+
+                    $log->hr_to_display =
+                        $displayHours . ' : ' .
+                        str_pad($displayMinutes, 2, '0', STR_PAD_LEFT);
+
+                    // Display only overtime credited toward the target.
+                    if ($creditedOtMinutes > 0) {
+                        $displayOtHours = intdiv($creditedOtMinutes, 60);
+                        $displayOtRemainingMinutes = $creditedOtMinutes % 60;
+
+                        $log->ot_to_display =
+                            $displayOtHours . ' : ' .
+                            str_pad(
+                                $displayOtRemainingMinutes,
+                                2,
+                                '0',
+                                STR_PAD_LEFT
+                            );
+
+                        $log->overtime = $creditedOvertimeHours;
+                    } else {
+                        $log->ot_to_display = '';
+                        $log->overtime = '';
+                    }
+
+                    // Preserve the actual clock-in and clock-out display.
                     $times = collect([
                         $log->in1,
                         $log->in2,
@@ -570,41 +616,16 @@ class ContractualsCtrl extends Controller
                     $log->LogIn = $times->first()?->format('h:i A');
                     $log->LogOut = $times->last()?->format('h:i A');
 
-                    $displayHours = intdiv($creditedMinutes, 60);
-                    $displayMinutes = $creditedMinutes % 60;
-
-                    $log->hr_to_display =
-                        $displayHours . ' : ' .
-                        str_pad($displayMinutes, 2, '0', STR_PAD_LEFT);
-
-                    if ($overtimeMinutes > 0) {
-
-                        $displayOtHours = intdiv($overtimeMinutes, 60);
-                        $displayOtRemainingMinutes = $overtimeMinutes % 60;
-
-                        $log->ot_to_display =
-                            $displayOtHours . ' : ' .
-                            str_pad(
-                                $displayOtRemainingMinutes,
-                                2,
-                                '0',
-                                STR_PAD_LEFT
-                            );
-
-                        $log->overtime = $overtime_hours;
-                    } else {
-
-                        $log->ot_to_display = '';
-                        $log->overtime = '';
-                    }
-
+                    // Save only credited duty + credited overtime.
                     TDTRBranch::where('uniqueid', $log->uniqueid)
                         ->update([
-                            'hours_rendered' => max(0, $rendered_hours)
-                                + max(0, $overtime_hours),
+                            'hours_rendered' => (
+                                $creditedMinutes + $creditedOtMinutes
+                            ) / 60,
                         ]);
                 }
 
+                // Sum credited hours for the selected date range.
                 $totalRenderedHours = TDTRBranch::where(
                     'empid',
                     $request->Employee
@@ -614,6 +635,12 @@ class ContractualsCtrl extends Controller
                         [$request->dateFrom, $request->dateTo]
                     )
                     ->sum('hours_rendered');
+
+                // Cap the displayed/stored total at the internship requirement.
+                $totalRenderedHours = min(
+                    $requiredTotalHours,
+                    max(0, $previousRenderedMinutes / 60 + $totalRenderedHours)
+                );
 
                 $contractuals->update([
                     'rendered_hours' => $totalRenderedHours,
