@@ -367,7 +367,7 @@ class ThirteenthMonthAttendance extends Controller
                         empid,
                         pmonth,
                         pyear,
-                        days_work as days_worked,
+                        days_work + official_business + rendered_SH + unrendered_LH + rendered_LH as days_worked,
                         absent as absences,
                         suspension as suspensions,
                         vacation_leave as vacation_leave,
