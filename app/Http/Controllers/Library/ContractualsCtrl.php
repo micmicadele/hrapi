@@ -243,12 +243,43 @@ class ContractualsCtrl extends Controller
                 }
             }
 
+
             if ($contractuals->type == 'intern') {
-                $sched = TimeSchedLibrary::where('timeid', $contractuals->timeschedule ?? 1)->first();
+                $sched = TimeSchedLibrary::where(
+                    'timeid',
+                    $contractuals->timeschedule ?? 1
+                )->first();
 
-                foreach ($logs as &$log) {
+                // Total internship hours required.
+                $requiredTotalHours = max(
+                    0,
+                    (float) ($contractuals->required_hours ?? 0)
+                );
 
-                    $allowance = (float) $contractuals->allowance;
+                $requiredTotalMinutes = (int) round(
+                    $requiredTotalHours * 60
+                );
+
+                $previousRenderedMinutes = (int) round(
+                    TDTRBranch::where('empid', $request->Employee)
+                        ->where(
+                            DB::raw('CAST(trdate as date)'),
+                            '<',
+                            $request->dateFrom
+                        )
+                        ->sum('hours_rendered') * 60
+                );
+
+                $remainingRequiredMinutes = max(
+                    0,
+                    $requiredTotalMinutes - $previousRenderedMinutes
+                );
+
+                $logs = collect($logs)->sortBy('trdate')->values();
+
+                foreach ($logs as $log) {
+
+                    $allowance = max(0, (float) $contractuals->allowance);
 
                     $logDate = Carbon::parse($log->trdate);
 
@@ -262,14 +293,15 @@ class ContractualsCtrl extends Controller
                         'Sunday'    => ['timeinsun1', 'timeoutsun1', 'timeinsun2', 'timeoutsun2'],
                     ];
 
-                    [$in1Col, $out1Col, $in2Col, $out2Col] = $dayMap[$logDate->format('l')];
+                    [$in1Col, $out1Col, $in2Col, $out2Col] =
+                        $dayMap[$logDate->format('l')];
 
                     $schedIn1 = $sched->{$in1Col};
                     $schedOut1 = $sched->{$out1Col};
                     $schedIn2 = $sched->{$in2Col};
                     $schedOut2 = $sched->{$out2Col};
 
-                    // Rest day
+                    // Rest day.
                     if (
                         empty($schedIn1) &&
                         empty($schedOut1) &&
@@ -281,6 +313,12 @@ class ContractualsCtrl extends Controller
                         $log->late_minutes = 0;
                         $log->undertime_minutes = 0;
                         $log->deduction = 0;
+                        $log->hr_to_display = '0 : 00';
+                        $log->ot_to_display = '';
+                        $log->overtime = '';
+
+                        TDTRBranch::where('uniqueid', $log->uniqueid)
+                            ->update(['hours_rendered' => 0]);
 
                         continue;
                     }
@@ -288,76 +326,83 @@ class ContractualsCtrl extends Controller
                     $scheduleIns = collect([$schedIn1, $schedIn2])
                         ->filter()
                         ->map(function ($time) use ($logDate) {
-
-                            $timeOnly = Carbon::parse($time)->format('H:i:s');
-
                             return Carbon::parse(
-                                $logDate->format('Y-m-d') . ' ' . $timeOnly
+                                $logDate->format('Y-m-d') . ' ' .
+                                    Carbon::parse($time)->format('H:i:s')
                             );
                         });
 
                     $scheduleOuts = collect([$schedOut1, $schedOut2])
                         ->filter()
                         ->map(function ($time) use ($logDate) {
-
-                            $timeOnly = Carbon::parse($time)->format('H:i:s');
-
                             return Carbon::parse(
-                                $logDate->format('Y-m-d') . ' ' . $timeOnly
+                                $logDate->format('Y-m-d') . ' ' .
+                                    Carbon::parse($time)->format('H:i:s')
                             );
                         });
 
-                    $scheduledStart = $scheduleIns->min();
-                    $scheduledEnd = $scheduleOuts->max();
-
-
-                    $scheduled_hours = ($scheduledStart->diffInHours($scheduledEnd) - 1);
-
-                    if ($scheduled_hours <= 0) {
+                    if ($scheduleIns->isEmpty() || $scheduleOuts->isEmpty()) {
                         $log->rendered_hours = 0;
                         $log->allowance = 0;
                         $log->late_minutes = 0;
                         $log->undertime_minutes = 0;
                         $log->deduction = 0;
+                        $log->hr_to_display = '0 : 00';
+                        $log->ot_to_display = '';
+                        $log->overtime = '';
+
+                        TDTRBranch::where('uniqueid', $log->uniqueid)
+                            ->update(['hours_rendered' => 0]);
 
                         continue;
                     }
 
-                    $actualIns = collect([$log->in1, $log->in2, $log->out1, $log->out2])
+                    $scheduledStart = $scheduleIns->min();
+                    $scheduledEnd = $scheduleOuts->max();
+
+                    $scheduledMinutes = max(
+                        0,
+                        $scheduledStart->diffInMinutes($scheduledEnd) - 60
+                    );
+
+                    if ($scheduledMinutes <= 0) {
+                        $log->rendered_hours = 0;
+                        $log->allowance = 0;
+                        $log->late_minutes = 0;
+                        $log->undertime_minutes = 0;
+                        $log->deduction = 0;
+                        $log->hr_to_display = '0 : 00';
+                        $log->ot_to_display = '';
+                        $log->overtime = '';
+
+                        TDTRBranch::where('uniqueid', $log->uniqueid)
+                            ->update(['hours_rendered' => 0]);
+
+                        continue;
+                    }
+
+                    $actualTimes = collect([
+                        $log->in1,
+                        $log->in2,
+                        $log->out1,
+                        $log->out2,
+                    ])
                         ->filter()
                         ->map(function ($time) use ($logDate) {
-
-                            $parsedTime = Carbon::parse($time);
-
-                            $timeOnly = $parsedTime
-                                ->minute(intdiv($parsedTime->minute, 15) * 15)
-                                ->second(0)
-                                ->format('H:i:s');
-
                             return Carbon::parse(
-                                $logDate->format('Y-m-d') . ' ' . $timeOnly
+                                $logDate->format('Y-m-d') . ' ' .
+                                    Carbon::parse($time)->format('H:i:s')
                             );
-                        });
+                        })
+                        ->values();
 
-                    $actualOuts = collect([$log->in1, $log->in2, $log->out1, $log->out2])
-                        ->filter()
-                        ->map(function ($time) use ($logDate) {
+                    $actualStart = $actualTimes->isNotEmpty()
+                        ? $actualTimes->min()
+                        : null;
 
-                            $parsedTime = Carbon::parse($time);
-
-                            $timeOnly = $parsedTime
-                                ->minute(intdiv($parsedTime->minute, 15) * 15)
-                                ->second(0)
-                                ->format('H:i:s');
-
-                            return Carbon::parse(
-                                $logDate->format('Y-m-d') . ' ' . $timeOnly
-                            );
-                        });
-
-
-                    $actualStart = $actualIns->count() ? $actualIns->min() : null;
-                    $actualEnd   = $actualOuts->count() ? $actualOuts->max() : null;
+                    $actualEnd = $actualTimes->isNotEmpty()
+                        ? $actualTimes->max()
+                        : null;
 
                     $lateMinutes = 0;
 
@@ -377,16 +422,16 @@ class ContractualsCtrl extends Controller
 
                         $firstPeriodEnd = Carbon::parse(
                             $logDate->format('Y-m-d') . ' ' .
-                                Carbon::parse($schedOut1)->format('H:i:00')
+                                Carbon::parse($schedOut1)->format('H:i:s')
                         );
 
-                        // Do not count time before scheduled start
                         $firstPeriodStart = $actualStart->gt($scheduledStart)
                             ? $actualStart
                             : $scheduledStart;
 
                         if ($firstPeriodStart->lt($firstPeriodEnd)) {
-                            $renderedMinutes += $firstPeriodStart->diffInMinutes($firstPeriodEnd);
+                            $renderedMinutes +=
+                                $firstPeriodStart->diffInMinutes($firstPeriodEnd);
                         }
                     }
 
@@ -394,16 +439,16 @@ class ContractualsCtrl extends Controller
 
                         $secondPeriodStart = Carbon::parse(
                             $logDate->format('Y-m-d') . ' ' .
-                                Carbon::parse($schedIn2)->format('H:i:00')
+                                Carbon::parse($schedIn2)->format('H:i:s')
                         );
 
-                        // Do not count time after scheduled end
                         $secondPeriodEnd = $actualEnd->lt($scheduledEnd)
                             ? $actualEnd
                             : $scheduledEnd;
 
                         if ($secondPeriodStart->lt($secondPeriodEnd)) {
-                            $renderedMinutes += $secondPeriodStart->diffInMinutes($secondPeriodEnd);
+                            $renderedMinutes +=
+                                $secondPeriodStart->diffInMinutes($secondPeriodEnd);
                         }
                     }
 
@@ -418,31 +463,50 @@ class ContractualsCtrl extends Controller
                             : $scheduledEnd;
 
                         if ($timeInToUse->lt($timeOutToUse)) {
-                            $renderedMinutes = $timeInToUse->diffInMinutes($timeOutToUse);
+                            $renderedMinutes =
+                                $timeInToUse->diffInMinutes($timeOutToUse);
                         }
                     }
 
-                    $rendered_hours = $renderedMinutes / 60;
+                    $renderedMinutes = max(0, (int) $renderedMinutes);
 
-                    $overtime_hours = 0;
+                    $overtimeMinutes = 0;
 
-                    if ($log->otcode > 0 && $actualEnd && $actualEnd->gt($scheduledEnd)) {
-                        $overtime_hours = $scheduledEnd->diffInMinutes($actualEnd) / 60;
+                    if (
+                        $log->otcode > 0 &&
+                        $actualEnd &&
+                        $actualEnd->gt($scheduledEnd)
+                    ) {
+                        $rawOvertimeMinutes = $scheduledEnd->diffInMinutes($actualEnd);
+
+                        $overtimeMinutes = intdiv(
+                            max(0, $rawOvertimeMinutes),
+                            15
+                        ) * 15;
                     }
 
-                    $requiredMinutes = 8 * 60;
+                    $overtime_hours = $overtimeMinutes / 60;
 
-                    // If rendered is below 8 hours, calculate the missing duty minutes.
-                    // If rendered is 8+ hours, there is no undertime deduction.
-                    $undertimeForDeduction = max(
-                        0,
-                        $requiredMinutes - $renderedMinutes
+                    $creditedMinutes = min(
+                        $renderedMinutes,
+                        max(0, $remainingRequiredMinutes)
                     );
 
-                    // Late is ALWAYS deducted
+                    $creditedMinutes = max(0, $creditedMinutes);
+
+                    $renderedMinutes = $creditedMinutes;
+                    $rendered_hours = $creditedMinutes / 60;
+
+                    $dailyRequiredMinutes = 8 * 60;
+
+                    $undertimeForDeduction = max(
+                        0,
+                        $dailyRequiredMinutes - $renderedMinutes
+                    );
+
                     $totalMinutesLost = $lateMinutes + $undertimeForDeduction;
 
-                    $perMinuteRate = $allowance / $requiredMinutes;
+                    $perMinuteRate = $allowance / $dailyRequiredMinutes;
 
                     $deduction = round(
                         $totalMinutesLost * $perMinuteRate,
@@ -456,52 +520,76 @@ class ContractualsCtrl extends Controller
                         $allowance - $deduction
                     );
 
+                    $proratedAllowance = round(
+                        $allowance * (
+                            $renderedMinutes / $dailyRequiredMinutes
+                        ),
+                        2
+                    );
+
+                    $remainingAllowance = min(
+                        $remainingAllowance,
+                        $proratedAllowance
+                    );
+
+                    if ($creditedMinutes <= 0) {
+                        $remainingAllowance = 0;
+                    }
+
                     if ($undertimeMinutes > 480) {
                         $remainingAllowance = 0;
                     }
 
-                    $log->rendered_hours = $rendered_hours;
-                    $log->late_minutes = $lateMinutes;
-                    $log->undertime_minutes = $undertimeMinutes;
+                    $log->rendered_hours = max(0, $rendered_hours);
+                    $log->late_minutes = max(0, $lateMinutes);
+                    $log->undertime_minutes = max(0, $undertimeMinutes);
+                    $log->deduction = $deduction;
+                    $log->allowance = max(0, $remainingAllowance);
 
-                    $log->allowance = $remainingAllowance;
-
+                    $remainingRequiredMinutes = max(
+                        0,
+                        $remainingRequiredMinutes - $creditedMinutes
+                    );
 
                     $times = collect([
                         $log->in1,
                         $log->in2,
                         $log->out1,
                         $log->out2,
-                    ])->filter()
+                    ])
+                        ->filter()
                         ->map(function ($time) use ($logDate) {
-                            $timeOnly = Carbon::parse($time)->format('H:i:00');
-
                             return Carbon::parse(
-                                $logDate->format('Y-m-d') . ' ' . $timeOnly
+                                $logDate->format('Y-m-d') . ' ' .
+                                    Carbon::parse($time)->format('H:i:s')
                             );
                         })
+                        ->sort()
                         ->values();
 
                     $log->LogIn = $times->first()?->format('h:i A');
                     $log->LogOut = $times->last()?->format('h:i A');
 
-                    $displayHours = intdiv($renderedMinutes, 60);
-                    $displayMinutes = $renderedMinutes % 60;
+                    $displayHours = intdiv($creditedMinutes, 60);
+                    $displayMinutes = $creditedMinutes % 60;
 
                     $log->hr_to_display =
                         $displayHours . ' : ' .
                         str_pad($displayMinutes, 2, '0', STR_PAD_LEFT);
 
-                    if ($log->otcode > 0 && $actualEnd && $actualEnd->gt($scheduledEnd)) {
+                    if ($overtimeMinutes > 0) {
 
-                        $displayOtMinutes = $scheduledEnd->diffInMinutes($actualEnd);
-
-                        $displayOtHours = intdiv($displayOtMinutes, 60);
-                        $displayOtRemainingMinutes = $displayOtMinutes % 60;
+                        $displayOtHours = intdiv($overtimeMinutes, 60);
+                        $displayOtRemainingMinutes = $overtimeMinutes % 60;
 
                         $log->ot_to_display =
                             $displayOtHours . ' : ' .
-                            str_pad($displayOtRemainingMinutes, 2, '0', STR_PAD_LEFT);
+                            str_pad(
+                                $displayOtRemainingMinutes,
+                                2,
+                                '0',
+                                STR_PAD_LEFT
+                            );
 
                         $log->overtime = $overtime_hours;
                     } else {
@@ -512,20 +600,29 @@ class ContractualsCtrl extends Controller
 
                     TDTRBranch::where('uniqueid', $log->uniqueid)
                         ->update([
-                            'hours_rendered' => $rendered_hours + $overtime_hours,
+                            'hours_rendered' => max(0, $rendered_hours)
+                                + max(0, $overtime_hours),
                         ]);
                 }
 
-                //sum hours rendered for the entire period of his/her internship
-                $totalRenderedHours = TDTRBranch::where('empid', $request->Employee)
-                    ->whereBetween(DB::raw('CAST(trdate as date)'), [$request->dateFrom, $request->dateTo])
+                $totalRenderedHours = TDTRBranch::where(
+                    'empid',
+                    $request->Employee
+                )
+                    ->whereBetween(
+                        DB::raw('CAST(trdate as date)'),
+                        [$request->dateFrom, $request->dateTo]
+                    )
                     ->sum('hours_rendered');
 
-                $contractuals->update(['rendered_hours' => $totalRenderedHours]);
+                $contractuals->update([
+                    'rendered_hours' => $totalRenderedHours,
+                ]);
 
                 $contractuals->rendered_hours = $totalRenderedHours;
                 $contractuals->schedule = $sched?->descript;
             }
+
 
             $signatories = (object) [
                 'preparedBy' => app(EmployeeLookupService::class)->getPrintSignatoryDetails($request->prepBy),
