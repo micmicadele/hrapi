@@ -77,6 +77,7 @@ class AwardsCtrl extends Controller
                     'in2',
                     'out2',
                     'late',
+                    'ob',
                     'sl',
                     'sus',
                     'ut',
@@ -95,6 +96,7 @@ class AwardsCtrl extends Controller
                         'in2',
                         'out2',
                         'late',
+                        'ob',
                         'sl',
                         'sus',
                         'ut',
@@ -180,7 +182,7 @@ class AwardsCtrl extends Controller
                                 array_push($discrepancies, $ee->EmpID);
                             }
                             //
-                        } else if ($ee->LevelID >= 4 && (count($filtered_logs) < 4) && (float) $records->vl == 0) {
+                        } else if ($ee->LevelID >= 4 && (count($filtered_logs) < 4) && (float) $records->vl == 0 && (float) $records->ob == 0) {
 
                             $check_if_with_obl = DB::table('tLBT_ObLunch')
                                 ->where('EmpID', $ee->EmpID)
