@@ -85,6 +85,7 @@ class AwardsCtrl extends Controller
                     'trdate',
                     'wfh',
                     'vl',
+                    'timeid',
                 )
                     ->where('empid', '=', $ee->EmpID)
                     ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
@@ -102,6 +103,7 @@ class AwardsCtrl extends Controller
                         'trdate',
                         'wfh',
                         'vl',
+                        'timeid',
                     )
                     ->get();
 
