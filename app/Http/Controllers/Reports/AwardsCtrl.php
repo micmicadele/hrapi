@@ -43,7 +43,7 @@ class AwardsCtrl extends Controller
             'branch' => $branch->BrLoc,
         ];
 
-        $Employees = EmployeeInformation::select('EmpID', DB::raw('RTRIM(Wname)'), 'Division', 'PayFreq')
+        $Employees = EmployeeInformation::select('EmpID', DB::raw('RTRIM(Wname)'), 'Division', 'PayFreq', 'LevelID')
             ->where('LevelID', '>=', 3)
             ->where('Division', '=', $branch->BrLoc)
             ->where('eRem', '=', 'Active')
@@ -71,6 +71,10 @@ class AwardsCtrl extends Controller
                 //then check attendance
                 $dtr = DTRFinal::select(
                     DB::raw('SUM(late+absent+sus+ut+wfh) as total_discreps'),
+                    'in1',
+                    'out1',
+                    'in2',
+                    'out2',
                     'late',
                     'sl',
                     'sus',
@@ -82,12 +86,45 @@ class AwardsCtrl extends Controller
                 )
                     ->where('empid', '=', $ee->EmpID)
                     ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
-                    ->groupBy('trdate', 'sl', 'sus', 'absent', 'late', 'wfh', 'ut', 'vl')
+                    ->groupBy(
+                        'in1',
+                        'out1',
+                        'in2',
+                        'out2',
+                        'trdate',
+                        'sl',
+                        'sus',
+                        'absent',
+                        'late',
+                        'wfh',
+                        'ut',
+                        'vl'
+                    )
                     ->get();
 
                 //loop dtr to get info
                 foreach ($dtr as $records) {
                     $trdate = date('Y-m-d', strtotime($records->trdate));
+
+                    $logs = [
+                        $records->in1,
+                        $records->in2,
+                        $records->out1,
+                        $records->out2,
+                    ];
+
+                    $filtered_logs = array_filter($logs);
+
+                    if ($ee->LevelID >= 4 && (count($filtered_logs) < 4)) {
+                        $check_if_with_obl = DB::table('tLBT_ObLunch')
+                            ->where('EmpID', $ee->EmpID)
+                            ->whereDate('OBDate', $trdate)
+                            ->first();
+
+                        if (empty($check_if_with_obl)) {
+                            array_push($discrepancies, $ee->EmpID);
+                        }
+                    }
 
                     if ((float) $records->wfh == 0) {
                         //employees with wfh are not included
