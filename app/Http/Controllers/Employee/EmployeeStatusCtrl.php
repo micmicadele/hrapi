@@ -168,7 +168,34 @@ class EmployeeStatusCtrl extends Controller
             ->orderBy('tEmployee_status.updatedate', 'asc')
             ->get();
 
+
+
         return response()->json($data);
+    }
+
+    private function tagAsInactive()
+    {
+        $date_period = (object) [
+            'start_period' => date('Y-m-01'),
+            'end_period' => date('Y-m-t'),
+        ];
+
+        $latest_entries = tEmployeeStatus::select('empid')
+            ->where('tEmployee.EmpID', '<=', 4000)
+            ->where('tEmployee_status.cancel', '=', 0)
+            ->WhereBetween('separation', [$date_period->start_period, $date_period->end_period])
+            ->orderBy('tEmployee_status.updatedate', 'asc')
+            ->get();
+
+        if (count($latest_entries) == 0) {
+            return;
+        }
+
+        foreach ($latest_entries as $record) {
+
+            $ee_info = EmployeeInformation::where('EmpID', $record->empid)
+                ->update([]);
+        }
     }
 
     public function show(string $uid)

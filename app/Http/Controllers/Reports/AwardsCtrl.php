@@ -175,30 +175,28 @@ class AwardsCtrl extends Controller
                                 array_push($discrepancies, $ee->EmpID);
                             }
                             //
-                        } else if ($ee->LevelID >= 4 && (count($filtered_logs) < 4) && (float) $records->vl == 0) {
+                        } else if ($ee->LevelID >= 4 && (count($filtered_logs) < 4) && (float) $records->vl == 0 && (float) $records->absent == 0) {
 
-                            if ($ee->LevelID >= 4 && (count($filtered_logs) < 4)) {
-                                $check_if_with_obl = DB::table('tLBT_ObLunch')
-                                    ->where('EmpID', $ee->EmpID)
-                                    ->whereDate('OBDate', $trdate)
-                                    ->where('FinalStatus', 1)
-                                    ->where('Cancelled', 0)
-                                    ->exists();
+                            $check_if_with_obl = DB::table('tLBT_ObLunch')
+                                ->where('EmpID', $ee->EmpID)
+                                ->whereDate('OBDate', $trdate)
+                                ->where('FinalStatus', 1)
+                                ->where('Cancelled', 0)
+                                ->exists();
 
-                                $check_if_with_ob = DB::table('tLBT_ObHist')
-                                    ->where('FinalStatus', 1)
-                                    ->where('EmpID', $ee->EmpID)
-                                    ->where('is_deleted', 0)
-                                    ->whereRaw(
-                                        '? BETWEEN CAST(DepDate AS date)
+                            $check_if_with_ob = DB::table('tLBT_ObHist')
+                                ->where('FinalStatus', 1)
+                                ->where('EmpID', $ee->EmpID)
+                                ->where('is_deleted', 0)
+                                ->whereRaw(
+                                    '? BETWEEN CAST(DepDate AS date)
         AND COALESCE(CAST(ArvDate AS date), CAST(DepDate AS date))',
-                                        [$trdate]
-                                    )
-                                    ->exists();
+                                    [$trdate]
+                                )
+                                ->exists();
 
-                                if (!$check_if_with_obl && !$check_if_with_ob) {
-                                    array_push($discrepancies, $ee->EmpID);
-                                }
+                            if (!$check_if_with_obl && !$check_if_with_ob) {
+                                array_push($discrepancies, $ee->EmpID);
                             }
                         } else if ((float) $records->vl >= 0.5) {
 
