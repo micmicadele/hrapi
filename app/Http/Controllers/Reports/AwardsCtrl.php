@@ -79,6 +79,7 @@ class AwardsCtrl extends Controller
                     'sl',
                     'sus',
                     'ut',
+                    'wsus',
                     'absent',
                     'trdate',
                     'wfh',
@@ -91,14 +92,15 @@ class AwardsCtrl extends Controller
                         'out1',
                         'in2',
                         'out2',
-                        'trdate',
+                        'late',
                         'sl',
                         'sus',
-                        'absent',
-                        'late',
-                        'wfh',
                         'ut',
-                        'vl'
+                        'wsus',
+                        'absent',
+                        'trdate',
+                        'wfh',
+                        'vl',
                     )
                     ->get();
 
@@ -175,7 +177,7 @@ class AwardsCtrl extends Controller
                                 array_push($discrepancies, $ee->EmpID);
                             }
                             //
-                        } else if ($ee->LevelID >= 4 && (count($filtered_logs) < 4) && (float) $records->vl == 0 && (float) $records->absent == 0) {
+                        } else if ($ee->LevelID >= 4 && (count($filtered_logs) < 4) && (float) $records->vl == 0) {
 
                             $check_if_with_obl = DB::table('tLBT_ObLunch')
                                 ->where('EmpID', $ee->EmpID)
@@ -195,7 +197,14 @@ class AwardsCtrl extends Controller
                                 )
                                 ->exists();
 
-                            if (!$check_if_with_obl && !$check_if_with_ob) {
+                            //worksuspend
+                            $check_if_with_work_sus = DB::table('lbWorkSuspended')
+                                ->where('branch', $ee->Division)
+                                ->where('status', 0)
+                                ->whereDate('dateSuspend', $trdate)
+                                ->exists();
+
+                            if (!$check_if_with_obl && !$check_if_with_ob && !$check_if_with_work_sus) {
                                 array_push($discrepancies, $ee->EmpID);
                             }
                         } else if ((float) $records->vl >= 0.5) {
