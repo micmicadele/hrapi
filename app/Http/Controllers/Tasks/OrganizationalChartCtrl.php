@@ -202,6 +202,12 @@ class OrganizationalChartCtrl extends Controller
         try {
             DB::beginTransaction();
 
+            if ($this->checkIfDuplicate($request)) {
+                DB::rollBack();
+                return response()->json(['message' => 'An organizational chart already exists for this branch and department. Please edit the existing chart.'], 409);
+            }
+
+
             $history_data = (object) [
                 'program_name' => 'PeopleHub',
                 'action_type' => 'ENTRY OF ORG CHART FOR ' . strtoupper($request->Branches),
@@ -214,9 +220,9 @@ class OrganizationalChartCtrl extends Controller
             $org_head = OrgChartHead::updateOrCreate(
                 ['head_uid' => $request?->head_uid],
                 [
-                    'division' => $request->Branches,
+                    'division' => trim($request->Branches),
                     'org_name' => $request->org_name,
-                    'Department' => $request->Department ? $request->Department : ''
+                    'Department' => trim($request->Department ?? '')
                 ]
             );
 
@@ -276,14 +282,16 @@ class OrganizationalChartCtrl extends Controller
 
     public function checkIfDuplicate(object $data)
     {
-        $chart_data = OrgChartHead::select('head_uid')
-            ->where('Department', '=', $data->Department)
-            ->where('division', '=', $data->Branches)
-            ->where('head_uid', '!=', $data->head_uid)
-            ->where('status', '=', 0)
-            ->get();
+        $query = OrgChartHead::where('status', '=', 0)
+            ->whereRaw("UPPER(LTRIM(RTRIM(division))) = ?", [strtoupper(trim($data->Branches ?? ''))])
+            ->whereRaw("UPPER(LTRIM(RTRIM(COALESCE(Department, '')))) = ?", [strtoupper(trim($data->Department ?? ''))]);
 
-        return count($chart_data) > 0 ? true : false;
+        if (!empty($data->head_uid)) {
+            $query->where('head_uid', '!=', $data->head_uid);
+        }
+
+        // Hold the matching key range for this transaction, including new entries.
+        return $query->lockForUpdate()->first() !== null;
     }
 
     public function setOrganizationalData(Request $request)
@@ -314,7 +322,7 @@ class OrganizationalChartCtrl extends Controller
             "tEmployee.EmpID as empid,
             CONCAT(RTRIM(tEmployee.Lname), ', ', RTRIM(tEmployee.Fname), ' ', LEFT(tEmployee.Mname,1), '.' ) as Name,
             RTRIM(tEmployee.Positn) as Position,
-            COALESCE(tLBT_Users.Supervisor,0) as col,
+            COALESCE(NULLIF(NULLIF(LTRIM(RTRIM(CAST(tLBT_Users.Supervisor AS nvarchar(255)))), '0'), ''), NULLIF(NULLIF(LTRIM(RTRIM(CAST(tLBT_Users.Manager AS nvarchar(255)))), '0'), ''), NULLIF(NULLIF(LTRIM(RTRIM(CAST(tLBT_Users.Executive1 AS nvarchar(255)))), '0'), ''), NULLIF(NULLIF(LTRIM(RTRIM(CAST(tLBT_Users.Executive2 AS nvarchar(255)))), '0'), ''), NULLIF(NULLIF(LTRIM(RTRIM(CAST(tLBT_Users.Executive3 AS nvarchar(255)))), '0'), ''), '0') as col,
             tEmployee.LevelID as row,
             RTRIM(tEmployee.job_classification) as job_classification,
             tEmployee.img_src,
