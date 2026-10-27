@@ -119,9 +119,22 @@ class AwardsCtrl extends Controller
                         $check_if_with_obl = DB::table('tLBT_ObLunch')
                             ->where('EmpID', $ee->EmpID)
                             ->whereDate('OBDate', $trdate)
-                            ->first();
+                            ->where('FinalStatus', 1)
+                            ->where('Cancelled', 0)
+                            ->exists();
 
-                        if (empty($check_if_with_obl)) {
+                        $check_if_with_ob = DB::table('tLBT_ObHist')
+                            ->where('FinalStatus', 1)
+                            ->where('EmpID', $ee->EmpID)
+                            ->where('is_deleted', 0)
+                            ->whereRaw(
+                                '? BETWEEN CAST(DepDate AS date)
+        AND COALESCE(CAST(ArvDate AS date), CAST(DepDate AS date))',
+                                [$trdate]
+                            )
+                            ->exists();
+
+                        if (!$check_if_with_obl && !$check_if_with_ob) {
                             array_push($discrepancies, $ee->EmpID);
                         }
                     }
