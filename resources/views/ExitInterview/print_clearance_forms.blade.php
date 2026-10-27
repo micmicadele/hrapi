@@ -154,7 +154,7 @@
                 style='text-align:left; position: relative; font-size:15px; padding-top:1mm; padding-left:5mm; padding-right:5mm;'>
                 <p style="font-style:italic;"><b>Note:</b> Kindly email the clearance form with your signature </b>
                     <br />
-                    to Ms. <b>MARY MAE of HR at mmpajado@eternalgardens.ph</b><br />
+                    to Mr. <b>ALFRED of HR at ag.macasaet@eternalgardens.ph</b><br />
                     Thank you.
                 </p>
             </div>

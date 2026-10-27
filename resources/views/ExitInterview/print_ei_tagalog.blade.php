@@ -157,9 +157,10 @@
                 huling araw, dahil ang hindi pagsunod ay magdudulot ng pagkaantala sa proseso ng inyong huling sahod.
             </p>
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm;">
-                Para sa follow-up hinggil sa inyong clearance, maaaring makipag-ugnayan kay Mary Mae Pajado,
+                Para sa follow-up hinggil sa inyong clearance, maaaring makipag-ugnayan kay Alfred Gabriel Macasaet,
                 Compensation & Benefits Staff, gamit ang mga HR department phones: Globe: 0917-542-7102, Smart:
-                0908-886-4507, o sa pamamagitan ng pag-email sa mmpajado@eternalgardens.ph mula Lunes hanggang Huwebes
+                0908-886-4507, o sa pamamagitan ng pag-email sa ag.macasaet@eternalgardens.ph mula Lunes hanggang
+                Huwebes
                 (8:00 a.m. - 6:00 p.m.) at Biyernes (8:00 a.m. - 5:00 p.m.).
             </p>
             <p style="text-align: justify; margin-left: 24px; margin-top:14px; width:190mm; font-weight:bold; ">
