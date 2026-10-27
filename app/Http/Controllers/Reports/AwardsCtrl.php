@@ -208,7 +208,7 @@ class AwardsCtrl extends Controller
                                 ->exists();
 
                             //check if rd ot
-                            $time_schedule = TimeSchedLibrary::where('timeid', '=', $dtr->timeid)->first();
+                            $time_schedule = TimeSchedLibrary::where('timeid', '=', $records->timeid)->first();
 
                             if (empty($time_schedule)) {
                                 $time_schedule = TimeSchedLibrary::where('timeid', '=', $ee->TimeID)->first();
