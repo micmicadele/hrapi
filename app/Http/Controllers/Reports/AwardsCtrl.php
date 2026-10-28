@@ -26,254 +26,314 @@ class AwardsCtrl extends Controller
 
         $signatories = (object) [
             'prepared' => app(EmployeeLookupService::class)->getEmployeeDetails($UserID),
-            'checked' => app(EmployeeLookupService::class)->getEmployeeDetails(350),
-            'noted' => app(EmployeeLookupService::class)->getEmployeeDetails(413),
+            'checked'  => app(EmployeeLookupService::class)->getEmployeeDetails(350),
+            'noted'    => app(EmployeeLookupService::class)->getEmployeeDetails(413),
             'approved' => app(EmployeeLookupService::class)->getEmployeeDetails(5),
         ];
 
-        $employee_attendance = array();
-        $discrepancies = array();
-
         $branch = app(LibraryReferenceService::class)->getBranch($brcode);
         $date_periods = app(DateRangeService::class)->quarterRange($year, $quarter);
-        $is_null = null;
 
         $others = (object) [
             'date_period' => $date_periods,
-            'quarter' => $quarter,
-            'branch' => $branch->BrLoc,
+            'quarter'     => $quarter,
+            'branch'       => $branch->BrLoc,
         ];
 
-        $Employees = EmployeeInformation::select('EmpID', DB::raw('RTRIM(Wname)'), 'Division', 'PayFreq', 'LevelID', 'TimeID')
+        $Employees = EmployeeInformation::select(
+            'EmpID',
+            DB::raw('RTRIM(Wname) as Wname'),
+            'Division',
+            'PayFreq',
+            'LevelID',
+            'TimeID'
+        )
             ->where('LevelID', '>=', 3)
             ->where('Division', '=', $branch->BrLoc)
             ->where('eRem', '=', 'Active')
             ->whereNotIn('EmpID', function ($query) {
                 $query->select('EmpID')
-                    ->from('tbl_ExcludedAttendance');
+                    ->from('tbl_ExcludedAttendance')
+                    ->whereNotNull('EmpID');
             })
             ->where('EmpID', '<', 4000)
             ->orderBy('Wname')
             ->get();
 
+        $final_emp = [];
+
         foreach ($Employees as $ee) {
 
-            //if with sl,el,ml,pl,bl do not include in attendance
-            $with_leave = LeaveHist::select('EmpID')
-                ->where('EmpID', '=', $ee->EmpID)
-                ->where('FinalStatus', '=', 1)
+            // Exclude employees with disqualifying leave overlapping the quarter.
+            $with_leave = LeaveHist::where('EmpID', $ee->EmpID)
+                ->where('FinalStatus', 1)
                 ->whereIn('LeaveType', ['SL', 'EL', 'ML', 'PL', 'BL'])
                 ->where('StartDate', '<=', $date_periods->end_period)
                 ->where('EndDate', '>=', $date_periods->start_period)
-                ->first();
+                ->exists();
 
-            //check leavehist checker
-            if (empty($with_leave)) {
-                //then check attendance
-                $dtr = DTRFinal::select(
-                    DB::raw('SUM(late+absent+sus+ut+wfh) as total_discreps'),
-                    'in1',
-                    'out1',
-                    'in2',
-                    'out2',
-                    'late',
-                    'ob',
-                    'sl',
-                    'sus',
-                    'ut',
-                    'wsus',
-                    'absent',
-                    'trdate',
-                    'wfh',
-                    'vl',
+            if ($with_leave) {
+                continue;
+            }
+
+            // No aggregation is necessary: validate each DTR record separately.
+            $dtr = DTRFinal::select(
+                'empid',
+                'in1',
+                'out1',
+                'in2',
+                'out2',
+                'late',
+                'ob',
+                'sl',
+                'sus',
+                'ut',
+                'wsus',
+                'absent',
+                'trdate',
+                'wfh',
+                'vl',
+                'timeid'
+            )
+                ->where('empid', $ee->EmpID)
+                ->whereBetween('trdate', [
+                    $date_periods->start_period,
+                    $date_periods->end_period
+                ])
+                ->orderBy('trdate')
+                ->get();
+
+            // Preserve the existing behavior for employees without DTR records:
+            // they are not automatically qualified.
+            if ($dtr->isEmpty()) {
+                continue;
+            }
+
+            $employeeEligible = true;
+
+            foreach ($dtr as $records) {
+
+                $trdate = date('Y-m-d', strtotime($records->trdate));
+
+                // WFH disqualifies the employee under the existing business rule.
+                if ((float) $records->wfh != 0) {
+                    $employeeEligible = false;
+                    break;
+                }
+
+                // Count actual populated punches without filtering out "0".
+                $logs = [
+                    $records->in1,
+                    $records->in2,
+                    $records->out1,
+                    $records->out2,
+                ];
+
+                $filtered_logs = array_filter($logs, function ($value) {
+                    return $value !== null
+                        && trim((string) $value) !== '';
+                });
+
+                // Resolve the schedule used for this DTR.
+                $time_schedule = TimeSchedLibrary::where(
                     'timeid',
-                )
-                    ->where('empid', '=', $ee->EmpID)
-                    ->whereBetween('trdate', [$date_periods->start_period, $date_periods->end_period])
-                    ->groupBy(
-                        'in1',
-                        'out1',
-                        'in2',
-                        'out2',
-                        'late',
-                        'ob',
-                        'sl',
-                        'sus',
-                        'ut',
-                        'wsus',
-                        'absent',
-                        'trdate',
-                        'wfh',
-                        'vl',
+                    $records->timeid
+                )->first();
+
+                if (!$time_schedule) {
+                    $time_schedule = TimeSchedLibrary::where(
                         'timeid',
-                    )
-                    ->get();
+                        $ee->TimeID
+                    )->first();
+                }
 
-                //loop dtr to get info
-                foreach ($dtr as $records) {
-                    $trdate = date('Y-m-d', strtotime($records->trdate));
+                // Determine whether the date is a scheduled rest day.
+                $today = (int) date('w', strtotime($trdate));
+                $isRestDay = false;
 
-                    $logs = [
-                        $records->in1,
-                        $records->in2,
-                        $records->out1,
-                        $records->out2,
+                if ($time_schedule) {
+                    $scheduleDays = [
+                        0 => [
+                            $time_schedule->timeinsun1,
+                            $time_schedule->timeoutsun1
+                        ],
+                        1 => [
+                            $time_schedule->timein1,
+                            $time_schedule->timeout1
+                        ],
+                        2 => [
+                            $time_schedule->timeintue1,
+                            $time_schedule->timeouttue1
+                        ],
+                        3 => [
+                            $time_schedule->timeinwed1,
+                            $time_schedule->timeoutwed1
+                        ],
+                        4 => [
+                            $time_schedule->timeinthu1,
+                            $time_schedule->timeoutthu1
+                        ],
+                        5 => [
+                            $time_schedule->timeinfri1,
+                            $time_schedule->timeoutfri1
+                        ],
+                        6 => [
+                            $time_schedule->timeinsat1,
+                            $time_schedule->timeoutsat1
+                        ],
                     ];
 
-                    $filtered_logs = array_filter($logs);
+                    [$timeIn, $timeOut] = $scheduleDays[$today];
 
-                    //check if rd ot
-                    $time_schedule = TimeSchedLibrary::where('timeid', '=', $records->timeid)->first();
+                    $isRestDay =
+                        ($timeIn === null || trim((string) $timeIn) === '')
+                        && ($timeOut === null || trim((string) $timeOut) === '');
+                }
 
-                    if (empty($time_schedule)) {
-                        $time_schedule = TimeSchedLibrary::where('timeid', '=', $ee->TimeID)->first();
-                    }
+                $late   = (float) $records->late;
+                $absent = (float) $records->absent;
+                $sus    = (float) $records->sus;
+                $ut     = (float) $records->ut;
+                $vl     = (float) $records->vl;
+                $ob     = (float) $records->ob;
 
-                    $today = (int) date('w', strtotime($trdate)); // Sunday = 0, Saturday = 6
-                    $isRestDay = false;
+                $hasAttendanceDiscrepancy =
+                    $late > 0
+                    || $absent > 0
+                    || $sus > 0
+                    || $ut > 0;
 
-                    if ($time_schedule) {
-                        $scheduleDays = [
-                            0 => [$time_schedule->timeinsun1, $time_schedule->timeoutsun1],
-                            1 => [$time_schedule->timein1, $time_schedule->timeout1],
-                            2 => [$time_schedule->timeintue1, $time_schedule->timeouttue1],
-                            3 => [$time_schedule->timeinwed1, $time_schedule->timeoutwed1],
-                            4 => [$time_schedule->timeinthu1, $time_schedule->timeoutthu1],
-                            5 => [$time_schedule->timeinfri1, $time_schedule->timeoutfri1],
-                            6 => [$time_schedule->timeinsat1, $time_schedule->timeoutsat1],
-                        ];
+                if ($hasAttendanceDiscrepancy) {
 
-                        [$timeIn, $timeOut] = $scheduleDays[$today];
+                    // Late arrival: an approved consideration resolves this issue.
+                    if ($late > 0) {
+                        $hasLateConsideration =
+                            LateArrivalConsiderationHist::where(
+                                'EmpId',
+                                $ee->EmpID
+                            )
+                            ->whereDate('trdate', $trdate)
+                            ->where('FinalStatus', 1)
+                            ->exists();
 
-                        // Rest day when both scheduled times are null
-                        $isRestDay = is_null($timeIn) && is_null($timeOut);
-                    }
-
-
-                    if ((float) $records->wfh == 0) {
-                        //employees with wfh are not included
-                        if ((float) $records->total_discreps > 0) {
-                            //for late
-                            if ((float) $records->late > 0) {
-                                // check if with late arrival consideration
-                                $late_consideration = LateArrivalConsiderationHist::where('EmpId', $ee->EmpID)
-                                    ->where('trdate', $trdate)
-                                    ->where('FinalStatus', 1)
-                                    ->first();
-
-                                if (!empty($late_consideration)) {
-                                    array_push($employee_attendance, $ee->EmpID);
-                                } else {
-                                    array_push($discrepancies, $ee->EmpID);
-                                }
-                            }
-
-                            if ((float) $records->ut) {
-                                $has_early_dismissal = EarlyDismissal::where('branch', trim($ee->Division))
-                                    ->whereDate('dateDismiss', $trdate)
-                                    ->where('status', '!=', 2)
-                                    ->first();
-
-                                if (!empty($has_early_dismissal)) {
-                                    array_push($employee_attendance, $ee->EmpID);
-                                } else {
-                                    array_push($discrepancies, $ee->EmpID);
-                                }
-                            }
-
-                            //validation of absent
-                            if ((float) $records->absent > 0) {
-                                $table_name = '';
-                                //validate absent if with adjustment
-                                switch (true) {
-                                    case $ee->PayFreq == 'Monthly':
-                                        $table_name = 'tAdjustment';
-                                        break;
-
-                                    default:
-                                        $table_name = 'tSMAdj';
-                                        break;
-                                }
-
-                                $adjustment = DB::table($table_name)
-                                    ->where('EmpId', $ee->EmpID)
-                                    ->whereRaw("left(Remarks,10)='$trdate'")
-                                    ->first();
-
-                                if (!empty($adjustment)) {
-                                    array_push($employee_attendance, $ee->EmpID);
-                                } else {
-                                    array_push($discrepancies, $ee->EmpID);
-                                }
-                                //
-                            } else {
-                                array_push($discrepancies, $ee->EmpID);
-                            }
-                            //
-                        } else if ($ee->LevelID >= 4 && (count($filtered_logs) < 4) && (float) $records->vl == 0 && (float) $records->ob == 0 && !$isRestDay) {
-
-                            $check_if_with_obl = DB::table('tLBT_ObLunch')
-                                ->where('EmpID', $ee->EmpID)
-                                ->whereDate('OBDate', $trdate)
-                                ->where('FinalStatus', 1)
-                                ->where('Cancelled', 0)
-                                ->exists();
-
-                            //worksuspend
-                            $check_if_with_work_sus = DB::table('lbWorkSuspended')
-                                ->where('branch', $ee->Division)
-                                ->where('status', 0)
-                                ->whereDate('dateSuspend', $trdate)
-                                ->exists();
-
-                            if (
-                                !$check_if_with_obl &&
-                                !$check_if_with_work_sus
-                            ) {
-                                array_push($discrepancies, $ee->EmpID);
-                            }
-                        } else if ((float) $records->vl >= 0.5) {
-
-                            $leave_data = DB::connection('sqlsrv')
-                                ->table('tLvMgt')
-                                ->where('EmpID', $ee->EmpID)
-                                ->where('LvType', '=', 'VACATION LEAVE')
-                                ->whereRaw('? between CAST(dFrom AS DATE) AND CAST(dTo AS DATE)', [$trdate])
-                                ->whereRaw('DATEDIFF(DAY,CAST(FileDate as date),CAST(dFrom as date)) < ?', [3])
-                                ->whereRaw('COALESCE(is_deleted,0) = ?', [0])
-                                ->first();
-
-                            if (empty($leave_data)) {
-                                array_push($employee_attendance, $ee->EmpID);
-                            } else {
-                                array_push($discrepancies, $ee->EmpID);
-                            }
-                        } else {
-                            //add checker for late filing of lvobotwfh
-                            array_push($employee_attendance, $ee->EmpID);
+                        if (!$hasLateConsideration) {
+                            $employeeEligible = false;
+                            break;
                         }
-                    } else {
-                        array_push($discrepancies, $ee->EmpID);
+                    }
+
+                    // Undertime: an applicable early dismissal resolves this issue.
+                    if ($ut > 0) {
+                        $hasEarlyDismissal = EarlyDismissal::where(
+                            'branch',
+                            trim($ee->Division)
+                        )
+                            ->whereDate('dateDismiss', $trdate)
+                            ->where('status', '!=', 2)
+                            ->exists();
+
+                        if (!$hasEarlyDismissal) {
+                            $employeeEligible = false;
+                            break;
+                        }
+                    }
+
+                    // Absence: validate against the appropriate adjustment table.
+                    if ($absent > 0) {
+                        $table_name = $ee->PayFreq == 'Monthly'
+                            ? 'tAdjustment'
+                            : 'tSMAdj';
+
+                        $hasAdjustment = DB::table($table_name)
+                            ->where('EmpId', $ee->EmpID)
+                            ->whereRaw('LEFT(Remarks, 10) = ?', [$trdate])
+                            ->exists();
+
+                        if (!$hasAdjustment) {
+                            $employeeEligible = false;
+                            break;
+                        }
+                    }
+
+                    // No exception/approval check for SUS existed in the original
+                    // code, so preserve its disqualifying behavior.
+                    if ($sus > 0) {
+                        $employeeEligible = false;
+                        break;
+                    }
+
+                    // All detected attendance discrepancies for this day
+                    // have been resolved. Continue to the next DTR record.
+                    continue;
+                }
+
+                // Incomplete-punch validation for Level 4+ employees.
+                if (
+                    $ee->LevelID >= 4
+                    && count($filtered_logs) < 4
+                    && $vl == 0
+                    && $ob == 0
+                    && !$isRestDay
+                ) {
+                    $hasObLunch = DB::table('tLBT_ObLunch')
+                        ->where('EmpID', $ee->EmpID)
+                        ->whereDate('OBDate', $trdate)
+                        ->where('FinalStatus', 1)
+                        ->where('Cancelled', 0)
+                        ->exists();
+
+                    $hasWorkSuspension = DB::table('lbWorkSuspended')
+                        ->where('branch', $ee->Division)
+                        ->where('status', 0)
+                        ->whereDate('dateSuspend', $trdate)
+                        ->exists();
+
+                    if (!$hasObLunch && !$hasWorkSuspension) {
+                        $employeeEligible = false;
+                        break;
+                    }
+                }
+
+                // Late-filed vacation leave validation.
+                if ($vl >= 0.5) {
+                    $hasLateFiledLeave = DB::connection('sqlsrv')
+                        ->table('tLvMgt')
+                        ->where('EmpID', $ee->EmpID)
+                        ->where('LvType', 'VACATION LEAVE')
+                        ->whereRaw(
+                            '? BETWEEN CAST(dFrom AS DATE) AND CAST(dTo AS DATE)',
+                            [$trdate]
+                        )
+                        ->whereRaw(
+                            'DATEDIFF(DAY, CAST(FileDate AS DATE), CAST(dFrom AS DATE)) < ?',
+                            [3]
+                        )
+                        ->whereRaw('COALESCE(is_deleted, 0) = ?', [0])
+                        ->exists();
+
+                    if ($hasLateFiledLeave) {
+                        $employeeEligible = false;
+                        break;
                     }
                 }
             }
-        }
 
-        //check final arrays
-        $final_emp = array();
-        $emp_attendance = array_unique($employee_attendance);
-        $discrep = array_unique($discrepancies);
-
-        foreach ($emp_attendance as $del_val) {
-            if (!in_array($del_val, $discrep)) {
-                array_push($final_emp, $del_val);
+            // Add each employee once, only after every DTR record passes.
+            if ($employeeEligible) {
+                $final_emp[] = $ee->EmpID;
             }
         }
 
-        $awardees = EmployeeInformation::select(DB::raw('RTRIM(Wname) as Wname'), 'Division', DB::raw("REPLACE(RTRIM(hobby), CHAR(160), '') as acct_code"))
+        // Generate the awardee list.
+        $awardees = EmployeeInformation::select(
+            DB::raw('RTRIM(Wname) as Wname'),
+            'Division',
+            DB::raw("REPLACE(RTRIM(hobby), CHAR(160), '') as acct_code")
+        )
             ->whereIn('EmpID', $final_emp)
             ->orderBy('Wname')
             ->get();
+
 
         $pdf = Pdf::loadView('Awards.print_best_in_attendance', ['awardees' => $awardees, 'other_info' => $others, 'signatories' => $signatories])->setPaper('letter', 'portrait');
         return $pdf->stream("Best_In_Attendance_Quarter_" . $quarter . "_" . $brcode . ".pdf"); // ->download
