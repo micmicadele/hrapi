@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 class AwardsCtrl extends Controller
 {
     //
-    public function extractBestInAttendance($quarter, $year, $brcode, $UserID)
+    public function extractBestInAttendance(string | int $quarter, string | int $year, string | int $brcode, string | int $UserID)
     {
         set_time_limit(0);
 
