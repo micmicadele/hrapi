@@ -206,7 +206,7 @@
         </div>
 
         <footer>
-            <table class='page_footer' style='width: 100%; font-size:12px; '>
+            <table class='page_footer' style='width: 100%; font-size:12px;'>
                 <tr style="border: 1px solid #7e7e7e">
                     <td colspan="1" style="height:6mm; text-align:center; color:#222222;" bgcolor='E3E3E3'>
                         <b>PREPARED BY</b>
@@ -224,22 +224,22 @@
 
                 <tr style="border: 1px solid #7e7e7e">
                     <td colspan="1"
-                        style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                        style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom !important;">
                         <b>{{ $signatories->prepared['Wname'] }}</b> <br />
                         <p style="font-size:8px!important;">{{ $signatories->prepared['Positn'] }}</p>
                     </td>
                     <td colspan="1"
-                        style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                        style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom !important;">
                         <b>{{ $signatories->checked['Wname'] }}</b> <br />
                         <p style="font-size:8px!important;">{{ $signatories->checked['Positn'] }}</p>
                     </td>
                     <td colspan="1"
-                        style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                        style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom !important;">
                         <b>{{ $signatories->noted['Wname'] }}</b> <br />
                         <p style="font-size:8px!important;">{{ $signatories->noted['Positn'] }}</p>
                     </td>
                     <td colspan="1"
-                        style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom!important;">
+                        style="border: 1px solid #7e7e7e; height:17mm; text-align:center; font-size:10px; vertical-align: bottom !important;">
                         <b>{{ $signatories->approved['Wname'] }}</b> <br />
                         <p style="font-size:8px!important;">{{ $signatories->approved['Positn'] }}</p>
                     </td>

@@ -182,70 +182,72 @@ class AwardsCtrl extends Controller
                                 array_push($discrepancies, $ee->EmpID);
                             }
                             //
-                        } else if ($ee->LevelID >= 4 && (count($filtered_logs) < 4) && (float) $records->vl == 0 && (float) $records->ob == 0) {
+                        }
+                        //                  else if ($ee->LevelID >= 4 && (count($filtered_logs) < 4) && (float) $records->vl == 0 && (float) $records->ob == 0) {
 
-                            $check_if_with_obl = DB::table('tLBT_ObLunch')
-                                ->where('EmpID', $ee->EmpID)
-                                ->whereDate('OBDate', $trdate)
-                                ->where('FinalStatus', 1)
-                                ->where('Cancelled', 0)
-                                ->exists();
+                        //                     $check_if_with_obl = DB::table('tLBT_ObLunch')
+                        //                         ->where('EmpID', $ee->EmpID)
+                        //                         ->whereDate('OBDate', $trdate)
+                        //                         ->where('FinalStatus', 1)
+                        //                         ->where('Cancelled', 0)
+                        //                         ->exists();
 
-                            $check_if_with_ob = DB::table('tLBT_ObHist')
-                                ->where('FinalStatus', 1)
-                                ->where('EmpID', $ee->EmpID)
-                                ->where('is_deleted', 0)
-                                ->whereRaw(
-                                    '? BETWEEN CAST(DepDate AS date)
-        AND COALESCE(CAST(ArvDate AS date), CAST(DepDate AS date))',
-                                    [$trdate]
-                                )
-                                ->exists();
+                        //                     $check_if_with_ob = DB::table('tLBT_ObHist')
+                        //                         ->where('FinalStatus', 1)
+                        //                         ->where('EmpID', $ee->EmpID)
+                        //                         ->where('is_deleted', 0)
+                        //                         ->whereRaw(
+                        //                             '? BETWEEN CAST(DepDate AS date)
+                        // AND COALESCE(CAST(ArvDate AS date), CAST(DepDate AS date))',
+                        //                             [$trdate]
+                        //                         )
+                        //                         ->exists();
 
-                            //worksuspend
-                            $check_if_with_work_sus = DB::table('lbWorkSuspended')
-                                ->where('branch', $ee->Division)
-                                ->where('status', 0)
-                                ->whereDate('dateSuspend', $trdate)
-                                ->exists();
+                        //                     //worksuspend
+                        //                     $check_if_with_work_sus = DB::table('lbWorkSuspended')
+                        //                         ->where('branch', $ee->Division)
+                        //                         ->where('status', 0)
+                        //                         ->whereDate('dateSuspend', $trdate)
+                        //                         ->exists();
 
-                            //check if rd ot
-                            $time_schedule = TimeSchedLibrary::where('timeid', '=', $records->timeid)->first();
+                        //                     //check if rd ot
+                        //                     $time_schedule = TimeSchedLibrary::where('timeid', '=', $records->timeid)->first();
 
-                            if (empty($time_schedule)) {
-                                $time_schedule = TimeSchedLibrary::where('timeid', '=', $ee->TimeID)->first();
-                            }
+                        //                     if (empty($time_schedule)) {
+                        //                         $time_schedule = TimeSchedLibrary::where('timeid', '=', $ee->TimeID)->first();
+                        //                     }
 
-                            $today = (int) date('w', strtotime($trdate)); // Sunday = 0, Saturday = 6
-                            $isRestDay = false;
+                        //                     $today = (int) date('w', strtotime($trdate)); // Sunday = 0, Saturday = 6
+                        //                     $isRestDay = false;
 
-                            if ($time_schedule) {
-                                $scheduleDays = [
-                                    0 => [$time_schedule->timeinsun1, $time_schedule->timeoutsun1],
-                                    1 => [$time_schedule->timein1, $time_schedule->timeout1],
-                                    2 => [$time_schedule->timeintue1, $time_schedule->timeouttue1],
-                                    3 => [$time_schedule->timeinwed1, $time_schedule->timeoutwed1],
-                                    4 => [$time_schedule->timeinthu1, $time_schedule->timeoutthu1],
-                                    5 => [$time_schedule->timeinfri1, $time_schedule->timeoutfri1],
-                                    6 => [$time_schedule->timeinsat1, $time_schedule->timeoutsat1],
-                                ];
+                        //                     if ($time_schedule) {
+                        //                         $scheduleDays = [
+                        //                             0 => [$time_schedule->timeinsun1, $time_schedule->timeoutsun1],
+                        //                             1 => [$time_schedule->timein1, $time_schedule->timeout1],
+                        //                             2 => [$time_schedule->timeintue1, $time_schedule->timeouttue1],
+                        //                             3 => [$time_schedule->timeinwed1, $time_schedule->timeoutwed1],
+                        //                             4 => [$time_schedule->timeinthu1, $time_schedule->timeoutthu1],
+                        //                             5 => [$time_schedule->timeinfri1, $time_schedule->timeoutfri1],
+                        //                             6 => [$time_schedule->timeinsat1, $time_schedule->timeoutsat1],
+                        //                         ];
 
-                                [$timeIn, $timeOut] = $scheduleDays[$today];
+                        //                         [$timeIn, $timeOut] = $scheduleDays[$today];
 
-                                // Rest day when both scheduled times are null
-                                $isRestDay = is_null($timeIn) && is_null($timeOut);
-                            }
+                        //                         // Rest day when both scheduled times are null
+                        //                         $isRestDay = is_null($timeIn) && is_null($timeOut);
+                        //                     }
 
-                            // Add discrepancy only if NOT a rest day and no valid exemption exists
-                            if (
-                                !$isRestDay &&
-                                !$check_if_with_obl &&
-                                !$check_if_with_ob &&
-                                !$check_if_with_work_sus
-                            ) {
-                                array_push($discrepancies, $ee->EmpID);
-                            }
-                        } else if ((float) $records->vl >= 0.5) {
+                        //                     // Add discrepancy only if NOT a rest day and no valid exemption exists
+                        //                     if (
+                        //                         !$isRestDay &&
+                        //                         !$check_if_with_obl &&
+                        //                         !$check_if_with_ob &&
+                        //                         !$check_if_with_work_sus
+                        //                     ) {
+                        //                         array_push($discrepancies, $ee->EmpID);
+                        //                     }
+                        //                 }
+                        else if ((float) $records->vl >= 0.5) {
 
                             $leave_data = DB::connection('sqlsrv')
                                 ->table('tLvMgt')
