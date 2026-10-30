@@ -271,6 +271,7 @@ class AwardsCtrl extends Controller
                 if (
                     $ee->LevelID >= 4
                     && count($filtered_logs) < 4
+                    && count($filtered_logs) > 0
                     && $vl == 0
                     && $ob == 0
                     && !$isRestDay
@@ -278,6 +279,7 @@ class AwardsCtrl extends Controller
                     $hasObLunch = DB::table('tLBT_ObLunch')
                         ->where('EmpID', $ee->EmpID)
                         ->whereDate('OBDate', $trdate)
+                        ->whereRaw('CAST(DateFiled as date) <= CAST(OBDate as date)')
                         ->where('FinalStatus', 1)
                         ->where('Cancelled', 0)
                         ->exists();
