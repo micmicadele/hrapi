@@ -37,7 +37,6 @@ class ContractualsCtrl extends Controller
     public function index()
     {
         $contractuals = Contractuals::orderBy('empid', 'desc')
-            ->where('is_active', 1)
             ->get();
 
         return response()->json($contractuals);
@@ -167,8 +166,14 @@ class ContractualsCtrl extends Controller
                 return response()->json(['message' => 'Personnel not found.'], 400);
             }
 
+            $status = 1;
+
+            if ($contractuals->is_active == 1) {
+                $status = 0;
+            }
+
             $contractuals->update([
-                'is_active' => 0,
+                'is_active' => $status,
             ]);
 
             return response()->json(['message' => 'Personnel has been tagged as inactive.']);
