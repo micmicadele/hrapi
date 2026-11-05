@@ -478,7 +478,7 @@ class SuspensionEntryCtrl extends Controller
 
     public function showForApproval($empid)
     {
-        return Notification::select('tSuspension.*', DB::raw("RTRIM(tEmployee.Wname) as Wname"), 'tViolation.violationtype', 'tViolation.penalty')
+        return Notification::select('tSuspension.*', DB::raw("RTRIM(tEmployee.Wname) as Wname"), 'tViolation.violationtype', 'tViolation.penalty', 'notifications.created_at')
             ->leftJoin('tSuspension', 'tSuspension.uid', 'notifications.transaction_id')
             ->leftJoin('tEmployee', 'tEmployee.EmpID', 'tSuspension.empid')
             ->leftJoin('tViolation', 'tViolation.UniqueId', 'tSuspension.headuid')
