@@ -2388,10 +2388,6 @@ class ComputationCtrl extends Controller
                                             $date2 = $ob_time2;
 
                                             if ($maxRenderedLogs < $ob_time2) {
-                                                // Only clip to renderedOut when the last punch falls within
-                                                // the OB window (employee returned early). When renderedOut
-                                                // is before obFrom, the employee went on OB after their last
-                                                // punch — use obTo as the window end instead.
                                                 if ($maxRenderedLogs >= $ob_time1) {
                                                     $date2 = $maxRenderedLogs;
                                                 }
