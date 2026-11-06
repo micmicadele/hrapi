@@ -50,8 +50,7 @@ class TimekeepingOvertimeService
     public function __construct(
         private readonly TimekeepingSpanService $spans,
         private readonly TimekeepingMathService $math,
-    ) {
-    }
+    ) {}
 
     public function computeOverTime(
         string $date,
@@ -130,9 +129,18 @@ class TimekeepingOvertimeService
 
             if ($filingFrom->format('Y-m-d') === $date) {
                 $minutes = $this->sameDayFilingMinutes(
-                    $day, $filing, $filingFrom, $filingTo, $ob, $wfh, $isNoLogOut,
-                    $filings->count(), $totalHoursRendered, $hasLeaveCredits,
-                    $requiredMinByHour, $requiredMaxByHour,
+                    $day,
+                    $filing,
+                    $filingFrom,
+                    $filingTo,
+                    $ob,
+                    $wfh,
+                    $isNoLogOut,
+                    $filings->count(),
+                    $totalHoursRendered,
+                    $hasLeaveCredits,
+                    $requiredMinByHour,
+                    $requiredMaxByHour,
                 );
             } elseif ($filingFrom->format('Y-m-d') === $nextDayDate->format('Y-m-d')) {
                 $minutes = $this->nextDayFilingMinutes($day, $filing, $filingFrom, $filingTo, $ob, $wfh, $isNoLogOut);
@@ -179,7 +187,7 @@ class TimekeepingOvertimeService
 
         if ($renderedCount === 3) {
             $logs = array_values($day->renderedPunches);
-            $validLogs = array_filter($logs, fn ($log) => $log !== null);
+            $validLogs = array_filter($logs, fn($log) => $log !== null);
 
             for ($i = 0; $i < count($validLogs) - 1; $i++) {
                 if ($logs[$i]->format('H') === $logs[$i + 1]->format('H')) {
@@ -207,8 +215,17 @@ class TimekeepingOvertimeService
     ): ?int {
         if (!empty($ob)) {
             return $this->sameDayObMinutes(
-                $day, $filing, $filingFrom, $filingTo, $ob, $isNoLogOut, $filingCount,
-                $totalHoursRendered, $hasLeaveCredits, $requiredMinByHour, $requiredMaxByHour,
+                $day,
+                $filing,
+                $filingFrom,
+                $filingTo,
+                $ob,
+                $isNoLogOut,
+                $filingCount,
+                $totalHoursRendered,
+                $hasLeaveCredits,
+                $requiredMinByHour,
+                $requiredMaxByHour,
             );
         }
 
@@ -405,7 +422,9 @@ class TimekeepingOvertimeService
                         if ($obTo > $day->shiftEnd) {
                             $end = $obTo;
                             if ($day->renderedOut < $obTo) {
-                                $end = $day->renderedOut;
+                                if ($day->renderedOut >= $obFrom) {
+                                    $end = $day->renderedOut;
+                                }
                             }
                         }
                         $start = $day->renderedIn;
