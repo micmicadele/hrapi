@@ -397,6 +397,9 @@ class ComputationCtrl extends Controller
                     ], '', $rendered_logs['dtr_info']->Remarks);
                 }
 
+                // check if pre-hire
+                $isPreHire = (new DateTime($date_hired))->format('Y-m-d') > $tr_date;
+
                 $isFlexi = $required_logs['schedule']->isFlexi;
 
                 $isNextDayLogOut = $required_logs['schedule']->NextDayLogOut;
@@ -682,7 +685,7 @@ class ComputationCtrl extends Controller
                         $absent = 0;
                     }
 
-                    if ($absent >= 1 && $total_hours_rendered >= 3) {
+                    if (!$isPreHire && $absent >= 1 && $total_hours_rendered >= 3) {
                         $absent = 0.5;
                         $undertime = 0;
                     }
@@ -2385,7 +2388,13 @@ class ComputationCtrl extends Controller
                                             $date2 = $ob_time2;
 
                                             if ($maxRenderedLogs < $ob_time2) {
-                                                $date2 = $maxRenderedLogs;
+                                                // Only clip to renderedOut when the last punch falls within
+                                                // the OB window (employee returned early). When renderedOut
+                                                // is before obFrom, the employee went on OB after their last
+                                                // punch — use obTo as the window end instead.
+                                                if ($maxRenderedLogs >= $ob_time1) {
+                                                    $date2 = $maxRenderedLogs;
+                                                }
                                             }
                                         }
                                         $date1 = $minRenderedLogs;
