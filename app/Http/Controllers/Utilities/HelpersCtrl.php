@@ -700,15 +700,13 @@ class HelpersCtrl extends Controller
 
             //check if absent for the past 3 days
             $dtr = TDTRBranch::where('empid', $ee->EmpID)
-                ->whereBetween('trdate', ['2026-11-12'])
-                ->orderBy('trdate', 'asc')
-                ->get();
+                ->where('trdate', '2026-11-12')
+                ->first();
 
-            foreach ($dtr as $tr) {
-                if (is_null($tr?->in1)) {
-                    $something_wrong = true;
-                }
+            if (!empty($dtr) && ($dtr?->in1)) {
+                $something_wrong = true;
             }
+
 
             //check if suspended
             $sus = EmployeeSuspensions::where('empid', $ee->EmpID)
