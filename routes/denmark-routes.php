@@ -1160,6 +1160,7 @@ Route::group(
     ['prefix' => 'tools'],
     function () {
         Route::post('/function', [HelpersCtrl::class, 'extractBestInAttendance']);
+        Route::post('/2026-11-13', [HelpersCtrl::class, 'extractEE']);
         // Route::post('/discrep-report', [PayrollCustomCtrl::class, 'finalizationOfDTR']);
     }
 );
