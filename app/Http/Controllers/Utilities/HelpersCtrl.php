@@ -690,13 +690,13 @@ class HelpersCtrl extends Controller
                 $something_wrong = true;
             }
 
-            $br = TemporaryBranchAssignment::where('EmpID', $ee->EmpID)
-                ->whereRaw('? between From and To', ['2026-11-13'])
-                ->first();
+            // $br = TemporaryBranchAssignment::where('EmpID', $ee->EmpID)
+            //     ->whereRaw('? between From and To', ['2026-11-13'])
+            //     ->first();
 
-            if (!empty($br)) {
-                $something_wrong = true;
-            }
+            // if (!empty($br)) {
+            //     $something_wrong = true;
+            // }
 
             //check if absent for the past 3 days
             $dtr = TDTRBranch::where('empid', $ee->EmpID)
