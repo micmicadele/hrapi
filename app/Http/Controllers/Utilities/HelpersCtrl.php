@@ -12,14 +12,19 @@ use App\Services\Common\ExcelImportService;
 use App\Services\Common\LeaveCreditService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Employee\EmployeeSuspensions;
 use App\Models\Employee\EmployeeViolations;
+use App\Models\Employee\TemporaryBranchAssignment;
+use App\Models\Libraries\LeaveApplications;
 use App\Models\Libraries\LeaveHistory;
+use App\Models\Libraries\OBApplications;
 use App\Models\Others\LBPrivateMessage;
 use App\Models\Others\TBLPrivateMessage;
 use App\Models\PayrollExtraction\Adjustment;
 use App\Models\PayrollExtraction\AttendanceSummary;
 use App\Models\PayrollExtraction\DTRFinal;
 use App\Models\PayrollExtraction\LVMgt;
+use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\PayrollExtraction\TempDTRFinal;
 use Carbon\Carbon;
 use DateTime;
@@ -650,5 +655,76 @@ class HelpersCtrl extends Controller
             DB::connection('sqlsrv')->rollBack();
             return response()->json(['message' => $e->getMessage()], 400);
         }
+    }
+
+    public function extractEE()
+    {
+        $ee_quali = [];
+
+        $ho_ee = EmployeeInformation::select('EmpID', 'Wname', 'Department')
+            ->where('eRem', 'Active')
+            ->where('Division', 'like', '%Head office%')
+            ->orderBy('wname', 'asc')
+            ->get();
+
+        foreach ($ho_ee as $ee) {
+            $something_wrong = false;
+
+            //check ob
+            $ob = OBApplications::where('EmpId', $ee->EmpID)
+                ->whereDate('DepDate', '2026-11-13')
+                ->where('is_deleted', 0)
+                ->first();
+
+            if (!empty($ob)) {
+                $something_wrong = true;
+            }
+
+            //check leave
+            $lv = LeaveApplications::where('EmpId', $ee->EmpID)
+                ->whereRaw("? between CAST(StartDate as date) and CAST(EndDate as date)", ['2026-11-13'])
+                ->where('is_deleted', 0)
+                ->first();
+
+            if (!empty($lv)) {
+                $something_wrong = true;
+            }
+
+            // $br = TemporaryBranchAssignment::where('EmpID', $ee->EmpID)
+            //     ->whereRaw('? between From and To', ['2026-11-13'])
+            //     ->first();
+
+            // if (!empty($br)) {
+            //     $something_wrong = true;
+            // }
+
+            //check if absent for the past 3 days
+            $dtr = TDTRBranch::where('empid', $ee->EmpID)
+                ->where('trdate', '2026-11-12')
+                ->first();
+
+            if (!empty($dtr) && is_null($dtr?->in1)) {
+                $something_wrong = true;
+            }
+
+
+            //check if suspended
+            $sus = EmployeeSuspensions::where('empid', $ee->EmpID)
+                ->whereRaw('? between dFrom and dTo', ['2026-11-13'])
+                ->first();
+
+            if (!empty($sus)) {
+                $something_wrong = true;
+            }
+
+            if (!$something_wrong) {
+                $ee_quali[] = (object) [
+                    'Name' => $ee->Wname,
+                    'Department' => $ee->Department,
+                ];
+            }
+        }
+
+        return $ee_quali;
     }
 }

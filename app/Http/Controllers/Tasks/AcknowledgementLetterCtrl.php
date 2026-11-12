@@ -130,13 +130,10 @@ class AcknowledgementLetterCtrl extends Controller
         }
 
         $file_name = 'branch';
-        $paper = 'legal';
-        $orientation = 'portrait';
-
+        $paper = 'letter';
+        $orientation = 'landscape';
         if (trim($employee_info->Division) == 'Eternal Gardens - Head Office' || $type == 'ho') {
             $file_name = 'ho';
-            $paper = 'letter';
-            $orientation = 'landscape';
         }
 
         $pdf = Pdf::loadView('ExitInterview.AccountabilityForm.print_accountability_form_' . $file_name, ['head' => $employee_info, 'status' => $separation_date])->setPaper($paper, $orientation);
