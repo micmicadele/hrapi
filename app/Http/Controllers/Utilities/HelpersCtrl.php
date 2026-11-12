@@ -691,7 +691,7 @@ class HelpersCtrl extends Controller
             }
 
             $br = TemporaryBranchAssignment::where('EmpID', $ee->EmpID)
-                ->whereRaw("? between CAST(From as date) and CAST(To as date)", ['2026-11-13'])
+                ->whereRaw('? between From and To', ['2026-11-13'])
                 ->first();
 
             if (!empty($br)) {
