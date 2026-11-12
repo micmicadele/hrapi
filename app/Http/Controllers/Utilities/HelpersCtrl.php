@@ -703,7 +703,7 @@ class HelpersCtrl extends Controller
                 ->where('trdate', '2026-11-12')
                 ->first();
 
-            if (!empty($dtr) && ($dtr?->in1)) {
+            if (!empty($dtr) && is_null($dtr?->in1)) {
                 $something_wrong = true;
             }
 
