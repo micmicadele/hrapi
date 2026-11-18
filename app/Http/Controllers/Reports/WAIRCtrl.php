@@ -100,14 +100,20 @@ class WAIRCtrl extends Controller
 
             $head = WAIRHead::updateOrCreate(
                 ['uid' => $request->uid],
-                $request->all(),
+                $request->except(['uid', 'status', 'involvedEmployees']),
             );
 
             //add employees involved
             WAIRBody::where('head_id', $head->uid)
                 ->delete();
 
+            $dateFields = ['date_of_illness', 'date_returned_to_work_due_to_illness', 'date_of_accident', 'date_returned_to_work_due_to_disability'];
             foreach ($request->involvedEmployees as $employees) {
+                foreach ($dateFields as $field) {
+                    if (isset($employees[$field]) && $employees[$field] === '') {
+                        $employees[$field] = null;
+                    }
+                }
                 WAIRBody::create($employees + ['head_id' => $head->uid]);
             }
 
@@ -154,7 +160,7 @@ class WAIRCtrl extends Controller
     public function delete($id)
     {
         try {
-            DB::beginTransaction('sqlsrv');
+            DB::connection('sqlsrv')->beginTransaction();
             $data = WAIRHead::find($id);
 
             if (empty($data)) {
@@ -170,10 +176,10 @@ class WAIRCtrl extends Controller
             WAIRBody::where('head_id', $id)
                 ->update(['status' => 3]);
 
-            DB::commit('sqlsrv');
+            DB::connection('sqlsrv')->commit();
             return response()->json(['message' => 'WAIR has been deleted successfully']);
         } catch (QueryException $e) {
-            DB::rollBack('sqlsrv');
+            DB::connection('sqlsrv')->rollBack();
             return response()->json(['message' => $e->getMessage()], 400);
         }
     }
@@ -342,6 +348,13 @@ class WAIRCtrl extends Controller
 
         $weekly_total = 0;
 
+        if (!$time_sched) {
+            return (object) [
+                'daily_total' => $daily_total,
+                'weekly_total' => $weekly_total,
+            ];
+        }
+
         $days = [
             ['timein1', 'timeout1', 'timein2', 'timeout2'], // Monday
             ['timeintue1', 'timeouttue1', 'timeintue2', 'timeouttue2'], // Tuesday
@@ -393,10 +406,6 @@ class WAIRCtrl extends Controller
             ->orderBy('wname', 'asc')
             ->get();
 
-        foreach ($employees as $employee) {
-            $employee->name = trim($employee->name);
-        }
-
         return response()->json($employees);
     }
 
@@ -406,5 +415,21 @@ class WAIRCtrl extends Controller
         return response()->json(['count' => $count]);
     }
 
-    private function checkifDuplicate($data) {}
+    private function checkifDuplicate($data)
+    {
+        if (empty($data->establishment) || empty($data->date_of_incident) || empty($data->name_of_employer)) {
+            return false;
+        }
+
+        $query = WAIRHead::where('establishment', $data->establishment)
+            ->where('date_of_incident', $data->date_of_incident)
+            ->where('name_of_employer', $data->name_of_employer)
+            ->where('status', '!=', 3);
+
+        if (!empty($data->uid)) {
+            $query = $query->where('uid', '!=', $data->uid);
+        }
+
+        return $query->exists();
+    }
 }

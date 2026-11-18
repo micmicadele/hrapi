@@ -11,8 +11,6 @@
                         <th>Age</th>
                         <th>Address</th>
                         <th>Occupation</th>
-                        <th>Sex</th>
-                        <th>Department</th>
                         <th>Length of Service</th>
                         <th>Reportable Illness</th>
                     </tr>

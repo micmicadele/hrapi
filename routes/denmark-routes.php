@@ -521,8 +521,7 @@ Route::group(
         Route::get('/personnels', [WAIRCtrl::class, 'getPersonnels']);
         Route::get('/employees', [WAIRCtrl::class, 'getEmployees']);
         Route::get('/personnel-involved-count/{id}', [WAIRCtrl::class, 'getPersonnelInvolvedCount']);
-        // test
-        Route::get('/test/{empid}', [WAIRCtrl::class, 'getTimeSchedOfEmployee']);
+        // Route::get('/test/{empid}', [WAIRCtrl::class, 'getTimeSchedOfEmployee']);
     }
 );
 
