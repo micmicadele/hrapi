@@ -172,7 +172,7 @@ class PositionCtrl extends Controller
                         continue;
                     }
 
-                    $jd_main = JobDescription::create(['position_id' => $position->PosID, 'head' => 0, 'type' => 1, 'order' => $counter_main, 'desc' => $jd['desc'], 'remarks' => $jd['remarks']]);
+                    $jd_main = JobDescription::create(['position_id' => $position->PosID, 'head' => 0, 'type' => 1, 'order' => $counter_main, 'desc' => $jd['desc'], 'remarks' => $jd['remarks'] ?? '']);
 
                     if ($jd_main && count($jd['subDescription']) > 0) {
                         $counter_sub = 1;
@@ -184,7 +184,7 @@ class PositionCtrl extends Controller
                                 continue;
                             }
 
-                            JobDescription::create(['position_id' => $position->PosID, 'head' => $jd_main->id, 'type' => 2, 'order' => $counter_sub, 'desc' => $sub['desc'], 'remarks' => $sub['remarks']]);
+                            JobDescription::create(['position_id' => $position->PosID, 'head' => $jd_main->id, 'type' => 2, 'order' => $counter_sub, 'desc' => $sub['desc'], 'remarks' => $sub['remarks'] ?? '']);
                             $counter_sub++;
                         }
                     }
