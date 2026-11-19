@@ -233,6 +233,7 @@ class ContractualsCtrl extends Controller
                     $query = FaceRecogRawLogs::selectRaw('trtime as TransactionTime')
                         ->where('empid', '=', $request->Employee)
                         ->whereBetween(DB::raw('CAST(trtime as date)'), [$request->dateFrom, $request->dateTo])
+                        ->distinct('trtime')
                         ->orderBy('trtime');
 
                     $logs = $query->get();
