@@ -8,6 +8,7 @@ use App\Models\Libraries\BranchLibrary;
 use App\Models\Libraries\Contractuals;
 use App\Models\Libraries\ContracualOvertime;
 use App\Models\Libraries\TimeSchedLibrary;
+use App\Models\PayrollExtraction\FaceRecogRawLogs;
 use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\Tasks\TimeLogsNitGen;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -229,16 +230,14 @@ class ContractualsCtrl extends Controller
             if (count($logs) == 0) {
 
                 if ($contractuals->type == 'sec') {
-                    $query = TDTRBranch::selectRaw('trdate, in1, out1, in2, out2, in1brcode, out1brcode, in2brcode, out2brcode, uniqueid, otcode')
+                    $query = FaceRecogRawLogs::selectRaw('trtime as TransactionTime')
                         ->where('empid', '=', $request->Employee)
-                        ->whereBetween(DB::raw('CAST(trdate as date)'), [$request->dateFrom, $request->dateTo])
-                        ->whereNotNull('in1')
-                        ->orderBy('trdate');
+                        ->whereBetween(DB::raw('CAST(trtime as date)'), [$request->dateFrom, $request->dateTo])
+                        ->orderBy('trtime');
 
                     $logs = $query->get();
 
                     //change report type;
-                    $contractuals->type = 'fav';
 
                     if (count($logs) == 0) {
                         return response()->json(['message' => 'No logs found, please try a different date period.'], 400);
@@ -311,7 +310,8 @@ class ContractualsCtrl extends Controller
                         empty($schedIn1) &&
                         empty($schedOut1) &&
                         empty($schedIn2) &&
-                        empty($schedOut2)
+                        empty($schedOut2) &&
+                        $log->otcode == 0
                     ) {
                         $log->rendered_hours = 0;
                         $log->allowance = 0;
@@ -346,7 +346,7 @@ class ContractualsCtrl extends Controller
                             );
                         });
 
-                    if ($scheduleIns->isEmpty() || $scheduleOuts->isEmpty()) {
+                    if (($scheduleIns->isEmpty() || $scheduleOuts->isEmpty()) && $log->otcode == 0) {
                         $log->rendered_hours = 0;
                         $log->allowance = 0;
                         $log->late_minutes = 0;
@@ -370,7 +370,7 @@ class ContractualsCtrl extends Controller
                         $scheduledStart->diffInMinutes($scheduledEnd) - 60
                     );
 
-                    if ($scheduledMinutes <= 0) {
+                    if (($scheduledMinutes <= 0) && $log->otcode == 0) {
                         $log->rendered_hours = 0;
                         $log->allowance = 0;
                         $log->late_minutes = 0;
@@ -408,6 +408,16 @@ class ContractualsCtrl extends Controller
                     $actualEnd = $actualTimes->isNotEmpty()
                         ? $actualTimes->max()
                         : null;
+
+                    // add if statement for rest day overtime
+                    //if otcode > 0
+                    if (((empty($schedIn1) &&
+                        empty($schedOut1) &&
+                        empty($schedIn2) &&
+                        empty($schedOut2)) || ($scheduleIns->isEmpty() || $scheduleOuts->isEmpty()) || $scheduledMinutes <= 0) && $log->otcode == 1) {
+
+                        //compute obeertaym
+                    }
 
                     $lateMinutes = 0;
 
