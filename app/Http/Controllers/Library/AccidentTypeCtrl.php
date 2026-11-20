@@ -43,7 +43,7 @@ class AccidentTypeCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $is_existing = $this->checkIfDuplicate($request->code, $request->accident_type, 0);
+        $is_existing = $this->checkIfDuplicate($request->code, $request->accident_type, (int) ($request->type ?? 0));
 
         if ($is_existing) {
             return response()->json(['message' => 'Accident type has already been profiled.'], 400);
@@ -95,7 +95,7 @@ class AccidentTypeCtrl extends Controller
             return response()->json(['message' => $validator->errors()->first()], 400);
         }
 
-        $is_existing = $this->checkIfDuplicate($request->code, $request->accident_type, $id);
+        $is_existing = $this->checkIfDuplicate($request->code, $request->accident_type, (int) ($request->type ?? 0), $id);
 
         if ($is_existing) {
             return response()->json(['message' => 'Accident type has already been profiled.'], 400);

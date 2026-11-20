@@ -65,5 +65,10 @@ class WAIRHead extends Model
         'updated_by',
     ];
 
+    protected $casts = [
+        'status' => 'integer',
+        'protective_equipment_is_used' => 'boolean',
+    ];
+
     public $timestamps = true;
 }
