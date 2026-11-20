@@ -802,16 +802,16 @@
                                     <table style="width: 100%; align-items:left;">
                                         <tr>
                                             <td width="7%">
-                                                <input type="checkbox" id="yes" name="yes" value="yes">
+                                                <input type="checkbox" id="safeguards_yes" name="safeguards_yes" value="yes" {{ $data->protective_equipment_is_used ? 'checked' : '' }}>
                                             </td>
                                             <td width="7%">
-                                                <label for="yes">Yes</label>
+                                                <label for="safeguards_yes">Yes</label>
                                             </td>
                                             <td width="7%">
-                                                <input type="checkbox" id="no" name="no" value="no">
+                                                <input type="checkbox" id="safeguards_no" name="safeguards_no" value="no" {{ !$data->protective_equipment_is_used ? 'checked' : '' }}>
                                             </td>
                                             <td width="7%">
-                                                <label for="no">No</label>
+                                                <label for="safeguards_no">No</label>
                                             </td>
 
                                             <td width="20%" style="text-align: right;">If not, why?</td>
