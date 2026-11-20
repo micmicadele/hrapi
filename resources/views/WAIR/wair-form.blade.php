@@ -801,16 +801,16 @@
                                     <table style="width: 100%; align-items:left;">
                                         <tr>
                                             <td width="7%">
-                                                <input type="checkbox" id="yes" name="yes" value="yes">
+                                                <input type="checkbox" id="safeguards_yes" name="safeguards_yes" value="yes" {{ $data->protective_equipment_is_used ? 'checked' : '' }}>
                                             </td>
                                             <td width="7%">
-                                                <label for="yes">Yes</label>
+                                                <label for="safeguards_yes">Yes</label>
                                             </td>
                                             <td width="7%">
-                                                <input type="checkbox" id="no" name="no" value="no">
+                                                <input type="checkbox" id="safeguards_no" name="safeguards_no" value="no" {{ !$data->protective_equipment_is_used ? 'checked' : '' }}>
                                             </td>
                                             <td width="7%">
-                                                <label for="no">No</label>
+                                                <label for="safeguards_no">No</label>
                                             </td>
 
                                             <td width="20%" style="text-align: right;">If not, why?</td>
@@ -1010,7 +1010,7 @@
                                 <td width="29%">41. Cost of repair or replacement</td>
                                 <td width="1%">:</td>
                                 <td width="70%" style="border-bottom: 1px solid black;">
-                                    {{ $data->cost_of_materials }}</td>
+                                    {{ $data->cost_of_repair }}</td>
                             </tr>
                             <tr>
                                 <td width="29%">42. Lost Production Time</td>
@@ -1109,7 +1109,8 @@
                             <tr>
                                 <td width="29%">47. Cost of repair or replacement</td>
                                 <td width="1%">:</td>
-                                <td width="70%" style="border-bottom: 1px solid black;">&nbsp;</td>
+                                <td width="70%" style="border-bottom: 1px solid black;">
+                                    {{ $data->cost_of_equipment }}</td>
                             </tr>
                             <tr>
                                 <td width="29%">48. Lost Production Time</td>

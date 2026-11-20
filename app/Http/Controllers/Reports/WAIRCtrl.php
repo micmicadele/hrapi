@@ -406,5 +406,16 @@ class WAIRCtrl extends Controller
         return response()->json(['count' => $count]);
     }
 
-    private function checkifDuplicate($data) {}
+    private function checkifDuplicate($data)
+    {
+        $query = WAIRHead::where('establishment', $data->establishment)
+            ->where('date_of_incident', $data->date_of_incident)
+            ->where('status', '!=', 3);
+
+        if (!empty($data->uid)) {
+            $query->where('uid', '!=', $data->uid);
+        }
+
+        return $query->exists();
+    }
 }
