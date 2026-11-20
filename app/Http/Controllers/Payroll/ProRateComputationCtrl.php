@@ -497,18 +497,15 @@ class ProRateComputationCtrl extends Controller
                 ->groupBy('ot_code')
                 ->get();
 
-            if (count($overtime) > 0) {
-                //
-                foreach ($overtime as $ot) {
-                    ProRateOvertime::create([
-                        'headuid' => $data->uid,
-                        'paymonth' => $month,
-                        'payyear' => $year,
-                        'less8' => $ot->less8 ?? 0,
-                        'greater8' => $ot->greater8 ?? 0,
-                        'otcode' => $ot->otcode ?? 0,
-                    ]);
-                }
+            foreach ($overtime as $ot) {
+                ProRateOvertime::create([
+                    'headuid' => $data->uid,
+                    'paymonth' => $month,
+                    'payyear' => $year,
+                    'less8' => $ot->less8 ?? 0,
+                    'greater8' => $ot->greater8 ?? 0,
+                    'otcode' => $ot->otcode ?? 0,
+                ]);
             }
 
             //save particulars
