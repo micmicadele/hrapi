@@ -16,6 +16,7 @@ return new class extends Migration
             $table->string('code');
             $table->string('accident_type');
             $table->string('remarks')->nullable();
+            $table->integer('type')->default(0);
             $table->timestamps();
         });
     }

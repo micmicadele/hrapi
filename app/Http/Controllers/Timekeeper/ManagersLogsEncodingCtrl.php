@@ -75,7 +75,7 @@ class ManagersLogsEncodingCtrl extends Controller
 
         if ($is_hr == 1) {
             $non_regular_personnel = Contractuals::selectRaw("UPPER(RTRIM(fullname)) as Wname, empid as EmpID")
-                ->whereIn('type', ['intern'])
+                ->whereIn('type', ['intern', 'fav'])
                 ->where('is_active', 1)
                 ->get();
 

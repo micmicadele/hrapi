@@ -42,5 +42,9 @@ class WAIRBody extends Model
         'status',
     ];
 
+    protected $casts = [
+        'status' => 'integer',
+    ];
+
     public $timestamps = true;
 }

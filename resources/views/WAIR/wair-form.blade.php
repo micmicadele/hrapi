@@ -171,6 +171,7 @@
                 </td>
             </tr>
             {{-- Injured --}}
+            @php $firstBody = $data->body->first(); @endphp
             <tr style="border-bottom: 2px solid black;">
                 <td width="15%" style="font-size:13px;">
                     INJURED/ILL PERSON (use WAIR-B for multiple injured workers)
@@ -181,7 +182,7 @@
                             <td width="29%">5. Name</td>
                             <td width="1%">:</td>
                             <td width="70%" style="border-bottom: 1px solid black;">
-                                {{ $data->body[0]->name }}
+                                {{ $firstBody->name ?? '' }}
                             </td>
                         </tr>
                         <tr>
@@ -192,13 +193,13 @@
                                     <tr>
                                         <td width="7%">Age: </td>
                                         <td width="26.3%" style="text-align:center; border-bottom: 1px solid black;">
-                                            {{ $data->body[0]->age }}</td>
+                                            {{ $firstBody->age ?? '' }}</td>
                                         <td width="7%">Sex: </td>
                                         <td width="26.3%" style="text-align:center; border-bottom: 1px solid black;">
-                                            {{ $data->body[0]->sex }}</td>
+                                            {{ $firstBody->sex ?? '' }}</td>
                                         <td width="7%">Civil Status:</td>
                                         <td width="26.3%" style="text-align:center; border-bottom: 1px solid black;">
-                                            {{ $data->body[0]->civil_status }}</td>
+                                            {{ $firstBody->civil_status ?? '' }}</td>
                                     </tr>
                                 </table>
                             </td>
@@ -207,31 +208,31 @@
                             <td width="29%">6. Address</td>
                             <td width="1%">:</td>
                             <td width="70%" style="border-bottom: 1px solid black;">
-                                {{ $data->body[0]->address }}</td>
+                                {{ $firstBody->address ?? '' }}</td>
                         </tr>
                         <tr>
                             <td width="29%">7. Average Weekly Wage</td>
                             <td width="1%">:</td>
                             <td width="70%" style="border-bottom: 1px solid black;">
-                                {{ $data->body[0]->avg_weekly_wage }}</td>
+                                {{ $firstBody->avg_weekly_wage ?? '' }}</td>
                         </tr>
                         <tr>
                             <td width="29%">8. Length of Service prior to accident or illness</td>
                             <td width="1%">:</td>
                             <td width="70%" style="border-bottom: 1px solid black;">
-                                {{ $data->body[0]->length_of_service }}</td>
+                                {{ $firstBody->length_of_service ?? '' }}</td>
                         </tr>
                         <tr>
                             <td width="29%">9. Employment Status</td>
                             <td width="1%">:</td>
                             <td width="70%" style="border-bottom: 1px solid black;">
-                                {{ $data->body[0]->employment_status }}</td>
+                                {{ $firstBody->employment_status ?? '' }}</td>
                         </tr>
                         <tr>
                             <td width="29%">10. Occupation</td>
                             <td width="1%">:</td>
                             <td width="70%" style="border-bottom: 1px solid black;">
-                                {{ $data->body[0]->occupation }}</td>
+                                {{ $firstBody->occupation ?? '' }}</td>
                         </tr>
                         <tr>
                             <td width="29%">11. Work Shift Start</td>
@@ -247,7 +248,7 @@
                                             &nbsp;</td>
                                         <td width="14.2%">Hours of work/day: </td>
                                         <td width="14.2%" style="text-align:center; border-bottom: 1px solid black;">
-                                            {{ $data->body[0]->hours_worked_per_day }}</td>
+                                            {{ $firstBody->hours_worked_per_day ?? '' }}</td>
                                         <td width="14.2%">Day/Week:</td>
                                         <td width="14.2%" style="text-align:center; border-bottom: 1px solid black;">
                                             &nbsp;</td>
@@ -270,7 +271,7 @@
                             <td width="29%">12. Reportable illness</td>
                             <td width="1%">:</td>
                             <td width="70%" style="border-bottom: 1px solid black;">
-                                {{ $data->body[0]->reportable_illness }}</td>
+                                {{ $firstBody->reportable_illness ?? '' }}</td>
                         </tr>
 
                         <td width="29%">If reported illness is COVID-19, was it fatal?</td>
@@ -330,11 +331,11 @@
                                 <table style="width: 100%; align-items:left;">
                                     <tr>
                                         <td width="33%" style="text-align:center; border-bottom: 1px solid black;">
-                                            {{ date('m/d/Y', strtotime($data->body[0]->date_of_illness)) }}</td>
+                                            {{ $firstBody?->date_of_illness ? date('m/d/Y', strtotime($firstBody->date_of_illness)) : '' }}</td>
                                         <td width="33%" style="text-align:right;">Date Returned to Work:
                                         </td>
                                         <td width="33%" style="text-align:center; border-bottom: 1px solid black;">
-                                            {{ date('m/d/Y', strtotime($data->body[0]->date_returned_to_work_due_to_illness)) }}
+                                            {{ $firstBody?->date_returned_to_work_due_to_illness ? date('m/d/Y', strtotime($firstBody->date_returned_to_work_due_to_illness)) : '' }}
                                         </td>
                                     </tr>
                                 </table>
@@ -347,11 +348,11 @@
                                 <table style="width: 100%; align-items:left;">
                                     <tr>
                                         <td width="33%" style="text-align:center; border-bottom: 1px solid black;">
-                                            {{ $data->body[0]->days_lost_due_to_illness }}</td>
+                                            {{ $firstBody->days_lost_due_to_illness ?? '' }}</td>
                                         <td width="33%" style="text-align:right;">and/or Days Charged:
                                         </td>
                                         <td width="33%" style="text-align:center; border-bottom: 1px solid black;">
-                                            {{ $data->body[0]->days_charged_due_to_illness }}</td>
+                                            {{ $firstBody->days_charged_due_to_illness ?? '' }}</td>
                                     </tr>
                                 </table>
                             </td>
@@ -557,7 +558,7 @@
                                                 value="frontneck">
                                         </td>
                                         <td>
-                                            <label for="frontneck">Font Neck</label>
+                                            <label for="frontneck">Front Neck</label>
                                         </td>
                                         <td>
                                             <input type="checkbox" id="abdomen" name="abdomen" value="abdomen">
@@ -677,11 +678,11 @@
                                 <table style="width: 100%; align-items:left;">
                                     <tr>
                                         <td width="33%" style="text-align:center; border-bottom: 1px solid black;">
-                                            {{ $data->body[0]->days_lost_due_to_disability }}</td>
+                                            {{ $firstBody?->date_of_accident ? date('m/d/Y', strtotime($firstBody->date_of_accident)) : '' }}</td>
                                         <td width="33%" style="text-align:right;">Date Returned to Work:
                                         </td>
                                         <td width="33%" style="text-align:center; border-bottom: 1px solid black;">
-                                            {{ date('m/d/Y', strtotime($data->body[0]->date_returned_to_work_due_to_disability)) }}
+                                            {{ $firstBody?->date_returned_to_work_due_to_disability ? date('m/d/Y', strtotime($firstBody->date_returned_to_work_due_to_disability)) : '' }}
                                         </td>
                                     </tr>
                                 </table>
@@ -694,11 +695,11 @@
                                 <table style="width: 100%; align-items:left;">
                                     <tr>
                                         <td width="33%" style="text-align:center; border-bottom: 1px solid black;">
-                                            {{ $data->body[0]->days_lost_due_to_disability }}</td>
+                                            {{ $firstBody->days_lost_due_to_disability ?? '' }}</td>
                                         <td width="33%" style="text-align:right;"> and/or Days Charged:
                                         </td>
                                         <td width="33%" style="text-align:center; border-bottom: 1px solid black;">
-                                            {{ $data->body[0]->days_charged_due_to_disability }}</td>
+                                            {{ $firstBody->days_charged_due_to_disability ?? '' }}</td>
                                     </tr>
                                 </table>
                             </td>
@@ -1144,7 +1145,7 @@
                         style="padding-top:5mm; font-size:13px; justify-content: center; text-align: center;">
                         I/We hereby certify that the information above is accurate to the best of our knowledge.
                         I/We
-                        understand that the data contained herein is protecteed by R.A 10173 or the Data Privacy of
+                        understand that the data contained herein is protected by R.A 10173 or the Data Privacy of
                         2012.
                     </td>
                 </tr>
