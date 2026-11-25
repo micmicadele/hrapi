@@ -372,7 +372,7 @@
                             <td width="29%">16. Date of accident</td>
                             <td width="1%">:</td>
                             <td width="70%" style="border-bottom: 1px solid black;">
-                                {{ date('m/d/Y', strtotime($data->date_of_incident)) }}</td>
+                                {{ $data->date_of_incident ? date('m/d/Y', strtotime($data->date_of_incident)) : '' }}</td>
                         </tr>
 
                         <td width="29%">17. The accident involved</td>
@@ -1158,7 +1158,7 @@
                         <br />
                         <br />
                         <br />
-                        {{ date('m/d/Y', strtotime($data->date_of_incident)) }}
+                        {{ $data->date_of_incident ? date('m/d/Y', strtotime($data->date_of_incident)) : '' }}
                         <hr />
                         Date
                     </td>

@@ -26,6 +26,7 @@ class WAIRCtrl extends Controller
         'address' => 'required',
         'no_of_male_employees' => 'required',
         'no_of_female_employees' => 'required',
+        'date_of_incident' => 'required|date',
         // 'agency_involved' => 'required',
         // 'agency_part_involved' => 'required',
         // 'accident_type' => 'required',
@@ -98,9 +99,30 @@ class WAIRCtrl extends Controller
 
         try {
 
+            $headData = $request->except(['uid', 'status', 'involvedEmployees']);
+
+            $numericFields = [
+                'no_of_male_employees', 'no_of_female_employees',
+                'time_lost_on_day_of_accident_hours', 'time_lost_on_day_of_accident_mins',
+                'time_lost_on_subsequent_days_hours', 'time_lost_on_subsequent_days_mins',
+                'time_on_light_work_percentage', 'time_on_light_work_days',
+                'lost_production', 'lost_production_materials', 'lost_production_equipment',
+                'control_measures_cost_engineering', 'control_measures_cost_administrative', 'control_measures_cost_others',
+                'compensation', 'medical_and_hospitalization', 'burial_expenses',
+                'cost_of_repair', 'lost_production_cost',
+                'cost_of_materials', 'lost_production_materials_cost',
+                'cost_of_equipment', 'lost_production_equipment_cost',
+            ];
+
+            foreach ($numericFields as $field) {
+                if (array_key_exists($field, $headData) && ($headData[$field] === '' || $headData[$field] === null)) {
+                    $headData[$field] = 0;
+                }
+            }
+
             $head = WAIRHead::updateOrCreate(
                 ['uid' => $request->uid],
-                $request->except(['uid', 'status', 'involvedEmployees']),
+                $headData,
             );
 
             //add employees involved

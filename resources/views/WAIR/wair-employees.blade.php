@@ -5,12 +5,32 @@
 <title>WAIR - Employees</title>
 
 <head>
-    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css">
-
     <style>
         body {
             margin: 0;
             font-family: Arial, sans-serif;
+        }
+
+        table.wair-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table.wair-table th,
+        table.wair-table td {
+            border: 1px solid #333;
+            padding: 4px 6px;
+            font-size: 11px;
+        }
+
+        table.wair-table thead {
+            display: table-header-group;
+            background-color: #f0f0f0;
+            font-weight: bold;
+        }
+
+        table.wair-table tr {
+            page-break-inside: avoid;
         }
 
         header {
@@ -111,11 +131,8 @@
     </header>
 
     <div>
-        @php
-            $row_count = 0;
-        @endphp
-        <table class="table table-bordered table-sm">
-            <thead class="thead-light">
+        <table class="wair-table">
+            <thead>
                 <tr>
                     <th>#</th>
                     <th>Name</th>
@@ -139,17 +156,6 @@
                         </td>
                         <td>{{ $employee['reportable_illness'] }}</td>
                     </tr>
-
-                    @if ($row_count > 6)
-                        @include('WAIR.components.wair-b-page-cut')
-                        @php
-                            $row_count = 0;
-                        @endphp
-                    @endif
-
-                    @php
-                        $row_count++;
-                    @endphp
                 @endforeach
             </tbody>
         </table>
