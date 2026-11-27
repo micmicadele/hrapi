@@ -11,8 +11,11 @@ use App\Models\Libraries\TimeSchedLibrary;
 use App\Models\PayrollExtraction\FaceRecogRawLogs;
 use App\Models\PayrollExtraction\TDTRBranch;
 use App\Models\Tasks\TimeLogsNitGen;
+use App\Services\Common\InternRestDayOvertimeService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
+use Dompdf\Helpers;
+use Carbon\CarbonInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +23,12 @@ use Illuminate\Support\Facades\Validator;
 
 class ContractualsCtrl extends Controller
 {
+
+    private const MINIMUM_MINUTES = 60;
+    private const BREAK_THRESHOLD_MINUTES = 5 * 60;
+    private const BREAK_MINUTES = 60;
+    private const ROUNDING_MINUTES = 15;
+
     protected $rules = [
         'firstname' => ['required', 'string'],
         'lastname' => ['required', 'string'],
@@ -306,29 +315,6 @@ class ContractualsCtrl extends Controller
                     $schedIn2 = $sched->{$in2Col};
                     $schedOut2 = $sched->{$out2Col};
 
-                    // Rest day.
-                    if (
-                        empty($schedIn1) &&
-                        empty($schedOut1) &&
-                        empty($schedIn2) &&
-                        empty($schedOut2) &&
-                        $log->otcode == 0
-                    ) {
-                        $log->rendered_hours = 0;
-                        $log->allowance = 0;
-                        $log->late_minutes = 0;
-                        $log->undertime_minutes = 0;
-                        $log->deduction = 0;
-                        $log->hr_to_display = '0 : 00';
-                        $log->ot_to_display = '';
-                        $log->overtime = '';
-
-                        TDTRBranch::where('uniqueid', $log->uniqueid)
-                            ->update(['hours_rendered' => 0]);
-
-                        continue;
-                    }
-
                     $scheduleIns = collect([$schedIn1, $schedIn2])
                         ->filter()
                         ->map(function ($time) use ($logDate) {
@@ -347,45 +333,12 @@ class ContractualsCtrl extends Controller
                             );
                         });
 
-                    if (($scheduleIns->isEmpty() || $scheduleOuts->isEmpty()) && $log->otcode == 0) {
-                        $log->rendered_hours = 0;
-                        $log->allowance = 0;
-                        $log->late_minutes = 0;
-                        $log->undertime_minutes = 0;
-                        $log->deduction = 0;
-                        $log->hr_to_display = '0 : 00';
-                        $log->ot_to_display = '';
-                        $log->overtime = '';
-
-                        TDTRBranch::where('uniqueid', $log->uniqueid)
-                            ->update(['hours_rendered' => 0]);
-
-                        continue;
-                    }
-
                     $scheduledStart = $scheduleIns->min();
                     $scheduledEnd = $scheduleOuts->max();
 
-                    $scheduledMinutes = max(
-                        0,
-                        $scheduledStart->diffInMinutes($scheduledEnd) - 60
-                    );
-
-                    if (($scheduledMinutes <= 0) && $log->otcode == 0) {
-                        $log->rendered_hours = 0;
-                        $log->allowance = 0;
-                        $log->late_minutes = 0;
-                        $log->undertime_minutes = 0;
-                        $log->deduction = 0;
-                        $log->hr_to_display = '0 : 00';
-                        $log->ot_to_display = '';
-                        $log->overtime = '';
-
-                        TDTRBranch::where('uniqueid', $log->uniqueid)
-                            ->update(['hours_rendered' => 0]);
-
-                        continue;
-                    }
+                    $scheduledMinutes = $scheduledStart && $scheduledEnd
+                        ? max(0, $scheduledStart->diffInMinutes($scheduledEnd) - 60)
+                        : 0;
 
                     $actualTimes = collect([
                         $log->in1,
@@ -410,14 +363,33 @@ class ContractualsCtrl extends Controller
                         ? $actualTimes->max()
                         : null;
 
-                    // add if statement for rest day overtime
-                    //if otcode > 0
-                    if (((empty($schedIn1) &&
-                        empty($schedOut1) &&
-                        empty($schedIn2) &&
-                        empty($schedOut2)) || ($scheduleIns->isEmpty() || $scheduleOuts->isEmpty()) || $scheduledMinutes <= 0) && $log->otcode == 1) {
+                    // Rest day (no scheduled duty): only filed overtime counts,
+                    // and it earns no allowance.
+                    if ($scheduledMinutes <= 0) {
+                        $restDayMinutes = $log->otcode > 0
+                            ? $this->computeMinutes($actualStart, $actualEnd)
+                            : 0;
 
-                        //compute obeertaym
+                        $creditedOtMinutes = min($restDayMinutes, $remainingRequiredMinutes);
+                        $remainingRequiredMinutes -= $creditedOtMinutes;
+
+                        $log->rendered_hours    = 0;
+                        $log->allowance         = 0;
+                        $log->late_minutes      = 0;
+                        $log->undertime_minutes = 0;
+                        $log->deduction         = 0;
+                        $log->hr_to_display     = '0 : 00';
+                        $log->ot_to_display     = $creditedOtMinutes > 0
+                            ? sprintf('%d : %02d', intdiv($creditedOtMinutes, 60), $creditedOtMinutes % 60)
+                            : '';
+                        $log->overtime = $creditedOtMinutes > 0 ? $creditedOtMinutes / 60 : '';
+                        $log->LogIn = $log->otcode > 0 ? $actualStart?->format('h:i A') : null;
+                        $log->LogOut = $log->otcode > 0 ? $actualEnd?->format('h:i A') : null;
+
+                        TDTRBranch::where('uniqueid', $log->uniqueid)
+                            ->update(['hours_rendered' => $creditedOtMinutes / 60]);
+
+                        continue;
                     }
 
                     $lateMinutes = 0;
@@ -761,6 +733,8 @@ class ContractualsCtrl extends Controller
                         'timeid' => $contractuals->timeschedule,
                         'otcode' => 1,
                     ]);
+
+                    continue;
                 }
 
                 $log->update(['otcode' => 1]);
@@ -770,5 +744,25 @@ class ContractualsCtrl extends Controller
         } catch (QueryException | \Exception $e) {
             return response()->json(['message' => $e->getMessage()], 500);
         }
+    }
+
+    // private Helpers
+    private function computeMinutes(?CarbonInterface $firstIn, ?CarbonInterface $lastOut): int
+    {
+        if (!$firstIn || !$lastOut || $lastOut->lte($firstIn)) {
+            return 0;
+        }
+
+        $minutes = (int) $firstIn->diffInMinutes($lastOut);
+
+        if ($minutes > self::BREAK_THRESHOLD_MINUTES) {
+            $minutes -= self::BREAK_MINUTES;
+        }
+
+        if ($minutes < self::MINIMUM_MINUTES) {
+            return 0;
+        }
+
+        return intdiv($minutes, self::ROUNDING_MINUTES) * self::ROUNDING_MINUTES;
     }
 }
