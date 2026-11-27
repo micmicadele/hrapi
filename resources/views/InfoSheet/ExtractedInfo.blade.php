@@ -3,8 +3,6 @@
 <meta charset="UTF-8">
 <title>EXTRACTED INFOSHEET</title>
 
-
-
 <head>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css">
 
@@ -42,40 +40,31 @@
 
     <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
 
-        <div width=100%>
+        @php
+            $decoded = is_string($data) ? json_decode($data, true) : $data;
+        @endphp
 
-            @php
-                $decoded = is_string($data) ? json_decode($data, true) : $data;
-            @endphp
+        @if (!empty($decoded))
+            <table width="100%" border="1" cellpadding="8" cellspacing="0">
+                <thead>
+                    <tr>
+                        @foreach (array_keys($decoded[0]) as $key)
+                            <th>{{ $key }}</th>
+                        @endforeach
+                    </tr>
+                </thead>
 
-            @if (!empty($decoded))
-                <table border="1" cellpadding="8">
-                    <thead>
+                <tbody>
+                    @foreach ($decoded as $row)
                         <tr>
-                            @foreach (array_keys($decoded[0]) as $key)
-                                <th>{{ $key }}</th>
+                            @foreach ($row as $value)
+                                <td>{{ $value }}</td>
                             @endforeach
                         </tr>
-                    </thead>
-
-                    <tbody>
-                        @foreach ($decoded as $row)
-                            <tr>
-                                @foreach ($row as $key => $value)
-                                    <td>
-                                        @if ($key === 'Salary')
-                                            {{ number_format($value, 2) }}
-                                        @else
-                                            {{ $value }}
-                                        @endif
-                                    </td>
-                                @endforeach
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            @endif
-        </div>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
     </page>
 </body>
 

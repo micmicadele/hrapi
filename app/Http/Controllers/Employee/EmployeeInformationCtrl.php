@@ -9,6 +9,7 @@ use App\Services\Employee\EmployeeInformationService;
 use App\Services\Employee\EmployeeInformationReportService;
 use App\Services\Common\ExcelImportService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Exception;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -420,6 +421,9 @@ class EmployeeInformationCtrl extends Controller
 
     public function extractEmployeeInformation(Request $request)
     {
+        set_time_limit(0);
+        ini_set('memory_limit', '512M');
+
         $user = EmployeeInformation::select('LevelID')
             ->where('EmpID', $request->UserID)
             ->first();
@@ -438,19 +442,22 @@ class EmployeeInformationCtrl extends Controller
             ], 400);
         }
 
-        $data = $this->employeeInformationReportService->extract($request->all(), $userLevel);
+        try {
+            $data = $this->employeeInformationReportService->extract($request->all(), $userLevel);
 
-        //type of report if excel or pdf
-        if ($request->type == 'excel') {
-            return response()->json($data);
+            //type of report if excel or pdf
+            if ($request->type == 'excel') {
+                return response()->json($data);
+            }
+
+            if ($request->type == 'print') {
+                $pdf = Pdf::loadView('InfoSheet.ExtractedInfo', ['data' => $data->toArray()])->setPaper('legal', 'landscape');
+                return $pdf->stream("EMPLOYEE_INFORMATION_" . date('Ymd_Hi') . ".pdf");
+            }
+
+            return response()->json(['message' => 'No Selected Type, No Data will be given, please select a type and try again'], 400);
+        } catch (QueryException | Exception $e) {
+            return response()->json(['message' => $e->getMessage()], 500);
         }
-
-        if ($request->type == 'print') {
-
-            $pdf = Pdf::loadView('InfoSheet.ExtractedInfo', ['data' => json_decode($data, true)])->setPaper('legal', 'landscape');
-            return $pdf->stream("EMPLOYEE_INFORMATION_" . date('Ymd_Hi') . ".pdf");
-        }
-
-        return response()->json(['message' => 'No Selected Type, No Data will be given, please select a type and try again'], 400);
     }
 }
