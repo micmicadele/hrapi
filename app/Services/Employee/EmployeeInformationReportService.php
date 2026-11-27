@@ -3,6 +3,7 @@
 namespace App\Services\Employee;
 
 use App\Models\Employee\EmployeeInformation;
+use App\Models\Employee\ExitInterview;
 use App\Models\Libraries\Position;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -109,12 +110,67 @@ class EmployeeInformationReportService
             }
         }
 
-        return $query->get();
+        return $query->get()->map(function ($item) use ($filters) {
+
+            if (!$filters['activeOnly']) {
+
+                $item->SeparateReason = '';
+
+                //check if active or not
+                $is_active = EmployeeInformation::select('eRem')
+                    ->where('EmpID', $item->EmpID)
+                    ->first();
+
+                if ($is_active->eRem == 'Active') {
+                    $item->SeparateReason = 'On Active Employment';
+                } else {
+
+                    $exit = ExitInterview::select('check1', 'question1')
+                        ->where('Empid', $item->EmpID)
+                        ->orderBy('uid', 'desc')
+                        ->first();
+
+                    $arr = [
+                        1 => 'Career',
+                        2 => 'Salary',
+                        3 => 'Management',
+                        4 => 'Health',
+                        5 => 'Family Matters',
+                        6 => 'Further Studies',
+                        7 => 'Relocation/Migration/Work Abroad',
+                        8 => 'Retirement',
+                        9 => 'End of Contract',
+                        10 => 'Drug Test Positive',
+                        11 => 'AWOL',
+                        12 => 'Terminated',
+                        13 => 'Deceased',
+                        14 => 'Others',
+                    ];
+
+                    $item->SeparateReason = match (true) {
+                        empty($exit) => 'Unspecified',
+
+                        (int) $exit->check1 === 14 || !empty($exit->question1)
+                        => 'Others - ' . ($exit->question1 ?? ''),
+
+                        default => $arr[$exit->check1] ?? 'Unspecified',
+                    };
+                }
+            }
+
+            return $item;
+        });
     }
 
     private function selectedColumns(array $filters, int $userLevel): string
     {
-        $columns = implode(',', $filters['columns'] ?? []);
+        $filters['columns'] = $filters['columns'] ?? [];
+
+        if (!in_array('tEmployee.EmpID', $filters['columns'])) {
+            $filters['columns'][] = 'tEmployee.EmpID';
+        }
+
+        $columns = implode(',', $filters['columns']);
 
         if ((int) $userLevel == 4) {
             $userLevel = 3;
