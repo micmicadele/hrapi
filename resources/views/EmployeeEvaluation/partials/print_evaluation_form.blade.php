@@ -407,38 +407,37 @@
 
 <body>
     @php
-    $mark = fn ($checked) => $checked
-    ? '<span class="checkbox-box">&#10004;</span>'
-    : '';
-    $signatureCount = max(count($signatureEvaluators), 1);
-    $logo = 'eg_logo.png';
+        $mark = fn($checked) => $checked ? '<span class="checkbox-box">&#10004;</span>' : '';
+        $signatureCount = max(count($signatureEvaluators), 1);
+        $logo = 'eg_logo.png';
 
-    if (trim($head['company']) == 'VENTURES') {
-    $logo = 'batven.png';
-    } elseif (trim($head['company']) == 'CREMATORY') {
-    $logo = 'ecc_logo.png';
-    } elseif (trim($head['company']) == 'MORTUARY') {
-    $logo = 'chapels.png';
-    } elseif (trim($head['company']) == 'KIA') {
-    $logo = 'primelegacy.png';
-    } elseif (trim($head['company']) == 'GARDEN PAWS') {
-    $logo = 'pawcrem.png';
-    }
+        if (trim($head['company']) == 'VENTURES') {
+            $logo = 'batven.png';
+        } elseif (trim($head['company']) == 'CREMATORY') {
+            $logo = 'ecc_logo.png';
+        } elseif (trim($head['company']) == 'MORTUARY') {
+            $logo = 'chapels.png';
+        } elseif (trim($head['company']) == 'KIA') {
+            $logo = 'primelegacy.png';
+        } elseif (trim($head['company']) == 'GARDEN PAWS') {
+            $logo = 'pawcrem.png';
+        }
 
-    $logoPath = public_path($logo);
-    $metaRows = [
-    ['Name', $head['employee_name'], 'Period Covered', $head['period_covered']],
-    ['Branch', $head['branch'], 'Evaluation Type', $head['evaluation_type']],
-    ['Department', $head['department'], 'Years in Service', $head['years_in_service']],
-    ['Position', $head['position'], '', ''],
-    ];
+        $logoPath = public_path($logo);
+        $metaRows = [
+            ['Name', $head['employee_name'], 'Period Covered', $head['period_covered']],
+            ['Branch', $head['branch'], 'Evaluation Type', $head['evaluation_type']],
+            ['Department', $head['department'], 'Years in Service', $head['years_in_service']],
+            ['Position', $head['position'], '', ''],
+        ];
     @endphp
 
     <footer>
         <table class="page_footer" style="width: 100%; font-size:15px; border-collapse: collapse;">
             <tr>
                 <td style="text-align: left; width: 90%; font-size:9px; border-top: solid 1px #A7A7A7;">
-                    <b>Run date: <?php echo date('j-F Y h:i a'); ?> | PeopleHub | Performance Review for {{ $head['employee_name'] }} | {{ $head['evaluation_type'] }} | {{ $head['period_covered'] }}</b>
+                    <b>Run date: <?php echo date('j-F Y h:i a'); ?> | PeopleHub | Performance Review for {{ $head['employee_name'] }} |
+                        {{ $head['evaluation_type'] }} | {{ $head['period_covered'] }}</b>
                 </td>
                 <td style="text-align: right; width: 10%; font-size:9px; border-top: solid 1px #A7A7A7;">
                     <strong class="page-number"></strong>
@@ -457,7 +456,10 @@
             <div class="rule light"></div>
         </div>
 
-        @include('EmployeeEvaluation.partials.evaluation_meta_table', ['class' => 'meta-table', 'rows' => $metaRows])
+        @include('EmployeeEvaluation.partials.evaluation_meta_table', [
+            'class' => 'meta-table',
+            'rows' => $metaRows,
+        ])
 
         <div class="instruction-block" style="text-align: center;">
             <div class="section-title">Instruction</div>
@@ -520,67 +522,67 @@
             </thead>
             <tbody>
                 @forelse ($professionalSkills as $section)
-                @php
-                $parent = $section['parent'];
-                $children = $section['children'];
-                $professionalColspan = 12;
-                @endphp
+                    @php
+                        $parent = $section['parent'];
+                        $children = $section['children'];
+                        $professionalColspan = 12;
+                    @endphp
 
-                @if($children->count() > 0)
-                <tr class="professional-section-row">
-                    <td colspan="{{ $professionalColspan }}" class="professional-section-title">
-                        {{ $section['ordinal'] ?? '' }}. {{ $parent['attribute'] }}
-                    </td>
-                </tr>
+                    @if ($children->count() > 0)
+                        <tr class="professional-section-row">
+                            <td colspan="{{ $professionalColspan }}" class="professional-section-title">
+                                {{ $section['ordinal'] ?? '' }}. {{ $parent['attribute'] }}
+                            </td>
+                        </tr>
 
-                @foreach ($children as $item)
-                <tr class="professional-item-row">
-                    <td class="center score-cell">
-                        {{ $loop->iteration }}
-                    </td>
+                        @foreach ($children as $item)
+                            <tr class="professional-item-row">
+                                <td class="center score-cell">
+                                    {{ $loop->iteration }}
+                                </td>
 
-                    <td class="skill-text"><span class="skill-indent"></span>{{ $item['attribute'] }}</td>
+                                <td class="skill-text"><span class="skill-indent"></span>{{ $item['attribute'] }}</td>
 
-                    <td class="center score-cell">{!! $mark($item['punctual'] == 1) !!}</td>
-                    <td class="center score-cell">{!! $mark($item['punctual'] == 2) !!}</td>
-                    <td class="center score-cell">{!! $mark($item['punctual'] == 3) !!}</td>
-                    <td class="center score-cell">{!! $mark($item['punctual'] == 4) !!}</td>
+                                <td class="center score-cell">{!! $mark($item['punctual'] == 1) !!}</td>
+                                <td class="center score-cell">{!! $mark($item['punctual'] == 2) !!}</td>
+                                <td class="center score-cell">{!! $mark($item['punctual'] == 3) !!}</td>
+                                <td class="center score-cell">{!! $mark($item['punctual'] == 4) !!}</td>
 
-                    <td class="center score-cell">{!! $mark($item['accuracy'] == 1) !!}</td>
-                    <td class="center score-cell">{!! $mark($item['accuracy'] == 2) !!}</td>
-                    <td class="center score-cell">{!! $mark($item['accuracy'] == 3) !!}</td>
-                    <td class="center score-cell">{!! $mark($item['accuracy'] == 4) !!}</td>
+                                <td class="center score-cell">{!! $mark($item['accuracy'] == 1) !!}</td>
+                                <td class="center score-cell">{!! $mark($item['accuracy'] == 2) !!}</td>
+                                <td class="center score-cell">{!! $mark($item['accuracy'] == 3) !!}</td>
+                                <td class="center score-cell">{!! $mark($item['accuracy'] == 4) !!}</td>
 
-                    <td class="center score-cell">{!! $mark($item['na']) !!}</td>
-                    <td class="text-block remarks-cell">{{ $item['evaluatorremarks'] ?? '' }}</td>
-                </tr>
-                @endforeach
-                @else
-                <tr class="professional-item-row">
-                    <td class="center score-cell">
-                        {{ $section['ordinal'] ?? '' }}
-                    </td>
+                                <td class="center score-cell">{!! $mark($item['na']) !!}</td>
+                                <td class="text-block remarks-cell">{{ $item['evaluatorremarks'] ?? '' }}</td>
+                            </tr>
+                        @endforeach
+                    @else
+                        <tr class="professional-item-row">
+                            <td class="center score-cell">
+                                {{ $section['ordinal'] ?? '' }}
+                            </td>
 
-                    <td class="skill-text">{{ $parent['attribute'] }}</td>
+                            <td class="skill-text">{{ $parent['attribute'] }}</td>
 
-                    <td class="center score-cell">{!! $mark($parent['punctual'] == 1) !!}</td>
-                    <td class="center score-cell">{!! $mark($parent['punctual'] == 2) !!}</td>
-                    <td class="center score-cell">{!! $mark($parent['punctual'] == 3) !!}</td>
-                    <td class="center score-cell">{!! $mark($parent['punctual'] == 4) !!}</td>
+                            <td class="center score-cell">{!! $mark($parent['punctual'] == 1) !!}</td>
+                            <td class="center score-cell">{!! $mark($parent['punctual'] == 2) !!}</td>
+                            <td class="center score-cell">{!! $mark($parent['punctual'] == 3) !!}</td>
+                            <td class="center score-cell">{!! $mark($parent['punctual'] == 4) !!}</td>
 
-                    <td class="center score-cell">{!! $mark($parent['accuracy'] == 1) !!}</td>
-                    <td class="center score-cell">{!! $mark($parent['accuracy'] == 2) !!}</td>
-                    <td class="center score-cell">{!! $mark($parent['accuracy'] == 3) !!}</td>
-                    <td class="center score-cell">{!! $mark($parent['accuracy'] == 4) !!}</td>
+                            <td class="center score-cell">{!! $mark($parent['accuracy'] == 1) !!}</td>
+                            <td class="center score-cell">{!! $mark($parent['accuracy'] == 2) !!}</td>
+                            <td class="center score-cell">{!! $mark($parent['accuracy'] == 3) !!}</td>
+                            <td class="center score-cell">{!! $mark($parent['accuracy'] == 4) !!}</td>
 
-                    <td class="center score-cell">{!! $mark($parent['na']) !!}</td>
-                    <td class="text-block remarks-cell">{{ $parent['evaluatorremarks'] ?? '' }}</td>
-                </tr>
-                @endif
+                            <td class="center score-cell">{!! $mark($parent['na']) !!}</td>
+                            <td class="text-block remarks-cell">{{ $parent['evaluatorremarks'] ?? '' }}</td>
+                        </tr>
+                    @endif
                 @empty
-                <tr>
-                    <td colspan="12" class="center empty-row">No professional skills found.</td>
-                </tr>
+                    <tr>
+                        <td colspan="12" class="center empty-row">No professional skills found.</td>
+                    </tr>
                 @endforelse
             </tbody>
         </table>
@@ -596,7 +598,10 @@
             <div class="rule light"></div>
         </div>
 
-        @include('EmployeeEvaluation.partials.evaluation_meta_table', ['class' => 'meta-table compact-meta', 'rows' => $metaRows])
+        @include('EmployeeEvaluation.partials.evaluation_meta_table', [
+            'class' => 'meta-table compact-meta',
+            'rows' => $metaRows,
+        ])
 
         <div class="section-title">Work Attributes</div>
         <table class="rating-table bw-table">
@@ -612,18 +617,18 @@
             </thead>
             <tbody>
                 @forelse ($workAttributes as $item)
-                <tr>
-                    <td class="center">{{ $loop->iteration }}</td>
-                    <td>{{ $item['attribute'] }}</td>
-                    <td class="center">{!! $mark($item['accuracy'] === 1) !!}</td>
-                    <td class="center">{!! $mark($item['accuracy'] === 2) !!}</td>
-                    <td class="center">{!! $mark($item['accuracy'] === 3) !!}</td>
-                    <td class="center">{!! $mark($item['accuracy'] === 4) !!}</td>
-                </tr>
+                    <tr>
+                        <td class="center">{{ $loop->iteration }}</td>
+                        <td>{{ $item['attribute'] }}</td>
+                        <td class="center">{!! $mark($item['accuracy'] === 1) !!}</td>
+                        <td class="center">{!! $mark($item['accuracy'] === 2) !!}</td>
+                        <td class="center">{!! $mark($item['accuracy'] === 3) !!}</td>
+                        <td class="center">{!! $mark($item['accuracy'] === 4) !!}</td>
+                    </tr>
                 @empty
-                <tr>
-                    <td colspan="6" class="center empty-row">No work attributes found.</td>
-                </tr>
+                    <tr>
+                        <td colspan="6" class="center empty-row">No work attributes found.</td>
+                    </tr>
                 @endforelse
             </tbody>
         </table>
@@ -642,18 +647,18 @@
             </thead>
             <tbody>
                 @forelse ($personalAttributes as $item)
-                <tr>
-                    <td class="center">{{ $loop->iteration }}</td>
-                    <td>{{ $item['attribute'] }}</td>
-                    <td class="center">{!! $mark($item['accuracy'] === 1) !!}</td>
-                    <td class="center">{!! $mark($item['accuracy'] === 2) !!}</td>
-                    <td class="center">{!! $mark($item['accuracy'] === 3) !!}</td>
-                    <td class="center">{!! $mark($item['accuracy'] === 4) !!}</td>
-                </tr>
+                    <tr>
+                        <td class="center">{{ $loop->iteration }}</td>
+                        <td>{{ $item['attribute'] }}</td>
+                        <td class="center">{!! $mark($item['accuracy'] === 1) !!}</td>
+                        <td class="center">{!! $mark($item['accuracy'] === 2) !!}</td>
+                        <td class="center">{!! $mark($item['accuracy'] === 3) !!}</td>
+                        <td class="center">{!! $mark($item['accuracy'] === 4) !!}</td>
+                    </tr>
                 @empty
-                <tr>
-                    <td colspan="6" class="center empty-row">No personal attributes found.</td>
-                </tr>
+                    <tr>
+                        <td colspan="6" class="center empty-row">No personal attributes found.</td>
+                    </tr>
                 @endforelse
             </tbody>
         </table>
@@ -669,7 +674,10 @@
             <div class="rule light"></div>
         </div>
 
-        @include('EmployeeEvaluation.partials.evaluation_meta_table', ['class' => 'meta-table compact-meta', 'rows' => $metaRows])
+        @include('EmployeeEvaluation.partials.evaluation_meta_table', [
+            'class' => 'meta-table compact-meta',
+            'rows' => $metaRows,
+        ])
 
         <div class="section-title">Comments, Suggestions, Recommendations and Areas for Improvement</div>
         <div class="review-block">
@@ -677,19 +685,20 @@
                 <div class="prompt-label">1. Among subject's strengths, I appreciate the most his/her:</div>
                 <div class="prompt-answer text-block">
                     @forelse ($commentEvaluators as $evaluator)
-                    <div><strong>{{ $evaluator['label'] }}:</strong> {{ $evaluator['strengths'] }}</div>
+                        <div><strong>{{ $evaluator['label'] }}:</strong> {{ $evaluator['strengths'] }}</div>
                     @empty
-                    &nbsp;
+                        &nbsp;
                     @endforelse
                 </div>
             </div>
             <div class="prompt-item">
-                <div class="prompt-label">2. Among subject's weaknesses, the most limiting or least appreciated is his/her:</div>
+                <div class="prompt-label">2. Among subject's weaknesses, the most limiting or least appreciated is
+                    his/her:</div>
                 <div class="prompt-answer text-block">
                     @forelse ($commentEvaluators as $evaluator)
-                    <div><strong>{{ $evaluator['label'] }}:</strong> {{ $evaluator['weaknesses'] }}</div>
+                        <div><strong>{{ $evaluator['label'] }}:</strong> {{ $evaluator['weaknesses'] }}</div>
                     @empty
-                    &nbsp;
+                        &nbsp;
                     @endforelse
                 </div>
             </div>
@@ -697,9 +706,9 @@
                 <div class="prompt-label">3. Recommendations</div>
                 <div class="prompt-answer text-block">
                     @forelse ($commentEvaluators as $evaluator)
-                    <div><strong>{{ $evaluator['label'] }}:</strong> {{ $evaluator['recommendations'] }}</div>
+                        <div><strong>{{ $evaluator['label'] }}:</strong> {{ $evaluator['recommendations'] }}</div>
                     @empty
-                    &nbsp;
+                        &nbsp;
                     @endforelse
                 </div>
             </div>
@@ -709,10 +718,10 @@
             <div class="prompt-label">4. Employment Status Recommendation</div>
             <div class="option-row">
                 @foreach ($remarks['employment_status_options'] as $option)
-                <div class="option-item">
-                    <span class="option-check">{!! $mark($option['checked']) !!}</span>
-                    <span>{{ $option['label'] }}</span>
-                </div>
+                    <div class="option-item">
+                        <span class="option-check">{!! $mark($option['checked']) !!}</span>
+                        <span>{{ $option['label'] }}</span>
+                    </div>
                 @endforeach
             </div>
         </div>
@@ -730,10 +739,10 @@
             <div class="prompt-label">Are you willing to relocate or transfer to another branch?</div>
             <div class="option-row">
                 @foreach ($remarks['transfer_options'] as $option)
-                <div class="option-item">
-                    <span class="option-check">{!! $mark($option['checked']) !!}</span>
-                    <span>{{ $option['label'] }}</span>
-                </div>
+                    <div class="option-item">
+                        <span class="option-check">{!! $mark($option['checked']) !!}</span>
+                        <span>{{ $option['label'] }}</span>
+                    </div>
                 @endforeach
             </div>
         </div>
@@ -749,29 +758,32 @@
             <div class="rule light"></div>
         </div>
 
-        @include('EmployeeEvaluation.partials.evaluation_meta_table', ['class' => 'meta-table compact-meta', 'rows' => $metaRows])
+        @include('EmployeeEvaluation.partials.evaluation_meta_table', [
+            'class' => 'meta-table compact-meta',
+            'rows' => $metaRows,
+        ])
 
         <div class="section-title">Evaluator Signature Section</div>
         <table class="signature-table">
             <tr>
                 @forelse ($signatureEvaluators as $evaluator)
-                <td style="width: {{ 100 / $signatureCount }}%;">
-                    <div class="signature-box">
-                        <div class="signature-line"></div>
-                        <div class="signature-name">{{ $evaluator['name'] }}</div>
-                        <div class="signature-position">{{ $evaluator['position'] }}</div>
-                        <div class="signature-date">Date: {{ $evaluator['date'] }}</div>
-                    </div>
-                </td>
+                    <td style="width: {{ 100 / $signatureCount }}%;">
+                        <div class="signature-box">
+                            <div class="signature-line"></div>
+                            <div class="signature-name">{{ $evaluator['name'] }}</div>
+                            <div class="signature-position">{{ $evaluator['position'] }}</div>
+                            <div class="signature-date">Date: {{ $evaluator['date'] }}</div>
+                        </div>
+                    </td>
                 @empty
-                <td>
-                    <div class="signature-box">
-                        <div class="signature-line"></div>
-                        <div class="signature-name">No evaluator signatory available</div>
-                        <div class="signature-position">&nbsp;</div>
-                        <div class="signature-date">&nbsp;</div>
-                    </div>
-                </td>
+                    <td>
+                        <div class="signature-box">
+                            <div class="signature-line"></div>
+                            <div class="signature-name">No evaluator signatory available</div>
+                            <div class="signature-position">&nbsp;</div>
+                            <div class="signature-date">&nbsp;</div>
+                        </div>
+                    </td>
                 @endforelse
             </tr>
         </table>

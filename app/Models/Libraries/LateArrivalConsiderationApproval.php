@@ -7,19 +7,19 @@ use Illuminate\Database\Eloquent\Model;
 
 class LateArrivalConsiderationApproval extends Model
 {
-    use HasFactory;
-    protected $connaction = 'sqlsrv';
-    protected $table = 'tLBT_4ApprLateArrivalConsideration';
-    protected $primaryKey = 'UniqueID';
+        use HasFactory;
+        protected $connaction = 'sqlsrv';
+        protected $table = 'tLBT_4ApprLateArrivalConsideration';
+        protected $primaryKey = 'UniqueID';
 
-    protected $fillable = [
-        'ApproverID',
-        'EmpId',
-        'RecordNo',
-        'cStatus',
-        'ApprLevel',
-        'DateForwarded'
-    ];
+        protected $fillable = [
+                'ApproverID',
+                'EmpId',
+                'RecordNo',
+                'cStatus',
+                'ApprLevel',
+                'DateForwarded'
+        ];
 
-    public $timestamps = false;
+        public $timestamps = false;
 }

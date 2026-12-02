@@ -62,12 +62,12 @@ class DashboardService
         if (!$employee) {
             return [
                 'message' => 'Employee record was not found.',
-            'categories' => [],
-            'current' => [],
-            'previous' => [],
-            'improved' => [],
-            'declined' => [],
-        ];
+                'categories' => [],
+                'current' => [],
+                'previous' => [],
+                'improved' => [],
+                'declined' => [],
+            ];
         }
 
         $evaluations = DB::connection('sqlsrv')

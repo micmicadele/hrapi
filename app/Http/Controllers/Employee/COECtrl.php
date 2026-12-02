@@ -186,7 +186,6 @@ class COECtrl extends Controller
 
     public function updateApproval(Request $request)
     {
-
         $request->validate([
             'id' => 'required',
             'status' => 'required',

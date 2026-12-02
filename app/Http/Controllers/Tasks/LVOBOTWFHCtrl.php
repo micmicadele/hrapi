@@ -49,7 +49,6 @@ class LVOBOTWFHCtrl extends Controller
 
     public function getEmployees($UserID)
     {
-
         $user_details = EmployeeInformation::select('Department', 'LevelID', 'Division', 'Department')
             ->where('EmpID', $UserID)
             ->where('eRem', 'Active')
@@ -432,7 +431,6 @@ class LVOBOTWFHCtrl extends Controller
 
     public function getSignatories($EmpID)
     {
-
         $signatories = array();
         $approvers = app(EmployeeLookupService::class)->getEmployeeApproverDetails($EmpID);
 
@@ -1480,6 +1478,5 @@ class LVOBOTWFHCtrl extends Controller
         //Paternity 7 days
         //Maternity 105 days
         //Magna Carta 90 days
-
     }
 }

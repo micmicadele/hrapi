@@ -250,7 +250,6 @@ class PositionCtrl extends Controller
 
     public function loadJD(Request $request)
     {
-
         $validator = Validator::make($request->all(), [
             'file' => 'required|mimes:xlsx,xls,csv',
         ]);
@@ -475,8 +474,7 @@ class PositionCtrl extends Controller
         string|int|null $positionId,
         array $employee = [],
         string $view = 'EmployeeEvaluation.partials.job_description_print'
-    )
-    {
+    ) {
         $profileData = app(PositionProfileService::class)->getProfileData($positionId);
 
         if (empty($profileData)) {

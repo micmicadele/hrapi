@@ -266,7 +266,6 @@ class TimeLogsExtractorCtrl extends Controller
         if (empty($wRecord)) {
             return response()->json(['message' => 'No new record found on the selected date range!'], 404);
         }
-
     }
     public function index()
     {

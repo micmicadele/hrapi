@@ -1460,8 +1460,7 @@ ORDER BY tEmployee.Wname", $params);
         EvaluatorHead $head,
         int $parentUid,
         array $parentUidByClientKey = []
-    ): void
-    {
+    ): void {
         foreach ($children as $index => $row) {
             $notApplicable = !empty($row['na']);
             $attribute = trim((string) ($row['attribute'] ?? $row['title'] ?? ''));

@@ -82,6 +82,7 @@
                         <tr style="border:1px solid #A7A7A7; font-weight:bolder; ">
 
                             <td width="20mm" align="center"
+<<<<<<< HEAD
                                 style="padding-top:1mm; padding-left:1mm; font-size:9px; border:1px solid #A7A7A7;">
                                 {{ date('j-M Y', strtotime($dt->trdate)) }}
                             </td>
@@ -104,6 +105,30 @@
                                 style="padding-top:1mm; font-size:9px; border:1px solid #A7A7A7 ">
                                 {{ $dt->out2 ? date('n-j > h:i A', strtotime($dt->out2)) : '-- : --' }}
                                 {{ $dt->out2brcode ? '-' . $dt->out2brcode : '' }}
+=======
+                                style="padding-top:1mm; padding-left:1mm; font-size:10px; border:1px solid #A7A7A7;">
+                                {{ date('j-M Y', strtotime($dt->trdate)) }}
+                            </td>
+                            <td width="45mm" align="center"
+                                style="padding-top:1mm; font-size:10px; border:1px solid #A7A7A7">
+                                {{ $dt->in1 ? date('n-j > h:i A', strtotime($dt->in1)) : '-- : --' }} <br />
+                                {{ $dt->in1brcode ? '' . $dt->in1brcode : '' }}
+                            </td>
+                            <td width="45mm" align="center"
+                                style="padding-top:1mm; font-size:10px; border:1px solid #A7A7A7 ">
+                                {{ $dt->out1 ? date('n-j > h:i A', strtotime($dt->out1)) : '-- : --' }}<br />
+                                {{ $dt->out1brcode ? '' . $dt->out1brcode : '' }}
+                            </td>
+                            <td width="45mm" align="center"
+                                style="padding-top:1mm; font-size:10px; border:1px solid #A7A7A7 ">
+                                {{ $dt->in2 ? date('n-j > h:i A', strtotime($dt->in2)) : '-- : --' }} <br />
+                                {{ $dt->in2brcode ? '' . $dt->in2brcode : '' }}
+                            </td>
+                            <td width="45mm" align="center"
+                                style="padding-top:1mm; font-size:10px; border:1px solid #A7A7A7 ">
+                                {{ $dt->out2 ? date('n-j > h:i A', strtotime($dt->out2)) : '-- : --' }} <br />
+                                {{ $dt->out2brcode ? '' . $dt->out2brcode : '' }}
+>>>>>>> adfffd8f4c475b2b68320d0bf10fbee2fc3f7519
                             </td>
 
                         </tr>

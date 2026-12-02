@@ -5,6 +5,7 @@ the refactor tracked in
 [`laravel-api-codex-refactor-guide.md`](../laravel-api-codex-refactor-guide.md).
 
 Documents:
+
 - [`project-overview.md`](./project-overview.md)
 - [`backend-architecture.md`](./backend-architecture.md)
 - [`controller-guidelines.md`](./controller-guidelines.md)
@@ -15,6 +16,7 @@ Documents:
 - [`adding-new-endpoints.md`](./adding-new-endpoints.md)
 
 Notes:
+
 - The refactor guide remains the source of truth for completed slices.
 - These docs describe the current preferred direction of the codebase.
 - When a module keeps a legacy compatibility path during migration, update the

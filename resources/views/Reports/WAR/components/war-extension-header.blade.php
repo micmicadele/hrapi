@@ -4,8 +4,13 @@
     <table class='page_footer' style='width: 100%; font-size:12px;'>
         <tr>
             <td colspan="1" style='text-align: left; width: 33%; font-size:9px;'><b>Run
+<<<<<<< HEAD
                     date:<?php 
                             echo date('j-F Y h:i a'); ?></b></td>
+=======
+                    date:<?php
+                    echo date('j-F Y h:i a'); ?></b></td>
+>>>>>>> adfffd8f4c475b2b68320d0bf10fbee2fc3f7519
             <td colspan="1" style='text-align: left; width: 33%; font-size:9px;'>&nbsp;</td>
             <td colspan="1" style='text-align: right; width: 33%; font-size:9px;'><strong class="page-number"></strong>
             </td>
@@ -17,12 +22,22 @@
 
 <div style='position:absolute; width:15mm; height:8mm; left:0mm; top:-60mm; background:#7e7e7e;'></div>
 
+<<<<<<< HEAD
 <div style='color:#222222; padding-left:5px; text-align:left; position:absolute; width:250mm; height:8mm; left:16mm; top:-60mm; border:solid 0px; background:#e0dede; font-size:18px;'>
+=======
+<div
+    style='color:#222222; padding-left:5px; text-align:left; position:absolute; width:250mm; height:8mm; left:16mm; top:-60mm; border:solid 0px; background:#e0dede; font-size:18px;'>
+>>>>>>> adfffd8f4c475b2b68320d0bf10fbee2fc3f7519
     <b>ACCOMPLISHMENT REPORT &nbsp;
     </b>
 </div>
 
+<<<<<<< HEAD
 <div style='text-align:left; position:absolute; width:200mm; height:10mm; left:0mm; top:-53mm; border:solid 0px; font-size:22px;'>
+=======
+<div
+    style='text-align:left; position:absolute; width:200mm; height:10mm; left:0mm; top:-53mm; border:solid 0px; font-size:22px;'>
+>>>>>>> adfffd8f4c475b2b68320d0bf10fbee2fc3f7519
     <img style="margin: 5px;" src={{ $logo }} height=70 />
 </div>
 
@@ -115,7 +130,12 @@
         </tr>
     </table>
 </div>
+<<<<<<< HEAD
 <div style="width: 50mm; border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
+=======
+<div
+    style="width: 50mm; border:1px solid black; text-align:center; background-color:#e0dede; font-size:12px; font-weight:bold;">
+>>>>>>> adfffd8f4c475b2b68320d0bf10fbee2fc3f7519
     <label style='color:#000000; padding:5px;'>REPORT</label>
 </div>
 <table width="100%" style="border: 1px solid black; margin-bottom:10px;  top:-43mm; ">
@@ -126,4 +146,8 @@
             &nbsp;</th>
         <th width='210mm' height='15' style="padding:5px; text-align:left; font-size:12px; ">
             DETAILS</th>
+<<<<<<< HEAD
     </tr>
+=======
+    </tr>
+>>>>>>> adfffd8f4c475b2b68320d0bf10fbee2fc3f7519

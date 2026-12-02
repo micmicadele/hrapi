@@ -449,8 +449,7 @@ class EvaluatorCopyService
         int $positionId,
         string $position,
         int $excludeHeadId
-    ): void
-    {
+    ): void {
         $latestEvaluation = DB::connection('sqlsrv')
             ->table('tEvaluatorhead')
             ->select('HeadID')

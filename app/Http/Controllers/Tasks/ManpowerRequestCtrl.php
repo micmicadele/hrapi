@@ -350,7 +350,6 @@ class ManpowerRequestCtrl extends Controller
      */
     public function destroy(string $id)
     {
-
         $rsNo = str_pad($id, 8, '0', STR_PAD_LEFT);
 
         $ManpowerRequest = ManpowerRequest::where('rsno', $rsNo)->first();

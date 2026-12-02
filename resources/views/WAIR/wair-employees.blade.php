@@ -5,14 +5,42 @@
 <title>WAIR - Employees</title>
 
 <head>
+<<<<<<< HEAD
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css">
 
+=======
+>>>>>>> adfffd8f4c475b2b68320d0bf10fbee2fc3f7519
     <style>
         body {
             margin: 0;
             font-family: Arial, sans-serif;
         }
 
+<<<<<<< HEAD
+=======
+        table.wair-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table.wair-table th,
+        table.wair-table td {
+            border: 1px solid #333;
+            padding: 4px 6px;
+            font-size: 11px;
+        }
+
+        table.wair-table thead {
+            display: table-header-group;
+            background-color: #f0f0f0;
+            font-weight: bold;
+        }
+
+        table.wair-table tr {
+            page-break-inside: avoid;
+        }
+
+>>>>>>> adfffd8f4c475b2b68320d0bf10fbee2fc3f7519
         header {
             padding: 20px;
             text-align: center;
@@ -111,11 +139,16 @@
     </header>
 
     <div>
+<<<<<<< HEAD
         @php
             $row_count = 0;
         @endphp
         <table class="table table-bordered table-sm">
             <thead class="thead-light">
+=======
+        <table class="wair-table">
+            <thead>
+>>>>>>> adfffd8f4c475b2b68320d0bf10fbee2fc3f7519
                 <tr>
                     <th>#</th>
                     <th>Name</th>
@@ -139,6 +172,7 @@
                         </td>
                         <td>{{ $employee['reportable_illness'] }}</td>
                     </tr>
+<<<<<<< HEAD
 
                     @if ($row_count > 6)
                         @include('WAIR.components.wair-b-page-cut')
@@ -150,6 +184,8 @@
                     @php
                         $row_count++;
                     @endphp
+=======
+>>>>>>> adfffd8f4c475b2b68320d0bf10fbee2fc3f7519
                 @endforeach
             </tbody>
         </table>

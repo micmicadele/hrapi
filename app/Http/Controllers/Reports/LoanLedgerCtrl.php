@@ -296,7 +296,6 @@ class LoanLedgerCtrl extends Controller
 
     public function fetchLoanDescription($loan_id, $sub_id)
     {
-
         $loan_type = LoanType::select('LoanType')
             ->where('LTypeID', $loan_id)
             ->first();

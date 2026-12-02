@@ -1023,7 +1023,6 @@ Route::group(
     function () {
         //extract coolumns
         Route::get('/extract-columns', [LibraryCtrl::class, 'getExtractColumns']);
-
         //notif db
         Route::get('/notifications/dashboard/{empid}/{type}', [NotificationsCtrl::class, 'index']);
         //training and eval

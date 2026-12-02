@@ -750,7 +750,7 @@ class ComputationCtrl extends Controller
 
                 // Update absent based on flexiTime
                 if ($flexi_time->isFlexi == 1 && $required_logs['schedule']->isFlexi == 1) {
-                    
+
                     if ($flexi_time->isAbsent == 1) {
                         // check if ee have credits for leave and filed leave
                         if (
@@ -1377,7 +1377,6 @@ class ComputationCtrl extends Controller
             }
 
             $renderedMins = $renderMinsInterval->format('%h') * 60 + $renderMinsInterval->format('%i');
-
             $flexiTimeObject = (object) [
                 'isFlexi' => $isFlexi,
                 'requiredMins' => $requiredMins,
@@ -2901,7 +2900,7 @@ class ComputationCtrl extends Controller
                                 }
                             }
 
-                            
+
                             // if ($total_ob_hours <= 24) {
                             //     // case of mendoza (329) june
                             //     if ((!$isRestDay || !$isHoliday) && $minRenderedLogs && $requiredMinLog) {
@@ -3305,7 +3304,7 @@ class ComputationCtrl extends Controller
             //     return 0;
             // }
 
-            if(($isRestDay || $isHoliday) && ($total_Ot % 60 !== 0 && $total_Ot >= 60)) {
+            if (($isRestDay || $isHoliday) && ($total_Ot % 60 !== 0 && $total_Ot >= 60)) {
                 return $total_Ot - $total_Ot % 30;
             }
 
@@ -3831,7 +3830,7 @@ class ComputationCtrl extends Controller
         }
 
         // Less 1 hour break if dates between includes lunch break
-        if($datetime_to->format('H') >= 13 && $datetime_from->format('H') <= 12 && $type === "ND") {
+        if ($datetime_to->format('H') >= 13 && $datetime_from->format('H') <= 12 && $type === "ND") {
             $ot -= 60;
         }
 
@@ -3986,7 +3985,7 @@ class ComputationCtrl extends Controller
 
         // if employee has crd (only applicable for cpmc)
         // to be change next payroll
-        if(!empty($crd)) return 0;
+        if (!empty($crd)) return 0;
 
         // if kulang ng time sched si employee, for example timesched1 = 8am - timesched2 = null -krbs
         if ($req_no_of_logs == 1) {
