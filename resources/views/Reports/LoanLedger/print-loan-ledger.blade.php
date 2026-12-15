@@ -286,11 +286,7 @@
                 </tr>
                 @php
                     $counter = 0;
-<<<<<<< HEAD
-                    $Loan_Amount_Start = ((float) $head->IntBal > 0 ? $head->IntBal : $head->LoanAmt  + $head->Interest);
-=======
                     $Loan_Amount_Start = (float) $head->IntBal > 0 ? $head->IntBal : $head->LoanAmt + $head->Interest;
->>>>>>> adfffd8f4c475b2b68320d0bf10fbee2fc3f7519
                 @endphp
                 <!-- w -->
                 @foreach ($body as $val)
@@ -338,11 +334,7 @@
             <table class='page_footer' style='width: 100%; font-size:15px; '>
                 <tr style="border-top: solid 1px #A7A7A7;">
                     <td style='text-align: left; width: 50%; font-size:9px;'><b>Run date:<?php
-<<<<<<< HEAD
-
-=======
                     
->>>>>>> adfffd8f4c475b2b68320d0bf10fbee2fc3f7519
                     echo date('j-F Y h:i a'); ?></b></td>
                     <td colspan="2" style='text-align: right; width: 50%; font-size:9px;'><strong
                             class="page-number"></strong>
@@ -393,21 +385,13 @@
         </div>
 
         <?php
-<<<<<<< HEAD
-
-=======
         
->>>>>>> adfffd8f4c475b2b68320d0bf10fbee2fc3f7519
         ?>
         <footer>
             <table class='page_footer' style='width: 100%; font-size:15px; '>
                 <tr style="border-top: solid 1px #A7A7A7;">
-<<<<<<< HEAD
-                    <td style='text-align: left; width: 50%; font-size:9px;'><b>PeopleHub | Run date:<?php echo date('j-F Y h:i a'); ?> |
-=======
                     <td style='text-align: left; width: 50%; font-size:9px;'><b>PeopleHub | Run
                             date:<?php echo date('j-F Y h:i a'); ?> |
->>>>>>> adfffd8f4c475b2b68320d0bf10fbee2fc3f7519
                             LOAN-LEDGER</b></td>
                     <td colspan="2" style='text-align: right; width: 50%; font-size:9px;'><strong
                             class="page-number"></strong>

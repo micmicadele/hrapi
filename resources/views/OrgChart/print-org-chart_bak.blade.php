@@ -98,10 +98,7 @@
             2 => 'Manager',
             3 => 'Supervisor',
             4 => 'Rank & File',
-<<<<<<< HEAD
-=======
             4.1 => 'Consultant',
->>>>>>> adfffd8f4c475b2b68320d0bf10fbee2fc3f7519
         ];
 
     @endphp
