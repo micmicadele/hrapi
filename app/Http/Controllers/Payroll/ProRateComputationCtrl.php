@@ -293,7 +293,7 @@ class ProRateComputationCtrl extends Controller
         }
 
         // Check if the difference is at least 1 month
-        if ($cutoffDate->diffInMonths($effectiveDate) < 1) {
+        if ((int) $cutoffDate->diffInMonths($effectiveDate, true) < 1) {
             return response()->json(['message' => 'Cutoff date must be at least 1 month after effective date.'], 422);
         }
 

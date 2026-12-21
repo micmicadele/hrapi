@@ -878,7 +878,7 @@ class DisciplinaryActionCtrl extends Controller
 
                         // only check if filing date is after return date
                         if ($filingDate->gt($returnDate)) {
-                            $dayDiff = $returnDate->diffInDays($filingDate);
+                            $dayDiff = (int) $returnDate->diffInDays($filingDate, true);
 
                             if ($dayDiff > 1) {
                                 $with_violations[] = [

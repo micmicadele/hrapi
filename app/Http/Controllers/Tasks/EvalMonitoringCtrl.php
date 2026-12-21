@@ -2490,8 +2490,8 @@ ORDER BY tEmployee.Wname", $params);
                     return '0 MONTHS';
                 }
 
-                $years = $start->diffInYears($end);
-                $months = $start->copy()->addYears($years)->diffInMonths($end);
+                $years = (int) $start->diffInYears($end, true);
+                $months = (int) $start->copy()->addYears($years)->diffInMonths($end, true);
 
                 return $this->formatYearMonthDuration($years, $months);
             }

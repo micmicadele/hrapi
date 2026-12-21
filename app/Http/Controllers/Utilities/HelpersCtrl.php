@@ -463,7 +463,7 @@ class HelpersCtrl extends Controller
                     $lastLog = null;
 
                     foreach ($logs as $log) {
-                        if (!$lastLog || $log->diffInMinutes($lastLog) >= 10) {
+                        if (!$lastLog || (int) $log->diffInMinutes($lastLog, true) >= 10) {
                             $filteredLogs[] = $log;
                             $lastLog = $log;
                         }
