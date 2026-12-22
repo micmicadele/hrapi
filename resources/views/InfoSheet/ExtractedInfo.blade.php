@@ -74,6 +74,8 @@
                         @endforeach
                     </tbody>
                 </table>
+            @else
+                <h3>No records found for the selected filters.</h3>
             @endif
         </div>
     </page>

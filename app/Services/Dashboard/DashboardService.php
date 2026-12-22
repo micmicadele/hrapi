@@ -378,8 +378,10 @@ class DashboardService
 
         $employeedetails->vl = $credits ? round($credits->vlbalance, 2) : 0;
         $employeedetails->sl = $credits ? round($credits->slbalance, 2) : 0;
-        $employeedetails->vlrate = $credits ? ($credits->vlused / $credits->vlearned) : 0;
-        $employeedetails->slrate = $credits ? ($credits->slused / $credits->slearned) : 0;
+        // new hires can have 0 earned credits -> avoid "Division by zero",
+        // which made the whole dashboard (name, logs, who's in) come back empty
+        $employeedetails->vlrate = ($credits && (float) $credits->vlearned > 0) ? ($credits->vlused / $credits->vlearned) : 0;
+        $employeedetails->slrate = ($credits && (float) $credits->slearned > 0) ? ($credits->slused / $credits->slearned) : 0;
     }
 
     private function getDTRDetails(object &$employeedetails, ?Carbon $now = null)
