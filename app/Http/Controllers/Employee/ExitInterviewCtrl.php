@@ -249,8 +249,8 @@ class ExitInterviewCtrl extends Controller
             ->orderBy('uid', 'asc')
             ->first();
 
-        $head->entry_salary = $entry_data->Salary;
-        $head->entry_position = $entry_data->Positn;
+        $head->entry_salary = $entry_data?->Salary;
+        $head->entry_position = $entry_data?->Positn;
 
         $head->lengthofservice = $this->getLengthOfService(date('Y-m-d', strtotime(str_replace([':AM', ':PM'], '', $head->dHired))), date('Y-m-d', strtotime($head->separation)));
 
@@ -258,7 +258,7 @@ class ExitInterviewCtrl extends Controller
             return response()->json(['message' => "Exit Interview does not exist."], 400);
         }
 
-        $pdf = Pdf::loadView('ExitInterview.AnswerSheet.print_ei_answers', ['head' => $head, 'questions' => $this->getInterviewQuestions($head->language)])->setPaper('legal', 'portrait');
+        $pdf = Pdf::loadView('ExitInterview.AnswerSheet.print_ei_answers', ['head' => $head, 'questions' => $this->getInterviewQuestions($head->language ?? 'ENGLISH')])->setPaper('legal', 'portrait');
         return $pdf->stream('exit_interview_' . $empid . ".pdf"); // ->stream
 
     }
@@ -330,7 +330,7 @@ class ExitInterviewCtrl extends Controller
             ];
         }
 
-        $pdf = Pdf::loadView('ExitInterview.AnswerSheet.print_ei_blank', ['head' => $head, 'questions' => $this->getInterviewQuestions($head->language)])->setPaper('legal', 'portrait');
+        $pdf = Pdf::loadView('ExitInterview.AnswerSheet.print_ei_blank', ['head' => $head, 'questions' => $this->getInterviewQuestions($head->language ?? 'ENGLISH')])->setPaper('legal', 'portrait');
         return $pdf->stream('exit_interview_blank' . ($empid ? ('_' . $empid) : '') . ".pdf"); // ->stream
     }
 

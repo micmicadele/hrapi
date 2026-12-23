@@ -40,7 +40,7 @@ class QrCodeController extends Controller
         $image = $this->createVCard($request);
 
         return response()->json([
-            'image' => 'data:image/png;base64,' . $image,
+            'image' => 'data:image/svg+xml;base64,' . $image,
         ], 200);
     }
 
@@ -88,7 +88,7 @@ class QrCodeController extends Controller
         $image = $this->createVCard($empData);
 
         return response()->json([
-            'image' => 'data:image/png;base64,' . $image,
+            'image' => 'data:image/svg+xml;base64,' . $image,
         ], 200);
     }
 
@@ -108,7 +108,7 @@ class QrCodeController extends Controller
         $vcard .= "URL:{$request->website}\n";
         $vcard .= "END:VCARD";
 
-        $qrcode = QrCode::format('png')->size(300)->generate($vcard);
+        $qrcode = QrCode::format('svg')->size(300)->generate($vcard);
         $base64Image = base64_encode($qrcode);
 
         return $base64Image;
