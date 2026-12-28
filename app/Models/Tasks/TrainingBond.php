@@ -14,7 +14,6 @@ class TrainingBond extends Model
     protected $primaryKey = 'uid';
 
     protected $fillable = [
-        'uid',
         'EmpID',
         'SemDateFrom',
         'SemDateTo',

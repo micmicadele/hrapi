@@ -1,0 +1,54 @@
+diff --git a/app/Http/Controllers/Employee/DisciplinaryActionCtrl.php b/app/Http/Controllers/Employee/DisciplinaryActionCtrl.php
+index 4de2c76d..3a161e71 100644
+--- a/app/Http/Controllers/Employee/DisciplinaryActionCtrl.php
++++ b/app/Http/Controllers/Employee/DisciplinaryActionCtrl.php
+@@ -82,15 +82,11 @@ class DisciplinaryActionCtrl extends Controller
+             return response()->json(['message' => $validator->errors()->first()], 400);
+         }
+ 
+-        //check if violation is served to prevent update
+-        $violation = EmployeeViolations::where('UniqueId', $request->UniqueId)
++        // a served DA only accepts corrections to the violation, particulars and remarks
++        $served_violation = EmployeeViolations::where('UniqueId', $request->UniqueId)
+             ->whereNotNull('memoserved')
+             ->first();
+ 
+-        if (!empty($violation)) {
+-            return response()->json(['message' => 'This Disciplinary Action has already been served! Data was not saved.'], 400);
+-        }
+-
+         $is_duplicate = $this->checkIfDuplicate((object) $request->all(), $request?->UniqueId);
+ 
+         if ($is_duplicate) {
+@@ -113,10 +109,14 @@ class DisciplinaryActionCtrl extends Controller
+                 $request['violationtype'] = trim($viol_type->vtype);
+             }
+ 
+-            EmployeeViolations::updateOrCreate(
+-                ['UniqueId' => $request->UniqueId],
+-                $request->all()
+-            );
++            if ($served_violation) {
++                $served_violation->update($request->only(['violationtype', 'vid', 'detail', 'remarks']));
++            } else {
++                EmployeeViolations::updateOrCreate(
++                    ['UniqueId' => $request->UniqueId],
++                    $request->all()
++                );
++            }
+ 
+             $history_data = (object) [
+                 'program_name' => 'PeopleHub Disciplinary Action',
+@@ -129,7 +129,11 @@ class DisciplinaryActionCtrl extends Controller
+             app(TransactionHistoryService::class)->record($history_data);
+ 
+             DB::connection('sqlsrv')->commit();
+-            return response()->json(['message' => "Disciplinary action details has been saved!"]);
++            $message = $served_violation
++                ? 'Already served: only Violation, Particulars and Remarks were saved.'
++                : 'Disciplinary action details has been saved!';
++
++            return response()->json(['message' => $message]);
+         } catch (\Exception $e) {
+             DB::connection('sqlsrv')->rollBack();
+             return response()->json(['message' => $e->getMessage()], 400);

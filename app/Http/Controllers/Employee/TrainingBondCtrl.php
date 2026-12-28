@@ -91,10 +91,7 @@ class TrainingBondCtrl extends Controller
             return response()->json(['message' => 'Duplicate entries has been detected, Please double check and try again!'], 400);
         }
 
-        if (is_null($request?->uid)) {
-            $request['uid'] = $this->getMaxID();
-        }
-        //
+        // 'uid' is an IDENTITY column, so it must never be set explicitly on insert.
         try {
             $bond = TrainingBond::updateOrCreate(
                 [

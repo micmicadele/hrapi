@@ -78,8 +78,8 @@
         </div>
 
         <div
-            style=" word-spacing: normal;page-break-after: always; text-align:justify; position:absolute; width:200mm; height:12mm; left:0mm; top:20mm; padding-bottom:5px; font-size:medium;">
-            <p> <span style="margin-left:20mm;">This CONTRACT </span> and entered into _________________ at Makati City,
+                style="word-spacing: normal; text-align:justify; font-size:medium; margin-top: 18mm;">
+                <p> <span style="margin-left:20mm;">This CONTRACT </span> and entered into _________________ at Makati City,
                 by and
                 between <b>{{ $details->WholeName }}</b> of legal age, Filipino and residing at
                 {{ $details->HomeAddress }} herein referred to as <b>GRANTEE</b>.</p>
@@ -169,10 +169,12 @@
                 reimbursed to {{ returnCompanyName($details->Company) }}. </p>
         </div>
 
+    </page>
+
+    <page backtop='35mm' backbottom='5mm' backleft='1mm' backright='1mm'>
 
         <div
-            style="  word-spacing: normal; text-align:justify; position:absolute; width:200mm; height:12mm; left:0mm; top:10mm; padding-bottom:5px; font-size:medium;">
-            <p style="margin-left: 30mm;">Upon resignation, termination, voluntary retirement or severance of employment
+                style="word-spacing: normal; text-align:justify; font-size:medium;">
                 of
                 the Grantee from {{ returnCompanyName($details->Company) }}, the Grantee agrees not to obtain
                 employment from any
