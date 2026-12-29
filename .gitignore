@@ -10,3 +10,9 @@ dist/
 node_modules/
 vendor/
 dist/
+
+.env
+.env.*
+node_modules/
+vendor/
+dist/
